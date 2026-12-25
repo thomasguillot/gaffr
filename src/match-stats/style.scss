@@ -1,0 +1,101 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-match-stats {
+	@include tokens;
+
+	.gaffr-match-stats__sides {
+		display: flex;
+		gap: 1em;
+		justify-content: space-between;
+		margin-block-end: 0.75em;
+	}
+
+	.gaffr-match-stats__side {
+		@include title;
+		align-items: center;
+		display: inline-flex;
+		gap: 0.4em;
+
+		&::before {
+			background: var(--_home);
+			block-size: 0.7em;
+			border-radius: 2px;
+			content: "";
+			flex: none;
+			inline-size: 0.7em;
+		}
+	}
+
+	.gaffr-match-stats__side--away {
+		flex-direction: row-reverse;
+		text-align: end;
+
+		&::before {
+			background: var(--_away);
+		}
+	}
+
+	.gaffr-match-stats__rows {
+		display: grid;
+		gap: 0.75em;
+	}
+
+	.gaffr-match-stats__values {
+		align-items: baseline;
+		display: grid;
+		gap: 0.75em;
+		grid-template-columns: 4em minmax(0, 1fr) 4em;
+	}
+
+	.gaffr-match-stats__value {
+		@include numeric;
+		font-weight: 700;
+
+		&:last-child {
+			text-align: end;
+		}
+	}
+
+	.gaffr-match-stats__label {
+		text-align: center;
+	}
+
+	.gaffr-match-stats__bar {
+		block-size: 0.5em;
+		display: flex;
+		gap: 3px;
+		margin-block-start: 0.25em;
+
+		&::before,
+		&::after {
+			border-radius: var(--gaffr-bar-radius, 99px);
+			content: "";
+		}
+
+		&::before {
+			background: var(--_home);
+			flex: 0 1 var(--gaffr-share, 50%);
+		}
+
+		&::after {
+			background: var(--_away);
+			flex: 1 1 0;
+		}
+	}
+
+	@media (forced-colors: active) {
+
+		.gaffr-match-stats__side::before,
+		.gaffr-match-stats__bar::before {
+			background: CanvasText;
+			forced-color-adjust: none;
+		}
+
+		.gaffr-match-stats__side--away::before,
+		.gaffr-match-stats__bar::after {
+			background: Canvas;
+			border: 1px solid CanvasText;
+			forced-color-adjust: none;
+		}
+	}
+}

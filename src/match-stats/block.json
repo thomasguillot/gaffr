@@ -1,0 +1,79 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/match-stats",
+	"version": "1.0.0",
+	"title": "Match Stats",
+	"category": "gaffr",
+	"description": "Compare two teams with paired bars.",
+	"keywords": [ "statistics", "possession", "match", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"homeName": {
+			"type": "string",
+			"default": ""
+		},
+		"awayName": {
+			"type": "string",
+			"default": ""
+		},
+		"rows": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"homeName": "Tarrow Bay",
+			"awayName": "Lantern Falls",
+			"rows": [
+				{
+					"label": "Possession",
+					"home": "58%",
+					"away": "42%"
+				},
+				{
+					"label": "Shots",
+					"home": "14",
+					"away": "9"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

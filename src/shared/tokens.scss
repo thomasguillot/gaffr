@@ -1,0 +1,111 @@
+@mixin tokens {
+	--_accent: var(--gaffr-accent, var(--wp--preset--color--accent, var(--wp--preset--color--accent-1, var(--wp--preset--color--primary, currentColor))));
+	--_ink: var(--gaffr-ink, currentColor);
+	--_muted: var(--gaffr-muted, color-mix(in oklab, currentColor 88%, transparent));
+	--_surface: var(--gaffr-surface, color-mix(in oklab, currentColor 5%, transparent));
+	--_line: var(--gaffr-line, color-mix(in oklab, currentColor 18%, transparent));
+	--_live: var(--gaffr-live, #e0203a);
+	--_positive: var(--gaffr-positive, #17733e);
+	--_on-positive: var(--gaffr-on-positive, #fff);
+	--_negative: var(--gaffr-negative, #b8252f);
+	--_on-negative: var(--gaffr-on-negative, #fff);
+	--_home: var(--gaffr-home, var(--_accent));
+	--_away: var(--gaffr-away, color-mix(in oklab, currentColor 55%, transparent));
+	--_radius: var(--gaffr-radius, 6px);
+	--_gap: var(--gaffr-gap, 1rem);
+	--_font-display: var(--gaffr-font-display, var(--wp--preset--font-family--heading, inherit));
+	--_font-numeric: var(--gaffr-font-numeric, inherit);
+	--_small: var(--gaffr-font-size-small, 0.875em);
+
+	box-sizing: border-box;
+	color: var(--_ink);
+	container-type: inline-size;
+	overflow-wrap: anywhere;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	ol,
+	ul,
+	dl,
+	dd,
+	p,
+	table {
+		margin: 0;
+	}
+
+	ol,
+	ul {
+		list-style: none;
+		padding: 0;
+	}
+
+	[hidden][hidden] {
+		display: none;
+	}
+
+	.gaffr-visually-hidden {
+		block-size: 1px;
+		clip-path: inset(50%);
+		inline-size: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		white-space: nowrap;
+	}
+
+	.gaffr-icon {
+		block-size: 1.25em;
+		fill: currentcolor;
+		flex: none;
+		inline-size: 1.25em;
+	}
+
+	:focus-visible {
+		outline: 2px solid currentcolor;
+		outline-offset: 2px;
+	}
+}
+
+@mixin chip {
+
+	.gaffr-icon__fill {
+		fill: var(--gaffr-yellow-card, #f5c400);
+	}
+
+	.gaffr-icon--red-card {
+		color: var(--gaffr-red-card, var(--_negative));
+	}
+
+	.gaffr-chip {
+		align-items: center;
+		background: var(--gaffr-chip-background, var(--_surface));
+		border: 1px solid var(--gaffr-chip-border, var(--_line));
+		border-radius: var(--gaffr-chip-radius, var(--_radius));
+		color: var(--gaffr-chip-color, inherit);
+		display: inline-flex;
+		font-size: var(--_small);
+		font-weight: 600;
+		gap: 0.25em;
+		line-height: 1.3;
+		padding-block: 0.1em;
+		padding-inline: 0.3em 0.5em;
+		white-space: nowrap;
+	}
+}
+
+@mixin title {
+	font-family: var(--_font-display);
+	font-size: 1.125em;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+@mixin numeric {
+	font-family: var(--_font-numeric);
+	font-variant-numeric: tabular-nums;
+}

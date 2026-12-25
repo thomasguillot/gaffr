@@ -1,0 +1,61 @@
+{
+	"name": "gaffr",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Sports and live-coverage blocks for magazines and blogs, built around a live blog block.",
+	"author": "Thomas Guillot",
+	"license": "GPL-2.0-or-later",
+	"homepage": "https://github.com/thomasguillot/gaffr",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/thomasguillot/gaffr.git"
+	},
+	"engines": {
+		"node": ">=22.22"
+	},
+	"scripts": {
+		"build": "wp-scripts build --experimental-modules",
+		"start": "wp-scripts start --experimental-modules",
+		"test": "wp-scripts test-unit-js",
+		"test:php": "phpunit",
+		"test:e2e": "node tests/e2e/live-flow.mjs",
+		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",
+		"lint:js": "wp-scripts lint-js src tests bin",
+		"lint:css": "wp-scripts lint-style 'src/**/*.scss'",
+		"lint:php": "composer lint",
+		"format": "wp-scripts format src tests bin",
+		"release:archive": "node bin/build-archive.js",
+		"semantic-release": "semantic-release"
+	},
+	"prettier": "@wordpress/prettier-config",
+	"devDependencies": {
+		"@semantic-release/changelog": "^8.0.0",
+		"@semantic-release/exec": "^8.0.1",
+		"@semantic-release/git": "^12.0.0",
+		"@wordpress/a11y": "^5.4.1",
+		"@wordpress/api-fetch": "^8.4.1",
+		"@wordpress/block-editor": "^20.3.1",
+		"@wordpress/blocks": "^17.4.1",
+		"@wordpress/components": "^45.2.1",
+		"@wordpress/compose": "^9.4.1",
+		"@wordpress/data": "^11.4.1",
+		"@wordpress/date": "^6.4.1",
+		"@wordpress/dom": "^5.4.1",
+		"@wordpress/element": "^10.4.1",
+		"@wordpress/escape-html": "^4.4.1",
+		"@wordpress/html-entities": "^5.4.1",
+		"@wordpress/i18n": "^7.4.1",
+		"@wordpress/icons": "^21.2.1",
+		"@wordpress/keycodes": "^5.4.1",
+		"@wordpress/notices": "^6.4.1",
+		"@wordpress/primitives": "^5.4.1",
+		"@wordpress/scripts": "^38.0.1",
+		"@wordpress/url": "^5.4.1",
+		"axe-core": "^4.14.1",
+		"conventional-changelog-conventionalcommits": "^10.4.3",
+		"playwright": "^1.66.1",
+		"semantic-release": "^26.0.3",
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
+	}
+}

@@ -1,0 +1,5 @@
+@use "../shared/fields" as *;
+
+.wp-block-gaffr-match-stats {
+	@include fields;
+}

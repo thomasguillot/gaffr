@@ -1,0 +1,129 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-lineup {
+	@include tokens;
+
+	.gaffr-lineup__header {
+		align-items: baseline;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25em 1em;
+		justify-content: space-between;
+	}
+
+	.gaffr-lineup__team,
+	.gaffr-lineup__bench-title {
+		@include title;
+	}
+
+	.gaffr-lineup__formation {
+		@include numeric;
+		font-weight: 700;
+	}
+
+	.gaffr-lineup__pitch {
+		margin-block-start: 0.75em;
+		position: relative;
+	}
+
+	.gaffr-lineup__markings {
+		display: none;
+	}
+
+	.gaffr-lineup__player,
+	.gaffr-lineup__substitute {
+		align-items: center;
+		display: flex;
+		gap: 0.6em;
+		padding-block: 0.25em;
+	}
+
+	.gaffr-lineup__number {
+		@include numeric;
+		align-items: center;
+		block-size: 2em;
+		border: 2px solid currentcolor;
+		border-radius: var(--gaffr-number-radius, 50%);
+		display: inline-flex;
+		flex: none;
+		font-weight: 700;
+		inline-size: 2em;
+		justify-content: center;
+		line-height: 1;
+	}
+
+	.gaffr-lineup__player .gaffr-lineup__number {
+		background: var(--gaffr-player-background, transparent);
+		color: var(--gaffr-player-color, inherit);
+	}
+
+	.gaffr-lineup__note {
+		color: var(--_muted);
+		font-size: var(--_small);
+	}
+
+	.gaffr-lineup__bench {
+		border-block-start: 1px solid var(--_line);
+		margin-block-start: 1em;
+		padding-block-start: 0.75em;
+	}
+
+	.gaffr-lineup__substitutes {
+		column-gap: 1.5em;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
+	}
+
+	.gaffr-lineup__coach {
+		margin-block-start: 0.75em;
+	}
+
+	.gaffr-lineup__coach-label {
+		color: var(--_muted);
+	}
+}
+
+@container (width >= 420px) {
+
+	.wp-block-gaffr-lineup:not(.has-pitch-none) {
+
+		.gaffr-lineup__pitch {
+			aspect-ratio: 300 / 380;
+			background: var(--gaffr-pitch, var(--_surface));
+			border: 1.5px solid var(--_line);
+			border-radius: var(--_radius);
+			margin-inline: auto;
+			max-inline-size: 640px;
+			overflow: hidden;
+		}
+
+		.gaffr-lineup__markings {
+			block-size: 100%;
+			color: var(--gaffr-pitch-line, var(--_line));
+			display: block;
+			inline-size: 100%;
+			inset: 0;
+			position: absolute;
+		}
+
+		.gaffr-lineup__players {
+			inset: 0;
+			position: absolute;
+		}
+
+		.gaffr-lineup__player {
+			flex-direction: column;
+			font-size: var(--_small);
+			gap: 0.25em;
+			inline-size: 19%;
+			inset-block-start: var(--gaffr-y);
+			inset-inline-start: var(--gaffr-x);
+			line-height: 1.2;
+			margin-inline-start: -9.5%;
+			padding: 0;
+			position: absolute;
+			text-align: center;
+			transform: translateY(-50%);
+		}
+	}
+}

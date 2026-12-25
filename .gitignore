@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.*/
+!.github/
+!.well-known/
+build/
+node_modules/
+release/
+vendor/
+demo/.export/
+*.zip
+*.cache

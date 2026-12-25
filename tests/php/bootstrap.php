@@ -1,0 +1,27 @@
+<?php
+/**
+ * Loads the WordPress test library and the plugin.
+ *
+ * @package gaffr
+ */
+
+$gaffr_tests_dir = getenv( 'WP_TESTS_DIR' );
+if ( ! $gaffr_tests_dir ) {
+	$gaffr_tests_dir = rtrim( sys_get_temp_dir(), '/' ) . '/wordpress-tests-lib';
+}
+if ( ! file_exists( $gaffr_tests_dir . '/includes/functions.php' ) ) {
+	echo 'WordPress test library not found. Set WP_TESTS_DIR.' . PHP_EOL;
+	exit( 1 );
+}
+
+require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+require_once $gaffr_tests_dir . '/includes/functions.php';
+
+tests_add_filter(
+	'muplugins_loaded',
+	static function () {
+		require dirname( __DIR__, 2 ) . '/gaffr.php';
+	}
+);
+
+require $gaffr_tests_dir . '/includes/bootstrap.php';

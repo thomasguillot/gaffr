@@ -1,0 +1,73 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-form-guide {
+	@include tokens;
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em 1em;
+
+	.gaffr-form-guide__team {
+		@include title;
+	}
+
+	.gaffr-form-guide__results {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375em;
+	}
+
+	.gaffr-form-guide__chip {
+		@include numeric;
+		align-items: center;
+		appearance: none;
+		background: transparent;
+		block-size: 2rem;
+		border: 2px solid currentcolor;
+		border-radius: var(--gaffr-chip-radius, var(--_radius));
+		color: inherit;
+		display: inline-flex;
+		font-size: 0.9375rem;
+		font-weight: 700;
+		justify-content: center;
+		line-height: 1;
+		min-inline-size: 2rem;
+		padding: 0 0.3em;
+	}
+
+	button.gaffr-form-guide__chip {
+		cursor: pointer;
+	}
+
+	.gaffr-form-guide__chip--win {
+		background: var(--_positive);
+		border-color: var(--_positive);
+		color: var(--_on-positive);
+	}
+
+	.gaffr-form-guide__chip--loss {
+		background: var(--_negative);
+		border-color: var(--_negative);
+		color: var(--_on-negative);
+	}
+
+	.gaffr-form-guide__detail {
+		--_tip: var(--gaffr-button-background, var(--wp--preset--color--contrast, CanvasText));
+
+		background:
+			linear-gradient(var(--_tip) 0 0),
+			var(--wp--preset--color--base, Canvas);
+		border: 0;
+		border-radius: var(--_radius);
+		color: var(--gaffr-button-color, var(--wp--preset--color--base, Canvas));
+		font-size: 0.875rem;
+		padding: 0.4em 0.75em;
+
+		@supports (position-area: top) {
+			inset: auto;
+			margin: 0 0 0.4em;
+			position-area: top;
+			position-try-fallbacks: flip-block, flip-inline;
+		}
+	}
+}

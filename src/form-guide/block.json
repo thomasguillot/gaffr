@@ -1,0 +1,83 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/form-guide",
+	"version": "1.0.0",
+	"title": "Form Guide",
+	"category": "gaffr",
+	"description": "Show a team’s latest results as a row of chips.",
+	"keywords": [ "form", "results", "team", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"teamName": {
+			"type": "string",
+			"default": ""
+		},
+		"results": {
+			"type": "array",
+			"default": []
+		},
+		"labels": {
+			"type": "object",
+			"default": {}
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"teamName": "Tarrow Bay",
+			"results": [
+				{
+					"result": "win"
+				},
+				{
+					"result": "win"
+				},
+				{
+					"result": "draw"
+				},
+				{
+					"result": "loss"
+				},
+				{
+					"result": "win"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

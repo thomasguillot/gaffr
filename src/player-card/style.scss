@@ -1,0 +1,91 @@
+@use "../shared/tokens" as *;
+
+:where(.wp-block-gaffr-player-card) {
+	border: 1px solid var(--_line);
+	border-radius: var(--_radius);
+}
+
+.wp-block-gaffr-player-card {
+	@include tokens;
+	display: flow-root;
+	overflow: clip;
+
+	.gaffr-player-card__photo {
+		aspect-ratio: 4 / 5;
+		block-size: auto;
+		display: block;
+		inline-size: 100%;
+		object-fit: cover;
+		object-position: top;
+	}
+
+	.gaffr-player-card__body {
+		padding: 1em;
+	}
+
+	.gaffr-player-card__heading {
+		align-items: baseline;
+		display: flex;
+		gap: 0.5em;
+	}
+
+	.gaffr-player-card__name {
+		@include title;
+		font-size: 1.375em;
+	}
+
+	.gaffr-player-card__number {
+		@include numeric;
+		color: var(--_accent);
+		font-size: 1.375em;
+		font-weight: 800;
+	}
+
+	.gaffr-player-card__position {
+		color: var(--_muted);
+	}
+
+	.gaffr-player-card__stats {
+		border-block-start: 1px solid var(--_line);
+		display: grid;
+		gap: 0.75em;
+		grid-template-columns: repeat(auto-fit, minmax(5em, 1fr));
+		margin-block-start: 0.75em;
+		padding-block-start: 0.75em;
+	}
+
+	.gaffr-player-card__stat {
+		display: flex;
+		flex-direction: column;
+	}
+
+	dt,
+	.gaffr-player-card__stat-label {
+		color: var(--_muted);
+		font-size: var(--_small);
+		font-weight: 400;
+	}
+
+	dd,
+	.gaffr-player-card__stat-value {
+		@include numeric;
+		font-size: 1.25em;
+		font-weight: 700;
+	}
+}
+
+@container (width >= 480px) {
+
+	.wp-block-gaffr-player-card {
+
+		.gaffr-player-card__photo {
+			float: inline-start;
+			inline-size: 40%;
+		}
+
+		.gaffr-player-card__photo + .gaffr-player-card__body,
+		.gaffr-player-card__media:has(img) + .gaffr-player-card__body {
+			margin-inline-start: 40%;
+		}
+	}
+}

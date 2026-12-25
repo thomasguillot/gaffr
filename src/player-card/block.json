@@ -1,0 +1,91 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/player-card",
+	"version": "1.0.0",
+	"title": "Player Card",
+	"category": "gaffr",
+	"description": "Introduce a player with a photo, position and a few numbers.",
+	"keywords": [ "player", "profile", "athlete", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"photo": {
+			"type": "object",
+			"default": {}
+		},
+		"name": {
+			"type": "string",
+			"default": ""
+		},
+		"number": {
+			"type": "string",
+			"default": ""
+		},
+		"position": {
+			"type": "string",
+			"default": ""
+		},
+		"team": {
+			"type": "string",
+			"default": ""
+		},
+		"stats": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"name": "Player Name",
+			"number": "10",
+			"position": "Midfielder",
+			"team": "Tarrow Bay",
+			"stats": [
+				{
+					"label": "Games",
+					"value": "21"
+				},
+				{
+					"label": "Goals",
+					"value": "8"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

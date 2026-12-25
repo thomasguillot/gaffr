@@ -1,0 +1,598 @@
+<?php
+/**
+ * Live blog storage: one post per entry, and a status per live blog.
+ *
+ * An entry is a "gaffr_entry" post. Its parent is the post that contains the
+ * block, and its _gaffr_liveblog meta holds the block's ID, so a live blog is
+ * identified by both. The status is kept in the parent's post meta.
+ *
+ * @package gaffr
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Seconds a cursor reaches back. Entries are saved with one-second precision
+ * and may be written a moment after their timestamp, so a poll repeats the last
+ * few seconds and the reader's page skips versions it already has.
+ */
+define( 'GAFFR_CURSOR_OVERLAP', 10 );
+
+/**
+ * Register the entry post type. It has no screens, URLs or REST routes of its
+ * own: entries are managed in the block and served by the gaffr/v1 routes.
+ */
+function gaffr_register_post_type() {
+	register_post_type(
+		'gaffr_entry',
+		array(
+			'labels'           => array(
+				'name'          => __( 'Live blog entries', 'gaffr' ),
+				'singular_name' => __( 'Live blog entry', 'gaffr' ),
+			),
+			'public'           => false,
+			'show_ui'          => false,
+			'show_in_rest'     => false,
+			'rewrite'          => false,
+			'query_var'        => false,
+			'can_export'       => true,
+			'delete_with_user' => false,
+			'supports'         => array( 'title', 'editor', 'author' ),
+		)
+	);
+}
+add_action( 'init', 'gaffr_register_post_type' );
+
+/**
+ * Check the format of a live blog ID.
+ *
+ * @param mixed $liveblog_id Live blog ID.
+ * @return bool
+ */
+function gaffr_is_liveblog_id( $liveblog_id ) {
+	return is_string( $liveblog_id ) && 1 === preg_match( '/^[a-z0-9-]{8,64}$/', $liveblog_id );
+}
+
+/**
+ * Get the statuses a live blog can have.
+ *
+ * @return string[] Labels keyed by status.
+ */
+function gaffr_get_statuses() {
+	return array(
+		'not-started' => __( 'Not started', 'gaffr' ),
+		'live'        => __( 'Live', 'gaffr' ),
+		'paused'      => __( 'Paused', 'gaffr' ),
+		'ended'       => __( 'Ended', 'gaffr' ),
+	);
+}
+
+/**
+ * Get a live blog's status, start and end times and kind labels.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array {
+ *     @type string   $status   One of the keys of gaffr_get_statuses().
+ *     @type int      $started  When it first went live, as a Unix timestamp, or 0.
+ *     @type int      $ended    When it ended, or 0.
+ *     @type int      $modified When any of this last changed, or 0.
+ *     @type string[] $labels   Replacement kind labels keyed by kind.
+ * }
+ */
+function gaffr_get_state( $post_id, $liveblog_id ) {
+	$stored = get_post_meta( $post_id, '_gaffr_liveblog_' . $liveblog_id, true );
+	$state  = wp_parse_args(
+		is_array( $stored ) ? $stored : array(),
+		array(
+			'status'   => 'not-started',
+			'started'  => 0,
+			'ended'    => 0,
+			'modified' => 0,
+			'labels'   => array(),
+		)
+	);
+	if ( ! isset( gaffr_get_statuses()[ $state['status'] ] ) ) {
+		$state['status'] = 'not-started';
+	}
+	return $state;
+}
+
+/**
+ * Change a live blog's status or kind labels.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $changes     New values for status and labels. Both are optional.
+ * @return array The new state.
+ */
+function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
+	$state    = gaffr_get_state( $post_id, $liveblog_id );
+	$previous = $state['status'];
+	$now      = time();
+
+	if ( isset( $changes['status'] ) && isset( gaffr_get_statuses()[ $changes['status'] ] ) ) {
+		$state['status'] = $changes['status'];
+		if ( 'live' === $state['status'] && ! $state['started'] ) {
+			$state['started'] = $now;
+		}
+		if ( 'ended' === $state['status'] ) {
+			$state['ended'] = 'ended' === $previous && $state['ended'] ? $state['ended'] : $now;
+		} else {
+			$state['ended'] = 0;
+		}
+	}
+
+	if ( isset( $changes['labels'] ) && is_array( $changes['labels'] ) ) {
+		$state['labels'] = array();
+		foreach ( $changes['labels'] as $kind => $label ) {
+			$label = is_string( $label ) ? mb_substr( sanitize_text_field( $label ), 0, 40 ) : '';
+			if ( '' !== $label ) {
+				$state['labels'][ sanitize_key( $kind ) ] = $label;
+			}
+		}
+	}
+
+	$state['modified'] = $now;
+	update_post_meta( $post_id, '_gaffr_liveblog_' . $liveblog_id, wp_slash( $state ) );
+
+	if ( $previous !== $state['status'] ) {
+		// Page caches purge on this, so a cached copy does not keep saying "Live".
+		clean_post_cache( $post_id );
+
+		/**
+		 * Fires after a live blog's status changes.
+		 *
+		 * @param int    $post_id     ID of the post that contains the block.
+		 * @param string $liveblog_id Live blog ID.
+		 * @param string $status      New status.
+		 * @param string $previous    Previous status.
+		 */
+		do_action( 'gaffr_liveblog_status_changed', $post_id, $liveblog_id, $state['status'], $previous );
+	}
+
+	return $state;
+}
+
+/**
+ * Get the score kept with a live blog, for the scoreboards that follow it.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array|null homeScore, awayScore and status, and homeScorers and
+ *                    awayScorers as rows with a text. Null when none was saved.
+ */
+function gaffr_get_score( $post_id, $liveblog_id ) {
+	$score = get_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id, true );
+	return is_array( $score ) ? $score : null;
+}
+
+/**
+ * Save the score kept with a live blog.
+ *
+ * It has its own meta key, so saving it cannot undo a status change made at
+ * the same moment.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $score       See gaffr_get_score().
+ * @return array The saved score.
+ */
+function gaffr_update_score( $post_id, $liveblog_id, $score ) {
+	$clean = array();
+	foreach ( array( 'homeScore', 'awayScore', 'status' ) as $key ) {
+		$clean[ $key ] = esc_html( mb_substr( gaffr_field( $score, $key ), 0, 40 ) );
+	}
+	foreach ( array( 'homeScorers', 'awayScorers' ) as $key ) {
+		$clean[ $key ] = array();
+		foreach ( array_slice( gaffr_rows( $score, $key ), 0, 40 ) as $row ) {
+			$clean[ $key ][] = array( 'text' => esc_html( mb_substr( gaffr_field( $row, 'text' ), 0, 80 ) ) );
+		}
+	}
+	update_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id, wp_slash( $clean ) );
+
+	/**
+	 * Fires after the score kept with a live blog is saved.
+	 *
+	 * @param array  $clean       The score. See gaffr_get_score().
+	 * @param int    $post_id     ID of the post that contains the block.
+	 * @param string $liveblog_id Live blog ID.
+	 */
+	do_action( 'gaffr_score_saved', $clean, $post_id, $liveblog_id );
+
+	return $clean;
+}
+
+/**
+ * Tags allowed in an entry.
+ *
+ * @return array[]
+ */
+function gaffr_entry_kses() {
+	return array(
+		'a'      => array(
+			'href'   => true,
+			'target' => true,
+			'rel'    => true,
+		),
+		'strong' => array(),
+		'b'      => array(),
+		'em'     => array(),
+		'i'      => array(),
+		's'      => array(),
+		'code'   => array(),
+		'br'     => array(),
+	);
+}
+
+/**
+ * Get a live blog's entries.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $args {
+ *     Optional.
+ *
+ *     @type string $order  "desc" for newest first, "asc" for oldest first.
+ *     @type int    $since  Only entries changed since this timestamp, including deleted ones.
+ *     @type bool   $pinned Only pinned entries.
+ * }
+ * @return array[] Entries. See gaffr_prepare_entry().
+ */
+function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
+	if ( ! $post_id || ! gaffr_is_liveblog_id( $liveblog_id ) ) {
+		return array();
+	}
+
+	$order = isset( $args['order'] ) && 'asc' === $args['order'] ? 'ASC' : 'DESC';
+	$query = array(
+		'post_type'              => 'gaffr_entry',
+		'post_parent'            => $post_id,
+		'post_status'            => 'publish',
+		'nopaging'               => true,
+		'no_found_rows'          => true,
+		'update_post_term_cache' => false,
+		'orderby'                => array(
+			'date' => $order,
+			'ID'   => $order,
+		),
+		// post_parent narrows the query to one post's entries before this runs.
+		'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			array(
+				'key'   => '_gaffr_liveblog',
+				'value' => $liveblog_id,
+			),
+		),
+	);
+
+	if ( ! empty( $args['pinned'] ) ) {
+		$query['meta_query'][] = array(
+			'key'   => '_gaffr_pinned',
+			'value' => '1',
+		);
+	}
+
+	if ( ! empty( $args['since'] ) ) {
+		$query['post_status'] = array( 'publish', 'trash' );
+		$query['date_query']  = array(
+			array(
+				'column'    => 'post_modified_gmt',
+				'after'     => gmdate( 'Y-m-d H:i:s', max( 0, (int) $args['since'] - GAFFR_CURSOR_OVERLAP ) ),
+				'inclusive' => true,
+			),
+		);
+	}
+
+	$posts = new WP_Query( $query );
+	return array_map( 'gaffr_prepare_entry', $posts->posts );
+}
+
+/**
+ * Get the IDs of every published entry of a live blog.
+ *
+ * Changes since a cursor cannot tell a page about an entry that was deleted for
+ * good, or added by an import. Pages compare their entries with this list.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return int[]
+ */
+function gaffr_get_entry_ids( $post_id, $liveblog_id ) {
+	return array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'   => 'gaffr_entry',
+				'post_parent' => $post_id,
+				'post_status' => 'publish',
+				'fields'      => 'ids',
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'meta_key'    => '_gaffr_liveblog', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'  => $liveblog_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		)
+	);
+}
+
+/**
+ * Get when anything in a live blog last changed: an entry added, edited or
+ * deleted, or the status.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return int Unix timestamp, or 0.
+ */
+function gaffr_get_cursor( $post_id, $liveblog_id ) {
+	$posts = get_posts(
+		array(
+			'post_type'              => 'gaffr_entry',
+			'post_parent'            => $post_id,
+			'post_status'            => array( 'publish', 'trash' ),
+			'numberposts'            => 1,
+			'orderby'                => 'modified',
+			'update_post_term_cache' => false,
+			'meta_key'               => '_gaffr_liveblog', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'             => $liveblog_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		)
+	);
+	$state = gaffr_get_state( $post_id, $liveblog_id );
+	return max( (int) $state['modified'], $posts ? (int) get_post_modified_time( 'U', true, $posts[0] ) : 0 );
+}
+
+/**
+ * Turn an entry post into plain data.
+ *
+ * @param WP_Post $post Entry post.
+ * @return array
+ */
+function gaffr_prepare_entry( $post ) {
+	$entry = array(
+		'id'       => (int) $post->ID,
+		'minute'   => (string) get_post_meta( $post->ID, '_gaffr_minute', true ),
+		'kind'     => (string) get_post_meta( $post->ID, '_gaffr_kind', true ),
+		'content'  => (string) $post->post_content,
+		'image'    => (int) get_post_meta( $post->ID, '_gaffr_image', true ),
+		'pinned'   => '1' === get_post_meta( $post->ID, '_gaffr_pinned', true ),
+		'date'     => (int) get_post_time( 'U', true, $post ),
+		'modified' => (int) get_post_modified_time( 'U', true, $post ),
+		'deleted'  => 'trash' === $post->post_status,
+	);
+
+	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'] ) ) ), 0, 10 );
+	return $entry;
+}
+
+/**
+ * Get one entry of a live blog.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param int    $entry_id    Entry ID.
+ * @return WP_Post|null
+ */
+function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
+	$post = get_post( $entry_id );
+	if (
+		! $post
+		|| 'gaffr_entry' !== $post->post_type
+		|| (int) $post->post_parent !== (int) $post_id
+		|| get_post_meta( $post->ID, '_gaffr_liveblog', true ) !== $liveblog_id
+	) {
+		return null;
+	}
+	return $post;
+}
+
+/**
+ * Create an entry, or update one.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $data        Any of minute, kind, content, image, pinned and
+ *                            date (a Unix timestamp, for new entries).
+ * @param int    $entry_id    Entry to update. A new one is created without it.
+ * @return array|WP_Error The saved entry.
+ */
+function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
+	$current = array(
+		'minute'  => '',
+		'kind'    => '',
+		'content' => '',
+		'image'   => 0,
+		'pinned'  => false,
+	);
+	if ( $entry_id ) {
+		$existing = gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id );
+		if ( ! $existing ) {
+			return new WP_Error( 'gaffr_entry_not_found', __( 'This entry does not exist.', 'gaffr' ), array( 'status' => 404 ) );
+		}
+		$current = array_intersect_key( gaffr_prepare_entry( $existing ), $current );
+	}
+
+	$data    = wp_parse_args( $data, $current );
+	$minute  = mb_substr( sanitize_text_field( $data['minute'] ), 0, 20 );
+	$kind    = isset( gaffr_get_kinds()[ $data['kind'] ] ) ? $data['kind'] : '';
+	$image   = absint( $data['image'] );
+	$content = trim( wp_kses( $data['content'], gaffr_entry_kses(), array( 'http', 'https', 'mailto', 'tel' ) ) );
+	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );
+
+	if ( $image && ! wp_attachment_is_image( $image ) ) {
+		$image = 0;
+	}
+	if ( '' === $text && ! $image && '' === $kind ) {
+		return new WP_Error( 'gaffr_entry_empty', __( 'Write something, or pick a kind or an image, before you publish.', 'gaffr' ), array( 'status' => 400 ) );
+	}
+	if ( '' === $text ) {
+		$content = '';
+	}
+
+	$post = array(
+		'post_type'      => 'gaffr_entry',
+		'post_status'    => 'publish',
+		'post_parent'    => $post_id,
+		'post_title'     => wp_html_excerpt( trim( $minute . ' ' . ( '' === $text ? gaffr_kind_label( $kind ) : $text ) ), 80 ),
+		'post_content'   => $content,
+		'comment_status' => 'closed',
+		'ping_status'    => 'closed',
+		'meta_input'     => array(
+			'_gaffr_liveblog' => $liveblog_id,
+			'_gaffr_minute'   => $minute,
+			'_gaffr_kind'     => $kind,
+			'_gaffr_image'    => $image,
+			'_gaffr_pinned'   => $data['pinned'] ? '1' : '',
+		),
+	);
+	if ( '' === $post['post_title'] ) {
+		$post['post_title'] = __( 'Live blog entry', 'gaffr' );
+	}
+
+	if ( $entry_id ) {
+		$post['ID'] = $entry_id;
+		$saved      = wp_update_post( wp_slash( $post ), true );
+	} else {
+		if ( ! empty( $data['date'] ) ) {
+			$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', (int) $data['date'] );
+			$post['post_date']     = get_date_from_gmt( $post['post_date_gmt'] );
+		}
+		$saved = wp_insert_post( wp_slash( $post ), true );
+		if ( ! empty( $data['date'] ) && ! is_wp_error( $saved ) ) {
+			// A new post with a past date also gets a past modified date, and
+			// open pages would never learn about it.
+			$saved = wp_update_post( array( 'ID' => $saved ), true );
+		}
+	}
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	$entry = gaffr_prepare_entry( get_post( $saved ) );
+
+	/**
+	 * Fires after a live blog entry is published or edited.
+	 *
+	 * @param array  $entry       The entry. See gaffr_prepare_entry().
+	 * @param int    $post_id     ID of the post that contains the block.
+	 * @param string $liveblog_id Live blog ID.
+	 * @param bool   $is_new      Whether the entry was just created.
+	 */
+	do_action( 'gaffr_entry_saved', $entry, $post_id, $liveblog_id, ! $entry_id );
+
+	return $entry;
+}
+
+/**
+ * Delete an entry, or bring a deleted one back.
+ *
+ * A deleted entry is kept in the trash, so that open pages learn about it and
+ * the editor can undo. WordPress empties the trash after 30 days.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param int    $entry_id    Entry ID.
+ * @param bool   $deleted     Whether the entry should be deleted.
+ * @return array|WP_Error The entry.
+ */
+function gaffr_set_entry_deleted( $post_id, $liveblog_id, $entry_id, $deleted ) {
+	$post = gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id );
+	if ( ! $post ) {
+		return new WP_Error( 'gaffr_entry_not_found', __( 'This entry does not exist.', 'gaffr' ), array( 'status' => 404 ) );
+	}
+
+	if ( $deleted ) {
+		update_post_meta( $entry_id, '_wp_trash_meta_status', 'publish' );
+		update_post_meta( $entry_id, '_wp_trash_meta_time', time() );
+	} else {
+		delete_post_meta( $entry_id, '_wp_trash_meta_status' );
+		delete_post_meta( $entry_id, '_wp_trash_meta_time' );
+	}
+
+	// wp_trash_post() deletes for good when EMPTY_TRASH_DAYS is 0.
+	$saved = wp_update_post(
+		array(
+			'ID'          => $entry_id,
+			'post_status' => $deleted ? 'trash' : 'publish',
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	$entry = gaffr_prepare_entry( get_post( $entry_id ) );
+	if ( $deleted ) {
+		/**
+		 * Fires after a live blog entry is deleted.
+		 *
+		 * @param array  $entry       The entry. See gaffr_prepare_entry().
+		 * @param int    $post_id     ID of the post that contains the block.
+		 * @param string $liveblog_id Live blog ID.
+		 */
+		do_action( 'gaffr_entry_deleted', $entry, $post_id, $liveblog_id );
+	} else {
+		/** This action is documented in includes/entries.php */
+		do_action( 'gaffr_entry_saved', $entry, $post_id, $liveblog_id, false );
+	}
+	return $entry;
+}
+
+/**
+ * Delete a post's entries when the post is deleted for good.
+ *
+ * @param int     $post_id Post ID.
+ * @param WP_Post $post    Post object.
+ */
+function gaffr_delete_entries_with_parent( $post_id, $post ) {
+	if ( 'gaffr_entry' === $post->post_type || 'revision' === $post->post_type ) {
+		return;
+	}
+	$entries = get_posts(
+		array(
+			'post_type'   => 'gaffr_entry',
+			'post_parent' => $post_id,
+			'post_status' => array( 'publish', 'trash' ),
+			'fields'      => 'ids',
+			'numberposts' => -1,
+		)
+	);
+	foreach ( $entries as $entry_id ) {
+		wp_delete_post( $entry_id, true );
+	}
+}
+add_action( 'before_delete_post', 'gaffr_delete_entries_with_parent', 10, 2 );
+
+/**
+ * Check whether anyone may read a live blog's entries: the post must be
+ * published without a password, and its saved content must contain the block.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return bool
+ */
+function gaffr_is_liveblog_public( $post_id, $liveblog_id ) {
+	$post   = get_post( $post_id );
+	$public = $post
+		&& gaffr_is_liveblog_id( $liveblog_id )
+		&& '' === $post->post_password
+		&& is_post_publicly_viewable( $post );
+
+	// Scoreboards and timelines also mention the ID, so look at the block itself.
+	if ( $public && ! preg_match( '/<!-- wp:gaffr\/liveblog \{[^>]*"liveblogId":"' . $liveblog_id . '"/', $post->post_content ) ) {
+		// A synced pattern keeps the block's ID in its own post.
+		$public = has_block( 'core/block', $post );
+	}
+
+	/**
+	 * Filters whether anyone may read a live blog's entries.
+	 *
+	 * Return true only when every visitor can open the page itself.
+	 *
+	 * @param bool   $public      Whether the entries are public.
+	 * @param int    $post_id     ID of the post that contains the block.
+	 * @param string $liveblog_id Live blog ID.
+	 */
+	return (bool) apply_filters( 'gaffr_liveblog_is_public', (bool) $public, $post_id, $liveblog_id );
+}

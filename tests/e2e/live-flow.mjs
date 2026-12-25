@@ -1,0 +1,952 @@
+#!/usr/bin/env node
+/**
+ * Runs the live blog end to end in a real browser, on a throwaway site with
+ * the plugin active. It creates its own posts and users, and deletes them.
+ *
+ * SITE_URL     Site address. Default: http://localhost:8888
+ * WP_CLI       Command that runs WP-CLI on the site. Default: wp
+ * CHROMIUM     Path to a Chromium binary. Default: the one Playwright installed.
+ * SCREENSHOTS  Folder for screenshots. None are taken without it.
+ *
+ * Usage: node tests/e2e/live-flow.mjs
+ */
+
+/* eslint-disable no-console, @wordpress/no-global-active-element -- command-line script. */
+import { execSync } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const SITE = process.env.SITE_URL || 'http://localhost:8888';
+const WP = process.env.WP_CLI || 'wp';
+const EDITOR = 'iframe[name="editor-canvas"]';
+
+let passed = 0;
+const failures = [];
+function check( label, ok, detail = '' ) {
+	if ( ok ) {
+		passed++;
+	} else {
+		failures.push( label );
+	}
+	console.log(
+		( ok ? 'ok    ' : 'FAIL  ' ) +
+			label +
+			( detail !== '' ? ' (' + detail + ')' : '' )
+	);
+}
+
+const php = ( code ) => {
+	const out = execSync( WP + ' eval-file -', {
+		input: '<?php ' + code,
+		encoding: 'utf8',
+	} );
+	return JSON.parse( out.slice( out.indexOf( '@@' ) + 2 ) || 'null' );
+};
+const returns = ( code ) => php( code + ' echo "@@" . wp_json_encode( $r );' );
+
+const setup = () =>
+	returns( `
+	$r = array( 'users' => array(), 'posts' => array() );
+	foreach ( array( 'editor' => 'editor', 'author' => 'author', 'other' => 'author', 'subscriber' => 'subscriber' ) as $name => $role ) {
+		$r['users'][ $name ] = wp_insert_user( array( 'user_login' => 'gaffr-e2e-' . $name, 'user_email' => 'gaffr-e2e-' . $name . '@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => $role ) );
+	}
+	$text  = '<!-- wp:paragraph --><p>Before the feed.</p><!-- /wp:paragraph -->';
+	$after = str_repeat( '<!-- wp:paragraph --><p>After the feed.</p><!-- /wp:paragraph -->', 30 );
+	$block = static function ( $id, $more = array() ) { return get_comment_delimited_block_content( 'gaffr/liveblog', array_merge( array( 'liveblogId' => $id ), $more ), '' ); };
+	$make  = static function ( $name, $content, $args = array() ) use ( &$r ) {
+		$r['posts'][ $name ] = wp_insert_post( array_merge( array( 'post_title' => 'E2E ' . $name . ' ' . time(), 'post_status' => 'publish', 'post_author' => $r['users']['author'], 'post_content' => $content ), $args ) );
+	};
+	$make( 'live', $text . $block( 'e2e-live-0001' ) . $after );
+	$follow = static function ( $name, $attributes ) { return get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' ); };
+	$make( 'match', $follow( 'scoreboard', array( 'liveblogId' => 'e2e-match-0001', 'homeName' => 'Home Side', 'awayName' => 'Away Side', 'homeScore' => '0', 'awayScore' => '0', 'status' => "1'" ) ) . $block( 'e2e-match-0001', array( 'perPage' => 5 ) ) . $follow( 'timeline', array( 'source' => 'liveblog', 'liveblogId' => 'e2e-match-0001' ) ) );
+	$make( 'match-asc', $block( 'e2e-match-asc-0001', array( 'perPage' => 0, 'order' => 'asc' ) ) );
+	foreach ( array( 'match' => 'e2e-match-0001', 'match-asc' => 'e2e-match-asc-0001' ) as $name => $id ) {
+		for ( $i = 1; $i <= 12; $i++ ) {
+			gaffr_save_entry( $r['posts'][ $name ], $id, array( 'minute' => $i . "'", 'content' => 'Match entry ' . $i, 'pinned' => 3 === $i, 'date' => time() - 3600 + $i * 60 ) );
+		}
+		gaffr_update_state( $r['posts'][ $name ], $id, array( 'status' => 'live' ) );
+	}
+	$make( 'two', $block( 'e2e-first-0001' ) . $block( 'e2e-second-0001' ) );
+	$make( 'draft', $block( 'e2e-draft-0001' ), array( 'post_status' => 'draft' ) );
+	$make( 'private', $block( 'e2e-private-0001' ), array( 'post_status' => 'private' ) );
+	$make( 'password', $block( 'e2e-password-0001' ), array( 'post_password' => 'sesame' ) );
+	foreach ( array( 'draft', 'private', 'password' ) as $name ) {
+		gaffr_save_entry( $r['posts'][ $name ], 'e2e-' . $name . '-0001', array( 'content' => 'Hidden entry' ) );
+	}
+	for ( $i = 1; $i <= 8; $i++ ) {
+		gaffr_save_entry( $r['posts']['live'], 'e2e-live-0001', array( 'minute' => $i . "'", 'content' => 'Entry number ' . $i . '. ' . str_repeat( 'More words to give it some height. ', 6 ), 'date' => time() - 3600 + $i * 60 ) );
+	}
+	gaffr_update_state( $r['posts']['live'], 'e2e-live-0001', array( 'status' => 'live' ) );
+	foreach ( $r['posts'] as $name => $id ) { $r['urls'][ $name ] = get_permalink( $id ); }
+	` );
+
+const cleanUp = () =>
+	php( `
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	foreach ( get_posts( array( 'post_type' => 'post', 's' => 'E2E', 'post_status' => 'any', 'numberposts' => -1 ) ) as $post ) { if ( 0 === strpos( $post->post_title, 'E2E ' ) ) { wp_delete_post( $post->ID, true ); } }
+	foreach ( get_users( array( 'search' => 'gaffr-e2e-*' ) ) as $user ) { wp_delete_user( $user->ID ); }
+	echo '@@1';
+	` );
+
+const save = ( post, id, data, entry = 0 ) =>
+	returns(
+		'$r = gaffr_save_entry( ' +
+			post +
+			', "' +
+			id +
+			'", json_decode( base64_decode( "' +
+			Buffer.from( JSON.stringify( data ) ).toString( 'base64' ) +
+			'" ), true ), ' +
+			entry +
+			' );'
+	);
+const setStatus = ( post, id, status ) =>
+	returns(
+		'$r = gaffr_update_state( ' +
+			post +
+			', "' +
+			id +
+			'", array( "status" => "' +
+			status +
+			'" ) );'
+	);
+
+const browser = await chromium.launch( {
+	executablePath: process.env.CHROMIUM || undefined,
+} );
+const newContext = ( options = {} ) =>
+	browser.newContext( {
+		ignoreHTTPSErrors: true,
+		viewport: { width: 1280, height: 900 },
+		...options,
+	} );
+
+async function logIn( userId ) {
+	const context = await newContext();
+	const cookies = returns( `
+		$expires = time() + HOUR_IN_SECONDS;
+		$token   = WP_Session_Tokens::get_instance( ${ userId } )->create( $expires );
+		$secure  = 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME );
+		$r       = array( array( $secure ? SECURE_AUTH_COOKIE : AUTH_COOKIE, wp_generate_auth_cookie( ${ userId }, $expires, $secure ? 'secure_auth' : 'auth', $token ) ), array( LOGGED_IN_COOKIE, wp_generate_auth_cookie( ${ userId }, $expires, 'logged_in', $token ) ) );
+	` );
+	await context.addCookies(
+		cookies.map( ( [ name, value ] ) => ( {
+			name,
+			value: encodeURIComponent( value ),
+			url: SITE,
+		} ) )
+	);
+	return context;
+}
+
+async function asUser( context ) {
+	const nonce = context
+		? await (
+				await context.request.get(
+					SITE + '/wp-admin/admin-ajax.php?action=rest-nonce'
+				)
+			).text()
+		: '';
+	const request = ( context ?? ( await newContext() ) ).request;
+	return async ( method, path, data ) => {
+		const response = await request.fetch(
+			SITE + '/wp-json/gaffr/v1/liveblogs/' + path,
+			{
+				method,
+				data,
+				headers: nonce ? { 'X-WP-Nonce': nonce } : {},
+			}
+		);
+		return {
+			status: response.status(),
+			headers: response.headers(),
+			body: await response.json(),
+		};
+	};
+}
+
+async function openEditor( context, post ) {
+	const page = await context.newPage();
+	page.problems = [];
+	page.on( 'pageerror', ( error ) => page.problems.push( error.message ) );
+	page.on( 'console', ( message ) => {
+		if (
+			message.type() === 'error' &&
+			! /Failed to load resource|validateDOMNesting/.test(
+				message.text()
+			)
+		) {
+			page.problems.push( message.text().slice( 0, 300 ) );
+		}
+	} );
+	await page.goto(
+		SITE + '/wp-admin/post.php?post=' + post + '&action=edit'
+	);
+	await page.waitForFunction(
+		() =>
+			window.wp?.data?.select( 'core/block-editor' )?.getBlockCount() > 0
+	);
+	await page.evaluate( () =>
+		window.wp.data
+			.dispatch( 'core/preferences' )
+			.set( 'core/edit-post', 'welcomeGuide', false )
+	);
+	const canvas = page.frameLocator( EDITOR );
+	await canvas
+		.getByRole( 'textbox', { name: 'Entry text' } )
+		.first()
+		.waitFor();
+	return { page, canvas };
+}
+
+// Counts polls and replaces the clock, so an interval passes in an instant.
+async function openReader( url, { fakeClock = true, viewport } = {} ) {
+	const context = await newContext( viewport ? { viewport } : {} );
+	const page = await context.newPage();
+	page.polls = 0;
+	page.on( 'request', ( request ) => {
+		if ( request.url().includes( '/updates' ) ) {
+			page.polls++;
+		}
+	} );
+	if ( fakeClock ) {
+		await page.clock.install();
+	}
+	const first = page.waitForResponse( ( response ) =>
+		response.url().includes( '/updates' )
+	);
+	await page.goto( url );
+	page.firstPoll = first.catch( () => null );
+	return page;
+}
+const settle = () => new Promise( ( resolve ) => setTimeout( resolve, 700 ) );
+async function nextPoll( page, seconds = 61 ) {
+	// In small steps, so that a request has real time to finish before the page's
+	// own 20-second limit on it passes.
+	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
+		await page.clock.runFor( Math.min( 10, seconds - elapsed ) * 1000 );
+		await new Promise( ( resolve ) => setTimeout( resolve, 120 ) );
+	}
+	await settle();
+}
+const feedTexts = ( page ) =>
+	page
+		.locator( '.gaffr-liveblog__entry .gaffr-liveblog__text' )
+		.allInnerTexts();
+
+let site;
+try {
+	cleanUp();
+	site = setup();
+	const { posts, urls, users } = site;
+	const live = posts.live + '/e2e-live-0001';
+
+	console.log( '\nLive flow, in real time' );
+	const authorContext = await logIn( users.author );
+	const reader = await openReader( urls.live, { fakeClock: false } );
+	await reader.firstPoll;
+	const { page: editor, canvas } = await openEditor(
+		authorContext,
+		posts.live
+	);
+	const before = returns(
+		'$r = get_post( ' + posts.live + ' )->post_modified_gmt;'
+	);
+	await canvas.getByLabel( 'Minute or time' ).fill( "70'" );
+	await canvas.getByLabel( 'Kind', { exact: true } ).selectOption( 'goal' );
+	await canvas.getByRole( 'textbox', { name: 'Entry text' } ).click();
+	await editor.keyboard.type( 'Published from the block' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await canvas
+		.locator( '.gaffr-liveblog__feed' )
+		.getByText( 'Published from the block' )
+		.waitFor();
+	const publishedAt = Date.now();
+	check(
+		'Composer is empty and focused after publishing',
+		await canvas
+			.getByRole( 'textbox', { name: 'Entry text' } )
+			.evaluate(
+				( el ) =>
+					el === el.ownerDocument.activeElement &&
+					! el.innerText.trim().replace( /\W/g, '' )
+			)
+	);
+	await reader
+		.getByText( 'Published from the block' )
+		.waitFor( { timeout: 70000 } );
+	const delay = Math.round( ( Date.now() - publishedAt ) / 1000 );
+	check(
+		'Reader sees the entry within one 60-second poll, without a reload',
+		delay <= 62,
+		delay + ' s'
+	);
+	check(
+		'Post was not updated',
+		before ===
+			returns( '$r = get_post( ' + posts.live + ' )->post_modified_gmt;' )
+	);
+	check(
+		'Post has no unsaved changes in the editor',
+		! ( await editor.evaluate( () =>
+			window.wp.data.select( 'core/editor' ).isEditedPostDirty()
+		) )
+	);
+	check(
+		'Announced once, politely',
+		( await reader.locator( '.gaffr-liveblog__announcer' ).innerText() ) ===
+			'1 new update'
+	);
+	await reader.close();
+
+	console.log( '\nEdits, deletions and undo' );
+	const reader2 = await openReader( urls.live );
+	await reader2.firstPoll;
+	await settle();
+	const row = canvas.locator( '.gaffr-liveblog__entry', {
+		hasText: 'Published from the block',
+	} );
+	await row.getByRole( 'button', { name: 'Edit entry' } ).click();
+	await editor.keyboard.press( 'End' );
+	await editor.keyboard.type( ', then edited' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await row.getByRole( 'button', { name: 'Edit entry' } ).waitFor();
+	await settle();
+	check(
+		'Focus returns to the edit button after saving',
+		( await editor.evaluate(
+			( selector ) =>
+				document
+					.querySelector( selector )
+					.contentDocument.activeElement.getAttribute( 'aria-label' ),
+			EDITOR
+		) ) === 'Edit entry'
+	);
+	await row.getByRole( 'button', { name: 'Pin as key event' } ).click();
+	await canvas.locator( '.gaffr-liveblog__entry.is-pinned' ).waitFor();
+	await nextPoll( reader2 );
+	check(
+		'Edit reaches the open page',
+		( await feedTexts( reader2 ) )[ 0 ].includes( 'then edited' )
+	);
+	check(
+		'Pinned entry reaches the key events strip',
+		await reader2.locator( '.gaffr-liveblog__key-events' ).isVisible()
+	);
+	await row.getByRole( 'button', { name: 'Delete entry' } ).click();
+	await row.waitFor( { state: 'detached' } );
+	await nextPoll( reader2 );
+	check(
+		'Deletion reaches the open page',
+		! ( await feedTexts( reader2 ) ).some( ( text ) =>
+			text.includes( 'then edited' )
+		)
+	);
+	check(
+		'Key events strip empties',
+		! ( await reader2.locator( '.gaffr-liveblog__key-events' ).isVisible() )
+	);
+	await editor
+		.locator( '.components-snackbar' )
+		.getByRole( 'button', { name: 'Undo' } )
+		.click();
+	await canvas
+		.locator( '.gaffr-liveblog__feed' )
+		.getByText( 'then edited' )
+		.waitFor();
+	await nextPoll( reader2 );
+	check(
+		'Undo brings it back on the open page',
+		( await feedTexts( reader2 ) )[ 0 ].includes( 'then edited' )
+	);
+
+	console.log( '\nReading position' );
+	await reader2.setViewportSize( { width: 800, height: 500 } );
+	const fifth = reader2.locator( '.gaffr-liveblog__entry' ).nth( 4 );
+	await fifth.evaluate( ( el ) =>
+		el.scrollIntoView( { block: 'start', behavior: 'instant' } )
+	);
+	const top = await fifth.evaluate(
+		( el ) => el.getBoundingClientRect().top
+	);
+	for ( const n of [ 1, 2, 3 ] ) {
+		save( posts.live, 'e2e-live-0001', {
+			content: 'While you were reading ' + n,
+		} );
+	}
+	await nextPoll( reader2 );
+	const button = reader2.locator( '.gaffr-liveblog__new' );
+	check(
+		'Scrolled reader gets a button',
+		( await button.innerText() ) === '3 new updates' &&
+			( await button.isVisible() )
+	);
+	check(
+		'Feed does not move',
+		Math.abs(
+			( await fifth.evaluate(
+				( el ) => el.getBoundingClientRect().top
+			) ) - top
+		) < 1
+	);
+	if ( process.env.SCREENSHOTS ) {
+		await reader2.screenshot( {
+			path: process.env.SCREENSHOTS + '/new-updates.png',
+		} );
+	}
+	await button.focus();
+	await reader2.keyboard.press( 'Enter' );
+	await settle();
+	check(
+		'Button inserts the entries and moves focus to the newest',
+		(
+			await reader2.evaluate( () => document.activeElement.innerText )
+		).includes( 'While you were reading 3' ) && ( await button.isHidden() )
+	);
+	check(
+		'No duplicate entries',
+		await reader2.evaluate( () => {
+			const ids = [
+				...document.querySelectorAll( '.gaffr-liveblog__entry' ),
+			].map( ( e ) => e.id );
+			return new Set( ids ).size === ids.length;
+		} )
+	);
+
+	console.log( '\nPolling' );
+	let polls = reader2.polls;
+	const setHidden = ( hidden ) =>
+		reader2.evaluate( ( value ) => {
+			Object.defineProperty( document, 'hidden', {
+				configurable: true,
+				get: () => value,
+			} );
+			document.dispatchEvent( new Event( 'visibilitychange' ) );
+		}, hidden );
+	await setHidden( true );
+	await nextPoll( reader2, 600 );
+	check(
+		'A hidden tab does not poll',
+		reader2.polls === polls,
+		reader2.polls - polls + ' polls in 10 minutes'
+	);
+	save( posts.live, 'e2e-live-0001', { content: 'Published while hidden' } );
+	await setHidden( false );
+	await settle();
+	check(
+		'It catches up at once on return',
+		reader2.polls === polls + 1 &&
+			( ( await reader2.content() ).includes(
+				'Published while hidden'
+			) ||
+				( await button.isVisible() ) )
+	);
+	await reader2.route( '**/updates*', ( route ) => route.abort() );
+	polls = reader2.polls;
+	await nextPoll( reader2, 60 * 15 );
+	check(
+		'Errors back off',
+		reader2.polls - polls <= 5,
+		reader2.polls - polls + ' polls in 15 minutes, 15 without errors'
+	);
+	await reader2.unroute( '**/updates*' );
+	setStatus( posts.live, 'e2e-live-0001', 'paused' );
+	await nextPoll( reader2, 60 * 16 );
+	check(
+		'Paused shows and keeps polling',
+		( await reader2
+			.locator( '.gaffr-liveblog__status-label' )
+			.innerText() ) === 'Paused'
+	);
+	setStatus( posts.live, 'e2e-live-0001', 'ended' );
+	await nextPoll( reader2 );
+	polls = reader2.polls;
+	await nextPoll( reader2, 600 );
+	check(
+		'Ended stops polling',
+		( await reader2
+			.locator( '.gaffr-liveblog__status-label' )
+			.innerText() ) === 'Ended' && reader2.polls === polls,
+		reader2.polls - polls + ' polls in 10 minutes'
+	);
+	await reader2.close();
+	setStatus( posts.live, 'e2e-live-0001', 'live' );
+
+	console.log( '\nStale page' );
+	const html = await (
+		await ( await newContext() ).request.get( urls.live )
+	).text();
+	save( posts.live, 'e2e-live-0001', {
+		content: 'Added after the page was cached',
+	} );
+	const staleContext = await newContext();
+	const stale = await staleContext.newPage();
+	await stale.route( urls.live, ( route ) =>
+		route.fulfill( { body: html, contentType: 'text/html' } )
+	);
+	await stale.goto( urls.live );
+	await stale
+		.getByText( 'Added after the page was cached' )
+		.waitFor( { timeout: 5000 } );
+	check(
+		'A page from a cache catches up on its first poll',
+		! html.includes( 'Added after the page was cached' )
+	);
+	await staleContext.close();
+
+	console.log( '\nEvery entry once' );
+	const readFeed = ( page ) =>
+		page.evaluate( () => {
+			const feed = [
+				...document.querySelectorAll( '.gaffr-liveblog__entry' ),
+			];
+			const keys = [
+				...document.querySelectorAll( '.gaffr-liveblog__key-event' ),
+			].map( ( item ) => item.innerText );
+			const texts = feed.map( ( item ) => item.innerText );
+			const dates = feed.map( ( item ) => Number( item.dataset.date ) );
+			return {
+				count: feed.length,
+				isUnique:
+					new Set( feed.map( ( { id } ) => id ) ).size ===
+						feed.length &&
+					new Set( texts ).size === texts.length &&
+					new Set( keys ).size === keys.length,
+				isDescending: dates.every(
+					( date, index ) => ! index || date <= dates[ index - 1 ]
+				),
+				isAscending: dates.every(
+					( date, index ) => ! index || date >= dates[ index - 1 ]
+				),
+				texts,
+				keys: keys.length,
+			};
+		} );
+	const recreate = ( name, id ) =>
+		returns(
+			'$p = ' +
+				posts[ name ] +
+				'; foreach ( gaffr_get_entries( $p, "' +
+				id +
+				'" ) as $e ) { wp_delete_post( $e["id"], true ); gaffr_save_entry( $p, "' +
+				id +
+				'", array_intersect_key( $e, array_flip( array( "minute", "content", "pinned", "date" ) ) ) ); } $r = 1;'
+		);
+	for ( const [ name, id, order ] of [
+		[ 'match', 'e2e-match-0001', 'isDescending' ],
+		[ 'match-asc', 'e2e-match-asc-0001', 'isAscending' ],
+	] ) {
+		const page = await openReader( urls[ name ] );
+		await page.firstPoll;
+		await nextPoll( page );
+		let feed = await readFeed( page );
+		check(
+			order + ': once each after two polls',
+			feed.isUnique && feed.count === 12 && feed[ order ]
+		);
+		for ( const n of [ 1, 2, 3 ] ) {
+			save( posts[ name ], id, { content: 'Extra ' + n } );
+		}
+		await nextPoll( page );
+		feed = await readFeed( page );
+		check(
+			order + ': once each after three new entries',
+			feed.isUnique && feed.count === 15 && feed[ order ],
+			feed.count
+		);
+		const target = returns(
+			'$r = gaffr_get_entries( ' + posts[ name ] + ', "' + id + '" )[8];'
+		);
+		const position = feed.texts.findIndex( ( text ) =>
+			text.includes( target.content )
+		);
+		save( posts[ name ], id, { content: 'Edited in place' }, target.id );
+		await nextPoll( page );
+		feed = await readFeed( page );
+		check(
+			order + ': an edited entry is replaced where it was',
+			feed.isUnique &&
+				feed.count === 15 &&
+				feed.texts[ position ].includes( 'Edited in place' )
+		);
+		recreate( name, id );
+		await nextPoll( page );
+		feed = await readFeed( page );
+		check(
+			order +
+				': entries deleted for good and added again are not doubled',
+			feed.isUnique &&
+				feed.count === 15 &&
+				feed.keys === 1 &&
+				feed[ order ],
+			feed.count + ' entries, ' + feed.keys + ' key event'
+		);
+		const more = page.locator( '.gaffr-liveblog__more' );
+		while ( await more.isVisible() ) {
+			await more.click();
+		}
+		feed = await readFeed( page );
+		check(
+			order + ': once each after Load more',
+			feed.isUnique &&
+				( await page
+					.locator( '.gaffr-liveblog__entry:visible' )
+					.count() ) === 15
+		);
+		await page.context().close();
+	}
+
+	console.log( '\nScoreboard and timeline' );
+	const fan = await openReader( urls.match );
+	await fan.firstPoll;
+	await settle();
+	const board = await openEditor( authorContext, posts.match );
+	const scoreboard = board.canvas.locator( '.wp-block-gaffr-scoreboard' );
+	const editorIds = await board.canvas
+		.locator( '.gaffr-liveblog__entry' )
+		.evaluateAll( ( items ) =>
+			items.map( ( { dataset } ) => dataset.entry )
+		);
+	recreate( 'match', 'e2e-match-0001' );
+	await board.page.waitForTimeout( 21000 );
+	const editorAfter = await board.canvas
+		.locator( '.gaffr-liveblog__entry' )
+		.evaluateAll( ( items ) =>
+			items.map( ( { dataset } ) => dataset.entry )
+		);
+	check(
+		'Editor feed: entries deleted for good and added again are not doubled',
+		editorAfter.length === 15 &&
+			new Set( editorAfter ).size === 15 &&
+			! editorAfter.some( ( item ) => editorIds.includes( item ) )
+	);
+	const type = async ( label, text ) => {
+		await scoreboard
+			.getByRole( 'textbox', { name: label, exact: true } )
+			.click();
+		await board.page.keyboard.press( 'ControlOrMeta+a' );
+		await board.page.keyboard.type( text );
+	};
+	await type( 'Home score', '1' );
+	await type( 'Status', "13'" );
+	await scoreboard.getByRole( 'button', { name: 'Add Home Scorer' } ).click();
+	await board.page.keyboard.type( "Scorer 13'" );
+	await nextPoll( fan );
+	check(
+		'Unfinished score changes stay in the editor',
+		( await fan
+			.locator( '.gaffr-scoreboard__digits' )
+			.first()
+			.innerText() ) === '0'
+	);
+	await scoreboard.getByRole( 'button', { name: 'Update Score' } ).click();
+	await scoreboard.getByText( 'go live from here' ).waitFor();
+	save( posts.match, 'e2e-match-0001', {
+		content: 'Pinned for the timeline',
+		kind: 'goal',
+		pinned: true,
+	} );
+	returns(
+		'$r = gaffr_update_state( ' +
+			posts.match +
+			', "e2e-match-0001", array( "labels" => array( "goal" => "Touchdown" ) ) );'
+	);
+	await nextPoll( fan );
+	const shownBoard = await fan
+		.locator( '.wp-block-gaffr-scoreboard' )
+		.evaluate( ( root ) => ( {
+			sentence: root.querySelector( '.gaffr-scoreboard__sentence' )
+				.textContent,
+			text: root.innerText,
+			isLive: root.classList.contains( 'is-live' ),
+		} ) );
+	check(
+		'Score, status and scorer reach the open page',
+		shownBoard.sentence === 'Home Side 1, Away Side 0' &&
+			/13.*Scorer 13/s.test( shownBoard.text ) &&
+			shownBoard.isLive,
+		shownBoard.sentence
+	);
+	check(
+		'The post was not changed',
+		! ( await board.page.evaluate( () =>
+			window.wp.data.select( 'core/editor' ).isEditedPostDirty()
+		) )
+	);
+	check(
+		'A linked timeline follows',
+		(
+			await fan.locator( '.wp-block-gaffr-timeline' ).innerText()
+		).includes( 'Pinned for the timeline' )
+	);
+	returns(
+		'$r = gaffr_update_state( ' +
+			posts.match +
+			', "e2e-match-0001", array( "labels" => array( "goal" => "Try" ) ) );'
+	);
+	await nextPoll( fan );
+	check(
+		'A renamed kind reaches entries already on the page',
+		(
+			await fan
+				.locator( '.gaffr-chip--goal .gaffr-chip__label' )
+				.allTextContents()
+		).every( ( label ) => label === 'Try' )
+	);
+	check(
+		'No script errors in the match editor',
+		! board.page.problems.length,
+		board.page.problems.join( ' | ' )
+	);
+	await board.page.close();
+
+	console.log( '\nPermissions' );
+	const anonymous = await asUser( null );
+	const entry = save( posts.live, 'e2e-live-0001', {
+		content: 'Permission target',
+	} );
+	const one = live + '/entries/' + entry.id;
+	const attempts = async ( request ) =>
+		[
+			( await request( 'POST', live + '/entries', { content: 'x' } ) )
+				.status,
+			( await request( 'PUT', one, { content: 'x' } ) ).status,
+			( await request( 'DELETE', one ) ).status,
+			( await request( 'POST', one + '/restore' ) ).status,
+			( await request( 'PUT', live, { status: 'ended' } ) ).status,
+			( await request( 'PUT', live, { score: { homeScore: '9' } } ) )
+				.status,
+			( await request( 'GET', live ) ).status,
+		].join();
+	check(
+		'Anonymous cannot create, edit, delete, restore, change status or score, or read the editor route',
+		( await attempts( anonymous ) ) === '401,401,401,401,401,401,401'
+	);
+	const subscriber = await asUser( await logIn( users.subscriber ) );
+	check(
+		'Subscriber cannot either',
+		( await attempts( subscriber ) ) === '403,403,403,403,403,403,403'
+	);
+	const other = await asUser( await logIn( users.other ) );
+	check(
+		'Another author cannot either',
+		( await attempts( other ) ) === '403,403,403,403,403,403,403'
+	);
+	const author = await asUser( authorContext );
+	check(
+		'The author can on their own post',
+		(
+			await author( 'POST', live + '/entries', {
+				content: 'By the author',
+			} )
+		).status === 201
+	);
+	const cross = await author(
+		'PUT',
+		posts.two + '/e2e-first-0001/entries/' + entry.id,
+		{ content: 'x' }
+	);
+	check(
+		'An entry cannot be reached through another live blog',
+		cross.status === 404
+	);
+	for ( const name of [ 'draft', 'private', 'password' ] ) {
+		const response = await anonymous(
+			'GET',
+			posts[ name ] + '/e2e-' + name + '-0001/updates?since=0'
+		);
+		check(
+			'Entries of a ' + name + ' post are not public',
+			response.status === 404 &&
+				! JSON.stringify( response.body ).includes( 'Hidden' )
+		);
+	}
+	const publicRead = await anonymous( 'GET', live + '/updates?since=0' );
+	check(
+		'Public read works without a nonce, with cache headers',
+		publicRead.status === 200 &&
+			/public, max-age=\d+/.test( publicRead.headers[ 'cache-control' ] ),
+		publicRead.headers[ 'cache-control' ]
+	);
+	check(
+		'Public read has no private fields',
+		Object.keys( publicRead.body.entries[ 0 ] ).sort().join() ===
+			'date,html,id,version'
+	);
+
+	console.log( '\nInjection' );
+	const attack = await author( 'POST', live + '/entries', {
+		minute: '<img src=x onerror=window.hacked=1>1',
+		content:
+			'Safe <strong onclick="window.hacked=1">text</strong><script>window.hacked=1</script><img src=x onerror="window.hacked=1"> <a href="javascript:window.hacked=1">link</a>',
+	} );
+	check(
+		'Stored without scripts, handlers or script links',
+		! /<script|onerror|onclick|javascript:|<img/i.test(
+			attack.body.content + attack.body.minute
+		),
+		attack.body.content
+	);
+	const victim = await openReader( urls.live );
+	await settle();
+	check(
+		'Nothing runs on the page',
+		! ( await victim.evaluate( () => window.hacked ) )
+	);
+	await victim.close();
+
+	console.log( '\nConcurrent editors' );
+	const conflict = await author( 'PUT', one, {
+		content: 'Mine',
+		version: 'outofdate00',
+	} );
+	check(
+		'Saving over a newer version is refused',
+		conflict.status === 409 && conflict.body.data.entry.id === entry.id
+	);
+
+	console.log( '\nTwo live blogs and copies' );
+	const second = await openEditor( authorContext, posts.two );
+	const composers = second.canvas.locator( '.gaffr-liveblog__composer' );
+	await composers.nth( 1 ).waitFor();
+	await composers
+		.nth( 0 )
+		.getByRole( 'textbox', { name: 'Entry text' } )
+		.click();
+	await second.page.keyboard.type( 'Only in the first' );
+	await second.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await second.canvas.getByText( 'Only in the first' ).waitFor();
+	const twoReader = await openReader( urls.two );
+	await settle();
+	const counts = await twoReader
+		.locator( '.wp-block-gaffr-liveblog' )
+		.evaluateAll( ( blocks ) =>
+			blocks.map(
+				( block ) =>
+					block.querySelectorAll( '.gaffr-liveblog__entry' ).length
+			)
+		);
+	check(
+		'Two live blogs on a page keep their own entries',
+		counts.join() === '1,0',
+		counts.join()
+	);
+	await twoReader.close();
+	await second.page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		dispatch( 'core/block-editor' ).duplicateBlocks( [
+			select( 'core/block-editor' ).getBlockOrder()[ 0 ],
+		] );
+	} );
+	await composers.nth( 2 ).waitFor();
+	await settle();
+	const ids = await second.page.evaluate( () =>
+		window.wp.data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.map( ( block ) => block.attributes.liveblogId )
+	);
+	check(
+		'A duplicated block gets its own ID and the original keeps its own',
+		new Set( ids ).size === 3 && ids[ 0 ] === 'e2e-first-0001',
+		ids.join()
+	);
+
+	console.log( '\nDraft recovery' );
+	await canvas.getByRole( 'textbox', { name: 'Entry text' } ).click();
+	await editor.keyboard.type( 'Half a thought' );
+	await settle();
+	await editor.reload();
+	const recovered = editor
+		.frameLocator( EDITOR )
+		.getByRole( 'textbox', { name: 'Entry text' } );
+	await recovered.waitFor();
+	check(
+		'An unpublished draft survives a reload',
+		( await recovered.innerText() ).includes( 'Half a thought' )
+	);
+	await recovered.click();
+	await editor.keyboard.press( 'ControlOrMeta+a' );
+	await editor.keyboard.press( 'Backspace' );
+
+	console.log( '\nExport' );
+	await editor.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const block = select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( { name } ) => name === 'gaffr/liveblog' );
+		dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+		dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+	} );
+	await editor.getByRole( 'button', { name: 'After the event' } ).click();
+	await editor
+		.getByRole( 'button', { name: 'Export to Post Content' } )
+		.click();
+	await editor.getByRole( 'button', { name: 'Export Entries' } ).click();
+	await editor.waitForFunction(
+		() =>
+			! window.wp.data
+				.select( 'core/block-editor' )
+				.getBlocks()
+				.some( ( { name } ) => name === 'gaffr/liveblog' )
+	);
+	await editor.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).undo()
+	);
+	check(
+		'Undo brings the live blog back',
+		await editor.evaluate( () =>
+			window.wp.data
+				.select( 'core/block-editor' )
+				.getBlocks()
+				.some(
+					( { attributes } ) =>
+						attributes.liveblogId === 'e2e-live-0001'
+				)
+		)
+	);
+	await editor.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).redo()
+	);
+	await editor.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).savePost()
+	);
+	await editor.reload();
+	await editor.waitForFunction(
+		() =>
+			window.wp?.data?.select( 'core/block-editor' )?.getBlockCount() > 0
+	);
+	const exported = await editor.evaluate( () =>
+		window.wp.data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.map( ( { name, isValid } ) => name + ':' + isValid )
+	);
+	check(
+		'Exported blocks are core blocks, and valid after a reload',
+		exported.length > 40 &&
+			exported.every( ( item ) => /^core\/.*:true$/.test( item ) ),
+		exported.length + ' blocks'
+	);
+	check(
+		'No script errors in the editor',
+		! editor.problems.length && ! second.page.problems.length,
+		[ ...editor.problems, ...second.page.problems ].join( ' | ' )
+	);
+
+	console.log( '\nDeleting the post' );
+	const left = returns(
+		'$id = ' +
+			posts.live +
+			'; wp_delete_post( $id, true ); $r = count( get_posts( array( "post_type" => "gaffr_entry", "post_parent" => $id, "post_status" => array( "publish", "trash" ), "numberposts" => -1 ) ) );'
+	);
+	check( 'Deleting the post deletes its entries', left === 0 );
+} catch ( error ) {
+	failures.push( error.message );
+	console.error( error );
+} finally {
+	await browser.close();
+	cleanUp();
+}
+
+console.log( '\n' + passed + ' passed, ' + failures.length + ' failed' );
+process.exit( failures.length ? 1 : 0 );

@@ -1,0 +1,141 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/lineup",
+	"version": "1.0.0",
+	"title": "Lineup",
+	"category": "gaffr",
+	"description": "Place a team on the pitch in its formation, with the bench below.",
+	"keywords": [ "formation", "team", "players", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"teamName": {
+			"type": "string",
+			"default": ""
+		},
+		"formation": {
+			"type": "string",
+			"default": "4-3-3"
+		},
+		"hasKeeper": {
+			"type": "boolean",
+			"default": true
+		},
+		"showFormation": {
+			"type": "boolean",
+			"default": true
+		},
+		"pitch": {
+			"type": "string",
+			"enum": [ "soccer", "plain", "none" ],
+			"default": "soccer"
+		},
+		"players": {
+			"type": "array",
+			"default": []
+		},
+		"bench": {
+			"type": "array",
+			"default": []
+		},
+		"benchLabel": {
+			"type": "string",
+			"default": ""
+		},
+		"coach": {
+			"type": "string",
+			"default": ""
+		},
+		"coachLabel": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"teamName": "Tarrow Bay",
+			"players": [
+				{
+					"number": "1",
+					"name": "Player 1"
+				},
+				{
+					"number": "2",
+					"name": "Player 2"
+				},
+				{
+					"number": "3",
+					"name": "Player 3"
+				},
+				{
+					"number": "4",
+					"name": "Player 4"
+				},
+				{
+					"number": "5",
+					"name": "Player 5"
+				},
+				{
+					"number": "6",
+					"name": "Player 6"
+				},
+				{
+					"number": "7",
+					"name": "Player 7"
+				},
+				{
+					"number": "8",
+					"name": "Player 8"
+				},
+				{
+					"number": "9",
+					"name": "Player 9"
+				},
+				{
+					"number": "10",
+					"name": "Player 10"
+				},
+				{
+					"number": "11",
+					"name": "Player 11"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

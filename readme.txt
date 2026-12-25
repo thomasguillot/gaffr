@@ -1,0 +1,86 @@
+=== Gaffr ===
+Contributors: thomasguillot
+Tags: live blog, sports, scoreboard, block, league table
+Requires at least: 7.2
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Sports and live-coverage blocks for magazines and blogs, built around a live blog.
+
+== Description ==
+
+Add the Live Blog block to a post and start typing. Each entry goes live the moment you publish it, without saving the post again. Readers who have the page open get new entries by themselves.
+
+= Live Blog =
+
+* **Everything in one block.** Write, edit, pin and delete entries where you write the rest of the post. There is no separate screen.
+* **Open pages stay up to date.** They check for changes every 60 seconds, or every 30 or 120. Edits and deletions reach them too.
+* **It does not interrupt reading.** Someone who has scrolled into the feed gets a "3 new updates" button instead of a page that jumps.
+* **Key events.** Pin an entry to highlight it and list it at the top.
+* **Works without JavaScript.** Entries are part of the page, with LiveBlogPosting structured data for search engines.
+* **Works behind a page cache.** A cached page catches up as soon as it opens.
+* **Yours to keep.** When the event is over, export the entries to ordinary blocks.
+
+= Seven more blocks =
+
+* **Scoreboard**: teams, crests, score, status, competition, venue and scorers. It can follow a live blog, so the score updates on open pages without saving the post.
+* **Match Timeline**: events by minute, typed by hand or read from a live blog's key events.
+* **Match Stats**: two teams compared with paired bars.
+* **Lineup**: a formation on the pitch, with the bench. A plain list on small screens.
+* **Form Guide**: a row of W, D and L chips.
+* **Player Card**: a photo, a position and a few numbers.
+* **Standings**: a league table with zones for promotion and relegation.
+
+You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service. Labels can be changed, so the blocks also suit other sports.
+
+The blocks take their colors and fonts from your theme.
+
+= Source code =
+
+The JavaScript and CSS are built with `@wordpress/scripts`. The source and build steps are on [GitHub](https://github.com/thomasguillot/gaffr).
+
+== Installation ==
+
+1. In WP Admin, go to Plugins > Add Plugin, search for "Gaffr", install it, and activate it.
+2. Edit a post and add the Live Blog block.
+3. Publish the post, then set the live blog to Live.
+4. Write an entry and choose Publish Entry.
+
+== Frequently Asked Questions ==
+
+= Do I need to save the post after each entry? =
+
+No. Entries are saved on their own, and so is the score of a scoreboard that follows the live blog. You only save the post when you add the block, or change its settings.
+
+= Can several people post at once? =
+
+Yes. Everyone who can edit the post can publish entries, and each editor shows the others' within 10 seconds. If two people edit the same entry, the second one is asked which version to keep.
+
+= Who can see entries on a draft? =
+
+Nobody but the people who can edit it. The same goes for private posts. On a password-protected post, entries show once the password is entered, but new ones need a reload.
+
+= Can I add photos? =
+
+Yes, one image per entry, from the Media Library. Embeds are not supported.
+
+= I use a page cache. Anything to set up? =
+
+Not usually. If your cache stores REST API responses, make sure it respects their Cache-Control header, or leave /wp-json/gaffr/ out of it.
+
+= What happens if I deactivate the plugin? =
+
+The blocks stop showing, and the rest of the page stays as it is. Nothing is deleted, so they come back if you activate the plugin again. To keep a live blog without the plugin, export it first: select the block, then choose Export to Post Content under "After the event".
+
+= Is anything removed when I delete the plugin? =
+
+No. Entries are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp-config.php before you delete it.
+
+== Changelog ==
+
+= 1.0.0 =
+
+* Initial release

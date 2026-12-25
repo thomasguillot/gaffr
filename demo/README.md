@@ -1,0 +1,50 @@
+# Demo site
+
+A match day in a made-up soccer league, the Meridian Coast League. Use it to check the blocks and to retake screenshots after a change. The clubs, players and grounds are invented, and the drawings were made for this demo.
+
+Nothing here ships: `bin/build-archive.js` copies only a fixed list of plugin files into the release.
+
+## Seed a site
+
+Use a throwaway site. The seed activates Gaffr and the Ipsum theme, deactivates every other plugin, changes the site title, permalinks and front page, drafts other navigation menus and trashes the sample post and page.
+
+The site needs WordPress 7.2 or later (for Ipsum) and the plugin in `wp-content/plugins/gaffr`, active, with `npm run build` already run.
+
+In a Docker environment, replace `<container>` with the container name:
+
+```bash
+docker exec <container> sh -c "cd /var/www/html && wp plugin activate gaffr --allow-root && wp eval-file wp-content/plugins/gaffr/demo/seed.php --allow-root"
+```
+
+It is safe to run again. Pages and posts are matched by slug and updated, and the live blog goes back to its 25 entries, with times counted back from now.
+
+## Watch it update
+
+Open `/tarrow-bay-lantern-falls-live/`, then publish an entry every 20 seconds, 10 times:
+
+```bash
+docker exec <container> sh -c "cd /var/www/html && wp eval-file wp-content/plugins/gaffr/demo/simulate.php 20 10 --allow-root"
+```
+
+The open page shows them at its next check, within 60 seconds. The scoreboard and the timeline follow, and the seventh entry is a goal. Run the seed again to clear them.
+
+## Try it locally in Playground
+
+[`blueprint-local.json`](blueprint-local.json) does what `../blueprint.json` does, but uses your checkout in place of the released plugin and GitHub. From the repository root, with the plugin built, run:
+
+```sh
+npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mount=.:/wordpress/wp-content/plugins/gaffr
+```
+
+`../blueprint.json` works once the plugin has a GitHub release and `demo/` is on `main`.
+
+## What it contains
+
+| Page | URL | Shows |
+| --- | --- | --- |
+| Home | `/` | Tonight's scoreboard and a short table. |
+| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 25 entries, a scoreboard, a timeline read from the live blog, stats and two lineups. |
+| Report | `/port-sable-dunmarrow-report/` | A finished match, with a timeline typed by hand. |
+| Table | `/table/` | The full standings and two form guides. |
+| Player | `/player/` | A player card. |
+| Matches | `/news/` | The posts. |

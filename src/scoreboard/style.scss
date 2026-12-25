@@ -1,0 +1,94 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-scoreboard {
+	@include tokens;
+
+	.gaffr-scoreboard__competition,
+	.gaffr-scoreboard__venue {
+		color: var(--_muted);
+		font-size: var(--_small);
+		text-align: center;
+	}
+
+	.gaffr-scoreboard__board {
+		align-items: center;
+		display: grid;
+		gap: 0.5em 1em;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		margin-block: 0.5em;
+	}
+
+	.gaffr-scoreboard__side {
+		align-items: center;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5em;
+		text-align: center;
+	}
+
+	.gaffr-scoreboard__crest {
+		block-size: 4em;
+		inline-size: 4em;
+		object-fit: contain;
+	}
+
+	.gaffr-scoreboard__name {
+		@include title;
+		overflow-wrap: break-word;
+	}
+
+	.gaffr-scoreboard__middle {
+		align-items: center;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25em;
+	}
+
+	.gaffr-scoreboard__score {
+		@include numeric;
+		display: inline-flex;
+		font-size: clamp(2.25rem, 12cqi, 4rem);
+		font-weight: 800;
+		gap: 0.15em;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	.gaffr-scoreboard__versus {
+		@include title;
+	}
+
+	.gaffr-scoreboard__status {
+		@include numeric;
+		align-items: center;
+		display: inline-flex;
+		font-weight: 700;
+		gap: 0.4em;
+	}
+
+	.gaffr-scoreboard__dot {
+		background: var(--_live);
+		block-size: 0.6em;
+		border-radius: 50%;
+		inline-size: 0.6em;
+	}
+
+	.gaffr-scoreboard__details {
+		border-block-start: 1px solid var(--_line);
+		display: grid;
+		font-size: var(--_small);
+		gap: 1.5em;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-block: 0.75em;
+		padding-block-start: 0.75em;
+	}
+
+	.gaffr-scoreboard__scorers--home {
+		grid-column: 1;
+		text-align: end;
+	}
+
+	.gaffr-scoreboard__scorers--away {
+		grid-column: 2;
+	}
+}

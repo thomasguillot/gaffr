@@ -1,0 +1,191 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-standings {
+	@include tokens;
+
+	--_zone-1: var(--gaffr-zone-1, color-mix(in oklab, var(--_positive) 70%, currentColor));
+	--_zone-2: var(--gaffr-zone-2, var(--_accent));
+	--_zone-3: var(--gaffr-zone-3, color-mix(in oklab, var(--_negative) 70%, currentColor));
+	--_zone-4: var(--gaffr-zone-4, currentColor);
+
+	.gaffr-standings__scroll {
+		overflow-x: auto;
+		position: relative;
+	}
+
+	.gaffr-standings__table {
+		border: 0;
+		border-collapse: collapse;
+		inline-size: 100%;
+	}
+
+	.gaffr-standings__caption {
+		@include title;
+		caption-side: top;
+		padding-block-end: 0.5em;
+		text-align: start;
+	}
+
+	th,
+	td {
+		border: 0;
+		border-block-end: 1px solid var(--_line);
+		padding: 0.5em 0.6em;
+		text-align: end;
+		vertical-align: middle;
+		white-space: nowrap;
+	}
+
+	thead th {
+		color: var(--_muted);
+		font-size: var(--_small);
+		font-weight: 600;
+	}
+
+	tbody td {
+		@include numeric;
+		unicode-bidi: plaintext;
+	}
+
+	.gaffr-standings__team {
+		font-weight: 600;
+		inline-size: 100%;
+		min-inline-size: 8em;
+		overflow-wrap: break-word;
+		text-align: start;
+		white-space: normal;
+	}
+
+	.gaffr-standings__team-inner {
+		align-items: center;
+		display: flex;
+		gap: 0.5em;
+	}
+
+	.gaffr-standings__crest {
+		block-size: 1.5em;
+		flex: none;
+		inline-size: 1.5em;
+		object-fit: contain;
+	}
+
+	td.gaffr-standings__points {
+		font-weight: 800;
+	}
+
+	.gaffr-standings__position {
+		padding-inline-start: 0.9em;
+		position: relative;
+	}
+
+	.is-highlighted {
+		background-image: linear-gradient(var(--_surface) 0 0);
+	}
+
+	.gaffr-standings__row .gaffr-standings__position::before,
+	.gaffr-standings__zone::before {
+		background: var(--_marker);
+		content: "";
+		inline-size: 5px;
+	}
+
+	.gaffr-standings__row .gaffr-standings__position::before {
+		inset-block: 2px;
+		inset-inline-start: 0;
+		position: absolute;
+	}
+
+	.gaffr-standings__legend {
+		display: flex;
+		flex-wrap: wrap;
+		font-size: var(--_small);
+		gap: 0.25em 1.25em;
+		margin-block-start: 0.75em;
+	}
+
+	.gaffr-standings__zone {
+		align-items: center;
+		display: inline-flex;
+		gap: 0.5em;
+
+		&::before {
+			block-size: 1.25em;
+		}
+	}
+
+	.gaffr-standings__row--zone-1,
+	.gaffr-standings__zone--1 {
+		--_marker: linear-gradient(var(--_zone-1) 0 0);
+	}
+
+	.gaffr-standings__row--zone-2,
+	.gaffr-standings__zone--2 {
+		--_marker: linear-gradient(90deg, var(--_zone-2) 2px, transparent 2px 3px, var(--_zone-2) 3px);
+	}
+
+	.gaffr-standings__row--zone-3,
+	.gaffr-standings__zone--3 {
+		--_marker: repeating-linear-gradient(var(--_zone-3) 0 5px, transparent 5px 8px);
+	}
+
+	.gaffr-standings__row--zone-4,
+	.gaffr-standings__zone--4 {
+		--_marker: repeating-linear-gradient(var(--_zone-4) 0 2px, transparent 2px 4px);
+	}
+}
+
+@container (width < 480px) {
+
+	.wp-block-gaffr-standings {
+
+		.gaffr-standings__scroll,
+		.gaffr-standings__table,
+		thead,
+		tbody,
+		tr {
+			background-color: inherit;
+		}
+
+		th,
+		td {
+			padding-inline: 0.4em;
+		}
+
+		.gaffr-standings__position,
+		.gaffr-standings__team {
+			background:
+				linear-gradient(var(--_surface) 0 0),
+				var(--gaffr-base, var(--wp--preset--color--base, Canvas));
+			position: sticky;
+			z-index: 1;
+		}
+
+		.gaffr-standings__caption-text {
+			display: inline-block;
+			inset-inline-start: 0;
+			max-inline-size: 100cqi;
+			position: sticky;
+		}
+
+		.gaffr-standings__position {
+			inline-size: 2.75rem;
+			inset-inline-start: 0;
+			max-inline-size: 2.75rem;
+			min-inline-size: 2.75rem;
+		}
+
+		.gaffr-standings__team {
+			border-inline-end: 1px solid var(--_line);
+			inset-inline-start: 2.75rem;
+			min-inline-size: 7em;
+		}
+	}
+
+	.wp-block-gaffr-standings.has-background {
+
+		.gaffr-standings__position,
+		.gaffr-standings__team {
+			background-color: inherit;
+		}
+	}
+}

@@ -1,0 +1,117 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/scoreboard",
+	"version": "1.0.0",
+	"title": "Scoreboard",
+	"category": "gaffr",
+	"description": "Show a match score with teams, status, competition, venue and scorers.",
+	"keywords": [ "score", "match", "result", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"liveblogId": {
+			"type": "string",
+			"default": ""
+		},
+		"homeName": {
+			"type": "string",
+			"default": ""
+		},
+		"awayName": {
+			"type": "string",
+			"default": ""
+		},
+		"homeCrest": {
+			"type": "object",
+			"default": {}
+		},
+		"awayCrest": {
+			"type": "object",
+			"default": {}
+		},
+		"homeScore": {
+			"type": "string",
+			"default": ""
+		},
+		"awayScore": {
+			"type": "string",
+			"default": ""
+		},
+		"versus": {
+			"type": "string",
+			"default": ""
+		},
+		"state": {
+			"type": "string",
+			"enum": [ "scheduled", "live", "ended" ],
+			"default": "ended"
+		},
+		"status": {
+			"type": "string",
+			"default": ""
+		},
+		"competition": {
+			"type": "string",
+			"default": ""
+		},
+		"venue": {
+			"type": "string",
+			"default": ""
+		},
+		"homeScorers": {
+			"type": "array",
+			"default": []
+		},
+		"awayScorers": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"homeName": "Tarrow Bay",
+			"awayName": "Lantern Falls",
+			"homeScore": "2",
+			"awayScore": "1",
+			"status": "FT",
+			"competition": "Meridian Coast League"
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

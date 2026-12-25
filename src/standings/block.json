@@ -1,0 +1,113 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/standings",
+	"version": "1.0.0",
+	"title": "Standings",
+	"category": "gaffr",
+	"description": "Show a league table with zones for promotion and relegation.",
+	"keywords": [ "league", "table", "ranking", "sports" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"caption": {
+			"type": "string",
+			"default": ""
+		},
+		"rows": {
+			"type": "array",
+			"default": []
+		},
+		"labels": {
+			"type": "object",
+			"default": {}
+		},
+		"hiddenColumns": {
+			"type": "array",
+			"default": []
+		},
+		"zones": {
+			"type": "array",
+			"default": [
+				{
+					"slug": "zone-1",
+					"label": ""
+				},
+				{
+					"slug": "zone-2",
+					"label": ""
+				},
+				{
+					"slug": "zone-3",
+					"label": ""
+				},
+				{
+					"slug": "zone-4",
+					"label": ""
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"caption": "Meridian Coast League",
+			"rows": [
+				{
+					"team": "Tarrow Bay",
+					"played": "18",
+					"won": "12",
+					"drawn": "3",
+					"lost": "3",
+					"goals": "31:14",
+					"difference": "+17",
+					"points": "39"
+				},
+				{
+					"team": "Lantern Falls",
+					"played": "18",
+					"won": "11",
+					"drawn": "4",
+					"lost": "3",
+					"goals": "28:15",
+					"difference": "+13",
+					"points": "37"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

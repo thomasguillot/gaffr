@@ -1,0 +1,247 @@
+@use "../shared/tokens" as *;
+
+.wp-block-gaffr-liveblog {
+	@include tokens;
+	@include chip;
+
+	.gaffr-liveblog__header {
+		align-items: center;
+		border-block-end: 1px solid var(--_line);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25em 0.75em;
+		justify-content: space-between;
+		padding-block-end: 0.5em;
+	}
+
+	.gaffr-liveblog__status {
+		align-items: center;
+		display: inline-flex;
+		font-weight: 700;
+		gap: 0.5em;
+	}
+
+	.gaffr-liveblog__dot {
+		background: transparent;
+		block-size: 0.65em;
+		border: 2px solid currentcolor;
+		border-radius: 50%;
+		inline-size: 0.65em;
+	}
+
+	&.is-live .gaffr-liveblog__dot {
+		animation: gaffr-pulse 2s ease-out infinite;
+		background: var(--_live);
+		border-color: var(--_live);
+	}
+
+	&.is-ended .gaffr-liveblog__dot {
+		background: currentcolor;
+		border-radius: 0;
+	}
+
+	.gaffr-liveblog__updated {
+		color: var(--_muted);
+		font-size: var(--_small);
+	}
+
+	.gaffr-liveblog__key-events {
+		background: var(--_surface);
+		border-radius: var(--_radius);
+		margin-block-start: var(--_gap);
+		padding: 0.75em 1em;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.gaffr-liveblog__key-events-title {
+		@include title;
+	}
+
+	.gaffr-liveblog__key-events-list {
+		display: grid;
+		gap: 0.25em;
+		margin-block-start: 0.375em;
+	}
+
+	.gaffr-liveblog__key-event {
+		display: grid;
+		gap: 0.75em;
+		grid-template-columns: minmax(2.75em, max-content) 1fr;
+
+		a {
+			color: inherit;
+		}
+	}
+
+	.gaffr-liveblog__minute {
+		@include numeric;
+		font-weight: 700;
+	}
+
+	.gaffr-liveblog__new-wrap {
+		display: flex;
+		inset-block-start: var(--gaffr-sticky-offset, calc(var(--wp-admin--admin-bar--height, 0px) + 1rem));
+		justify-content: center;
+		position: sticky;
+		z-index: 2;
+	}
+
+	.gaffr-liveblog__new,
+	.gaffr-liveblog__more {
+		border: 1px solid currentcolor;
+		border-radius: var(--gaffr-button-radius, var(--_radius));
+		cursor: pointer;
+		font: inherit;
+		font-weight: 600;
+		line-height: 1.3;
+		min-block-size: 44px;
+		padding: 0.5em 1em;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.gaffr-liveblog__new {
+		--_button-background: var(--gaffr-button-background, var(--wp--preset--color--contrast, CanvasText));
+
+		background:
+			linear-gradient(var(--_button-background) 0 0),
+			var(--wp--preset--color--base, Canvas);
+		border-color: transparent;
+		box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
+		color: var(--gaffr-button-color, var(--wp--preset--color--base, Canvas));
+		margin-block-start: var(--_gap);
+	}
+
+	.gaffr-liveblog__more {
+		background: transparent;
+		color: inherit;
+		inline-size: 100%;
+	}
+
+	.gaffr-liveblog__more-wrap {
+		display: none;
+	}
+
+	.gaffr-liveblog__empty {
+		color: var(--_muted);
+		padding-block: var(--_gap);
+	}
+
+	.gaffr-liveblog__entry {
+		border-block-end: 1px solid var(--_line);
+		column-gap: 0.75em;
+		display: grid;
+		grid-template-columns: minmax(3.5em, max-content) 1fr;
+		padding-block: 0.625em;
+		position: relative;
+		scroll-margin-block-start: var(--gaffr-sticky-offset, calc(var(--wp-admin--admin-bar--height, 0px) + 1rem));
+
+		&.is-pinned {
+			background: var(--_surface);
+			box-shadow: inset 4px 0 0 var(--_accent);
+			padding-inline: 1em 0.75em;
+
+			&:dir(rtl) {
+				box-shadow: inset -4px 0 0 var(--_accent);
+			}
+		}
+
+		&.is-new {
+			animation: gaffr-highlight 4s ease-out;
+		}
+	}
+
+	.gaffr-liveblog__meta {
+		display: contents;
+	}
+
+	.gaffr-liveblog__meta .gaffr-liveblog__minute {
+		grid-column: 1;
+		grid-row: 1 / span 3;
+	}
+
+	.gaffr-liveblog__meta .gaffr-chip {
+		grid-column: 2;
+		grid-row: 1;
+		justify-self: start;
+		margin-block-end: 0.25em;
+	}
+
+	.gaffr-liveblog__pin {
+		color: var(--_accent);
+		inset-block-start: 0.75em;
+		inset-inline-end: 0.75em;
+		line-height: 1;
+		position: absolute;
+	}
+
+	.gaffr-liveblog__content {
+		grid-column: 2;
+		min-inline-size: 0;
+	}
+
+	.gaffr-liveblog__pin + .gaffr-liveblog__content {
+		padding-inline-end: 1.75em;
+	}
+
+	.gaffr-liveblog__text {
+		line-height: 1.5;
+	}
+
+	.gaffr-liveblog__image {
+		block-size: auto;
+		border-radius: var(--_radius);
+		display: block;
+		margin-block-start: 0.5em;
+		max-inline-size: 100%;
+	}
+
+	@media (scripting: enabled) {
+
+		.gaffr-liveblog__entry.is-beyond {
+			display: none;
+		}
+
+		.gaffr-liveblog__more-wrap {
+			display: block;
+			margin-block-start: var(--_gap);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+
+		&.is-live .gaffr-liveblog__dot,
+		.gaffr-liveblog__entry.is-new {
+			animation: none;
+		}
+
+		.gaffr-liveblog__entry.is-new {
+			outline: 2px solid var(--_accent);
+		}
+	}
+}
+
+@keyframes gaffr-pulse {
+
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, var(--_live) 60%, transparent);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 0.5em transparent;
+	}
+}
+
+@keyframes gaffr-highlight {
+
+	0%,
+	40% {
+		background-color: color-mix(in oklab, var(--_accent) 18%, transparent);
+	}
+}

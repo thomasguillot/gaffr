@@ -1,0 +1,309 @@
+<?php
+/**
+ * Helpers shared by the blocks.
+ *
+ * @package gaffr
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Icon shapes on a 24 by 24 grid.
+ *
+ * @return string[] SVG contents keyed by icon name.
+ */
+function gaffr_get_icons() {
+	return array(
+		'update'       => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
+		'goal'         => '<path fill-rule="evenodd" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/><circle cx="12" cy="12" r="3.25"/>',
+		'yellow-card'  => '<path class="gaffr-icon__fill" fill="#f5c400" d="M8 5h8v14H8z"/><path fill-rule="evenodd" d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Zm0 1.5v13h7v-13z"/>',
+		'red-card'     => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
+		'card'         => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
+		'substitution' => '<path d="M8 4.5 4 8.5l1.06 1.06L7.25 7.37V17h1.5V7.37l2.19 2.19L12 8.5zM16 19.5l4-4-1.06-1.06-2.19 2.19V7h-1.5v9.63l-2.19-2.19L12 15.5z"/>',
+		'play'         => '<path d="M8 5.5v13l10.5-6.5z"/>',
+		'pause'        => '<path d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z"/>',
+		'stop'         => '<path d="M7 7h10v10H7z"/>',
+		'star'         => '<path d="m12 4 2.35 5.1 5.65.65-4.2 3.8 1.15 5.5L12 16.3l-4.95 2.75 1.15-5.5L4 9.75l5.65-.65z"/>',
+	);
+}
+
+/**
+ * Get an icon as inline SVG, hidden from assistive technology.
+ *
+ * @param string $name Icon name, or complete SVG markup from a filter.
+ * @return string
+ */
+function gaffr_icon( $name ) {
+	$name = (string) $name;
+	if ( 0 === strpos( $name, '<svg' ) ) {
+		return wp_kses( $name, gaffr_svg_kses() );
+	}
+	$icons = gaffr_get_icons();
+	if ( ! isset( $icons[ $name ] ) ) {
+		return '';
+	}
+	return '<svg class="gaffr-icon gaffr-icon--' . esc_attr( $name ) . '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">' . $icons[ $name ] . '</svg>';
+}
+
+/**
+ * Tags and attributes allowed in icons added with a filter.
+ *
+ * @return array[]
+ */
+function gaffr_svg_kses() {
+	$shape = array(
+		'd'               => true,
+		'cx'              => true,
+		'cy'              => true,
+		'r'               => true,
+		'x'               => true,
+		'y'               => true,
+		'rx'              => true,
+		'width'           => true,
+		'height'          => true,
+		'points'          => true,
+		'fill'            => true,
+		'fill-rule'       => true,
+		'stroke'          => true,
+		'stroke-width'    => true,
+		'stroke-linecap'  => true,
+		'stroke-linejoin' => true,
+	);
+	return array(
+		'svg'      => array(
+			'class'       => true,
+			'xmlns'       => true,
+			'viewbox'     => true,
+			'width'       => true,
+			'height'      => true,
+			'fill'        => true,
+			'stroke'      => true,
+			'aria-hidden' => true,
+			'focusable'   => true,
+		),
+		'path'     => $shape,
+		'circle'   => $shape,
+		'rect'     => $shape,
+		'polygon'  => $shape,
+		'polyline' => $shape,
+		'g'        => $shape,
+	);
+}
+
+/**
+ * Get the kinds an entry or timeline event can have.
+ *
+ * @return array[] Label and icon name keyed by kind slug.
+ */
+function gaffr_get_kinds() {
+	$kinds = array(
+		'update'       => array(
+			'label' => __( 'Update', 'gaffr' ),
+			'icon'  => 'update',
+		),
+		'goal'         => array(
+			'label' => __( 'Goal', 'gaffr' ),
+			'icon'  => 'goal',
+		),
+		'yellow-card'  => array(
+			'label' => __( 'Yellow card', 'gaffr' ),
+			'icon'  => 'yellow-card',
+		),
+		'red-card'     => array(
+			'label' => __( 'Red card', 'gaffr' ),
+			'icon'  => 'red-card',
+		),
+		'card'         => array(
+			'label'    => __( 'Card', 'gaffr' ),
+			'icon'     => 'card',
+			'optional' => true,
+		),
+		'substitution' => array(
+			'label' => __( 'Substitution', 'gaffr' ),
+			'icon'  => 'substitution',
+		),
+		'kick-off'     => array(
+			'label' => __( 'Kick-off', 'gaffr' ),
+			'icon'  => 'play',
+		),
+		'half-time'    => array(
+			'label' => __( 'Half-time', 'gaffr' ),
+			'icon'  => 'pause',
+		),
+		'full-time'    => array(
+			'label' => __( 'Full-time', 'gaffr' ),
+			'icon'  => 'stop',
+		),
+	);
+
+	/**
+	 * Filters the kinds offered for live blog entries and timeline events.
+	 *
+	 * @param array[] $kinds Arrays with a label and an icon, keyed by slug. The
+	 *                       icon is a name from gaffr_get_icons() or SVG markup.
+	 *                       An optional kind is offered only once it is renamed or used.
+	 */
+	$kinds = (array) apply_filters( 'gaffr_kinds', $kinds );
+
+	$clean = array();
+	foreach ( $kinds as $slug => $kind ) {
+		$slug = sanitize_key( $slug );
+		if ( '' !== $slug && is_array( $kind ) && ! empty( $kind['label'] ) ) {
+			$clean[ $slug ] = array(
+				'label'    => (string) $kind['label'],
+				'icon'     => isset( $kind['icon'] ) ? (string) $kind['icon'] : '',
+				'optional' => ! empty( $kind['optional'] ),
+			);
+		}
+	}
+	return $clean;
+}
+
+/**
+ * Get the chip for a kind.
+ *
+ * @param string   $slug   Kind slug.
+ * @param string[] $labels Labels that replace the default ones, keyed by slug.
+ * @return string Chip markup, or an empty string for no kind or an unknown one.
+ */
+function gaffr_render_chip( $slug, $labels = array() ) {
+	$kinds = gaffr_get_kinds();
+	if ( ! is_string( $slug ) || ! isset( $kinds[ $slug ] ) ) {
+		return '';
+	}
+	return sprintf(
+		'<span class="gaffr-chip gaffr-chip--%1$s">%2$s<span class="gaffr-chip__label">%3$s</span></span>',
+		esc_attr( $slug ),
+		gaffr_icon( $kinds[ $slug ]['icon'] ),
+		esc_html( gaffr_kind_label( $slug, $labels ) )
+	);
+}
+
+/**
+ * Get the label for a kind.
+ *
+ * @param string   $slug   Kind slug.
+ * @param string[] $labels Labels that replace the default ones, keyed by slug.
+ * @return string
+ */
+function gaffr_kind_label( $slug, $labels = array() ) {
+	$kinds = gaffr_get_kinds();
+	if ( isset( $labels[ $slug ] ) && is_string( $labels[ $slug ] ) && '' !== trim( $labels[ $slug ] ) ) {
+		return gaffr_text( $labels[ $slug ] );
+	}
+	return isset( $kinds[ $slug ] ) ? $kinds[ $slug ]['label'] : '';
+}
+
+/**
+ * Get the label of every kind.
+ *
+ * @param string[] $labels Labels that replace the default ones, keyed by slug.
+ * @return string[] Labels keyed by kind slug.
+ */
+function gaffr_kind_labels( $labels ) {
+	$all = array();
+	foreach ( array_keys( gaffr_get_kinds() ) as $slug ) {
+		$all[ $slug ] = gaffr_kind_label( $slug, $labels );
+	}
+	return $all;
+}
+
+/**
+ * Turn a plain-text field into text. The editor stores these fields with HTML
+ * entities, so they are decoded here and escaped again on output.
+ *
+ * @param mixed $value Attribute value.
+ * @return string Unescaped text.
+ */
+function gaffr_text( $value ) {
+	if ( ! is_string( $value ) && ! is_numeric( $value ) ) {
+		return '';
+	}
+	return trim( html_entity_decode( wp_strip_all_tags( (string) $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+}
+
+/**
+ * Read a text field from a list of attributes.
+ *
+ * @param mixed  $source   Attributes or row.
+ * @param string $key      Field name.
+ * @param string $fallback Text used when the field is empty.
+ * @return string Unescaped text.
+ */
+function gaffr_field( $source, $key, $fallback = '' ) {
+	$text = is_array( $source ) && isset( $source[ $key ] ) ? gaffr_text( $source[ $key ] ) : '';
+	return '' === $text ? $fallback : $text;
+}
+
+/**
+ * Read a list of rows from the attributes.
+ *
+ * @param array  $attributes Block attributes.
+ * @param string $key        Attribute name.
+ * @return array[]
+ */
+function gaffr_rows( $attributes, $key ) {
+	if ( ! isset( $attributes[ $key ] ) || ! is_array( $attributes[ $key ] ) ) {
+		return array();
+	}
+	return array_values( array_filter( $attributes[ $key ], 'is_array' ) );
+}
+
+/**
+ * Get a match minute as HTML, with a prime in place of a typed apostrophe.
+ *
+ * @param string $minute Minute or time label.
+ * @return string Escaped HTML.
+ */
+function gaffr_minute( $minute ) {
+	return preg_replace( '/(\d)(?:&#0?39;|\'|\x{2019})/u', '$1&#8242;', esc_html( $minute ) );
+}
+
+/**
+ * Print an image chosen in the editor.
+ *
+ * @param mixed  $image     Array with an attachment ID and a URL.
+ * @param string $css_class CSS class.
+ * @param string $size      Image size.
+ * @param bool   $decorative Whether to leave the alt text empty.
+ * @return string
+ */
+function gaffr_image( $image, $css_class, $size = 'medium', $decorative = false ) {
+	if ( ! is_array( $image ) ) {
+		return '';
+	}
+	$id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
+	if ( $id && wp_attachment_is_image( $id ) ) {
+		$attr = array( 'class' => $css_class );
+		if ( $decorative ) {
+			$attr['alt'] = '';
+		}
+		return wp_get_attachment_image( $id, $size, false, $attr );
+	}
+	if ( empty( $image['url'] ) || ! is_string( $image['url'] ) ) {
+		return '';
+	}
+	return sprintf(
+		'<img class="%1$s" src="%2$s" alt="%3$s" loading="lazy" decoding="async" />',
+		esc_attr( $css_class ),
+		esc_url( $image['url'] ),
+		esc_attr( $decorative || empty( $image['alt'] ) ? '' : gaffr_text( $image['alt'] ) )
+	);
+}
+
+/**
+ * Wrap a value in an element, or print nothing when it is empty.
+ *
+ * @param string $tag       Tag name.
+ * @param string $css_class CSS class.
+ * @param string $text      Unescaped text.
+ * @return string
+ */
+function gaffr_element( $tag, $css_class, $text ) {
+	if ( '' === $text ) {
+		return '';
+	}
+	return sprintf( '<%1$s class="%2$s">%3$s</%1$s>', $tag, esc_attr( $css_class ), esc_html( $text ) );
+}

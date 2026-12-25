@@ -1,0 +1,32 @@
+<?php
+/**
+ * Runs when the plugin is deleted.
+ *
+ * Live blog entries are published content, so they are kept unless
+ * GAFFR_REMOVE_DATA is set to true in wp-config.php.
+ *
+ * @package gaffr
+ */
+
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+if ( ! defined( 'GAFFR_REMOVE_DATA' ) || ! GAFFR_REMOVE_DATA ) {
+	return;
+}
+
+global $wpdb;
+
+// The post type is not registered here, so WP_Query cannot find its posts.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$gaffr_entries = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'gaffr_entry'" );
+foreach ( $gaffr_entries as $gaffr_entry ) {
+	wp_delete_post( (int) $gaffr_entry, true );
+}
+
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$gaffr_keys = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( '_gaffr_liveblog_' ) . '%' ) );
+foreach ( $gaffr_keys as $gaffr_key ) {
+	delete_post_meta_by_key( $gaffr_key );
+}

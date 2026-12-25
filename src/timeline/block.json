@@ -1,0 +1,95 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/timeline",
+	"version": "1.0.0",
+	"title": "Match Timeline",
+	"category": "gaffr",
+	"description": "List the main events of a match by minute, typed here or read from a live blog.",
+	"keywords": [ "events", "match", "sports", "goals" ],
+	"textdomain": "gaffr",
+	"attributes": {
+		"source": {
+			"type": "string",
+			"enum": [ "manual", "liveblog" ],
+			"default": "manual"
+		},
+		"liveblogId": {
+			"type": "string",
+			"default": ""
+		},
+		"homeName": {
+			"type": "string",
+			"default": ""
+		},
+		"awayName": {
+			"type": "string",
+			"default": ""
+		},
+		"events": {
+			"type": "array",
+			"default": []
+		},
+		"labels": {
+			"type": "object",
+			"default": {}
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true,
+			"gradients": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"homeName": "Tarrow Bay",
+			"awayName": "Lantern Falls",
+			"events": [
+				{
+					"minute": "12'",
+					"kind": "goal",
+					"text": "1–0",
+					"side": "home"
+				},
+				{
+					"minute": "58'",
+					"kind": "card",
+					"text": "",
+					"side": "away"
+				}
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

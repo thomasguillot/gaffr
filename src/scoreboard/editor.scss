@@ -1,0 +1,15 @@
+@use "../shared/fields" as *;
+
+.wp-block-gaffr-scoreboard {
+	@include fields;
+
+	.gaffr-scoreboard__update {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		font-size: 13px;
+		gap: 8px 12px;
+		justify-content: center;
+		margin-block-start: 12px;
+	}
+}
