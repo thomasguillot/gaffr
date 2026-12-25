@@ -140,7 +140,7 @@ function gaffr_render_form_guide( $attributes ) {
 
 	$items = '';
 	foreach ( gaffr_rows( $attributes, 'results' ) as $row ) {
-		$result = isset( $row['result'] ) && isset( $letter[ $row['result'] ] ) ? $row['result'] : 'win';
+		$result = isset( $row['result'] ) && is_string( $row['result'] ) && isset( $letter[ $row['result'] ] ) ? $row['result'] : 'win';
 		$detail = trim( gaffr_field( $row, 'opponent' ) . ' ' . gaffr_field( $row, 'score' ) );
 		$class  = 'gaffr-form-guide__chip gaffr-form-guide__chip--' . $result;
 

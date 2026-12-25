@@ -297,4 +297,233 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 		$this->assertGreaterThan( 0, $ended['ended'] );
 		$this->assertSame( 0, gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'live' ) )['ended'] );
 	}
+
+	/**
+	 * Nobody can change an entry as a post, over XML-RPC for example: an author
+	 * could then move their own entry into someone else's live blog.
+	 */
+	public function test_entry_capabilities() {
+		wp_set_current_user( $this->author );
+		$entry = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Mine' ) );
+		$this->assertSame( $this->author, (int) get_post( $entry['id'] )->post_author );
+		foreach ( array( $this->author, self::factory()->user->create( array( 'role' => 'editor' ) ) ) as $user ) {
+			$this->assertFalse( user_can( $user, 'edit_post', $entry['id'] ) );
+			$this->assertFalse( user_can( $user, 'delete_post', $entry['id'] ) );
+			$this->assertFalse( user_can( $user, get_post_type_object( 'gaffr_entry' )->cap->create_posts ) );
+		}
+	}
+
+	/**
+	 * A live blog in a synced pattern is public. Another pattern in the post does not make it so.
+	 */
+	public function test_synced_pattern() {
+		$block   = '<!-- wp:gaffr/liveblog {"liveblogId":"' . self::ID . '"} /-->';
+		$pattern = static function ( $content, $status = 'publish' ) {
+			return self::factory()->post->create(
+				array(
+					'post_type'    => 'wp_block',
+					'post_status'  => $status,
+					'post_content' => $content,
+				)
+			);
+		};
+		$embed   = static function ( $id ) {
+			return '<!-- wp:block {"ref":' . $id . '} /-->';
+		};
+		$with    = $pattern( $block );
+		$cases   = array(
+			array( 200, $embed( $with ) ),
+			array( 200, $embed( $pattern( $embed( $with ) ) ) ),
+			array( 404, $embed( $pattern( 'No live blog' ) ) ),
+			array( 404, $embed( $pattern( $block, 'draft' ) ) ),
+			array( 404, $embed( 999999 ) ),
+		);
+
+		$loop = $pattern( '' );
+		wp_update_post(
+			array(
+				'ID'           => $loop,
+				'post_content' => $embed( $loop ),
+			)
+		);
+		$cases[] = array( 404, $embed( $loop ) );
+
+		foreach ( $cases as list( $status, $content ) ) {
+			$post = $this->make_post( array( 'post_content' => $content ) );
+			$this->assertSame( $status, $this->send( 'GET', '/updates', array(), $post )->get_status(), $content );
+		}
+	}
+
+	/**
+	 * Blocks in a template or a query loop do not show the entries of a password-protected post.
+	 */
+	public function test_password_in_template() {
+		$post = $this->make_post( array( 'post_password' => 'sesame' ) );
+		gaffr_save_entry(
+			$post,
+			self::ID,
+			array(
+				'content' => 'Secret',
+				'pinned'  => true,
+			)
+		);
+		gaffr_update_score( $post, self::ID, array( 'homeScore' => 'Secret' ) );
+		$GLOBALS['post'] = get_post( $post ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$blocks          = '<!-- wp:gaffr/liveblog {"liveblogId":"' . self::ID . '"} /--><!-- wp:gaffr/timeline {"source":"liveblog","liveblogId":"' . self::ID . '"} /--><!-- wp:gaffr/scoreboard {"liveblogId":"' . self::ID . '"} /-->';
+		$this->assertStringNotContainsString( 'Secret', do_blocks( $blocks ) );
+
+		add_filter( 'post_password_required', '__return_false' );
+		$this->assertSame( 3, preg_match_all( '/class="[^"]*wp-block-gaffr-/', do_blocks( $blocks ) ) );
+	}
+
+	/**
+	 * The script's address for updates is not in markup that an author can imitate.
+	 */
+	public function test_no_url_in_markup() {
+		$GLOBALS['post'] = get_post( $this->post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$html            = do_blocks( $GLOBALS['post']->post_content );
+		$this->assertStringContainsString( 'data-gaffr-liveblog', $html );
+		$this->assertStringNotContainsString( 'gaffr/v1', $html );
+		// phpcs:ignore WordPress.NamingConventions
+		$data = apply_filters( 'script_module_data_gaffr-liveblog-view-script-module', array() );
+		$this->assertSame( rest_url( 'gaffr/v1/liveblogs/' ), $data['root'] );
+	}
+
+	/**
+	 * A parameter cannot replace the post, live blog or entry in the URL.
+	 */
+	public function test_url_cannot_be_overridden() {
+		wp_set_current_user( $this->author );
+		foreach ( array(
+			array( 'post' => $this->make_post() ),
+			array( 'liveblog' => 'another-liveblog' ),
+			array( 'liveblog' => 'score_' . self::ID ),
+			array( 'liveblog' => array( 'x' ) ),
+		) as $params ) {
+			$this->assertSame( 400, $this->send( 'GET', '/updates', $params )->get_status() );
+			$this->assertSame( 400, $this->send( 'PUT', '', $params + array( 'status' => 'live' ) )->get_status() );
+		}
+		$this->assertSame( 200, $this->send( 'GET', '/updates', array( 'post' => $this->post_id ) )->get_status() );
+	}
+
+	/**
+	 * Entries that were stored by other means, such as an import, reach the editor clean.
+	 */
+	public function test_editor_route_sanitizes() {
+		wp_set_current_user( $this->author );
+		self::factory()->post->create(
+			array(
+				'post_type'    => 'gaffr_entry',
+				'post_parent'  => $this->post_id,
+				'post_content' => '<img src=x onerror=x()>Raw',
+				'meta_input'   => array( '_gaffr_liveblog' => self::ID ),
+			)
+		);
+		$this->assertSame( 'Raw', $this->send( 'GET' )->get_data()['entries'][0]['content'] );
+	}
+
+	/**
+	 * Errors are not kept by caches.
+	 */
+	public function test_errors_are_not_cached() {
+		$request  = new WP_REST_Request( 'GET', '/gaffr/v1/liveblogs/999999/' . self::ID . '/updates' );
+		$response = apply_filters( 'rest_post_dispatch', rest_do_request( $request ), rest_get_server(), $request ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+	}
+
+	/**
+	 * Changes and order survive both ends of daylight saving time.
+	 */
+	public function test_daylight_saving_time() {
+		update_option( 'timezone_string', 'Europe/London' );
+
+		$entry   = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Skipped hour' ) );
+		$skipped = strtotime( '2026-03-29 01:30:00 UTC' );
+		$this->set_modified( $entry['id'], $skipped );
+		$this->assertCount( 1, gaffr_get_entries( $this->post_id, self::ID, array( 'since' => $skipped ) ) );
+
+		$repeated = strtotime( '2026-10-25 00:50:00 UTC' );
+		$post     = $this->make_post();
+		foreach ( array( 'First', 'Second' ) as $index => $content ) {
+			gaffr_save_entry(
+				$post,
+				self::ID,
+				array(
+					'content' => $content,
+					'date'    => $repeated + 20 * MINUTE_IN_SECONDS * $index,
+				)
+			);
+		}
+		$this->assertSame( array( 'First', 'Second' ), wp_list_pluck( gaffr_get_entries( $post, self::ID, array( 'order' => 'asc' ) ), 'content' ) );
+		$this->assertSame( array( 'Second', 'First' ), wp_list_pluck( gaffr_get_entries( $post, self::ID ), 'content' ) );
+	}
+
+	/**
+	 * Images do not add queries for each entry.
+	 */
+	public function test_image_queries() {
+		$count = function ( $images ) {
+			$post = $this->make_post();
+			for ( $i = 0; $i < $images; $i++ ) {
+				$image = self::factory()->attachment->create_object( 'image-' . $i . '.jpg', 0, array( 'post_mime_type' => 'image/jpeg' ) );
+				gaffr_save_entry( $post, self::ID, array( 'image' => $image ) );
+			}
+			wp_cache_flush();
+			get_option( 'home' );
+			$before = get_num_queries();
+			$this->send( 'GET', '/updates', array(), $post );
+			return get_num_queries() - $before;
+		};
+		$this->assertSame( $count( 2 ), $count( 8 ) );
+	}
+
+	/**
+	 * Attributes of the wrong type do not break the page.
+	 */
+	public function test_malformed_result() {
+		$html = do_blocks( '<!-- wp:gaffr/form-guide {"results":[{"result":["x"]}]} /-->' );
+		$this->assertStringContainsString( 'gaffr-form-guide__chip', $html );
+	}
+
+	/**
+	 * Uninstalling removes the data of every site.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_uninstall() {
+		global $wpdb;
+		define( 'WP_UNINSTALL_PLUGIN', 'gaffr/gaffr.php' );
+		define( 'GAFFR_REMOVE_DATA', true );
+		$sites = array( get_current_blog_id() );
+		if ( is_multisite() ) {
+			$sites[] = self::factory()->blog->create();
+		}
+		$run = function ( $callback ) use ( $sites ) {
+			foreach ( $sites as $site ) {
+				if ( is_multisite() ) {
+					switch_to_blog( $site );
+				}
+				$callback();
+				if ( is_multisite() ) {
+					restore_current_blog();
+				}
+			}
+		};
+		$run(
+			function () {
+				$post = $this->make_post();
+				gaffr_save_entry( $post, self::ID, array( 'content' => 'Gone' ) );
+				gaffr_update_state( $post, self::ID, array( 'status' => 'live' ) );
+			}
+		);
+		require dirname( __DIR__, 2 ) . '/uninstall.php';
+		$run(
+			function () use ( $wpdb ) {
+				$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'gaffr_entry'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key LIKE '\_gaffr%'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+		);
+	}
 }

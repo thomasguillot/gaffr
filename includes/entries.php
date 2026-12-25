@@ -39,6 +39,9 @@ function gaffr_register_post_type() {
 			'query_var'        => false,
 			'can_export'       => true,
 			'delete_with_user' => false,
+			// Nobody has these capabilities. With those of posts, an author could
+			// move an entry of their own into someone else's live blog over XML-RPC.
+			'capability_type'  => array( 'gaffr_entry', 'gaffr_entries' ),
 			'supports'         => array( 'title', 'editor', 'author' ),
 		)
 	);
@@ -228,6 +231,16 @@ function gaffr_entry_kses() {
 }
 
 /**
+ * Remove everything from an entry's text but the tags and links it may have.
+ *
+ * @param string $content Entry text.
+ * @return string
+ */
+function gaffr_kses_entry( $content ) {
+	return wp_kses( $content, gaffr_entry_kses(), array( 'http', 'https', 'mailto', 'tel' ) );
+}
+
+/**
  * Get a live blog's entries.
  *
  * @param int    $post_id     ID of the post that contains the block.
@@ -246,7 +259,6 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 		return array();
 	}
 
-	$order = isset( $args['order'] ) && 'asc' === $args['order'] ? 'ASC' : 'DESC';
 	$query = array(
 		'post_type'              => 'gaffr_entry',
 		'post_parent'            => $post_id,
@@ -254,10 +266,7 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 		'nopaging'               => true,
 		'no_found_rows'          => true,
 		'update_post_term_cache' => false,
-		'orderby'                => array(
-			'date' => $order,
-			'ID'   => $order,
-		),
+		'orderby'                => 'none',
 		// post_parent narrows the query to one post's entries before this runs.
 		'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			array(
@@ -275,18 +284,39 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 	}
 
 	if ( ! empty( $args['since'] ) ) {
+		$after                = max( 0, (int) $args['since'] - GAFFR_CURSOR_OVERLAP );
 		$query['post_status'] = array( 'publish', 'trash' );
 		$query['date_query']  = array(
 			array(
 				'column'    => 'post_modified_gmt',
-				'after'     => gmdate( 'Y-m-d H:i:s', max( 0, (int) $args['since'] - GAFFR_CURSOR_OVERLAP ) ),
+				// WordPress reads a string as local time, and moves it by an hour
+				// when that hour is skipped for daylight saving time.
+				'after'     => array_combine(
+					array( 'year', 'month', 'day', 'hour', 'minute', 'second' ),
+					array_map( 'intval', explode( ' ', gmdate( 'Y n j G i s', $after ) ) )
+				),
 				'inclusive' => true,
 			),
 		);
 	}
 
-	$posts = new WP_Query( $query );
-	return array_map( 'gaffr_prepare_entry', $posts->posts );
+	$posts   = new WP_Query( $query );
+	$entries = array_map( 'gaffr_prepare_entry', $posts->posts );
+	$images  = array_filter( array_unique( array_column( $entries, 'image' ) ) );
+	if ( $images ) {
+		_prime_post_caches( $images, false, true );
+	}
+
+	// Not in the query, which can only sort by local time: that runs through
+	// the same hour twice when daylight saving time ends.
+	$direction = isset( $args['order'] ) && 'asc' === $args['order'] ? 1 : -1;
+	usort(
+		$entries,
+		static function ( $a, $b ) use ( $direction ) {
+			return $direction * ( array( $a['date'], $a['id'] ) <=> array( $b['date'], $b['id'] ) );
+		}
+	);
+	return $entries;
 }
 
 /**
@@ -417,7 +447,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$minute  = mb_substr( sanitize_text_field( $data['minute'] ), 0, 20 );
 	$kind    = isset( gaffr_get_kinds()[ $data['kind'] ] ) ? $data['kind'] : '';
 	$image   = absint( $data['image'] );
-	$content = trim( wp_kses( $data['content'], gaffr_entry_kses(), array( 'http', 'https', 'mailto', 'tel' ) ) );
+	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );
 
 	if ( $image && ! wp_attachment_is_image( $image ) ) {
@@ -454,11 +484,9 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		$post['ID'] = $entry_id;
 		$saved      = wp_update_post( wp_slash( $post ), true );
 	} else {
-		if ( ! empty( $data['date'] ) ) {
-			$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', (int) $data['date'] );
-			$post['post_date']     = get_date_from_gmt( $post['post_date_gmt'] );
-		}
-		$saved = wp_insert_post( wp_slash( $post ), true );
+		$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', empty( $data['date'] ) ? time() : (int) $data['date'] );
+		$post['post_date']     = get_date_from_gmt( $post['post_date_gmt'] );
+		$saved                 = wp_insert_post( wp_slash( $post ), true );
 		if ( ! empty( $data['date'] ) && ! is_wp_error( $saved ) ) {
 			// A new post with a past date also gets a past modified date, and
 			// open pages would never learn about it.
@@ -565,6 +593,37 @@ function gaffr_delete_entries_with_parent( $post_id, $post ) {
 add_action( 'before_delete_post', 'gaffr_delete_entries_with_parent', 10, 2 );
 
 /**
+ * Check whether post content contains a live blog, itself or in a synced pattern.
+ *
+ * Scoreboards and timelines also mention the ID, so this looks for the block.
+ *
+ * @param string $content     Post content.
+ * @param string $liveblog_id Live blog ID.
+ * @param int[]  $seen        Patterns that were already searched.
+ * @return bool
+ */
+function gaffr_content_has_liveblog( $content, $liveblog_id, $seen = array() ) {
+	if ( preg_match( '/<!-- wp:gaffr\/liveblog \{[^>]*"liveblogId":"' . preg_quote( $liveblog_id, '/' ) . '"/', $content ) ) {
+		return true;
+	}
+	preg_match_all( '/<!-- wp:(?:core\/)?block \{[^>]*"ref":(\d+)/', $content, $matches );
+	foreach ( array_diff( array_map( 'intval', $matches[1] ), $seen ) as $pattern_id ) {
+		$seen[]  = $pattern_id;
+		$pattern = get_post( $pattern_id );
+		if (
+			$pattern
+			&& 'wp_block' === $pattern->post_type
+			&& 'publish' === $pattern->post_status
+			&& '' === $pattern->post_password
+			&& gaffr_content_has_liveblog( $pattern->post_content, $liveblog_id, $seen )
+		) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Check whether anyone may read a live blog's entries: the post must be
  * published without a password, and its saved content must contain the block.
  *
@@ -577,13 +636,8 @@ function gaffr_is_liveblog_public( $post_id, $liveblog_id ) {
 	$public = $post
 		&& gaffr_is_liveblog_id( $liveblog_id )
 		&& '' === $post->post_password
-		&& is_post_publicly_viewable( $post );
-
-	// Scoreboards and timelines also mention the ID, so look at the block itself.
-	if ( $public && ! preg_match( '/<!-- wp:gaffr\/liveblog \{[^>]*"liveblogId":"' . $liveblog_id . '"/', $post->post_content ) ) {
-		// A synced pattern keeps the block's ID in its own post.
-		$public = has_block( 'core/block', $post );
-	}
+		&& is_post_publicly_viewable( $post )
+		&& gaffr_content_has_liveblog( $post->post_content, $liveblog_id );
 
 	/**
 	 * Filters whether anyone may read a live blog's entries.

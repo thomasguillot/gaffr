@@ -41,7 +41,7 @@ function gaffr_render_entry( $entry, $options ) {
 	$body   = '';
 
 	if ( '' !== $entry['content'] ) {
-		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( wp_kses( $entry['content'], gaffr_entry_kses(), array( 'http', 'https', 'mailto', 'tel' ) ) ) . '</p>';
+		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( gaffr_kses_entry( $entry['content'] ) ) . '</p>';
 	} elseif ( '' === $chip && ! $entry['image'] ) {
 		$body .= '<p class="gaffr-liveblog__text">' . esc_html( gaffr_kind_label( $entry['kind'], $options['labels'] ) ) . '</p>';
 	}
@@ -123,7 +123,8 @@ function gaffr_new_updates_labels() {
 function gaffr_render_liveblog( $attributes, $content, $block ) {
 	$liveblog_id = isset( $attributes['liveblogId'] ) ? $attributes['liveblogId'] : '';
 	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-	if ( ! $post_id || ! gaffr_is_liveblog_id( $liveblog_id ) ) {
+	// In a template or a query loop, nothing else checks the password.
+	if ( ! $post_id || ! gaffr_is_liveblog_id( $liveblog_id ) || post_password_required( $post_id ) ) {
 		return '';
 	}
 
@@ -187,15 +188,10 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 			),
 		);
 		if ( gaffr_is_liveblog_public( $post_id, $liveblog_id ) ) {
-			$config['time']   = $now;
-			$config['cursor'] = gaffr_get_cursor( $post_id, $liveblog_id );
-			$config['url']    = add_query_arg(
-				array(
-					'time'  => $options['time'],
-					'kinds' => $options['kinds'] ? 1 : 0,
-				),
-				rest_url( 'gaffr/v1/liveblogs/' . $post_id . '/' . $liveblog_id . '/updates' )
-			);
+			$config['time']       = $now;
+			$config['cursor']     = gaffr_get_cursor( $post_id, $liveblog_id );
+			$config['timeFormat'] = $options['time'];
+			$config['kinds']      = $options['kinds'] ? 1 : 0;
 
 			/**
 			 * Filters how often open pages check for updates.
@@ -233,3 +229,18 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 		$more
 	);
 }
+
+/**
+ * Tell the front-end script where to ask for updates.
+ *
+ * This is not in the block's markup, because authors can write such markup
+ * themselves, and the script inserts what it receives as HTML.
+ *
+ * @param array $data Data for the script.
+ * @return array
+ */
+function gaffr_view_script_data( $data ) {
+	$data['root'] = rest_url( 'gaffr/v1/liveblogs/' );
+	return $data;
+}
+add_filter( 'script_module_data_gaffr-liveblog-view-script-module', 'gaffr_view_script_data' );

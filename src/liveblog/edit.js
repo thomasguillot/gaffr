@@ -107,7 +107,25 @@ function useVisibilityMessage( liveblogId ) {
 }
 
 function KindLabels( { labels, onSave } ) {
-	const [ values, setValues ] = useState( labels );
+	// Only what is being typed: the rest may be renamed by someone else meanwhile.
+	const [ edits, setEdits ] = useState( {} );
+	const save = async ( slug ) => {
+		const value = edits[ slug ];
+		if ( value === undefined ) {
+			return;
+		}
+		if (
+			value !== ( labels[ slug ] ?? '' ) &&
+			! ( await onSave( { ...labels, [ slug ]: value } ) )
+		) {
+			return;
+		}
+		setEdits( ( { [ slug ]: current, ...others } ) =>
+			current === undefined || current === value
+				? others
+				: { ...others, [ slug ]: current }
+		);
+	};
 	return (
 		<PanelBody title={ __( 'Kind labels', 'gaffr' ) } initialOpen={ false }>
 			<p>
@@ -122,18 +140,11 @@ function KindLabels( { labels, onSave } ) {
 					key={ slug }
 					label={ label }
 					placeholder={ label }
-					value={ values[ slug ] ?? '' }
+					value={ edits[ slug ] ?? labels[ slug ] ?? '' }
 					onChange={ ( value ) =>
-						setValues( { ...values, [ slug ]: value } )
+						setEdits( { ...edits, [ slug ]: value } )
 					}
-					onBlur={ () => {
-						if (
-							( values[ slug ] ?? '' ) !==
-							( labels[ slug ] ?? '' )
-						) {
-							onSave( values );
-						}
-					} }
+					onBlur={ () => save( slug ) }
 				/>
 			) ) }
 		</PanelBody>
@@ -367,7 +378,10 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 					<KindLabels
 						labels={ labels }
 						onSave={ ( value ) =>
-							updateState( { labels: value } ).catch( fail )
+							updateState( { labels: value } ).then(
+								() => true,
+								fail
+							)
 						}
 					/>
 				) }

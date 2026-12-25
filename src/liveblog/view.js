@@ -11,6 +11,13 @@ const SLOW_INTERVAL = 300;
 const MAX_INTERVAL = 900;
 const MIN_GAP = 5000;
 
+// Authors can write any element with any data attribute, but not a script.
+const apiRoot = JSON.parse(
+	document.querySelector(
+		'script[type="application/json"]#wp-script-module-data-gaffr-liveblog-view-script-module'
+	)?.textContent ?? '{}'
+).root;
+
 const prefersReducedMotion = () =>
 	window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
@@ -307,7 +314,9 @@ function setUp( root ) {
 	}
 
 	async function request( since ) {
-		const url = new URL( config.url );
+		const url = new URL( apiRoot + config.key + '/updates' );
+		url.searchParams.set( 'time', config.timeFormat );
+		url.searchParams.set( 'kinds', config.kinds );
 		url.searchParams.set( 'since', since );
 		if ( hasTimeline( config.key ) ) {
 			url.searchParams.set( 'timeline', 1 );
@@ -430,7 +439,12 @@ function setUp( root ) {
 	updateTime();
 	setInterval( updateTime, 30000 );
 
-	if ( config.url && status !== 'ended' ) {
+	if (
+		apiRoot &&
+		config.time &&
+		/^\d+\/[a-z0-9-]{8,64}$/.test( config.key ) &&
+		status !== 'ended'
+	) {
 		document.addEventListener( 'visibilitychange', resume );
 		window.addEventListener( 'pageshow', ( event ) => {
 			if ( event.persisted ) {

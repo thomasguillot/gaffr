@@ -13,14 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Register the routes.
  */
 function gaffr_register_routes() {
-	$base  = '/liveblogs/(?P<post>\d+)/(?P<liveblog>[a-z0-9-]{8,64})';
-	$since = array(
+	$base   = '/liveblogs/(?P<post>\d+)/(?P<liveblog>[a-z0-9-]{8,64})';
+	$target = array_fill_keys( array( 'post', 'liveblog', 'entry' ), array( 'validate_callback' => 'gaffr_rest_matches_url' ) );
+	$since  = array(
 		'type'        => 'integer',
 		'minimum'     => 0,
 		'default'     => 0,
 		'description' => __( 'Only return what changed since this cursor.', 'gaffr' ),
 	);
-	$entry = array(
+	$entry  = $target + array(
 		'minute'  => array( 'type' => 'string' ),
 		'kind'    => array( 'type' => 'string' ),
 		'content' => array( 'type' => 'string' ),
@@ -38,7 +39,7 @@ function gaffr_register_routes() {
 			'methods'             => WP_REST_Server::READABLE,
 			'callback'            => 'gaffr_rest_get_updates',
 			'permission_callback' => 'gaffr_rest_can_read',
-			'args'                => array(
+			'args'                => $target + array(
 				'since'    => $since,
 				'time'     => array(
 					'type'    => 'string',
@@ -66,13 +67,13 @@ function gaffr_register_routes() {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => 'gaffr_rest_get_liveblog',
 				'permission_callback' => 'gaffr_rest_can_edit',
-				'args'                => array( 'since' => $since ),
+				'args'                => $target + array( 'since' => $since ),
 			),
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => 'gaffr_rest_update_liveblog',
 				'permission_callback' => 'gaffr_rest_can_edit',
-				'args'                => array(
+				'args'                => $target + array(
 					'status' => array(
 						'type' => 'string',
 						'enum' => array_keys( gaffr_get_statuses() ),
@@ -120,6 +121,7 @@ function gaffr_register_routes() {
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => 'gaffr_rest_delete_entry',
 				'permission_callback' => 'gaffr_rest_can_edit',
+				'args'                => $target,
 			),
 		)
 	);
@@ -131,10 +133,43 @@ function gaffr_register_routes() {
 			'methods'             => WP_REST_Server::CREATABLE,
 			'callback'            => 'gaffr_rest_restore_entry',
 			'permission_callback' => 'gaffr_rest_can_edit',
+			'args'                => $target,
 		)
 	);
 }
 add_action( 'rest_api_init', 'gaffr_register_routes' );
+
+/**
+ * Refuse a query or body parameter that replaces a part of the URL.
+ *
+ * WordPress gives those precedence, so a URL could answer with another live
+ * blog, and an ID could skip the format the route asks for.
+ *
+ * @param mixed           $value   Value.
+ * @param WP_REST_Request $request Request.
+ * @param string          $key     Parameter name.
+ * @return bool
+ */
+function gaffr_rest_matches_url( $value, $request, $key ) {
+	$url = $request->get_url_params();
+	return is_scalar( $value ) && isset( $url[ $key ] ) && (string) $value === $url[ $key ];
+}
+
+/**
+ * Keep errors out of caches: a post that is not public now may be in a minute.
+ *
+ * @param WP_REST_Response $response Response.
+ * @param WP_REST_Server   $server   Server.
+ * @param WP_REST_Request  $request  Request.
+ * @return WP_REST_Response
+ */
+function gaffr_rest_do_not_cache_errors( $response, $server, $request ) {
+	if ( $response->is_error() && 0 === strpos( $request->get_route(), '/gaffr/v1/' ) ) {
+		$response->header( 'Cache-Control', 'no-store' );
+	}
+	return $response;
+}
+add_filter( 'rest_post_dispatch', 'gaffr_rest_do_not_cache_errors', 10, 3 );
 
 /**
  * Get the schema of a score.
@@ -311,6 +346,7 @@ function gaffr_rest_get_liveblog( $request ) {
  * @return array
  */
 function gaffr_rest_editor_entry( $entry ) {
+	$entry['content']  = gaffr_kses_entry( $entry['content'] );
 	$entry['clock']    = wp_date( get_option( 'time_format' ), $entry['date'] );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
 	$entry['imageAlt'] = $entry['image'] ? (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) : '';

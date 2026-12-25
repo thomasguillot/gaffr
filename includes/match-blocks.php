@@ -62,8 +62,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	$is_linked      = gaffr_is_liveblog_id( $attributes['liveblogId'] ) && ! is_feed();
 	if ( $is_linked ) {
 		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-		$stored  = gaffr_get_score( $post_id, $attributes['liveblogId'] );
-		$score   = gaffr_prepare_score( $stored ? $stored : $attributes, gaffr_get_state( $post_id, $attributes['liveblogId'] )['status'] );
+		if ( post_password_required( $post_id ) ) {
+			return '';
+		}
+		$stored = gaffr_get_score( $post_id, $attributes['liveblogId'] );
+		$score  = gaffr_prepare_score( $stored ? $stored : $attributes, gaffr_get_state( $post_id, $attributes['liveblogId'] )['status'] );
 	}
 
 	$part = static function ( $is_shown, $tag, $attrs, $html ) use ( $is_linked ) {
@@ -236,7 +239,7 @@ function gaffr_render_timeline( $attributes, $content, $block ) {
 	if ( $is_linked ) {
 		$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
 		$liveblog_id = $attributes['liveblogId'];
-		if ( ! gaffr_is_liveblog_id( $liveblog_id ) ) {
+		if ( ! gaffr_is_liveblog_id( $liveblog_id ) || post_password_required( $post_id ) ) {
 			return '';
 		}
 		$labels = gaffr_get_state( $post_id, $liveblog_id )['labels'];

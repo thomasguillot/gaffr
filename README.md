@@ -48,7 +48,7 @@ SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" npm run test:e2e
 
 ### Data model
 
-Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or REST routes of its own.
+Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or REST routes of its own. Nobody has the capabilities to edit one as a post, so the routes below are the only way in.
 
 | Where | What |
 | --- | --- |
@@ -87,7 +87,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 
 "Editors of the post" means anyone with the `edit_post` capability for it, checked with the usual REST cookie and nonce or an application password.
 
-`/updates` answers with a 404 unless the post is published, has no password and contains the block. It takes `since`, `time` (`label` or `clock`), `kinds` (0 or 1) and `timeline` (0 or 1, when a timeline on the page follows the live blog), and returns:
+`/updates` answers with a 404 unless the post is published, has no password and contains the block, itself or in a synced pattern. Errors are sent with `Cache-Control: no-store`. It takes `since`, `time` (`label` or `clock`), `kinds` (0 or 1) and `timeline` (0 or 1, when a timeline on the page follows the live blog), and returns:
 
 ```json
 {
