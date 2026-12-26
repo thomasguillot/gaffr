@@ -10,12 +10,6 @@ import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 const setZoneLabel = ( zones, slug, label ) =>
 	zones.map( ( zone ) => ( zone.slug === slug ? { ...zone, label } : zone ) );
 
-// A table without the column has no trace of it.
-const removeForm = ( { rows } ) => ( {
-	showForm: false,
-	rows: rows.map( ( { form, ...row } ) => row ),
-} );
-
 export default function Settings( { attributes, setAttributes, setLabel } ) {
 	const { labels, hiddenColumns, showForm, zones } = attributes;
 	const [ , , formName ] = getFormColumn();
@@ -58,21 +52,13 @@ export default function Settings( { attributes, setAttributes, setLabel } ) {
 						/>
 					</SettingsItem>
 				) ) }
-				<SettingsItem
-					label={ formName }
-					hasValue={ ( current ) => current.showForm }
-					reset={ removeForm }
-				>
+				<SettingsItem attribute="showForm" label={ formName }>
 					<ToggleControl
 						label={ formName }
 						help={ __( 'The last five results.', 'gaffr' ) }
 						checked={ showForm }
 						onChange={ ( isShown ) =>
-							setAttributes(
-								isShown
-									? { showForm: true }
-									: removeForm( attributes )
-							)
+							setAttributes( { showForm: isShown } )
 						}
 					/>
 				</SettingsItem>

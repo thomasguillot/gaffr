@@ -8,7 +8,6 @@ import { escapeHTML } from '@wordpress/escape-html';
 
 import metadata from './block.json';
 import { getSoccerColumns } from './columns';
-import getDeprecated from './deprecated';
 import Edit from './edit';
 import { getFormColumn } from './form';
 import { fillRows, hasTeams, htmlToText } from './paste';
@@ -23,22 +22,28 @@ const readTableBlock = ( { head = [], body = [], foot = [] } ) =>
 		cells.map( ( { content } ) => htmlToText( content ) )
 	);
 
+function readRows( attributes ) {
+	const cells = readTableBlock( attributes );
+	return (
+		hasTeams( cells ) &&
+		fillRows( [], cells, {
+			allColumns: [ ...getSoccerColumns(), getFormColumn() ],
+		} )
+	);
+}
+
 registerBlockType( metadata.name, {
 	icon,
 	edit: Edit,
 	save: () => null,
-	deprecated: getDeprecated( metadata ),
 	transforms: {
 		from: [
 			{
 				type: 'block',
 				blocks: [ 'core/table' ],
-				isMatch: ( attributes ) =>
-					hasTeams( readTableBlock( attributes ) ),
+				isMatch: ( attributes ) => !! readRows( attributes ),
 				transform: ( attributes ) => {
-					const rows = fillRows( [], readTableBlock( attributes ), {
-						allColumns: [ ...getSoccerColumns(), getFormColumn() ],
-					} );
+					const rows = readRows( attributes );
 					return createBlock( metadata.name, {
 						align: attributes.align,
 						anchor: attributes.anchor,

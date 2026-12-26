@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import getDeprecated from '../src/standings/deprecated';
 import { getSoccerColumns } from '../src/standings/columns';
 import { getForm, getFormColumn, readForm } from '../src/standings/form';
 import { fillRows, hasTeams, readTeams } from '../src/standings/paste';
@@ -96,29 +95,6 @@ describe( 'standings', () => {
 			},
 		];
 		expect( getTeams( sortRows( rows ) ) ).toEqual( [ 'B', 'A', 'C' ] );
-	} );
-
-	it( 'opens a table that had its goals in one column', () => {
-		const [ { isEligible, migrate } ] = getDeprecated( {} );
-		const saved = {
-			sport: 'soccer',
-			hiddenColumns: [ 'won', 'goals' ],
-			rows: [
-				{ team: 'A', goals: '31:14', difference: '+17' },
-				{ team: 'B', goals: '9:9', difference: '−2' },
-				{ team: 'C' },
-			],
-		};
-		const next = migrate( saved );
-		expect( isEligible( saved ) ).toBe( true );
-		expect( isEligible( next ) ).toBe( false );
-		expect( isEligible( { ...saved, sport: 'rugby' } ) ).toBe( false );
-		expect( next.hiddenColumns ).toEqual( [ 'won', 'for', 'against' ] );
-		expect( next.rows ).toEqual( [
-			{ team: 'A', for: '31', against: '14' },
-			{ team: 'B', for: '9', against: '9', difference: '−2' },
-			{ team: 'C' },
-		] );
 	} );
 
 	it( 'inserts, moves and deletes a team without touching the others', () => {
@@ -299,12 +275,20 @@ describe( 'a table pasted in the standings', () => {
 			{ team: 'Birch', zone: '' },
 		];
 		const filled = fillRows( rows, [
-			[ 'Birch', '4' ],
-			[ 'Alder', '3' ],
+			[ 'Team', 'P', 'Pts' ],
+			[ 'Birch', '4', '7' ],
+			[ 'Alder', '3', '6' ],
 		] );
 		expect( filled ).toEqual( [
-			{ team: 'Birch', played: '4', zone: 'zone-1' },
-			{ team: 'Alder', played: '3', zone: '', crest, highlight: true },
+			{ team: 'Birch', played: '4', points: '7', zone: 'zone-1' },
+			{
+				team: 'Alder',
+				played: '3',
+				points: '6',
+				zone: '',
+				crest,
+				highlight: true,
+			},
 		] );
 	} );
 
@@ -334,6 +318,89 @@ describe( 'a table pasted in the standings', () => {
 		} );
 	} );
 
+	it.each( [
+		[
+			'headings nobody knows',
+			[
+				[ 'Verein', 'Sp', 'Tore', 'Pkt' ],
+				[ 'Alder', '18', '38', '40' ],
+			],
+		],
+		[
+			'a column too many before the results',
+			[
+				[
+					'Alder',
+					'9',
+					'4',
+					'3',
+					'2',
+					'8',
+					'7',
+					'+1',
+					'15',
+					'Q',
+					'WWD',
+				],
+			],
+		],
+		[
+			'results that nobody can read',
+			[
+				[ 'Team', 'P', 'Form' ],
+				[ 'Alder', '9', 'WW?XD' ],
+			],
+		],
+		[ 'more cells than there are columns', [ [ '1', '2', '3', '4' ] ] ],
+		[
+			'words among the numbers',
+			[
+				[ 'live', '2' ],
+				[ '3', '4' ],
+			],
+		],
+	] )( 'is left alone with %s', ( name, cells ) => {
+		const allColumns = [ ...getSoccerColumns(), getFormColumn() ];
+		expect(
+			fillRows( ROWS, cells, { allColumns, column: 'difference' } )
+		).toBeNull();
+	} );
+
+	it( 'never takes results for the names of teams', () => {
+		const allColumns = [ ...getSoccerColumns(), getFormColumn() ];
+		const cells = [
+			[ '71', 'WWWWW' ],
+			[ '72', 'LLLLL' ],
+		];
+		const expected = [
+			{ team: 'A', points: '71', form: 'WWWWW' },
+			{ team: 'B', points: '72', form: 'LLLLL' },
+			{ team: 'C' },
+		];
+		const options = { allColumns, column: 'points' };
+		expect( hasTeams( cells ) ).toBe( false );
+		expect( fillRows( ROWS, cells, options ) ).toEqual( expected );
+		expect(
+			fillRows( ROWS, [ [ 'Pts', 'Form' ], ...cells ], {
+				...options,
+				column: 'played',
+			} )
+		).toEqual( expected );
+	} );
+
+	it( 'does not fill a column that is off, and never numbers as names', () => {
+		const cells = [
+			[ 'P', 'Pts', 'Form' ],
+			[ '3', '7', 'WDW' ],
+		];
+		expect( fillRows( ROWS, cells )[ 0 ] ).toEqual( {
+			team: 'A',
+			played: '3',
+			points: '7',
+		} );
+		expect( fillRows( ROWS, [ [ '3', '7' ] ] ) ).toBeNull();
+	} );
+
 	it( 'needs names to become standings', () => {
 		expect(
 			hasTeams( [
@@ -356,6 +423,10 @@ describe( 'the last results of a team', () => {
 		[ 'w, w d-l', 'WWDL', true ],
 		[ 'WWDLWL', 'WDLWL', true ],
 		[ 'W?XD', 'WD', false ],
+		[ 'Won Won Drawn Lost Won', 'WWDLW', true ],
+		[ 'W Win D Draw L Loss', 'WDL', true ],
+		[ 'W Result Win D Result Draw', 'WD', true ],
+		[ 'W Win D Loss', 'WL', false ],
 	] )( 'are read from %s', ( typed, form, isClear ) => {
 		expect( readForm( typed ) ).toEqual( { form, isClear } );
 	} );

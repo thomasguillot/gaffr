@@ -67,11 +67,21 @@ function withoutHeadings( cells ) {
 		: cells;
 }
 
+function isForm( text ) {
+	const { form, isClear } = readForm( text ?? '' );
+	return isClear && form !== '';
+}
+
+// A column of results has letters too.
+const isFormColumn = ( cells, column ) =>
+	cells.every( ( row ) => ! row[ column ] || isForm( row[ column ] ) );
+
 const findTeamColumn = ( cells ) =>
 	( cells[ 0 ] ?? [] ).findIndex(
 		( _, column ) =>
+			! isFormColumn( cells, column ) &&
 			cells.filter( ( row ) => hasLetter( row[ column ] ?? '' ) ).length >
-			cells.length / 2
+				cells.length / 2
 	);
 
 /**
@@ -186,11 +196,6 @@ function guessColumns( table, hiddenColumns, keys ) {
 	};
 }
 
-function isForm( text ) {
-	const { form, isClear } = readForm( text ?? '' );
-	return isClear && form.length > 1;
-}
-
 /**
  * Read teams from a table.
  *
@@ -228,16 +233,13 @@ export function readTeams(
 		const from = table.map( ( row ) => row.slice( teamColumn ) );
 		const hasForm =
 			keys.includes( 'form' ) &&
-			from.every( ( row ) => isForm( row.at( -1 ) ) );
+			from[ 0 ].length > 1 &&
+			isFormColumn( from, from[ 0 ].length - 1 );
 		const guess = guessColumns(
 			hasForm ? from.map( ( row ) => row.slice( 0, -1 ) ) : from,
 			hiddenColumns,
 			keys.filter( ( key ) => key !== 'form' )
 		);
-		if ( hasForm ) {
-			guess.columns.length = from[ 0 ].length - 2;
-			guess.columns.push( 'form' );
-		}
 		isSure = guess.isSure;
 		found = Object.fromEntries(
 			guess.columns.map( ( key, index ) => [
@@ -245,6 +247,9 @@ export function readTeams(
 				teamColumn + 1 + index,
 			] )
 		);
+		if ( hasForm ) {
+			found.form = teamColumn + from[ 0 ].length - 1;
+		}
 	}
 	const {
 		team = teamColumn,
@@ -276,7 +281,9 @@ export function readTeams(
 			}
 		}
 		if ( 'form' in values ) {
-			values.form = readForm( values.form ).form;
+			const { form, isClear } = readForm( values.form );
+			values.form = form;
+			isSure = isSure && isClear;
 		}
 		const difference = getGoalDifference( {
 			for: pair[ 0 ],
@@ -301,7 +308,8 @@ export function readTeams(
 /**
  * Fill rows from a table.
  *
- * A table without names fills the cells from the one it was pasted in.
+ * A table without names fills the cells from the one it was pasted in, or those that its
+ * headings say.
  *
  * @param {Object[]}   rows                  Rows of the standings.
  * @param {string[][]} cells                 Text of the cells.
@@ -309,7 +317,7 @@ export function readTeams(
  * @param {number}     options.start         First row to fill.
  * @param {string}     options.column        Key of the column pasted in.
  * @param {string[]}   options.hiddenColumns Keys of the columns that do not show.
- * @return {Object[]} New rows.
+ * @return {?Object[]} New rows. Null when it is not clear what the table has.
  */
 export function fillRows(
 	rows,
@@ -333,6 +341,9 @@ export function fillRows(
 	};
 	const read = readTeams( cells, { hiddenColumns, ...options } );
 
+	if ( read && ! read.isSure ) {
+		return null;
+	}
 	if ( read ) {
 		read.teams.forEach( ( values, offset ) => {
 			const row = rows[ start + offset ] ?? {};
@@ -345,28 +356,52 @@ export function fillRows(
 		return next;
 	}
 
-	const keys = [
-		'team',
-		...getKeys( options.allColumns ?? getSoccerColumns() ),
-	].filter( ( key ) => ! hiddenColumns.includes( key ) );
+	const { labels = {}, allColumns = getSoccerColumns() } = options;
+	const known = [ 'team', ...getKeys( allColumns ) ];
+	const keys = known.filter( ( key ) => ! hiddenColumns.includes( key ) );
 	const from = keys.indexOf( column );
-	const split = ( values ) =>
-		values.flatMap( ( value, index ) =>
+	const table = withoutHeadings( cells );
+	const found =
+		table === cells ? null : readHeadings( cells[ 0 ], labels, allColumns );
+	const getValues = ( row ) => {
+		if ( found ) {
+			const { goals, ...columns } = found;
+			const isJoined = goals !== undefined && ! known.includes( 'goals' );
+			const pair = isJoined ? splitGoals( row[ goals ] ) : [];
+			return (
+				pair &&
+				Object.entries( isJoined ? columns : found )
+					.filter( ( [ key ] ) => known.includes( key ) )
+					.map( ( [ key, index ] ) => [ key, row[ index ] ?? '' ] )
+					.concat(
+						pair.map( ( value, index ) => [
+							[ 'for', 'against' ][ index ],
+							value,
+						] )
+					)
+			);
+		}
+		const split = row.flatMap( ( value, index ) =>
 			keys[ from + index ] === 'for'
 				? ( splitGoals( value ) ?? value )
 				: value
 		);
-	withoutHeadings( cells ).forEach( ( values, offset ) =>
-		fill(
-			offset,
-			rows[ start + offset ],
-			Object.fromEntries(
-				keys
-					.slice( from )
-					.map( ( key, index ) => [ key, split( values )[ index ] ] )
-					.filter( ( [ , value ] ) => value !== undefined )
-			)
-		)
+		return from + split.length > keys.length
+			? null
+			: split.map( ( value, index ) => [ keys[ from + index ], value ] );
+	};
+	const all = table.map( getValues );
+	const isClear = ( [ key, value ] ) => {
+		if ( key === 'form' ) {
+			return readForm( value ).isClear;
+		}
+		return ! value || hasLetter( value ) === ( key === 'team' );
+	};
+	if ( ! all.every( ( values ) => values?.every( isClear ) ) ) {
+		return null;
+	}
+	all.forEach( ( values, offset ) =>
+		fill( offset, rows[ start + offset ], Object.fromEntries( values ) )
 	);
 	return next;
 }

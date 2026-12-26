@@ -96,7 +96,7 @@ An edited, deleted or restored entry corrects all of it, on open pages too.
 
 What an editor types into a scoreboard that follows wins, for that field only. It has a mark in the editor. **Update Score** publishes it at once, without saving the post, and **Use Live Blog** or an empty field goes back to the count. Values that were typed before the live blog was added are kept in the same way.
 
-The live blog tells the story, and the other blocks give the facts. A timeline that follows shows the key events in the order of play, on the side of their team, each as `gaffr_get_short_form()` has it: the kind and the player, such as "Goal Pellwick" or "Second yellow card Vintner". An entry with neither has the first words of its text. The list of key events in the live blog has the same on one line, with the team. It is left out while a timeline in the post follows, unless `showKeyEvents` is `true`. Nothing is saved for that: `gaffr_find_follower()` works it out on the page, and `useHasTimeline()` in the editor.
+The live blog tells the story, and the other blocks give the facts. A timeline that follows shows the key events in the order of play, on the side of their team, each as `gaffr_get_short_form()` has it: the kind and the player, such as "Goal Pellwick" or "Second yellow card Vintner". An entry with neither has the first words of its text. The list of key events in the live blog has the same on one line, with the team. It is left out while a timeline in the post follows that WordPress hides from nobody, unless `showKeyEvents` is `true`. Nothing is saved for that: `gaffr_has_timeline()` works it out on the page, and `useHasTimeline()` in the editor.
 
 Two facts need the whole match, and `gaffr_add_match_facts()` adds them: a yellow card that is the second of a player, and the score at the end of a period. With a score that was corrected by hand, only the entry that ends the match has one. An event without a scoreboard or a goal has none. A new goal, red card or second yellow card is a key event from the start, when a scoreboard or timeline follows. It takes the team names from the scoreboard, or else the lineups, unless it has its own.
 
@@ -276,15 +276,15 @@ On a narrow screen the goals go first, then the wins, draws and losses. Played, 
 
 ### Form and Last updated
 
-Both are off in a new table, which then has the same HTML as without them. `form` on a row has the last results in the letters W, D and L in every language, the newest at the end. The editor shows and takes those of the language of the site. The chips are those of the Form Guide: `gaffr_render_result()` and the mixin `result` in `src/shared/tokens.scss`.
+Both are off in a new table, which then has the same HTML as without them. Turning Form off keeps the results in the block, as with the other columns. `form` on a row has the last results in the letters W, D and L in every language, the newest at the end. The editor shows and takes those of the language of the site. The chips are those of the Form Guide: `gaffr_render_result()` and the mixin `result` in `src/shared/tokens.scss`.
 
 `updated` is a Unix timestamp. `changeRows()` in `src/standings/updated.js` saves it with each change to the names, numbers or order, in the same update, also while `showUpdated` is off. So undo takes it back, and saving the post does not touch it. The line is a `figcaption` with the class of WordPress, `wp-element-caption`, and takes the caption style of the theme. The block is a `figure` then, named by the title of the table.
 
 ### Pasting a table
 
-Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns, and the editor asks to check them unless the numbers add up. Goals for and against in one column, such as 36:18, become two. A goal difference that says something else than the goals do is kept. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
+Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns and whether the numbers add up. When it is not certain what a column has, nothing is pasted, and a notice says so. Goals for and against in one column, such as 36:18, become two. A goal difference that says something else than the goals do is kept. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
 
-A Table block with team names in it can be transformed into Standings. The rules are the same.
+A Table block can be transformed into Standings when it is just as clear.
 
 ## Theming
 

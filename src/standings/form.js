@@ -37,29 +37,58 @@ export const toLetters = ( form ) =>
 		.map( ( result ) => getResults()[ result ][ 0 ] )
 		.join( '' );
 
+const WORDS = {
+	W: [ 'win', 'won' ],
+	D: [ 'draw', 'drawn', 'tie', 'tied' ],
+	L: [ 'loss', 'lost' ],
+};
+
 /**
  * Read what was typed or pasted as the last results. The letters are those of the
- * language of the site, or else the English ones.
+ * language of the site, or else the English ones. Whole words count too: a table on a
+ * web page can have them for screen readers, next to its letters.
  *
  * @param {string} text Text, oldest result first.
  * @return {{form: string, isClear: boolean}} Letters to save, those of the newest
  *                                            results, and whether they were all read.
  */
 export function readForm( text ) {
-	const results = getResults();
-	const known = Object.fromEntries(
-		Object.entries( RESULTS ).map( ( [ code ] ) => [ code, code ] )
-	);
+	const letters = { W: 'W', D: 'D', L: 'L' };
+	const words = {};
 	for ( const [ code, result ] of Object.entries( RESULTS ) ) {
-		known[ results[ result ][ 0 ].toUpperCase() ] = code;
+		const [ letter, name ] = getResults()[ result ];
+		letters[ letter.toUpperCase() ] = code;
+		for ( const word of [ ...WORDS[ code ], name.toLowerCase() ] ) {
+			words[ word ] = code;
+		}
 	}
-	const letters = Array.from(
-		text.toUpperCase().replace( /[\s\p{P}]/gu, '' )
-	);
-	const read = letters.map( ( letter ) => known[ letter ] );
+
+	const read = { letters: [], words: [], others: [] };
+	for ( const part of text.split( /[\s\p{P}\p{S}]+/u ).filter( Boolean ) ) {
+		const word = part.length > 1 && words[ part.toLowerCase() ];
+		const codes = Array.from(
+			part.toUpperCase(),
+			( letter ) => letters[ letter ]
+		);
+		if ( word ) {
+			read.words.push( word );
+		} else if ( codes.every( Boolean ) ) {
+			read.letters.push( ...codes );
+		} else {
+			read.others.push( codes.filter( Boolean ) );
+		}
+	}
+
+	// The same results twice, once in letters and once in words.
+	const isTwice =
+		read.letters.length > 0 && read.words.join() === read.letters.join();
+	const all = read.words.length
+		? read.words
+		: [ ...read.letters, ...read.others.flat() ];
+	const isMixed = read.words.length > 0 && read.letters.length > 0;
 	return {
-		form: read.filter( Boolean ).slice( -LIMIT ).join( '' ),
-		isClear: read.every( Boolean ),
+		form: all.slice( -LIMIT ).join( '' ),
+		isClear: isTwice || ( ! isMixed && ! read.others.length ),
 	};
 }
 

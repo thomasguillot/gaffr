@@ -16,7 +16,7 @@ import { store as noticesStore } from '@wordpress/notices';
 
 import { getColumns } from './columns';
 import { getGoalDifference } from './difference';
-import { fillRows, hasTeams, readTable, readTeams } from './paste';
+import { fillRows, hasTeams, readTable } from './paste';
 import { createRows, insertRow } from './rows';
 import {
 	getForm,
@@ -39,6 +39,7 @@ import useFocusAfterRender from '../shared/use-focus-after-render';
 import useTabWithin from '../shared/use-tab-within';
 
 const HEADINGS = -1;
+const PASTE_NOTICE = 'gaffr-paste';
 
 function readCell( element ) {
 	const [ row, column ] = element.dataset?.gaffrCell?.split( '.' ) ?? [];
@@ -258,7 +259,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
 	);
-	const { createNotice } = useDispatch( noticesStore );
+	const { createNotice, removeNotice } = useDispatch( noticesStore );
 	const canEditRows = useBlockEditingMode() === 'default';
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
@@ -337,18 +338,32 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		const cell = readCell( event.target );
 		const cells =
 			( cell || ! rows.length ) && readTable( event.clipboardData );
-		if ( ! cells || ( ! rows.length && ! hasTeams( cells ) ) ) {
+		if ( ! cells ) {
 			return;
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		const filled = fillRows( rows, cells, {
-			start: Math.max( 0, cell?.row ?? 0 ),
-			column: cell?.column,
-			hiddenColumns,
-			labels,
-			allColumns,
-		} );
+		const filled =
+			( rows.length > 0 || hasTeams( cells ) ) &&
+			fillRows( rows, cells, {
+				start: Math.max( 0, cell?.row ?? 0 ),
+				column: cell?.column,
+				hiddenColumns,
+				labels,
+				allColumns,
+			} );
+		if ( ! filled ) {
+			createNotice(
+				'warning',
+				__(
+					'Nothing was pasted, because part of the table is not clear. Give it headings, such as Team, P, W, D, L and Pts, and paste it again. Form can only have results.',
+					'gaffr'
+				),
+				{ id: PASTE_NOTICE, type: 'snackbar', explicitDismiss: true }
+			);
+			return;
+		}
+		removeNotice( PASTE_NOTICE );
 		if ( rows.length ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
 		} else {
@@ -371,19 +386,6 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				filled.length
 			)
 		);
-		if (
-			readTeams( cells, { hiddenColumns, labels, allColumns } )
-				?.isSure === false
-		) {
-			createNotice(
-				'warning',
-				__(
-					'Check the columns. The table has no headings that say what the numbers are.',
-					'gaffr'
-				),
-				{ type: 'snackbar', explicitDismiss: true }
-			);
-		}
 	} );
 
 	const ref = useMergeRefs( [

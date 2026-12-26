@@ -135,6 +135,27 @@ await run( async () => {
 		undone.form === 'WWDLW' && undone.updated === OLD && shown === 'WWDLW',
 		JSON.stringify( undone ) + ' ' + shown
 	);
+	const setForm = async ( showForm ) => {
+		await page.evaluate( () => {
+			const { getBlocks } = window.wp.data.select( 'core/block-editor' );
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.selectBlock( getBlocks()[ 0 ].clientId );
+		} );
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'checkbox', { name: 'Form', exact: true } )
+			.setChecked( showForm );
+		await settle();
+	};
+	await setForm( false );
+	const hidden = await form.count();
+	await setForm( true );
+	check(
+		'Turning the results off and on again keeps them',
+		hidden === 0 && ( await read() ).form === 'WWDLW',
+		( await read() ).form
+	);
 	check(
 		'No warnings or errors in the console',
 		! page.problems.length,

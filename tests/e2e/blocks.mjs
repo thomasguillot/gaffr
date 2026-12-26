@@ -489,13 +489,32 @@ async function checkTyping( context, { post } ) {
 		'Port Ellory\t1\t9'
 	);
 	check(
-		'The editor asks to check a table that does not say what it has',
-		await page
-			.locator( '.components-snackbar', { hasText: 'Check the columns' } )
+		'A table that does not say what it has changes nothing, and the editor says so',
+		( await page
+			.locator( '.components-snackbar', {
+				hasText: 'Nothing was pasted',
+			} )
 			.waitFor( { timeout: 5000 } )
 			.then(
 				() => true,
 				() => false
+			) ) &&
+			( await table.locator( 'tbody tr' ).first().innerText() ) === row
+	);
+	await paste(
+		table.getByText( 'Port Ellory' ).first(),
+		'Team\tP\tPts\nPort Ellory\t19\t43'
+	);
+	await settle();
+	check(
+		'The notice goes with a table that is clear',
+		( await page
+			.locator( '.components-snackbar', {
+				hasText: 'Nothing was pasted',
+			} )
+			.count() ) === 0 &&
+			/19[\s\S]*43/.test(
+				await table.locator( 'tbody tr' ).first().innerText()
 			)
 	);
 	await page.close();

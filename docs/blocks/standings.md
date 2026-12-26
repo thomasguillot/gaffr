@@ -14,9 +14,9 @@ A league table with zones for promotion and relegation.
 
 ### Paste one from a spreadsheet
 
-Copy the cells and paste them into the block. The first column with names becomes the team, and the rest fill the columns in order. With a heading row, the headings decide what goes where. Goals for and against can be in two columns or in one, such as 36:18. The difference is worked out if it is missing.
+Copy the cells and paste them into the block. The first column with names becomes the team, and the rest fill the columns in order. With a heading row, the headings decide what goes where. If it is not clear what a column has, nothing is pasted and the editor says so: add headings such as Team, P, W, D, L and Pts. Goals for and against can be in two columns or in one, such as 36:18. The difference is worked out if it is missing.
 
-A **Table** block you already have can become Standings too: select it, choose its icon in the toolbar and pick **Standings**.
+A **Table** block with columns that are just as clear can become Standings too: select it, choose its icon in the toolbar and pick **Standings**.
 
 ### Show the last results
 

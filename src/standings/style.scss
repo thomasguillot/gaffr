@@ -158,6 +158,22 @@
 }
 
 $editor: ".block-editor-block-list__block";
+$widths-with-form: (
+	7: 30.5em,
+	8: 33em,
+	9: 36.5em,
+	10: 42em,
+);
+
+@each $columns, $width in $widths-with-form {
+
+	@container (width >= 480px) and (width < #{$width}) {
+
+		.wp-block-gaffr-standings:not(#{$editor}) .gaffr-standings__table:has(.gaffr-standings__form):has(th:nth-child(#{$columns})) :is(.gaffr-standings__for, .gaffr-standings__against, .gaffr-standings__goals) {
+			display: none;
+		}
+	}
+}
 
 @container (width >= 480px) and (width < 32em) {
 
@@ -176,13 +192,6 @@ $editor: ".block-editor-block-list__block";
 @container (width >= 480px) and (width < 33.5em) {
 
 	.wp-block-gaffr-standings:not(#{$editor}) .gaffr-standings__table:has(.gaffr-standings__form):has(th:nth-child(8)) :is(.gaffr-standings__won, .gaffr-standings__drawn, .gaffr-standings__lost) {
-		display: none;
-	}
-}
-
-@container (width >= 480px) and (width < 42em) {
-
-	.wp-block-gaffr-standings:not(#{$editor}) .gaffr-standings__table:has(.gaffr-standings__form):has(th:nth-child(10)) :is(.gaffr-standings__for, .gaffr-standings__against, .gaffr-standings__goals) {
 		display: none;
 	}
 }
