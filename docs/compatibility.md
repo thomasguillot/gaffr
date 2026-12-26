@@ -1,6 +1,6 @@
 # Compatibility
 
-Gaffr needs WordPress 7.2 and PHP 7.4. It works in any block theme, and in classic themes that use the block editor.
+Gaffr needs WordPress 7.2 and PHP 8.3. It works in any block theme, and in classic themes that use the block editor.
 
 ## Themes
 
