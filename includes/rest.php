@@ -114,10 +114,25 @@ function gaffr_register_routes() {
 		'gaffr/v1',
 		$base . '/entries',
 		array(
-			'methods'             => WP_REST_Server::CREATABLE,
-			'callback'            => 'gaffr_rest_create_entry',
-			'permission_callback' => 'gaffr_rest_can_edit',
-			'args'                => $entry,
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => 'gaffr_rest_create_entry',
+				'permission_callback' => 'gaffr_rest_can_edit',
+				'args'                => $entry,
+			),
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => 'gaffr_rest_get_deleted_entries',
+				'permission_callback' => 'gaffr_rest_can_edit',
+				'args'                => $target + array(
+					'deleted' => array(
+						'type'        => 'boolean',
+						'enum'        => array( true ),
+						'required'    => true,
+						'description' => __( 'Return the entries that were deleted last, which can be restored.', 'gaffr' ),
+					),
+				),
+			),
 		)
 	);
 
@@ -548,6 +563,18 @@ function gaffr_rest_entry_data( $request, $current_image = 0 ) {
 		return new WP_Error( 'gaffr_forbidden_image', __( 'You are not allowed to use this image.', 'gaffr' ), array( 'status' => 403 ) );
 	}
 	return $data;
+}
+
+/**
+ * Return the entries that were deleted last.
+ *
+ * @param WP_REST_Request $request Request.
+ * @return array[] Latest first.
+ */
+function gaffr_rest_get_deleted_entries( $request ) {
+	$entries = gaffr_query_entries( (int) $request['post'], $request['liveblog'], array( 'deleted' => 20 ) );
+	usort( $entries, static fn( $a, $b ) => array( $b['modified'], $b['id'] ) <=> array( $a['modified'], $a['id'] ) );
+	return array_map( 'gaffr_rest_editor_entry', $entries );
 }
 
 /**

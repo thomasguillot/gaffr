@@ -170,6 +170,42 @@
 		}
 	}
 
+	.gaffr-liveblog__deleted {
+		margin-block-start: 8px;
+
+		> .components-button.components-button {
+			color: inherit;
+		}
+
+		ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		li {
+			align-items: center;
+			border-block-start: 1px solid var(--_line);
+			display: flex;
+			gap: 12px;
+			justify-content: space-between;
+			margin: 0;
+			padding-block: 8px;
+		}
+
+		span {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		li .components-button.components-button {
+			box-shadow: inset 0 0 0 1px currentcolor;
+			color: inherit;
+			flex: none;
+		}
+	}
+
 	.gaffr-liveblog__hint {
 		color: var(--_muted);
 		font-size: 13px;

@@ -29,6 +29,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDownSmall } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 
+import DeletedEntries from './deleted-entries';
 import Entry from './entry';
 import EntryForm from './entry-form';
 import toBlocks from './export';
@@ -902,6 +903,25 @@ function LiveBlog( {
 					>
 						{ __( 'Show Older Entries', 'gaffr' ) }
 					</Button>
+				) }
+				{ ! isLoading && (
+					<DeletedEntries
+						postId={ postId }
+						liveblogId={ liveblogId }
+						count={ entries.length }
+						labels={ labels }
+						onRestore={ async ( id ) => {
+							try {
+								await restoreEntry( id );
+							} catch ( failure ) {
+								fail( failure );
+								return false;
+							}
+							speak( __( 'Entry restored.', 'gaffr' ) );
+							contentRef.current?.focus();
+							return true;
+						} }
+					/>
 				) }
 			</div>
 		</>

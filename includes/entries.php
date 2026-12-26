@@ -338,7 +338,8 @@ add_action( 'clean_post_cache', 'gaffr_forget_entries', 10, 2 );
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @param array  $args        "since" or "latest". See gaffr_get_entries().
+ * @param array  $args        "since" or "latest", see gaffr_get_entries(), or "deleted"
+ *                            for this many of those that were deleted last.
  * @return array[] Entries, oldest first.
  */
 function gaffr_query_entries( $post_id, $liveblog_id, $args = array() ) {
@@ -382,9 +383,9 @@ function gaffr_query_entries( $post_id, $liveblog_id, $args = array() ) {
 		global $wpdb;
 		return "{$wpdb->posts}.post_modified_gmt DESC, {$wpdb->posts}.ID DESC";
 	};
-	if ( ! empty( $args['latest'] ) ) {
-		$query['post_status']    = array( 'publish', 'trash' );
-		$query['posts_per_page'] = (int) $args['latest'];
+	if ( ! empty( $args['latest'] ) || ! empty( $args['deleted'] ) ) {
+		$query['post_status']    = empty( $args['deleted'] ) ? array( 'publish', 'trash' ) : 'trash';
+		$query['posts_per_page'] = (int) ( empty( $args['deleted'] ) ? $args['latest'] : $args['deleted'] );
 		unset( $query['nopaging'] );
 		// WP_Query can only sort by local time. See below.
 		add_filter( 'posts_orderby', $by_change );

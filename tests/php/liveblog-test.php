@@ -619,6 +619,27 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Editors of the post can list what was deleted, latest first, and bring it back.
+	 */
+	public function test_deleted_entries() {
+		$ids = array();
+		foreach ( array( 'First', 'Second', 'Kept' ) as $content ) {
+			$ids[ $content ] = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => $content ) )['id'];
+		}
+		gaffr_set_entry_deleted( $this->post_id, self::ID, $ids['Second'], true );
+		gaffr_set_entry_deleted( $this->post_id, self::ID, $ids['First'], true );
+		$this->set_modified( $ids['Second'], time() - 60 );
+		$list = function () {
+			return $this->send( 'GET', '/entries', array( 'deleted' => true ) );
+		};
+		$this->assertSame( 401, $list()->get_status() );
+		wp_set_current_user( $this->author );
+		$this->assertSame( array( 'First', 'Second' ), wp_list_pluck( $list()->get_data(), 'content' ) );
+		$this->send( 'POST', '/entries/' . $ids['First'] . '/restore' );
+		$this->assertSame( array( 'Second' ), wp_list_pluck( $list()->get_data(), 'content' ) );
+	}
+
+	/**
 	 * Images do not add queries for each entry.
 	 */
 	public function test_image_queries() {
