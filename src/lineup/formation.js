@@ -29,7 +29,7 @@ export function getLines( formation, hasKeeper ) {
 /**
  * Get each player's place on the pitch.
  *
- * Mirrors gaffr_place_players() in includes/team-blocks.php.
+ * Mirrors gaffr_place_players() in includes/blocks/lineup.php.
  *
  * @param {string}  formation Numbers separated by hyphens.
  * @param {boolean} hasKeeper Whether the first player stands alone.

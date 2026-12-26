@@ -24,8 +24,13 @@ require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
 require_once __DIR__ . '/includes/schema.php';
-require_once __DIR__ . '/includes/match-blocks.php';
-require_once __DIR__ . '/includes/team-blocks.php';
+require_once __DIR__ . '/includes/blocks/scoreboard.php';
+require_once __DIR__ . '/includes/blocks/timeline.php';
+require_once __DIR__ . '/includes/blocks/match-stats.php';
+require_once __DIR__ . '/includes/blocks/lineup.php';
+require_once __DIR__ . '/includes/blocks/form-guide.php';
+require_once __DIR__ . '/includes/blocks/player-card.php';
+require_once __DIR__ . '/includes/blocks/standings.php';
 
 /**
  * Register the blocks.

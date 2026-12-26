@@ -13,7 +13,7 @@ import { sortRows } from './sort';
 import { ImageField, Rows, RowSelect, Text } from '../shared/fields';
 import useTabWithin from '../shared/use-tab-within';
 
-// Mirrors gaffr_get_standings_columns() in includes/team-blocks.php.
+// Mirrors gaffr_get_standings_columns() in includes/blocks/standings.php.
 const getColumns = () => [
 	[ 'played', _x( 'P', 'played', 'gaffr' ), __( 'Played', 'gaffr' ) ],
 	[ 'won', _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ],

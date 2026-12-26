@@ -1,7 +1,7 @@
 /**
  * Read the number in a stat such as "58%" or "1,204".
  *
- * Mirrors gaffr_stat_number() in includes/match-blocks.php.
+ * Mirrors gaffr_stat_number() in includes/blocks/match-stats.php.
  *
  * @param {string} value Stat as typed.
  * @return {number} The number, or 0.
