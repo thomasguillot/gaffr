@@ -11,11 +11,7 @@ import { toImage } from './image';
  * @param {Function} props.onChange Called with the image, or an empty object.
  * @param {string}   props.addLabel Button text when there is no image.
  */
-export default function ImageToolbar( {
-	value,
-	onChange,
-	addLabel = __( 'Add image', 'gaffr' ),
-} ) {
+export default function ImageToolbar( { value, onChange, addLabel } ) {
 	return (
 		<BlockControls group="other">
 			<MediaReplaceFlow

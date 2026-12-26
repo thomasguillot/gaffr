@@ -46,7 +46,11 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	return (
 		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
-			<ImageToolbar value={ photo } onChange={ set( 'photo' ) } />
+			<ImageToolbar
+				value={ photo }
+				onChange={ set( 'photo' ) }
+				addLabel={ __( 'Add photo', 'gaffr' ) }
+			/>
 			{ photo.url && (
 				<SettingsPanel
 					attributes={ attributes }

@@ -7,26 +7,35 @@ export default function Settings( { attributes, setAttributes } ) {
 	const toggles = [
 		[
 			'hasKeeper',
+			__( 'Goalkeeper', 'gaffr' ),
 			__( 'Goalkeeper stands alone', 'gaffr' ),
 			__(
 				'The first player is not part of the formation numbers.',
 				'gaffr'
 			),
 		],
-		[ 'showFormation', __( 'Show formation', 'gaffr' ) ],
-		[ 'showBench', __( 'Show substitutes', 'gaffr' ) ],
-		[ 'showCoach', __( 'Show coach', 'gaffr' ) ],
+		[
+			'showFormation',
+			__( 'Formation', 'gaffr' ),
+			__( 'Show formation', 'gaffr' ),
+		],
+		[
+			'showBench',
+			__( 'Substitutes', 'gaffr' ),
+			__( 'Show substitutes', 'gaffr' ),
+		],
+		[ 'showCoach', __( 'Coach', 'gaffr' ), __( 'Show coach', 'gaffr' ) ],
 	];
 	return (
 		<SettingsPanel
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 		>
-			{ toggles.map( ( [ attribute, label, help ] ) => (
+			{ toggles.map( ( [ attribute, name, label, help ] ) => (
 				<SettingsItem
 					key={ attribute }
 					attribute={ attribute }
-					label={ label }
+					label={ name }
 				>
 					<ToggleControl
 						label={ label }
