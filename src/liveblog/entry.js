@@ -64,7 +64,7 @@ function getHint( entry, teams, lineups ) {
 			'gaffr'
 		),
 		several: __(
-			'Not in the lineup. This name fits more than one player.',
+			'Not shown in the lineup: more than one player has this name. Edit the entry to add a first name.',
 			'gaffr'
 		),
 	};
@@ -249,6 +249,7 @@ export default function Entry( {
 												setDraft( pick( conflict ) );
 												setConflict( null );
 												setError( '' );
+												contentRef.current?.focus();
 											},
 										},
 									]
