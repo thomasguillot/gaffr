@@ -212,7 +212,7 @@ function gaffr_demo_entries() {
 		array( '', 'update', 'Half-time numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
 		array( "46'", 'kick-off', 'Back under way. No changes.', false, 21 ),
 		array( "49'", '', 'Marrowby drives forward from the back and draws a foul. The home crowd wakes up.', false, 18 ),
-		array( "52'", 'substitution', 'Tarrow Bay change first: Kestrelby on, Sorrelund off.', false, 15, 'home', 'Kestrelby', 'Sorrelund' ),
+		array( "52'", 'substitution', 'Tarrow Bay change first, and she goes straight up front.', false, 15, 'home', 'Kestrelby', 'Sorrelund' ),
 		array( "55'", '', 'Kestrelby is straight into it, crossing low for Pellwick. Inches away.', false, 12 ),
 		array( "58'", 'goal', '<strong>Tarrow Bay 2–1 Lantern Falls.</strong> Kestrelby, six minutes after coming on. She picks up a loose ball, takes one touch and buries it.', true, 9, 'home', 'Kestrelby' ),
 		array( "60'", '', 'Lantern Falls push both fullbacks up. This is wide open now.', false, 7 ),
