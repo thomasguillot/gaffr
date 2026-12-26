@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Get the columns of a league table.
  *
- * Mirrored in src/standings/edit.js.
+ * Mirrored in src/standings/columns.js.
  *
  * @return array[] Short label and full name keyed by column.
  */

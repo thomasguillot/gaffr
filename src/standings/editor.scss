@@ -1,19 +1,21 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-standings {
-	@include fields;
+	@include ui;
 
-	.gaffr-standings__row-tools {
-		align-items: center;
+	.gaffr-standings__caption,
+	thead,
+	td {
+
+		[data-rich-text-placeholder]::after {
+			opacity: 1;
+		}
+	}
+
+	.gaffr-standings__new {
+		align-items: flex-end;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-		margin-block-start: 4px;
-	}
-
-	.gaffr-standings__tools {
-		display: flex;
-		gap: 8px;
-		margin-block-start: 8px;
 	}
 }

@@ -1,320 +1,425 @@
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { speak } from '@wordpress/a11y';
 import {
-	Button,
-	CheckboxControl,
-	PanelBody,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
-import { useRef } from '@wordpress/element';
-import { __, _x, sprintf } from '@wordpress/i18n';
+	BlockIcon,
+	store as blockEditorStore,
+	useBlockEditingMode,
+	useBlockProps,
+} from '@wordpress/block-editor';
+import { Button, Placeholder, TextControl } from '@wordpress/components';
+import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
+import { useSelect } from '@wordpress/data';
+import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
+import { useEffect, useRef, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { sortRows } from './sort';
-import { ImageField, Rows, RowSelect, Text } from '../shared/fields';
+import { getColumns } from './columns';
+import { fillRows, hasTeams, readTable } from './paste';
+import { createRows, insertRow } from './rows';
+import Settings from './settings';
+import { TableMenu, ZoneMenu } from './toolbar';
+import { getDefaultZones } from './zones';
+import { standingsIcon } from '../shared/icons';
+import ImageToolbar from '../shared/image-toolbar';
+import { Text } from '../shared/text';
+import useActiveCell from '../shared/use-active-cell';
 import useTabWithin from '../shared/use-tab-within';
 
-// Mirrors gaffr_get_standings_columns() in includes/blocks/standings.php.
-const getColumns = () => [
-	[ 'played', _x( 'P', 'played', 'gaffr' ), __( 'Played', 'gaffr' ) ],
-	[ 'won', _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ],
-	[ 'drawn', _x( 'D', 'drawn', 'gaffr' ), __( 'Drawn', 'gaffr' ) ],
-	[ 'lost', _x( 'L', 'lost', 'gaffr' ), __( 'Lost', 'gaffr' ) ],
-	[
-		'goals',
-		_x( 'G', 'goals', 'gaffr' ),
-		__( 'Goals for and against', 'gaffr' ),
-	],
-	[
-		'difference',
-		_x( 'GD', 'goal difference', 'gaffr' ),
-		__( 'Goal difference', 'gaffr' ),
-	],
-	[ 'points', _x( 'Pts', 'points', 'gaffr' ), __( 'Points', 'gaffr' ) ],
-];
+const HEADINGS = -1;
 
-export default function Edit( { attributes, setAttributes, isSelected } ) {
-	const { caption, rows, labels, hiddenColumns, zones } = attributes;
-	const addRef = useRef();
-	const allColumns = getColumns();
-	const columns = allColumns.filter(
-		( [ key ] ) => ! hiddenColumns.includes( key )
-	);
-	const setLabel = ( key ) => ( value ) =>
-		setAttributes( { labels: { ...labels, [ key ]: value } } );
-	const zoneNumber = ( slug ) =>
-		zones.findIndex( ( zone ) => zone.slug === slug && zone.label ) + 1;
+function readCell( element ) {
+	const [ row, column ] = element.dataset?.gaffrCell?.split( '.' ) ?? [];
+	return column ? { row: Number( row ), column } : null;
+}
 
+function NewTable( { onCreate } ) {
+	const [ count, setCount ] = useState( '8' );
 	return (
-		<div { ...useBlockProps( { ref: useTabWithin() } ) }>
-			<InspectorControls>
-				<PanelBody title={ __( 'Zones', 'gaffr' ) }>
-					<p>
-						{ __(
-							'Name the parts of the table to mark, such as Promotion or Relegation. Then pick a zone in each team’s row.',
-							'gaffr'
-						) }
-					</p>
-					{ zones.map( ( zone, index ) => (
-						<TextControl
-							__next40pxDefaultSize
-							key={ zone.slug }
-							label={ sprintf(
-								/* translators: %d: zone number. */
-								__( 'Zone %d', 'gaffr' ),
-								index + 1
-							) }
-							value={ zone.label }
-							onChange={ ( label ) =>
-								setAttributes( {
-									zones: zones.map( ( item ) =>
-										item === zone
-											? { ...item, label }
-											: item
-									),
-								} )
-							}
-						/>
-					) ) }
-				</PanelBody>
-				<PanelBody
-					title={ __( 'Columns', 'gaffr' ) }
-					initialOpen={ false }
-				>
-					{ allColumns.map( ( [ key, short, full ] ) => (
-						<div key={ key }>
-							<ToggleControl
-								label={ labels[ key + 'Name' ] || full }
-								checked={ ! hiddenColumns.includes( key ) }
-								onChange={ ( isShown ) =>
-									setAttributes( {
-										hiddenColumns: isShown
-											? hiddenColumns.filter(
-													( item ) => item !== key
-												)
-											: [ ...hiddenColumns, key ],
-									} )
-								}
-							/>
-							{ ! hiddenColumns.includes( key ) && (
-								<>
-									<TextControl
-										__next40pxDefaultSize
-										label={ __( 'Heading', 'gaffr' ) }
-										placeholder={ short }
-										value={ labels[ key ] ?? '' }
-										onChange={ setLabel( key ) }
-									/>
-									<TextControl
-										__next40pxDefaultSize
-										label={ __(
-											'Full name, for screen readers',
-											'gaffr'
-										) }
-										placeholder={ full }
-										value={ labels[ key + 'Name' ] ?? '' }
-										onChange={ setLabel( key + 'Name' ) }
-									/>
-								</>
-							) }
-						</div>
-					) ) }
-				</PanelBody>
-			</InspectorControls>
-
-			<div className="gaffr-standings__scroll">
-				<div className="gaffr-standings__caption">
-					<Text
-						label={ __( 'Table title', 'gaffr' ) }
-						placeholder={ __( 'Standings', 'gaffr' ) }
-						value={ caption }
-						onChange={ ( value ) =>
-							setAttributes( { caption: value } )
-						}
-					/>
-				</div>
-				<table className="gaffr-standings__table">
-					<thead>
-						<tr>
-							<th className="gaffr-standings__position">
-								<span className="gaffr-visually-hidden">
-									{ __( 'Position', 'gaffr' ) }
-								</span>
-							</th>
-							<th className="gaffr-standings__team">
-								<Text
-									label={ __( 'Heading for teams', 'gaffr' ) }
-									placeholder={ __( 'Team', 'gaffr' ) }
-									value={ labels.team ?? '' }
-									onChange={ setLabel( 'team' ) }
-								/>
-							</th>
-							{ columns.map( ( [ key, short ] ) => (
-								<th
-									key={ key }
-									className={ 'gaffr-standings__' + key }
-								>
-									{ labels[ key ] || short }
-								</th>
-							) ) }
-							{ isSelected && (
-								<th>
-									<span className="gaffr-visually-hidden">
-										{ __( 'Actions', 'gaffr' ) }
-									</span>
-								</th>
-							) }
-						</tr>
-					</thead>
-					<Rows
-						as="tbody"
-						itemAs="tr"
-						actionsAs="td"
-						hasAddButton={ false }
-						fallbackRef={ addRef }
-						rows={ rows }
-						onChange={ ( value ) =>
-							setAttributes( { rows: value } )
-						}
-						isActive={ isSelected }
-						itemProps={ ( row ) => ( {
-							className: [
-								'gaffr-standings__row',
-								zoneNumber( row.zone ) &&
-									'gaffr-standings__row--zone-' +
-										zoneNumber( row.zone ),
-								row.highlight && 'is-highlighted',
-							]
-								.filter( Boolean )
-								.join( ' ' ),
-						} ) }
-					>
-						{ ( row, update, index ) => (
-							<TeamCells
-								row={ row }
-								update={ update }
-								index={ index }
-								columns={ columns }
-								zones={ zones }
-								isSelected={ isSelected }
-							/>
-						) }
-					</Rows>
-				</table>
-			</div>
-			{ isSelected && (
-				<div className="gaffr-standings__tools">
-					<Button
-						ref={ addRef }
-						size="compact"
-						variant="secondary"
-						onClick={ ( event ) => {
-							const wrapper = event.currentTarget.closest(
-								'.wp-block-gaffr-standings'
-							);
-							setAttributes( {
-								rows: [ ...rows, { team: '' } ],
-							} );
-							setTimeout( () =>
-								wrapper
-									.querySelector(
-										'tbody tr:last-child [contenteditable]'
-									)
-									?.focus()
-							);
-						} }
-					>
-						{ __( 'Add Team', 'gaffr' ) }
-					</Button>
-					<Button
-						size="compact"
-						variant="secondary"
-						disabled={ rows.length < 2 }
-						accessibleWhenDisabled
-						onClick={ () =>
-							setAttributes( { rows: sortRows( rows ) } )
-						}
-					>
-						{ __( 'Sort by Points', 'gaffr' ) }
-					</Button>
-				</div>
+		<Placeholder
+			icon={ <BlockIcon icon={ standingsIcon } /> }
+			label={ __( 'Standings', 'gaffr' ) }
+			instructions={ __(
+				'Create a league table, or paste one from a spreadsheet.',
+				'gaffr'
 			) }
-			{ zones.some( ( zone ) => zone.label ) && (
-				<ul className="gaffr-standings__legend">
-					{ zones.map(
-						( zone, index ) =>
-							zone.label && (
-								<li
-									key={ zone.slug }
-									className={
-										'gaffr-standings__zone gaffr-standings__zone--' +
-										( index + 1 )
-									}
-								>
-									{ zone.label }
-								</li>
-							)
-					) }
-				</ul>
-			) }
-		</div>
+		>
+			<form
+				className="gaffr-standings__new"
+				onSubmit={ ( event ) => {
+					event.preventDefault();
+					onCreate( parseInt( count, 10 ) || 8 );
+				} }
+			>
+				<TextControl
+					__next40pxDefaultSize
+					type="number"
+					label={ __( 'Number of teams', 'gaffr' ) }
+					value={ count }
+					onChange={ setCount }
+					min="1"
+					max="100"
+				/>
+				<Button __next40pxDefaultSize variant="primary" type="submit">
+					{ __( 'Create Table', 'gaffr' ) }
+				</Button>
+			</form>
+		</Placeholder>
 	);
 }
 
-function TeamCells( { row, update, index, columns, zones, isSelected } ) {
+function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
+	const getProps = ( key ) => ( {
+		identifier: `rows.${ index }.${ key }`,
+		'data-gaffr-cell': `${ index }.${ key }`,
+		value: row[ key ] ?? '',
+		onChange: ( value ) => update( { [ key ]: value } ),
+	} );
 	return (
-		<>
+		<tr
+			{ ...props }
+			onClick={ ( event ) => {
+				if ( ! event.target.closest( '[data-gaffr-cell]' ) ) {
+					const fields = '[data-gaffr-cell]';
+					const field =
+						event.target
+							.closest( 'td, th' )
+							?.querySelector( fields ) ??
+						event.currentTarget.querySelector( fields );
+					if ( field ) {
+						placeCaretAtHorizontalEdge( field, true );
+					}
+				}
+			} }
+			className={ [
+				'gaffr-standings__row',
+				zone && 'gaffr-standings__row--zone-' + zone.number,
+				row.highlight && 'is-highlighted',
+			]
+				.filter( Boolean )
+				.join( ' ' ) }
+		>
 			<td className="gaffr-standings__position">{ index + 1 }</td>
 			<th scope="row" className="gaffr-standings__team">
 				<span className="gaffr-standings__team-inner">
-					<ImageField
-						className="gaffr-standings__crest"
-						label={ __( 'Crest', 'gaffr' ) }
-						value={ row.crest }
-						onChange={ ( crest ) => update( { crest } ) }
-						isActive={ isSelected }
-					/>
+					{ row.crest?.url && (
+						<img
+							className="gaffr-standings__crest"
+							src={ row.crest.url }
+							alt=""
+						/>
+					) }
 					<Text
+						{ ...getProps( 'team' ) }
 						label={ __( 'Team', 'gaffr' ) }
-						value={ row.team }
-						onChange={ ( team ) => update( { team } ) }
 					/>
 				</span>
-				{ isSelected && (
-					<span className="gaffr-ui gaffr-standings__row-tools">
-						<RowSelect
-							label={ __( 'Zone', 'gaffr' ) }
-							value={ row.zone ?? '' }
-							options={ [
-								[ '', __( 'No zone', 'gaffr' ) ],
-								...zones
-									.filter( ( zone ) => zone.label )
-									.map( ( zone ) => [
-										zone.slug,
-										zone.label,
-									] ),
-							] }
-							onChange={ ( zone ) => update( { zone } ) }
-						/>
-						<CheckboxControl
-							label={ __( 'Highlight', 'gaffr' ) }
-							checked={ !! row.highlight }
-							onChange={ ( highlight ) =>
-								update( { highlight } )
-							}
-						/>
+				{ zone && (
+					<span className="gaffr-visually-hidden">
+						{ ', ' + zone.label }
 					</span>
 				) }
 			</th>
 			{ columns.map( ( [ key, , full ] ) => (
 				<td key={ key } className={ 'gaffr-standings__' + key }>
 					<Text
+						{ ...getProps( key ) }
+						value={ row[ key ] || ( isPreview ? '–' : '' ) }
 						label={ full }
 						placeholder="–"
-						value={ row[ key ] ?? '' }
-						onChange={ ( value ) => update( { [ key ]: value } ) }
 					/>
 				</td>
 			) ) }
+		</tr>
+	);
+}
+
+export default function Edit( { attributes, setAttributes, isSelected } ) {
+	const { caption, rows, labels, hiddenColumns, zones } = attributes;
+	// Previews leave out placeholders, and the page prints these ones.
+	const isPreview = useSelect(
+		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
+		[]
+	);
+	const canEditRows = useBlockEditingMode() === 'default';
+	const { activeCell, setActiveCell, getCellProps } =
+		useActiveCell( isSelected );
+	const activeRow = rows[ activeCell ];
+	const [ cellToFocus, setCellToFocus ] = useState( null );
+	const [ zoneColors, setZoneColors ] = useState( [] );
+	const wrapperRef = useRef();
+	const columns = getColumns().filter(
+		( [ key ] ) => ! hiddenColumns.includes( key )
+	);
+
+	const setRows = ( value ) => setAttributes( { rows: value } );
+	const updateRow = ( index, changes ) =>
+		setAttributes( ( current ) => ( {
+			rows: current.rows.map( ( row, position ) =>
+				position === index ? { ...row, ...changes } : row
+			),
+		} ) );
+	const setLabel = ( key ) => ( value ) =>
+		setAttributes( { labels: { ...labels, [ key ]: value } } );
+	const getZone = ( slug ) => {
+		const index = zones.findIndex( ( zone ) => zone.slug === slug );
+		return zones[ index ]?.label
+			? { number: index + 1, label: zones[ index ].label }
+			: null;
+	};
+	const usedZones = zones
+		.map( ( { slug } ) => slug )
+		.filter( ( slug ) => rows.some( ( row ) => row.zone === slug ) )
+		.map( getZone )
+		.filter( Boolean );
+
+	useEffect( () => {
+		if ( ! cellToFocus ) {
+			return;
+		}
+		const cell = wrapperRef.current.querySelector(
+			`[data-gaffr-cell="${ cellToFocus }"]`
+		);
+		if ( cell ) {
+			placeCaretAtHorizontalEdge( cell, true );
+		} else {
+			wrapperRef.current.querySelector( 'input' )?.focus();
+		}
+		setCellToFocus( null );
+	}, [ cellToFocus ] );
+
+	useEffect( () => {
+		if ( isSelected ) {
+			const style =
+				wrapperRef.current.ownerDocument.defaultView.getComputedStyle(
+					wrapperRef.current
+				);
+			setZoneColors(
+				[ 1, 2, 3, 4 ].map( ( number ) =>
+					style.getPropertyValue( '--_zone-' + number )
+				)
+			);
+		}
+	}, [ isSelected ] );
+
+	const onBeforeInput = useEvent( ( event ) => {
+		const cell = readCell( event.target );
+		if ( ! cell || event.inputType !== 'insertParagraph' ) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const next = cell.row + 1;
+		if ( next === rows.length ) {
+			if ( ! canEditRows ) {
+				return;
+			}
+			setRows( insertRow( rows, next ) );
+		}
+		setCellToFocus( `${ next }.${ cell.column }` );
+	} );
+
+	const onPaste = useEvent( ( event ) => {
+		const cell = readCell( event.target );
+		const cells =
+			( cell || ! rows.length ) && readTable( event.clipboardData );
+		if ( ! cells || ( ! rows.length && ! hasTeams( cells ) ) ) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const filled = fillRows( rows, cells, {
+			start: Math.max( 0, cell?.row ?? 0 ),
+			column: cell?.column,
+			hiddenColumns,
+		} );
+		if ( rows.length ) {
+			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
+		} else {
+			setAttributes( { rows: filled, zones: getDefaultZones() } );
+			setCellToFocus( '0.team' );
+		}
+		speak(
+			sprintf(
+				/* translators: %d: number of teams in the table. */
+				_n(
+					'Table pasted. It has %d team.',
+					'Table pasted. It has %d teams.',
+					filled.length,
+					'gaffr'
+				),
+				filled.length
+			)
+		);
+	} );
+
+	const ref = useMergeRefs( [
+		wrapperRef,
+		useTabWithin(),
+		useRefEffect( ( node ) => {
+			node.addEventListener( 'beforeinput', onBeforeInput, true );
+			node.addEventListener( 'paste', onPaste, true );
+			return () => {
+				node.removeEventListener( 'beforeinput', onBeforeInput, true );
+				node.removeEventListener( 'paste', onPaste, true );
+			};
+		}, [] ),
+	] );
+	const blockProps = useBlockProps( { ref } );
+
+	if ( ! rows.length ) {
+		return (
+			<div { ...blockProps }>
+				<NewTable
+					onCreate={ ( count ) => {
+						setAttributes( {
+							rows: createRows( count ),
+							zones: getDefaultZones(),
+						} );
+						setCellToFocus( '0.team' );
+					} }
+				/>
+			</div>
+		);
+	}
+
+	const getHeadingProps = ( key, heading ) => ( {
+		identifier: 'labels.' + key,
+		'data-gaffr-cell': `${ HEADINGS }.${ key }`,
+		placeholder: heading,
+		value: labels[ key ] || ( isPreview ? heading : '' ),
+		onChange: setLabel( key ),
+	} );
+
+	return (
+		<>
+			{ canEditRows && activeRow && (
+				<ZoneMenu
+					value={ activeRow.zone }
+					zones={ zones }
+					colors={ zoneColors }
+					onChange={ ( zone ) => updateRow( activeCell, { zone } ) }
+				/>
+			) }
+			{ canEditRows && (
+				<TableMenu
+					rows={ rows }
+					index={ activeRow ? activeCell : null }
+					onChange={ setRows }
+					onFocusRow={ ( index ) =>
+						setCellToFocus( index + '.team' )
+					}
+					onSelectRow={ setActiveCell }
+				/>
+			) }
+			{ activeRow && (
+				<ImageToolbar
+					value={ activeRow.crest }
+					onChange={ ( crest ) => updateRow( activeCell, { crest } ) }
+					addLabel={ __( 'Add crest', 'gaffr' ) }
+				/>
+			) }
+			<Settings
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+				setLabel={ setLabel }
+			/>
+			<div { ...blockProps }>
+				<div className="gaffr-standings__scroll">
+					<div
+						className="gaffr-standings__caption"
+						{ ...getCellProps( 'caption' ) }
+					>
+						<Text
+							identifier="caption"
+							className="gaffr-standings__caption-text"
+							label={ __( 'Table title', 'gaffr' ) }
+							placeholder={ __( 'Standings', 'gaffr' ) }
+							value={
+								caption ||
+								( isPreview ? __( 'Standings', 'gaffr' ) : '' )
+							}
+							onChange={ ( value ) =>
+								setAttributes( { caption: value } )
+							}
+						/>
+					</div>
+					<table className="gaffr-standings__table">
+						<thead { ...getCellProps( 'headings' ) }>
+							<tr>
+								<th
+									scope="col"
+									className="gaffr-standings__position"
+								>
+									<span className="gaffr-visually-hidden">
+										{ __( 'Position', 'gaffr' ) }
+									</span>
+								</th>
+								<th
+									scope="col"
+									className="gaffr-standings__team"
+								>
+									<Text
+										{ ...getHeadingProps(
+											'team',
+											__( 'Team', 'gaffr' )
+										) }
+										label={ __(
+											'Heading for teams',
+											'gaffr'
+										) }
+									/>
+								</th>
+								{ columns.map( ( [ key, short, full ] ) => (
+									<th
+										key={ key }
+										scope="col"
+										className={ 'gaffr-standings__' + key }
+									>
+										<Text
+											{ ...getHeadingProps( key, short ) }
+											label={ sprintf(
+												/* translators: %s: full name of a column, such as "Played". */
+												__( 'Heading: %s', 'gaffr' ),
+												full
+											) }
+										/>
+									</th>
+								) ) }
+							</tr>
+						</thead>
+						<tbody>
+							{ rows.map( ( row, index ) => (
+								<TeamRow
+									key={ index }
+									row={ row }
+									index={ index }
+									columns={ columns }
+									zone={ getZone( row.zone ) }
+									isPreview={ isPreview }
+									update={ ( changes ) =>
+										updateRow( index, changes )
+									}
+									{ ...getCellProps( index ) }
+								/>
+							) ) }
+						</tbody>
+					</table>
+				</div>
+				{ usedZones.length > 0 && (
+					<ul className="gaffr-standings__legend">
+						{ usedZones.map( ( { number, label } ) => (
+							<li
+								key={ number }
+								className={
+									'gaffr-standings__zone gaffr-standings__zone--' +
+									number
+								}
+							>
+								{ label }
+							</li>
+						) ) }
+					</ul>
+				) }
+			</div>
 		</>
 	);
 }
