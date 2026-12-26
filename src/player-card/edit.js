@@ -20,7 +20,7 @@ import { Text } from '../shared/text';
 
 const DEFAULT_BLOCK = { name: 'gaffr/player-stat' };
 
-export default function Edit( { attributes, setAttributes, isSelected } ) {
+export default function Edit( { attributes, setAttributes } ) {
 	const { photo, name, number, position, team } = attributes;
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 	const [ uploadUrl, setUploadUrl ] = useState( '' );
@@ -119,16 +119,14 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			</div>
 			<div className="gaffr-player-card__body">
 				<p className="gaffr-player-card__heading">
-					{ ( isSelected || number ) && (
-						<Text
-							identifier="number"
-							className="gaffr-player-card__number"
-							label={ __( 'Number', 'gaffr' ) }
-							placeholder="0"
-							value={ number }
-							onChange={ set( 'number' ) }
-						/>
-					) }
+					<Text
+						identifier="number"
+						className="gaffr-player-card__number"
+						label={ __( 'Number', 'gaffr' ) }
+						placeholder="0"
+						value={ number }
+						onChange={ set( 'number' ) }
+					/>
 					<Text
 						identifier="name"
 						className="gaffr-player-card__name"
@@ -137,23 +135,21 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						onChange={ set( 'name' ) }
 					/>
 				</p>
-				{ ( isSelected || position || team ) && (
-					<p className="gaffr-player-card__position">
-						<Text
-							identifier="position"
-							label={ __( 'Position', 'gaffr' ) }
-							value={ position }
-							onChange={ set( 'position' ) }
-						/>
-						{ ( isSelected || ( position && team ) ) && ' · ' }
-						<Text
-							identifier="team"
-							label={ __( 'Team', 'gaffr' ) }
-							value={ team }
-							onChange={ set( 'team' ) }
-						/>
-					</p>
-				) }
+				<p className="gaffr-player-card__position">
+					<Text
+						identifier="position"
+						label={ __( 'Position', 'gaffr' ) }
+						value={ position }
+						onChange={ set( 'position' ) }
+					/>
+					{ ' · ' }
+					<Text
+						identifier="team"
+						label={ __( 'Team', 'gaffr' ) }
+						value={ team }
+						onChange={ set( 'team' ) }
+					/>
+				</p>
 				<div { ...innerBlocksProps } />
 			</div>
 		</div>
