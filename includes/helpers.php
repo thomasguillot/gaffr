@@ -150,9 +150,10 @@ function gaffr_get_kinds() {
 			'period' => 'end',
 		),
 		'full-time'    => array(
-			'label'  => __( 'Full-time', 'gaffr' ),
-			'icon'   => 'stop',
-			'period' => 'end',
+			'label'      => __( 'Full-time', 'gaffr' ),
+			'icon'       => 'stop',
+			'period'     => 'end',
+			'ends_match' => true,
 		),
 	);
 
@@ -164,7 +165,8 @@ function gaffr_get_kinds() {
 	 *                       An optional kind is offered only once it is renamed or used.
 	 *                       One with "team" can belong to a team and a player. One
 	 *                       with "period" set to "start" or "end" shows its label
-	 *                       in place of the minute on scoreboards.
+	 *                       in place of the minute on scoreboards. One with
+	 *                       "ends_match" also ends the match there, until play goes on.
 	 */
 	$kinds = (array) apply_filters( 'gaffr_kinds', $kinds );
 
@@ -173,11 +175,12 @@ function gaffr_get_kinds() {
 		$slug = sanitize_key( $slug );
 		if ( '' !== $slug && is_array( $kind ) && ! empty( $kind['label'] ) ) {
 			$clean[ $slug ] = array(
-				'label'    => (string) $kind['label'],
-				'icon'     => isset( $kind['icon'] ) ? (string) $kind['icon'] : '',
-				'optional' => ! empty( $kind['optional'] ),
-				'team'     => ! empty( $kind['team'] ),
-				'period'   => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : '',
+				'label'      => (string) $kind['label'],
+				'icon'       => isset( $kind['icon'] ) ? (string) $kind['icon'] : '',
+				'optional'   => ! empty( $kind['optional'] ),
+				'team'       => ! empty( $kind['team'] ),
+				'ends_match' => ! empty( $kind['ends_match'] ),
+				'period'     => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : ( empty( $kind['ends_match'] ) ? '' : 'end' ),
 			);
 		}
 	}

@@ -209,6 +209,33 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only a kind that says so ends the match, whatever a site adds.
+	 */
+	public function test_kinds_that_end_the_match() {
+		add_filter(
+			'gaffr_kinds',
+			static function ( $kinds ) {
+				$kinds['quarter']  = array(
+					'label'  => 'End of quarter',
+					'period' => 'end',
+				);
+				$kinds['walkover'] = array(
+					'label'      => 'Walkover',
+					'ends_match' => true,
+				);
+				return $kinds;
+			}
+		);
+		foreach ( array(
+			array( 'quarter', 'live', 'End of quarter' ),
+			array( 'walkover', 'ended', 'Walkover' ),
+		) as list( $kind, $state, $label ) ) {
+			$match = gaffr_count_match( self::entries( array( array( '', $kind ) ) ), 'live' );
+			$this->assertSame( array( $state, $label ), array( $match['state'], $match['status'] ) );
+		}
+	}
+
+	/**
 	 * Publish a goal.
 	 *
 	 * @param array $data     Entry fields.
