@@ -20,9 +20,9 @@ A **Table** block with columns that are just as clear can become Standings too: 
 
 ### Show the last results
 
-Turn on **Form** under **Columns** in the sidebar. The column comes after the points. Type a letter for each result, such as WWDLW, with the newest at the end. After the next round, add one letter: only the last five stay. A column Form or Last 5 comes along when you paste a table to start one, or once Form is on.
+Turn on **Form** under **Columns** in the sidebar. It is a column after the points, or a line under the name of the team where the table is narrow. Type a letter for each result, such as WWDLW, with the newest at the end. After the next round, add one letter: only the last five stay. A column Form or Last 5 comes along when you paste a table to start one, or once Form is on.
 
-Readers see the colored letters of the [Form Guide](form-guide.md), and screen readers hear the results in words. A phone has them next to the name of the team, and the smallest ones leave them out.
+Readers see the colored letters of the [Form Guide](form-guide.md), and screen readers hear the results in words.
 
 ### Show who went up or down
 
@@ -58,13 +58,17 @@ Each zone has its own pattern as well as a color, and screen readers hear its na
 
 Turn columns off under **Columns** in the sidebar. To rename one, type in the heading in the table. This also suits sports without draws or goals.
 
-A table that is too wide for its place leaves out the goals first, then the wins, draws and losses. With **Form** on, that is also so at the usual width of a post. At wide width there is room for all.
-
 The short headings are read out in full: Pts is read as Points. If you rename a column, set its full name under **Advanced**.
 
 ## On small screens
 
-The numbers scroll sideways, while the position and the team stay in view. Readers can scroll with the keyboard too. They cannot sort the table.
+![The table on a phone, with the last results under the names, and at the width of a post](../images/standings-phone.png)
+
+A table shows the columns that fit in its place. On a phone those are the position, the team, **P**, **GD** and **Pts**, on one line for each team. As the place gets wider, **W**, **D** and **L** come back, then **F** and **A**, and then **Form** as a column of its own. If you turn off **GD** or **P**, the next ones have room sooner. The points always show.
+
+In the editor, a narrow table looks the same until you click it. Then it shows all columns, so that you can type in each one, and scrolls sideways.
+
+Readers cannot sort the table.
 
 
 

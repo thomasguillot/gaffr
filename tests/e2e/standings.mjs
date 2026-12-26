@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks that a league table keeps its points on a phone, and that typing in one saves the
+ * Checks that a league table shows the columns that fit, and that typing in one saves the
  * last results and when it changed, on a throwaway site with the plugin active. It creates
  * its own post and user, and deletes them. See helpers.mjs for the settings.
  *
@@ -58,24 +58,78 @@ await run( async () => {
 
 	const readerContext = await newContext();
 	const reader = await readerContext.newPage();
-	for ( const width of [ 320, 360, 390, 768 ] ) {
-		await reader.setViewportSize( { width, height: 800 } );
+	const NARROW = 'played difference points form';
+	const WIDTHS = {
+		320: NARROW,
+		390: NARROW,
+		600: 'played won drawn lost difference points form',
+		1280: 'played won drawn lost for against difference points form',
+	};
+	for ( const [ width, expected ] of Object.entries( WIDTHS ) ) {
+		await reader.setViewportSize( { width: Number( width ), height: 800 } );
 		await reader.goto( url );
 		const table = await reader
 			.locator( '.gaffr-standings__scroll' )
-			.evaluate( ( element ) => ( {
-				isCut: element.scrollWidth > element.clientWidth,
-				columns: Array.from( element.querySelectorAll( 'thead th' ) )
-					.filter( ( { offsetWidth } ) => offsetWidth )
-					.map( ( { className } ) => className.split( '__' )[ 1 ] ),
-			} ) );
+			.evaluate( ( element ) => {
+				const getColumns = ( row ) =>
+					Array.from( row.children )
+						.filter( ( { offsetWidth } ) => offsetWidth )
+						.map(
+							( { className } ) =>
+								className.split( ' ' )[ 0 ].split( '__' )[ 1 ]
+						)
+						.slice( 2 )
+						.join( ' ' );
+				const getBox = ( node ) => {
+					const range = document.createRange();
+					range.selectNodeContents( node );
+					return range.getBoundingClientRect();
+				};
+				const [ head, row ] = element.querySelectorAll( 'tr' );
+				const find = ( parent, key ) =>
+					getBox(
+						parent.querySelector(
+							`.gaffr-standings__${ key } [aria-hidden], td.gaffr-standings__${ key }, .gaffr-standings__${ key }-inner`
+						)
+					);
+				const name = find( row, 'team' );
+				const results = row
+					.querySelector( '.gaffr-standings__results' )
+					.getBoundingClientRect();
+				const middle = ( { top, bottom } ) => ( top + bottom ) / 2;
+				return {
+					isCut: element.scrollWidth > element.clientWidth,
+					headings: getColumns( head ),
+					cells: getColumns( row ),
+					isAligned: [ 'played', 'difference', 'points' ].every(
+						( key ) =>
+							Math.abs(
+								find( head, key ).right - find( row, key ).right
+							) < 1
+					),
+					isUnderName:
+						Math.abs( results.left - name.left ) < 1 &&
+						results.top >= name.bottom,
+					isCentered: [ 'played', 'points' ].every(
+						( key ) =>
+							Math.abs(
+								middle( find( row, key ) ) -
+									middle( row.getBoundingClientRect() )
+							) < 2
+					),
+				};
+			} );
 		check(
-			'The table fits with its points at ' + width + ' pixels',
+			'The table shows the columns that fit at ' + width + ' pixels',
 			! table.isCut &&
-				[ 'played', 'difference', 'points' ].every( ( key ) =>
-					table.columns.includes( key )
-				),
-			table.columns.join( ' ' )
+				table.headings === expected &&
+				table.cells === expected,
+			table.headings + ' and ' + table.cells
+		);
+		check(
+			'Headings, numbers and results line up at ' + width + ' pixels',
+			table.isAligned && table.isUnderName && table.isCentered,
+			JSON.stringify( table )
 		);
 	}
 
@@ -94,6 +148,34 @@ await run( async () => {
 			window.wp.data.select( 'core/editor' ).isEditedPostDirty()
 		);
 	const form = block.getByRole( 'textbox', { name: 'Form', exact: true } );
+
+	const { width: usual, height } = page.viewportSize();
+	await page.setViewportSize( { width: 420, height } );
+	await settle();
+	const won = block.locator( '[data-gaffr-cell="0.won"]' );
+	const isHidden = ! ( await won.isVisible() );
+	const last = block.locator( '[data-gaffr-cell="1.points"]' );
+	await last.click();
+	await settle();
+	const isShown = await won.isVisible();
+	const isHeld = await last.evaluate( ( field ) => {
+		const { left, right } = field.getBoundingClientRect();
+		return (
+			field === field.ownerDocument.activeElement &&
+			left >= 0 &&
+			right <= field.ownerDocument.defaultView.innerWidth
+		);
+	} );
+	check(
+		'A narrow table shows all columns to type in, and keeps the cell in view',
+		isHidden && isShown && isHeld,
+		[ isHidden, isShown, isHeld ].join()
+	);
+	await page.evaluate( () =>
+		window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+	);
+	await page.setViewportSize( { width: usual, height } );
+	await settle();
 
 	check( 'Opening a table does not change it', ! ( await isDirty() ) );
 	const before = await block.locator( 'tbody tr' ).first().boundingBox();

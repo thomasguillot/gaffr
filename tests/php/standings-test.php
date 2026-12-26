@@ -157,6 +157,93 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Columns with their priority or null, and for how many of them the table has room
+	 * when each shows. The same tables as in tests/room.test.js.
+	 *
+	 * @return array[]
+	 */
+	public function data_room() {
+		$soccer = array_map( '__return_empty_array', gaffr_get_standings_columns( null ) );
+		return array(
+			'soccer'             => array(
+				$soccer,
+				array(
+					'played'     => 3,
+					'won'        => 6,
+					'drawn'      => 6,
+					'lost'       => 6,
+					'for'        => 8,
+					'against'    => 8,
+					'difference' => 2,
+					'points'     => 1,
+				),
+			),
+			'without difference' => array(
+				array_diff_key( $soccer, array( 'difference' => 1 ) ),
+				array(
+					'played'  => 2,
+					'won'     => 5,
+					'drawn'   => 5,
+					'lost'    => 5,
+					'for'     => 7,
+					'against' => 7,
+					'points'  => 1,
+				),
+			),
+			'another sport'      => array(
+				array(
+					'played'      => array( 'P', 'Played', null ),
+					'goals'       => array( 'G', 'Goals', null ),
+					'sport-bonus' => array( 'BP', 'Bonus points', null ),
+					'sport-extra' => array( 'X', 'Extra', null ),
+					'sport-first' => array( 'F', 'First', 95 ),
+					'points'      => array( 'Pts', 'Points', 5 ),
+				),
+				array(
+					'played'      => 3,
+					'goals'       => 7,
+					'sport-bonus' => 4,
+					'sport-extra' => 5,
+					'sport-first' => 2,
+					'points'      => 1,
+				),
+			),
+		);
+	}
+
+	/**
+	 * The points are the last to go, and columns that are off leave their room to others.
+	 *
+	 * @dataProvider data_room
+	 * @param array[] $columns  Columns.
+	 * @param int[]   $expected Number of columns, keyed by column.
+	 */
+	public function test_room( $columns, $expected ) {
+		$this->assertSame( $expected, gaffr_get_standings_room( $columns ) );
+	}
+
+	/**
+	 * A heading and its cell hide together, and the last results are a column at every width.
+	 */
+	public function test_heading_and_cell_hide_together() {
+		$html = self::render(
+			array( 'form' => 'W' ),
+			array(
+				'showForm'      => true,
+				'hiddenColumns' => array( 'against' ),
+			)
+		);
+		preg_match_all( '/<th scope="col" class="([^"]*)"( role="columnheader")?/', $html, $headings );
+		preg_match_all( '/<t[dh](?: scope="row")? class="([^"]*)"( role="cell")?/', strstr( $html, '<tbody>' ), $cells );
+		$this->assertSame( $headings[1], $cells[1] );
+		$this->assertContains( 'gaffr-standings__won gaffr-standings__room--6', $cells[1] );
+		$this->assertContains( 'gaffr-standings__points', $cells[1] );
+		$this->assertSame( ' role="columnheader"', end( $headings[2] ) );
+		$this->assertSame( ' role="cell"', end( $cells[2] ) );
+		$this->assertStringContainsString( '<table class="gaffr-standings__table gaffr-standings__table--form-10">', $html );
+	}
+
+	/**
 	 * A table without the column and the line has no trace of them.
 	 */
 	public function test_form_and_last_updated_are_off() {

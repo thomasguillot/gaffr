@@ -39,7 +39,7 @@ add_filter( 'gaffr_sports', function ( $sports ) {
 		'columns' => array(
 			'played'      => array( 'short' => 'P', 'label' => 'Played' ),
 			'difference'  => array( 'short' => 'PD', 'label' => 'Points difference' ),
-			'rugby-bonus' => array( 'short' => 'BP', 'label' => 'Bonus points' ),
+			'rugby-bonus' => array( 'short' => 'BP', 'label' => 'Bonus points', 'priority' => 60 ),
 			'points'      => array( 'short' => 'Pts', 'label' => 'Points' ),
 		),
 	);
@@ -96,7 +96,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 
 | Key | What it does |
 | --- | --- |
-| `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. |
+| `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
 

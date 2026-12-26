@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Mirrored in src/standings/columns.js.
  *
  * @param array|null $sport Sport of the table. See gaffr_get_block_sport().
- * @return array[] Short label and full name keyed by column.
+ * @return array[] Short label and full name keyed by column, and for another sport its
+ *                 priority or null.
  */
 function gaffr_get_standings_columns( $sport ) {
 	return $sport && $sport['columns'] ? $sport['columns'] : array(
@@ -28,6 +29,46 @@ function gaffr_get_standings_columns( $sport ) {
 		'difference' => array( _x( 'GD', 'goal difference', 'gaffr' ), __( 'Goal difference', 'gaffr' ) ),
 		'points'     => array( _x( 'Pts', 'points', 'gaffr' ), __( 'Points', 'gaffr' ) ),
 	);
+}
+
+/**
+ * Get for how many columns a table needs room before each of its columns shows.
+ *
+ * The points always show. The others come back as the table gets wider, those with the
+ * highest priority first, and those with the same one together. The stylesheet has a
+ * width for each number.
+ *
+ * Mirrored in src/standings/room.js.
+ *
+ * @param array[] $columns Columns that are on. See gaffr_get_standings_columns().
+ * @return int[] Number of columns, keyed by column.
+ */
+function gaffr_get_standings_room( $columns ) {
+	$own        = array(
+		'difference' => 90,
+		'played'     => 80,
+		'won'        => 70,
+		'drawn'      => 70,
+		'lost'       => 70,
+		'for'        => 40,
+		'against'    => 40,
+		'goals'      => 40,
+	);
+	$priorities = array();
+	foreach ( array_keys( $columns ) as $index => $key ) {
+		// One that says nothing comes back by itself, between the wins and the goals.
+		$priorities[ $key ] = 'points' === $key ? 100 : ( $columns[ $key ][2] ?? $own[ $key ] ?? 60 - $index / 100 );
+	}
+	$room = array();
+	foreach ( $priorities as $key => $priority ) {
+		$room[ $key ] = 0;
+		foreach ( $priorities as $other => $others ) {
+			if ( $others >= $priority ) {
+				$room[ $key ] += 'goals' === $other ? 2 : 1;
+			}
+		}
+	}
+	return $room;
 }
 
 /**
@@ -225,23 +266,33 @@ function gaffr_render_standings( $attributes ) {
 		}
 	}
 
-	$head = sprintf(
+	$head  = sprintf(
 		'<th scope="col" class="gaffr-standings__position"><span class="gaffr-visually-hidden">%1$s</span></th><th scope="col" class="gaffr-standings__team">%2$s</th>',
 		esc_html__( 'Position', 'gaffr' ),
 		esc_html( gaffr_field( $labels, 'team', __( 'Team', 'gaffr' ) ) )
 	);
+	$room  = gaffr_get_standings_room( $columns );
+	$table = 'gaffr-standings__table';
 	if ( $attributes['showForm'] ) {
 		$form = _x( 'Form', 'last results', 'gaffr' );
+		// The results are as wide as two and a half numbers.
+		$table .= ' gaffr-standings__table--form-' . min( 16, ( $room ? max( $room ) : 0 ) + 3 );
+		unset( $room['form'] );
 
 		$columns['form'] = array( $form, $form );
 	}
-	// Next to a team name on a phone, a cell is laid out as a block, and browsers then
-	// need to be told that it is one.
-	$roles = array( 'form' => array( ' role="columnheader"', ' role="cell"' ) );
+	// Under a team name on a phone, a cell is laid out as a block, and browsers then need to
+	// be told that it is one.
+	$roles   = array( 'form' => array( ' role="columnheader"', ' role="cell"' ) );
+	$classes = array();
 	foreach ( $columns as $key => list( $short, $full ) ) {
+		$classes[ $key ] = 'gaffr-standings__' . $key;
+		if ( isset( $room[ $key ] ) && $room[ $key ] > 1 ) {
+			$classes[ $key ] .= ' gaffr-standings__room--' . min( 16, $room[ $key ] );
+		}
 		$head .= sprintf(
-			'<th scope="col" class="gaffr-standings__%1$s"%4$s><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
-			esc_attr( $key ),
+			'<th scope="col" class="%1$s"%4$s><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
+			esc_attr( $classes[ $key ] ),
 			esc_html( gaffr_field( $labels, $key, $short ) ),
 			esc_html( gaffr_field( $labels, $key . 'Name', $full ) ),
 			$roles[ $key ][0] ?? ''
@@ -264,22 +315,22 @@ function gaffr_render_standings( $attributes ) {
 		}
 		foreach ( array_keys( $columns ) as $key ) {
 			$cells .= sprintf(
-				'<td class="gaffr-standings__%1$s"%3$s>%2$s</td>',
-				esc_attr( $key ),
+				'<td class="%1$s"%3$s>%2$s</td>',
+				esc_attr( $classes[ $key ] ),
 				'form' === $key && $attributes['showForm'] ? gaffr_render_standings_form( $row ) : esc_html( gaffr_field( $row, $key, '–' ) ),
 				$roles[ $key ][1] ?? ''
 			);
 		}
-		$classes = array( 'gaffr-standings__row' );
+		$row_classes = array( 'gaffr-standings__row' );
 		if ( $zone ) {
-			$classes[] = 'gaffr-standings__row--zone-' . $zone[0];
+			$row_classes[] = 'gaffr-standings__row--zone-' . $zone[0];
 		}
 		if ( ! empty( $row['highlight'] ) ) {
-			$classes[] = 'is-highlighted';
+			$row_classes[] = 'is-highlighted';
 		}
 		$body .= sprintf(
 			'<tr class="%1$s"><td class="gaffr-standings__position">%2$s</td><th scope="row" class="gaffr-standings__team"><span class="gaffr-standings__team-inner">%3$s<span>%4$s</span></span>%5$s</th>%6$s</tr>',
-			esc_attr( implode( ' ', $classes ) ),
+			esc_attr( implode( ' ', $row_classes ) ),
 			esc_html( number_format_i18n( $index + 1 ) ) . ( $movements ? gaffr_render_movement( $movements[ $index ] ?? null ) : '' ),
 			gaffr_image( isset( $row['crest'] ) ? $row['crest'] : null, 'gaffr-standings__crest', 'thumbnail', true ),
 			esc_html( gaffr_field( $row, 'team' ) ),
@@ -299,7 +350,7 @@ function gaffr_render_standings( $attributes ) {
 	// As core does for a block with a caption. Named by its title, and not by the time.
 	$wrapper = '' === $updated ? array( 'div', '' ) : array( 'figure', ' aria-labelledby="' . esc_attr( $caption_id ) . '"' );
 	return sprintf(
-		'<%7$s %1$s%8$s><div class="gaffr-standings__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="gaffr-standings__table"><caption id="%2$s" class="gaffr-standings__caption"><span class="gaffr-standings__caption-text">%3$s</span></caption><thead><tr>%4$s</tr></thead><tbody>%5$s</tbody></table></div>%6$s%9$s</%7$s>',
+		'<%7$s %1$s%8$s><div class="gaffr-standings__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="%10$s"><caption id="%2$s" class="gaffr-standings__caption">%3$s</caption><thead><tr>%4$s</tr></thead><tbody>%5$s</tbody></table></div>%6$s%9$s</%7$s>',
 		get_block_wrapper_attributes(),
 		esc_attr( $caption_id ),
 		esc_html( $caption ),
@@ -308,6 +359,7 @@ function gaffr_render_standings( $attributes ) {
 		'' === $legend ? '' : '<ul class="gaffr-standings__legend" role="list" aria-hidden="true">' . $legend . '</ul>',
 		$wrapper[0],
 		$wrapper[1],
-		$updated
+		$updated,
+		esc_attr( $table )
 	);
 }

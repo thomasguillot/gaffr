@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array[] {
  *     Keyed by slug.
  *
- *     @type array[] $columns    Heading and full name, keyed by column.
+ *     @type array[] $columns    Heading, full name and priority or null, keyed by column.
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
  *                               are x and y of each player, or none.
  *     @type array   $field      Array with a label and shapes.
@@ -37,7 +37,10 @@ function gaffr_get_sports() {
 	 * @param array[] $sports Arrays keyed by slug, with any of these keys. "columns"
 	 *                        are those of a table after the team, in order: arrays keyed
 	 *                        by slug, with a "short" heading and a "label" for the full
-	 *                        name. "for", "against", "goals" for both in one
+	 *                        name. On a narrow screen some columns do not show. An optional
+	 *                        "priority" from 1 to 99 says which: the lowest goes first,
+	 *                        and those with the same one go together. "for",
+	 *                        "against", "goals" for both in one
 	 *                        column, "difference" and "points" have a meaning when
 	 *                        a table is pasted or sorted, and "team", "crest", "zone" and
 	 *                        "highlight" are not free. "formations" are arrays with a "label" and
@@ -70,7 +73,11 @@ function gaffr_get_sports() {
 			$label = $text( $column, 'label' );
 			// A row keeps these next to its columns.
 			if ( '' !== $label && ! in_array( $key, array( '', 'team', 'crest', 'zone', 'highlight' ), true ) ) {
-				$clean[ $slug ]['columns'][ $key ] = array( $text( $column, 'short', $label ), $label );
+				$clean[ $slug ]['columns'][ $key ] = array(
+					$text( $column, 'short', $label ),
+					$label,
+					isset( $column['priority'] ) && is_numeric( $column['priority'] ) ? max( 1, min( 99, (int) $column['priority'] ) ) : null,
+				);
 			}
 		}
 		foreach ( (array) $sport['formations'] as $key => $formation ) {

@@ -268,9 +268,10 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 							'label' => 'Played',
 						),
 						'rugby-bonus' => array(
-							'short' => 'BP',
-							'label' => 'Bonus points',
-							'sorts' => true,
+							'short'    => 'BP',
+							'label'    => 'Bonus points',
+							'sorts'    => true,
+							'priority' => '95',
 						),
 						'points'      => array(
 							'short' => 'Pts',
@@ -367,7 +368,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 
 		$GLOBALS['wp_locale']->text_direction = 'ltr';
 		$this->assertStringContainsString( '--gaffr-x:19.50%;--gaffr-y:60.00%', $right_to_left );
-		$this->assertMatchesRegularExpression( '#rugby-bonus">.*BP.*Bonus points.*rugby-bonus">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
+		$this->assertMatchesRegularExpression( '#rugby-bonus gaffr-standings__room--2">.*BP.*Bonus points.*rugby-bonus gaffr-standings__room--2">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
 	}
 
 	/**
@@ -382,7 +383,10 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 					'columns'    => array(
 						'zone'        => array( 'label' => 'Zone' ),
 						'old'         => array( 'O', 'Old shape' ),
-						'rugby-bonus' => array( 'label' => 'Bonus points' ),
+						'rugby-bonus' => array(
+							'label'    => 'Bonus points',
+							'priority' => 'high',
+						),
 					),
 					'formations' => array(
 						'1-1' => array(

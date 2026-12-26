@@ -32,6 +32,15 @@
 		}
 	}
 
+	&.has-all-columns .gaffr-standings__team {
+		min-inline-size: 8em;
+	}
+
+	th.gaffr-standings__form:focus-within {
+		clip-path: none;
+		inset-inline-start: calc(var(--_position) + 6em);
+	}
+
 	.gaffr-standings__form {
 
 		.gaffr-standings__results {

@@ -24,6 +24,7 @@ import {
 	readMovement,
 	toMovementText,
 } from './movement';
+import { getRoom } from './room';
 import { createRows, insertRow } from './rows';
 import {
 	getForm,
@@ -251,6 +252,7 @@ function TeamRow( {
 	row,
 	index,
 	columns,
+	classes,
 	zone,
 	movement,
 	isPreview,
@@ -331,7 +333,10 @@ function TeamRow( {
 				const empty =
 					( key === 'difference' && getGoalDifference( row ) ) || '–';
 				return (
-					<td key={ key } className={ 'gaffr-standings__' + key }>
+					<td
+						key={ key }
+						className={ 'gaffr-standings__' + key + classes[ key ] }
+					>
 						<Text
 							{ ...getProps( key ) }
 							value={ row[ key ] || ( isPreview ? empty : '' ) }
@@ -377,6 +382,10 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	];
 	const columns = allColumns.filter(
 		( [ key ] ) => ! hiddenColumns.includes( key )
+	);
+
+	const { classes, room } = getRoom(
+		columns.filter( ( [ key ] ) => ! ( showForm && key === 'form' ) )
 	);
 
 	const playedCell = useRef( {} );
@@ -533,7 +542,30 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			};
 		}, [] ),
 	] );
-	const blockProps = useBlockProps( { ref } );
+	// A narrow table leaves out columns, and shows them all to type in. Only once a click is
+	// over: a cell that moves away under the pointer would lose it.
+	const [ isOpen, setOpen ] = useState( false );
+	useEffect( () => {
+		if ( ! isSelected ) {
+			setOpen( false );
+		}
+	}, [ isSelected ] );
+	useEffect( () => {
+		const { activeElement } = wrapperRef.current.ownerDocument;
+		if ( isOpen && readCell( activeElement ) ) {
+			activeElement.scrollIntoView( {
+				block: 'nearest',
+				inline: 'nearest',
+			} );
+		}
+	}, [ isOpen, wrapperRef ] );
+	const open = () => setOpen( isSelected );
+	const blockProps = useBlockProps( {
+		ref,
+		className: isOpen ? 'has-all-columns' : undefined,
+		onClick: open,
+		onKeyUp: open,
+	} );
 
 	if ( ! rows.length ) {
 		return (
@@ -598,7 +630,6 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					>
 						<Text
 							identifier="caption"
-							className="gaffr-standings__caption-text"
 							label={ __( 'Table title', 'gaffr' ) }
 							placeholder={ __( 'Standings', 'gaffr' ) }
 							value={
@@ -610,7 +641,15 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 							}
 						/>
 					</div>
-					<table className="gaffr-standings__table">
+					<table
+						className={
+							'gaffr-standings__table' +
+							( showForm
+								? ' gaffr-standings__table--form-' +
+									Math.min( 16, room + 3 )
+								: '' )
+						}
+					>
 						<thead { ...getCellProps( 'headings' ) }>
 							<tr>
 								<th
@@ -640,7 +679,11 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									<th
 										key={ key }
 										scope="col"
-										className={ 'gaffr-standings__' + key }
+										className={
+											'gaffr-standings__' +
+											key +
+											( classes[ key ] ?? '' )
+										}
 										role={
 											key === 'form'
 												? 'columnheader'
@@ -666,6 +709,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									row={ row }
 									index={ index }
 									columns={ columns }
+									classes={ classes }
 									zone={ getZone( row.zone ) }
 									movement={
 										showMovement &&

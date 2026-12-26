@@ -118,6 +118,8 @@
 		"gaffr-standings__row--zone-": [ "1", "2", "3", "4" ],
 		"gaffr-standings__zone--": [ "1", "2", "3", "4" ],
 		"gaffr-standings__movement--": [ "up", "down", "same" ],
+		"gaffr-standings__room--": [ "<number>" ],
+		"gaffr-standings__table--form-": [ "<number>" ],
 		"gaffr-timeline__event--": [ "home", "away", "none" ],
 		"gaffr-standings__": [
 			"played",
