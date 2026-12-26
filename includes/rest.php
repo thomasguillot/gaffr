@@ -81,7 +81,7 @@ function gaffr_register_routes() {
 					'counted' => array(
 						'type'        => 'boolean',
 						'default'     => false,
-						'description' => __( 'Whether to include the minute, score and scorers counted from the entries.', 'gaffr' ),
+						'description' => __( 'Whether to include the minute, score and scorers counted from the entries, and the goals and cards of players.', 'gaffr' ),
 					),
 				),
 			),
@@ -433,6 +433,11 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 	if ( $options['timeline'] ) {
 		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), $state['labels'] );
 	}
+	// Decided by the post and not by the page, so that the URL stays the same.
+	$lineups = gaffr_get_lineup_updates( $post_id, $liveblog_id );
+	if ( null !== $lineups ) {
+		$data['lineups'] = (object) $lineups;
+	}
 	return $data;
 }
 
@@ -474,6 +479,7 @@ function gaffr_rest_get_liveblog( $request ) {
 	);
 	if ( $request['counted'] ) {
 		$data['counted'] = gaffr_get_counted_match( $post_id, $liveblog_id );
+		$data['players'] = gaffr_get_player_events( $post_id, $liveblog_id );
 	}
 	return $data;
 }
@@ -487,6 +493,7 @@ function gaffr_rest_get_liveblog( $request ) {
 function gaffr_rest_editor_entry( $entry ) {
 	$entry['content']  = gaffr_kses_entry( $entry['content'] );
 	$entry['clock']    = wp_date( get_option( 'time_format' ), $entry['date'] );
+	$entry['mark']     = gaffr_get_player_event( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
 	$entry['imageAlt'] = $entry['image'] ? (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) : '';
 	return $entry;

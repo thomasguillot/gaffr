@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/match.php';
+require_once __DIR__ . '/includes/players.php';
 require_once __DIR__ . '/includes/cache.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
@@ -74,7 +75,7 @@ function gaffr_block_category( $categories ) {
 add_filter( 'block_categories_all', 'gaffr_block_category' );
 
 /**
- * Pass the entry kinds to the editor scripts.
+ * Pass the entry kinds, and the icons of a lineup, to the editor scripts.
  */
 function gaffr_editor_data() {
 	$kinds = array();
@@ -87,8 +88,12 @@ function gaffr_editor_data() {
 			'team'     => $kind['team'],
 		);
 	}
-	$data = 'window.gaffrEditor = ' . wp_json_encode( array( 'kinds' => $kinds ), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
-	foreach ( array( 'liveblog', 'timeline', 'timeline-event' ) as $block ) {
+	$data = array(
+		'kinds' => $kinds,
+		'marks' => gaffr_get_mark_icons(),
+	);
+	$data = 'window.gaffrEditor = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
+	foreach ( array( 'liveblog', 'timeline', 'timeline-event', 'lineup' ) as $block ) {
 		wp_add_inline_script( 'gaffr-' . $block . '-editor-script', $data, 'before' );
 	}
 }

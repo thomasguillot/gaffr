@@ -9,6 +9,20 @@
 	"keywords": [ "formation", "team", "players", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"source": {
+			"type": "string",
+			"enum": [ "", "manual" ],
+			"default": ""
+		},
+		"liveblogId": {
+			"type": "string",
+			"default": ""
+		},
+		"side": {
+			"type": "string",
+			"enum": [ "", "home", "away" ],
+			"default": ""
+		},
 		"teamName": {
 			"type": "string",
 			"default": "",
@@ -65,6 +79,7 @@
 			"role": "content"
 		}
 	},
+	"usesContext": [ "postId", "postType" ],
 	"supports": {
 		"html": false,
 		"anchor": true,
@@ -143,7 +158,8 @@
 				},
 				{
 					"number": "6",
-					"name": "Player 6"
+					"name": "Player 6",
+					"card": "yellow"
 				},
 				{
 					"number": "7",
@@ -155,7 +171,8 @@
 				},
 				{
 					"number": "9",
-					"name": "Player 9"
+					"name": "Player 9",
+					"goals": 2
 				},
 				{
 					"number": "10",

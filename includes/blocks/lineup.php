@@ -63,13 +63,15 @@ function gaffr_is_captain( $player ) {
 }
 
 /**
- * Render a player's number, name and note.
+ * Render a player's number, name, note, and goals and cards.
  *
- * @param array $player     Player.
- * @param bool  $is_captain Whether to show the player as the captain.
+ * @param array  $player     Player.
+ * @param bool   $is_captain Whether to show the player as the captain.
+ * @param string $marks      Goals and cards. See gaffr_render_marks().
+ * @param bool   $is_linked  Whether the live blog's script can add some later.
  * @return string
  */
-function gaffr_render_lineup_player( $player, $is_captain ) {
+function gaffr_render_lineup_player( $player, $is_captain, $marks = '', $is_linked = false ) {
 	$name = esc_html( gaffr_field( $player, 'name' ) );
 	if ( $is_captain ) {
 		$name = sprintf(
@@ -82,16 +84,57 @@ function gaffr_render_lineup_player( $player, $is_captain ) {
 	return gaffr_element( 'span', 'gaffr-lineup__number', gaffr_field( $player, 'number' ) )
 		. ' <span class="gaffr-lineup__name">' . $name
 		. ( '' === gaffr_field( $player, 'note' ) ? '' : ' <span class="gaffr-lineup__note">' . gaffr_minute( gaffr_field( $player, 'note' ) ) . '</span>' )
-		. '</span>';
+		. '</span>'
+		. ( '' === $marks && ! $is_linked ? '' : ' <span class="gaffr-lineup__marks"' . ( '' === $marks ? ' hidden' : '' ) . '>' . $marks . '</span>' );
+}
+
+/**
+ * Get the goals and cards of a lineup from the live blog that it follows.
+ *
+ * @param array    $attributes Block attributes.
+ * @param WP_Block $block      Block instance.
+ * @return array|null {
+ *     Null when it follows none.
+ *
+ *     @type array[]  $marks Marks keyed by place. See gaffr_count_marks().
+ *     @type string   $key   Post ID and live blog ID. Empty when open pages do not update.
+ *     @type int      $index Place of the lineup in the post.
+ * }
+ */
+function gaffr_get_followed_marks( $attributes, $block ) {
+	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$content     = gaffr_get_rendered_content( $post_id );
+	$ids         = gaffr_get_liveblog_ids( $content );
+	$liveblog_id = $post_id && ! post_password_required( $post_id ) ? gaffr_get_lineup_followed_id( $attributes, $ids ) : '';
+	if ( '' === $liveblog_id ) {
+		return null;
+	}
+
+	$lineups = gaffr_get_lineups( $content, $liveblog_id );
+	$index   = array_search( $block->parsed_block['attrs'], array_column( $lineups, 'attributes' ), true );
+	// One in a template is not among those of the post, and has only its name.
+	$side = false === $index
+		? gaffr_get_own_side( $attributes, gaffr_get_board_names( $content, $liveblog_id ) )
+		: $lineups[ $index ]['side'];
+	return array(
+		'marks' => gaffr_count_marks( gaffr_get_player_events( $post_id, $liveblog_id ), $side, gaffr_get_player_names( gaffr_get_lineup_players( $attributes ) ) ),
+		'key'   => false !== $index && in_array( $liveblog_id, $ids, true ) && ! is_feed() ? $post_id . '/' . $liveblog_id : '',
+		'index' => (int) $index,
+	);
 }
 
 /**
  * Render the lineup block.
  *
- * @param array $attributes Block attributes.
+ * One that follows a live blog has a place for goals and cards at every player,
+ * for the live blog's script. See updateLineup() in src/liveblog/followers.js.
+ *
+ * @param array    $attributes Block attributes.
+ * @param string   $content    Saved content (unused).
+ * @param WP_Block $block      Block instance.
  * @return string
  */
-function gaffr_render_lineup( $attributes ) {
+function gaffr_render_lineup( $attributes, $content, $block ) {
 	$has_name  = static function ( $player ) {
 		return '' !== gaffr_field( $player, 'name' );
 	};
@@ -105,34 +148,51 @@ function gaffr_render_lineup( $attributes ) {
 		return '';
 	}
 
+	$followed      = gaffr_get_followed_marks( $attributes, $block );
+	$is_linked     = $followed && '' !== $followed['key'];
 	$has_captain   = false;
-	$render_player = static function ( $player ) use ( &$has_captain ) {
+	$render_player = static function ( $attrs, $player, $place ) use ( &$has_captain, $attributes, $followed, $is_linked ) {
 		$is_captain  = ! $has_captain && gaffr_is_captain( $player );
 		$has_captain = $has_captain || $is_captain;
-		return gaffr_render_lineup_player( $player, $is_captain );
+		if ( $followed ) {
+			$marks = isset( $followed['marks'][ $place ] ) ? gaffr_render_marks( $followed['marks'][ $place ] ) : '';
+		} else {
+			$marks = gaffr_render_marks( gaffr_get_typed_marks( $player ) );
+		}
+		$key = $is_linked ? ' data-gaffr-player="' . gaffr_get_player_key( $attributes, $followed['index'], $player ) . '"' : '';
+		return '<li ' . $attrs . $key . '>' . gaffr_render_lineup_player( $player, $is_captain, $marks, $is_linked ) . '</li>';
 	};
 
 	$starters = '';
-	foreach ( $players as $player ) {
-		$starters .= sprintf(
-			'<li class="gaffr-lineup__player" style="--gaffr-x:%1$s%%;--gaffr-y:%2$s%%">%3$s</li>',
-			esc_attr( number_format( $player['x'], 2, '.', '' ) ),
-			esc_attr( number_format( $player['y'], 2, '.', '' ) ),
-			$render_player( $player )
+	foreach ( $players as $place => $player ) {
+		$starters .= $render_player(
+			sprintf(
+				'class="gaffr-lineup__player" style="--gaffr-x:%1$s%%;--gaffr-y:%2$s%%"',
+				esc_attr( number_format( $player['x'], 2, '.', '' ) ),
+				esc_attr( number_format( $player['y'], 2, '.', '' ) )
+			),
+			$player,
+			$place
 		);
 	}
 	$substitutes = '';
-	foreach ( $bench as $player ) {
-		$substitutes .= '<li class="gaffr-lineup__substitute">' . $render_player( $player ) . '</li>';
+	$first       = count( gaffr_rows( $attributes, 'players' ) );
+	foreach ( $bench as $place => $player ) {
+		$substitutes .= $render_player( 'class="gaffr-lineup__substitute"', $player, $first + $place );
 	}
 
 	$markings = 'soccer' === $attributes['pitch']
 		? '<svg class="gaffr-lineup__markings" viewBox="0 0 300 380" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0"/><circle cx="150" cy="190" r="38"/></svg>'
 		: '';
 
+	$extra = array( 'class' => 'has-pitch-' . sanitize_html_class( $attributes['pitch'] ) );
+	if ( $is_linked ) {
+		$extra['data-gaffr-follows'] = $followed['key'];
+	}
+
 	return sprintf(
 		'<div %1$s><div class="gaffr-lineup__header">%2$s%3$s</div>%4$s%5$s%6$s</div>',
-		get_block_wrapper_attributes( array( 'class' => 'has-pitch-' . sanitize_html_class( $attributes['pitch'] ) ) ),
+		get_block_wrapper_attributes( $extra ),
 		gaffr_element( 'p', 'gaffr-lineup__team', $team ),
 		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $formation ) : '',
 		'' === $starters ? '' : sprintf(

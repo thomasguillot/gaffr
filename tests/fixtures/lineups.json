@@ -1,0 +1,764 @@
+{
+	"words": [
+		{
+			"name": "Kestrelby",
+			"expected": [
+				"kestrelby"
+			]
+		},
+		{
+			"name": " ROMY  Kestrelby ",
+			"expected": [
+				"romy",
+				"kestrelby"
+			]
+		},
+		{
+			"name": "R.J. Kestrelby",
+			"expected": [
+				"r",
+				"j",
+				"kestrelby"
+			]
+		},
+		{
+			"name": "Sable-Hart",
+			"expected": [
+				"sable",
+				"hart"
+			]
+		},
+		{
+			"name": "O’Neill",
+			"expected": [
+				"oneill"
+			]
+		},
+		{
+			"name": "O'Neill (pen)",
+			"expected": [
+				"oneill"
+			]
+		},
+		{
+			"name": "Ødegård",
+			"expected": [
+				"odegard"
+			]
+		},
+		{
+			"name": "Łukasz Größe",
+			"expected": [
+				"lukasz",
+				"grose"
+			]
+		},
+		{
+			"name": "Müller",
+			"expected": [
+				"muller"
+			]
+		},
+		{
+			"name": "Müller",
+			"expected": [
+				"muller"
+			]
+		},
+		{
+			"name": "Đặng",
+			"expected": [
+				"dang"
+			]
+		},
+		{
+			"name": "Šašić",
+			"expected": [
+				"sasic"
+			]
+		},
+		{
+			"name": "Þór Æsir",
+			"expected": [
+				"thor",
+				"aesir"
+			]
+		},
+		{
+			"name": "İlkay Işık",
+			"expected": [
+				"ilkay",
+				"isik"
+			]
+		},
+		{
+			"name": "Иванов",
+			"expected": [
+				"иванов"
+			]
+		},
+		{
+			"name": "王伟",
+			"expected": [
+				"王伟"
+			]
+		},
+		{
+			"name": "...",
+			"expected": []
+		},
+		{
+			"name": "",
+			"expected": []
+		},
+		{
+			"name": "(og)",
+			"expected": []
+		}
+	],
+	"find": [
+		{
+			"name": "the same name",
+			"lineup": [
+				"Pellwick",
+				"Vintner"
+			],
+			"player": "Pellwick",
+			"expected": 0
+		},
+		{
+			"name": "another case and accents",
+			"lineup": [
+				"Ødegård"
+			],
+			"player": "ODEGARD",
+			"expected": 0
+		},
+		{
+			"name": "surname only in the entry",
+			"lineup": [
+				"Romy Kestrelby",
+				"Ida Marsh"
+			],
+			"player": "Kestrelby",
+			"expected": 0
+		},
+		{
+			"name": "surname only in the lineup",
+			"lineup": [
+				"Marsh",
+				"Kestrelby"
+			],
+			"player": "Romy Kestrelby",
+			"expected": 1
+		},
+		{
+			"name": "initial in the entry",
+			"lineup": [
+				"Romy Kestrelby"
+			],
+			"player": "R. Kestrelby",
+			"expected": 0
+		},
+		{
+			"name": "initial in the lineup",
+			"lineup": [
+				"R. Kestrelby"
+			],
+			"player": "Romy Kestrelby",
+			"expected": 0
+		},
+		{
+			"name": "initials against one first name",
+			"lineup": [
+				"Romy Jane Kestrelby"
+			],
+			"player": "R.J. Kestrelby",
+			"expected": 0
+		},
+		{
+			"name": "a middle name left out",
+			"lineup": [
+				"Romy Jane Kestrelby"
+			],
+			"player": "Romy Kestrelby",
+			"expected": 0
+		},
+		{
+			"name": "another initial",
+			"lineup": [
+				"Romy Kestrelby"
+			],
+			"player": "J. Kestrelby",
+			"expected": null
+		},
+		{
+			"name": "another first name",
+			"lineup": [
+				"Romy Kestrelby"
+			],
+			"player": "Ida Kestrelby",
+			"expected": null
+		},
+		{
+			"name": "two with that surname",
+			"lineup": [
+				"Ana Silva",
+				"Bea Silva"
+			],
+			"player": "Silva",
+			"expected": null
+		},
+		{
+			"name": "two with that surname, told apart by the initial",
+			"lineup": [
+				"Ana Silva",
+				"Bea Silva"
+			],
+			"player": "B. Silva",
+			"expected": 1
+		},
+		{
+			"name": "two with that initial",
+			"lineup": [
+				"Ana Silva",
+				"Amy Silva"
+			],
+			"player": "A Silva",
+			"expected": null
+		},
+		{
+			"name": "exactly one of two that fit",
+			"lineup": [
+				"A. Silva",
+				"Silva"
+			],
+			"player": "Silva",
+			"expected": 1
+		},
+		{
+			"name": "twice the same name",
+			"lineup": [
+				"Silva",
+				"Silva"
+			],
+			"player": "Silva",
+			"expected": null
+		},
+		{
+			"name": "the first name only",
+			"lineup": [
+				"Romy Kestrelby"
+			],
+			"player": "Romy",
+			"expected": null
+		},
+		{
+			"name": "part of a surname",
+			"lineup": [
+				"Holloway-Reed"
+			],
+			"player": "Holloway",
+			"expected": null
+		},
+		{
+			"name": "hyphen or space",
+			"lineup": [
+				"Holloway-Reed"
+			],
+			"player": "Holloway Reed",
+			"expected": 0
+		},
+		{
+			"name": "a note in the lineup",
+			"lineup": [
+				"Pellwick (GK)"
+			],
+			"player": "Pellwick",
+			"expected": 0
+		},
+		{
+			"name": "nobody",
+			"lineup": [
+				"Pellwick"
+			],
+			"player": "Vintner",
+			"expected": null
+		},
+		{
+			"name": "only punctuation",
+			"lineup": [
+				"...",
+				"Pellwick"
+			],
+			"player": "...",
+			"expected": null
+		}
+	],
+	"counts": [
+		{
+			"name": "two goals under two spellings",
+			"events": [
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "Kestrelby"
+				},
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "R. Kestrelby"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"1": {
+					"goals": 2,
+					"ownGoals": 0,
+					"card": ""
+				}
+			}
+		},
+		{
+			"name": "the same surname in the other team",
+			"events": [
+				{
+					"side": "away",
+					"type": "goal",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {}
+		},
+		{
+			"name": "a side nobody can tell",
+			"events": [
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "Marsh"
+				}
+			],
+			"side": "",
+			"expected": {}
+		},
+		{
+			"name": "yellow",
+			"events": [
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "yellow"
+				}
+			}
+		},
+		{
+			"name": "two yellows",
+			"events": [
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "second-yellow"
+				}
+			}
+		},
+		{
+			"name": "two yellows and the red that follows",
+			"events": [
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "red-card",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "second-yellow"
+				}
+			}
+		},
+		{
+			"name": "a yellow and a red",
+			"events": [
+				{
+					"side": "home",
+					"type": "red-card",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "yellow-red"
+				}
+			}
+		},
+		{
+			"name": "red",
+			"events": [
+				{
+					"side": "home",
+					"type": "red-card",
+					"name": "Marsh"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "red"
+				}
+			}
+		},
+		{
+			"name": "everything at once",
+			"events": [
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "own-goal",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "yellow-card",
+					"name": "Marsh"
+				},
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "Nobody"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 1,
+					"ownGoals": 1,
+					"card": "yellow"
+				}
+			}
+		}
+	],
+	"sides": [
+		{
+			"name": "by name, away first",
+			"lineups": [
+				{
+					"teamName": "Lantern Falls"
+				},
+				{
+					"teamName": "Tarrow Bay"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"away",
+				"home"
+			]
+		},
+		{
+			"name": "by a longer or shorter name",
+			"lineups": [
+				{
+					"teamName": "Lantern Falls FC"
+				},
+				{
+					"teamName": "Tarrow"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"away",
+				"home"
+			]
+		},
+		{
+			"name": "by order without names",
+			"lineups": [
+				{
+					"teamName": ""
+				},
+				{
+					"teamName": ""
+				}
+			],
+			"teams": [
+				"",
+				""
+			],
+			"expected": [
+				"home",
+				"away"
+			]
+		},
+		{
+			"name": "by order when neither name fits",
+			"lineups": [
+				{
+					"teamName": "Reds"
+				},
+				{
+					"teamName": "Blues"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"home",
+				"away"
+			]
+		},
+		{
+			"name": "one by name, the other is left",
+			"lineups": [
+				{
+					"teamName": "Reds"
+				},
+				{
+					"teamName": "Tarrow Bay"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"away",
+				"home"
+			]
+		},
+		{
+			"name": "chosen",
+			"lineups": [
+				{
+					"teamName": "Tarrow Bay",
+					"side": "away"
+				},
+				{
+					"teamName": "Lantern Falls",
+					"side": "home"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"away",
+				"home"
+			]
+		},
+		{
+			"name": "a wrong choice is none",
+			"lineups": [
+				{
+					"teamName": "Lantern Falls",
+					"side": "left"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"away"
+			]
+		},
+		{
+			"name": "alone with another name",
+			"lineups": [
+				{
+					"teamName": "Reds"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				""
+			]
+		},
+		{
+			"name": "alone, one name is known",
+			"lineups": [
+				{
+					"teamName": "Reds"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				""
+			],
+			"expected": [
+				"away"
+			]
+		},
+		{
+			"name": "alone without a name",
+			"lineups": [
+				{
+					"teamName": ""
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"home"
+			]
+		},
+		{
+			"name": "a name that fits both",
+			"lineups": [
+				{
+					"teamName": "Port"
+				}
+			],
+			"teams": [
+				"Port Sable",
+				"Port Ellery"
+			],
+			"expected": [
+				""
+			]
+		},
+		{
+			"name": "the same team twice",
+			"lineups": [
+				{
+					"teamName": "Tarrow Bay"
+				},
+				{
+					"teamName": "Tarrow Bay"
+				},
+				{
+					"teamName": ""
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"home",
+				"home",
+				"away"
+			]
+		},
+		{
+			"name": "a third team",
+			"lineups": [
+				{
+					"teamName": "Tarrow Bay"
+				},
+				{
+					"teamName": "Lantern Falls"
+				},
+				{
+					"teamName": "Reds"
+				}
+			],
+			"teams": [
+				"Tarrow Bay",
+				"Lantern Falls"
+			],
+			"expected": [
+				"home",
+				"away",
+				""
+			]
+		},
+		{
+			"name": "the same name for both",
+			"lineups": [
+				{
+					"teamName": "Reds"
+				},
+				{
+					"teamName": "Reds"
+				}
+			],
+			"teams": [
+				"Reds",
+				"Reds"
+			],
+			"expected": [
+				"home",
+				"away"
+			]
+		},
+		{
+			"name": "entities",
+			"lineups": [
+				{
+					"teamName": "A &amp; B"
+				}
+			],
+			"teams": [
+				"X",
+				"A & B"
+			],
+			"expected": [
+				"away"
+			]
+		}
+	]
+}

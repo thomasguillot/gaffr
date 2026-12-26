@@ -154,10 +154,8 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 function gaffr_join_scorers( $goals ) {
 	$scorers = array();
 	foreach ( $goals as list( $player, $minute ) ) {
-		preg_match( '/^(.*?)\s*(\([^()]*\))?$/su', trim( $player ), $match );
-		$name = isset( $match[1] ) ? $match[1] : trim( $player );
-		$note = isset( $match[2] ) ? $match[2] : '';
-		$key  = mb_strtolower( $name );
+		list( $name, $note ) = gaffr_split_player( $player );
+		$key                 = mb_strtolower( $name );
 
 		$scorers[ $key ]['name']    = isset( $scorers[ $key ] ) ? $scorers[ $key ]['name'] : $name;
 		$scorers[ $key ]['goals'][] = trim( $minute . ' ' . $note );
@@ -263,19 +261,21 @@ function gaffr_get_key_entries( $post_id, $liveblog_id ) {
 }
 
 /**
- * Find the live blogs and scoreboards in post content, also in synced patterns.
+ * Find the live blogs, and the blocks that can follow one, in post content, also
+ * in synced patterns.
  *
  * @param string $content Post content.
  * @param int[]  $seen    Patterns that were already searched.
- * @return array[] Name without the namespace, and attributes, in the order of the content.
+ * @return array[] Name without the namespace, attributes, and whether there are blocks
+ *                 inside, in the order of the content.
  */
 function gaffr_find_match_blocks( $content, &$seen = array() ) {
 	$blocks = array();
-	preg_match_all( '/<!--\s+wp:(?:gaffr\/(liveblog|scoreboard)|(?:core\/)?block)\s+(\{.*?\})\s+\/?-->/s', $content, $matches, PREG_SET_ORDER );
-	foreach ( $matches as list( , $name, $json ) ) {
+	preg_match_all( '/<!--\s+wp:(?:gaffr\/(liveblog|scoreboard|timeline|lineup)|(?:core\/)?block)(?:\s+(\{.*?\}))?\s+(\/?)-->/s', $content, $matches, PREG_SET_ORDER );
+	foreach ( $matches as list( , $name, $json, $slash ) ) {
 		$attributes = (array) json_decode( $json, true );
 		if ( '' !== $name ) {
-			$blocks[] = array( $name, $attributes );
+			$blocks[] = array( $name, $attributes, '' === $slash );
 			continue;
 		}
 		$pattern_id = isset( $attributes['ref'] ) ? (int) $attributes['ref'] : 0;
@@ -323,7 +323,7 @@ function gaffr_get_rendered_content( $post_id ) {
 }
 
 /**
- * Get the live blog that a scoreboard or timeline follows.
+ * Get the live blog that a scoreboard, timeline or lineup follows.
  *
  * Without a choice that is the first one in the post. Nothing is saved for that,
  * so it is worked out here and, for the editor, in src/shared/follow.js.
@@ -343,18 +343,40 @@ function gaffr_get_followed_id( $attributes, $ids ) {
 }
 
 /**
- * Get the team names of the first scoreboard that follows a live blog.
+ * Get the team names of the first scoreboard that follows a live blog, or else of
+ * the first timeline.
+ *
+ * @param string $content     Content of the post.
+ * @param string $liveblog_id Live blog ID.
+ * @return string[] Unescaped names for home and away, empty when not set.
+ */
+function gaffr_get_board_names( $content, $liveblog_id ) {
+	$ids   = gaffr_get_liveblog_ids( $content );
+	$names = array();
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes, $has_blocks ) ) {
+		$is_board = 'scoreboard' === $name || ( 'timeline' === $name && ( ! $has_blocks || 'liveblog' === gaffr_field( $attributes, 'source' ) ) );
+		if ( $is_board && ! isset( $names[ $name ] ) && gaffr_get_followed_id( $attributes, $ids ) === $liveblog_id ) {
+			$names[ $name ] = array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
+		}
+	}
+	$names += array( 'scoreboard' => isset( $names['timeline'] ) ? $names['timeline'] : array( '', '' ) );
+	return $names['scoreboard'];
+}
+
+/**
+ * Get the team names for a live blog, from the scoreboard or timeline that follows
+ * it, and what they leave empty from the lineups.
  *
  * @param string $content     Content of the post.
  * @param string $liveblog_id Live blog ID.
  * @return string[] Unescaped names for home and away, empty when not set.
  */
 function gaffr_get_team_names( $content, $liveblog_id ) {
-	$ids = gaffr_get_liveblog_ids( $content );
-	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
-		if ( 'scoreboard' === $name && gaffr_get_followed_id( $attributes, $ids ) === $liveblog_id ) {
-			return array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
+	$names = array_combine( array( 'home', 'away' ), gaffr_get_board_names( $content, $liveblog_id ) );
+	foreach ( gaffr_get_lineups( $content, $liveblog_id ) as $lineup ) {
+		if ( $lineup['is_following'] && isset( $names[ $lineup['side'] ] ) && '' === $names[ $lineup['side'] ] ) {
+			$names[ $lineup['side'] ] = gaffr_field( $lineup['attributes'], 'teamName' );
 		}
 	}
-	return array( '', '' );
+	return array_values( $names );
 }

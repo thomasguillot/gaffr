@@ -3,6 +3,7 @@
 
 .wp-block-gaffr-lineup {
 	@include tokens;
+	@include cards;
 
 	.gaffr-lineup__header {
 		align-items: baseline;
@@ -107,6 +108,24 @@
 		}
 	}
 
+	.gaffr-lineup__marks {
+		align-items: center;
+		display: inline-flex;
+		flex: 0 1000 auto;
+		flex-wrap: wrap;
+		gap: 0.2em 0.35em;
+	}
+
+	.gaffr-lineup__mark {
+		@include numeric(700);
+		align-items: center;
+		display: inline-flex;
+		font-size: var(--_small);
+		gap: 0.15em;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
 	.gaffr-lineup__bench {
 		border-block-start: 1px solid var(--_line);
 		margin-block-start: 1em;
@@ -170,6 +189,19 @@
 			position: absolute;
 			text-align: center;
 			transform: translateY(-50%);
+
+			.gaffr-lineup__marks {
+				flex-wrap: nowrap;
+				inset-block-start: 100%;
+				inset-inline: 0;
+				justify-content: center;
+				margin-block-start: 0.15em;
+				position: absolute;
+			}
+
+			.gaffr-lineup__mark {
+				font-size: inherit;
+			}
 
 			.gaffr-lineup__number + .gaffr-lineup__name {
 

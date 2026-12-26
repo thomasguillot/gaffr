@@ -1,5 +1,5 @@
 /**
- * Updates the scoreboards and timelines that follow a live blog.
+ * Updates the scoreboards, timelines and lineups that follow a live blog.
  */
 
 export const setHTML = ( element, html ) => {
@@ -107,6 +107,22 @@ function updateTimeline( root, html ) {
 	root.hidden = html === '';
 }
 
+/**
+ * Fill in the goals and cards of a lineup printed by gaffr_render_lineup().
+ *
+ * @param {Element} root  Lineup.
+ * @param {Object}  marks HTML keyed by player, for those who have any.
+ */
+function updateLineup( root, marks ) {
+	root.querySelectorAll( '[data-gaffr-player]' ).forEach( ( player ) => {
+		const { gaffrPlayer } = player.dataset;
+		setHTML(
+			player.querySelector( '.gaffr-lineup__marks' ),
+			Object.hasOwn( marks, gaffrPlayer ) ? marks[ gaffrPlayer ] : ''
+		);
+	} );
+}
+
 const find = ( block, key ) =>
 	Array.from(
 		document.querySelectorAll(
@@ -129,6 +145,11 @@ export function updateFollowers( liveblog, key, data ) {
 	if ( typeof data.timeline === 'string' ) {
 		timelines.forEach( ( timeline ) =>
 			updateTimeline( timeline, data.timeline )
+		);
+	}
+	if ( data.lineups ) {
+		find( 'lineup', key ).forEach( ( lineup ) =>
+			updateLineup( lineup, data.lineups )
 		);
 	}
 	const scoreboards = find( 'scoreboard', key );

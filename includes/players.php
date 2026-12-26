@@ -1,0 +1,470 @@
+<?php
+/**
+ * Works out which players of a lineup scored or got a card, from the entries of
+ * a live blog.
+ *
+ * Mirrored in src/shared/lineups.js, for the editor. Both are tested with
+ * tests/fixtures/lineups.json.
+ *
+ * @package gaffr
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * How many players of a lineup are looked at.
+ */
+define( 'GAFFR_LINEUP_LIMIT', 100 );
+
+/**
+ * Split what was typed as the player of an entry, such as "Pellwick (pen)".
+ *
+ * @param string $player Player.
+ * @return string[] Name, and what is in parentheses at the end, with them.
+ */
+function gaffr_split_player( $player ) {
+	if ( ! preg_match( '/^(.*?)\s*(\([^()]*\))?$/su', trim( $player ), $match ) ) {
+		return array( trim( $player ), '' );
+	}
+	return array( $match[1], isset( $match[2] ) ? $match[2] : '' );
+}
+
+/**
+ * Get what an entry says about a player.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string[]|null The player's own "side" ("home" or "away"), a "type" ("goal",
+ *                       "own-goal", "yellow-card" or "red-card") and the "name", or
+ *                       null when it says nothing for a lineup.
+ */
+function gaffr_get_player_event( $entry ) {
+	list( $name, $note ) = gaffr_split_player( $entry['player'] );
+	if ( '' === $name || ! in_array( $entry['team'], array( 'home', 'away' ), true ) || ! in_array( $entry['kind'], array( 'goal', 'yellow-card', 'red-card' ), true ) ) {
+		return null;
+	}
+
+	$side = $entry['team'];
+	$type = $entry['kind'];
+	$note = trim( $note, '() ' );
+	if ( 'goal' === $type && in_array( mb_strtolower( str_replace( '.', '', $note ) ), array( 'og', 'own goal', mb_strtolower( str_replace( '.', '', gaffr_own_goal_abbreviation() ) ) ), true ) ) {
+		// The entry has the team that gets the goal.
+		$side = 'home' === $side ? 'away' : 'home';
+		$type = 'own-goal';
+	}
+	return array(
+		'side' => $side,
+		'type' => $type,
+		'name' => $name,
+	);
+}
+
+/**
+ * Get what marks an own goal, after a player's name and in a lineup.
+ *
+ * @return string
+ */
+function gaffr_own_goal_abbreviation() {
+	return _x( 'OG', 'own goal, abbreviated', 'gaffr' );
+}
+
+/**
+ * Get what the published entries of a live blog say about players.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array[] See gaffr_get_player_event().
+ */
+function gaffr_get_player_events( $post_id, $liveblog_id ) {
+	return array_values( array_filter( array_map( 'gaffr_get_player_event', gaffr_get_entries( $post_id, $liveblog_id ) ) ) );
+}
+
+/**
+ * Get the words of a name in a form that can be compared: without case, accents
+ * and punctuation.
+ *
+ * @param string $name Name of a player or a team.
+ * @return string[]
+ */
+function gaffr_get_name_words( $name ) {
+	// With a fixed locale, because the editor does not know the one of the site.
+	$plain = remove_accents( mb_strtolower( gaffr_split_player( $name )[0] ), 'en_US' );
+	$plain = preg_replace( array( '/(?<=[a-z])\p{Mn}+/u', '/[\'‘’ʼ\x{60}´]/u' ), '', $plain );
+	return preg_split( '/[^\p{L}\p{N}\p{M}]+/u', (string) $plain, -1, PREG_SPLIT_NO_EMPTY );
+}
+
+/**
+ * Check whether two names can be of the same player, when both end in the same
+ * word: one can leave out first names, or have only their initials.
+ *
+ * @param string[] $a Words of a name.
+ * @param string[] $b Words of another.
+ * @return bool
+ */
+function gaffr_is_same_player( $a, $b ) {
+	if ( count( $a ) > count( $b ) ) {
+		list( $a, $b ) = array( $b, $a );
+	}
+	array_pop( $a );
+	array_pop( $b );
+	foreach ( $a as $word ) {
+		do {
+			if ( ! $b ) {
+				return false;
+			}
+			$other      = array_shift( $b );
+			$is_initial = 1 === min( mb_strlen( $word ), mb_strlen( $other ) );
+		} while ( $word !== $other && ! ( $is_initial && mb_substr( $word, 0, 1 ) === mb_substr( $other, 0, 1 ) ) );
+	}
+	return true;
+}
+
+/**
+ * Find a player by name.
+ *
+ * @param string  $name  Name in an entry.
+ * @param array[] $words Words of each name in the lineup. See gaffr_get_name_words().
+ * @return int[] Places of the players it can be. Only one place is an answer: with
+ *               more, nobody can tell who is meant.
+ */
+function gaffr_find_player( $name, $words ) {
+	$wanted = gaffr_get_name_words( $name );
+	if ( ! $wanted ) {
+		return array();
+	}
+	$exact = array_keys( $words, $wanted, true );
+	if ( $exact ) {
+		return $exact;
+	}
+	return array_keys(
+		array_filter(
+			$words,
+			static function ( $other ) use ( $wanted ) {
+				return end( $other ) === end( $wanted ) && gaffr_is_same_player( $wanted, $other );
+			}
+		)
+	);
+}
+
+/**
+ * Count the goals and cards of the players in a lineup.
+ *
+ * @param array[]  $events See gaffr_get_player_event().
+ * @param string   $side   Side of the lineup, or an empty string when nobody can tell.
+ * @param string[] $names  Names of the players, substitutes last.
+ * @return array[] Marks keyed by place. See gaffr_get_typed_marks().
+ */
+function gaffr_count_marks( $events, $side, $names ) {
+	$words  = array_map( 'gaffr_get_name_words', array_slice( $names, 0, GAFFR_LINEUP_LIMIT ) );
+	$found  = array();
+	$counts = array();
+	foreach ( $events as $event ) {
+		if ( $event['side'] !== $side ) {
+			continue;
+		}
+		$name = $event['name'];
+		if ( ! isset( $found[ $name ] ) ) {
+			$found[ $name ] = gaffr_find_player( $name, $words );
+		}
+		if ( 1 === count( $found[ $name ] ) ) {
+			$place = $found[ $name ][0];
+			if ( ! isset( $counts[ $place ] ) ) {
+				$counts[ $place ] = array_fill_keys( array( 'goal', 'own-goal', 'yellow-card', 'red-card' ), 0 );
+			}
+			++$counts[ $place ][ $event['type'] ];
+		}
+	}
+	return array_map(
+		static function ( $count ) {
+			$card = '';
+			if ( $count['yellow-card'] > 1 ) {
+				$card = 'second-yellow';
+			} elseif ( $count['yellow-card'] && $count['red-card'] ) {
+				$card = 'yellow-red';
+			} elseif ( $count['yellow-card'] ) {
+				$card = 'yellow';
+			} elseif ( $count['red-card'] ) {
+				$card = 'red';
+			}
+			return array(
+				'goals'    => $count['goal'],
+				'ownGoals' => $count['own-goal'],
+				'card'     => $card,
+			);
+		},
+		$counts
+	);
+}
+
+/**
+ * Get the goals and card that were entered for a player by hand.
+ *
+ * @param array $player Player.
+ * @return array {
+ *     @type int    $goals    Goals.
+ *     @type int    $ownGoals Own goals.
+ *     @type string $card     "yellow", "second-yellow", "red", "yellow-red" or empty.
+ * }
+ */
+function gaffr_get_typed_marks( $player ) {
+	$count = static function ( $key ) use ( $player ) {
+		return isset( $player[ $key ] ) && is_numeric( $player[ $key ] ) ? (int) min( 99, max( 0, $player[ $key ] ) ) : 0;
+	};
+	$card  = isset( $player['card'] ) ? $player['card'] : '';
+	return array(
+		'goals'    => $count( 'goals' ),
+		'ownGoals' => $count( 'ownGoals' ),
+		'card'     => in_array( $card, array( 'yellow', 'second-yellow', 'red', 'yellow-red' ), true ) ? $card : '',
+	);
+}
+
+/**
+ * Get the players and substitutes of a lineup.
+ *
+ * @param array $attributes Block attributes.
+ * @return array[]
+ */
+function gaffr_get_lineup_players( $attributes ) {
+	return array_merge( gaffr_rows( $attributes, 'players' ), gaffr_rows( $attributes, 'bench' ) );
+}
+
+/**
+ * Get the live blog that a lineup follows.
+ *
+ * Goals and cards entered by hand stay until the live blog is chosen over them.
+ *
+ * @param array    $attributes Block attributes.
+ * @param string[] $ids        Live blogs in the post. See gaffr_get_liveblog_ids().
+ * @return string Live blog ID, or an empty string.
+ */
+function gaffr_get_lineup_followed_id( $attributes, $ids ) {
+	foreach ( gaffr_get_lineup_players( $attributes ) as $player ) {
+		if ( array_filter( gaffr_get_typed_marks( $player ) ) ) {
+			return '';
+		}
+	}
+	return gaffr_get_followed_id( $attributes, $ids );
+}
+
+/**
+ * Find the side of a team by its name.
+ *
+ * @param string   $team  Team name.
+ * @param string[] $names Names for home and away.
+ * @return string "home", "away", or an empty string when it is neither or can be both.
+ */
+function gaffr_find_side( $team, $names ) {
+	$wanted = gaffr_get_name_words( $team );
+	$teams  = array_combine( array( 'home', 'away' ), array_map( 'gaffr_get_name_words', $names ) );
+	$exact  = array_keys( $teams, $wanted, true );
+	if ( ! $wanted || $exact ) {
+		return $wanted && 1 === count( $exact ) ? $exact[0] : '';
+	}
+	$found = array_keys(
+		array_filter(
+			$teams,
+			static function ( $words ) use ( $wanted ) {
+				return $words && ( ! array_diff( $words, $wanted ) || ! array_diff( $wanted, $words ) );
+			}
+		)
+	);
+	return 1 === count( $found ) ? $found[0] : '';
+}
+
+/**
+ * Get the side of a lineup that was chosen, or that of its team name.
+ *
+ * @param array    $attributes Attributes of the lineup.
+ * @param string[] $names      Names for home and away.
+ * @return string "home", "away", or an empty string.
+ */
+function gaffr_get_own_side( $attributes, $names ) {
+	$side = isset( $attributes['side'] ) ? $attributes['side'] : '';
+	return in_array( $side, array( 'home', 'away' ), true ) ? $side : gaffr_find_side( gaffr_field( $attributes, 'teamName' ), $names );
+}
+
+/**
+ * Get the side of each lineup in a post: its own, or else the first is home and
+ * the second away.
+ *
+ * A single lineup does not take the side of a team with another name.
+ *
+ * @param array[]  $lineups Attributes of the lineups, in the order of the post.
+ * @param string[] $names   Names for home and away.
+ * @return string[] "home", "away", or an empty string when nobody can tell.
+ */
+function gaffr_get_lineup_sides( $lineups, $names ) {
+	$sides = array();
+	foreach ( $lineups as $attributes ) {
+		$sides[] = gaffr_get_own_side( $attributes, $names );
+	}
+	$left = array( 'home', 'away' );
+	if ( 1 === count( $lineups ) && '' !== gaffr_field( $lineups[0], 'teamName' ) ) {
+		$left = array_keys( array_combine( $left, $names ), '', true );
+	}
+	$left = array_values( array_diff( $left, $sides ) );
+	foreach ( $sides as $index => $side ) {
+		if ( '' === $side && $left ) {
+			$sides[ $index ] = array_shift( $left );
+		}
+	}
+	return $sides;
+}
+
+/**
+ * Get the lineups in a post, without those that follow another live blog.
+ *
+ * @param string $content     Content of the post.
+ * @param string $liveblog_id Live blog ID.
+ * @return array[] {
+ *     @type array  $attributes  Block attributes.
+ *     @type string $side        See gaffr_get_lineup_sides().
+ *     @type bool   $is_following Whether it follows the live blog.
+ * }
+ */
+function gaffr_get_lineups( $content, $liveblog_id ) {
+	$ids     = gaffr_get_liveblog_ids( $content );
+	$lineups = array();
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
+		$followed_id = 'lineup' === $name ? gaffr_get_lineup_followed_id( $attributes, $ids ) : '';
+		if ( 'lineup' === $name && in_array( $followed_id, array( '', $liveblog_id ), true ) ) {
+			$lineups[] = array(
+				'attributes'   => $attributes,
+				'is_following' => '' !== $followed_id,
+			);
+		}
+	}
+	$sides = gaffr_get_lineup_sides( array_column( $lineups, 'attributes' ), gaffr_get_board_names( $content, $liveblog_id ) );
+	foreach ( $sides as $index => $side ) {
+		$lineups[ $index ]['side'] = $side;
+	}
+	return $lineups;
+}
+
+/**
+ * Get a key for a player that stays the same when others in the lineup change,
+ * so that an open page finds the player in an answer.
+ *
+ * @param array $attributes Attributes of the lineup.
+ * @param int   $index      Place of the lineup in the post.
+ * @param array $player     Player.
+ * @return string
+ */
+function gaffr_get_player_key( $attributes, $index, $player ) {
+	$team = gaffr_field( $attributes, 'teamName' );
+	return substr( md5( wp_json_encode( array( '' === $team ? $index : $team, gaffr_field( $player, 'number' ), gaffr_field( $player, 'name' ) ) ) ), 0, 10 );
+}
+
+/**
+ * Get the goals and cards for the lineups that follow a live blog.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return string[]|null HTML keyed by player, for those who have any. Null when no
+ *                       lineup follows. See gaffr_get_player_key().
+ */
+function gaffr_get_lineup_updates( $post_id, $liveblog_id ) {
+	$post    = get_post( $post_id );
+	$lineups = array_filter(
+		gaffr_get_lineups( $post ? $post->post_content : '', $liveblog_id ),
+		static function ( $lineup ) {
+			return $lineup['is_following'];
+		}
+	);
+	if ( ! $lineups ) {
+		return null;
+	}
+
+	$events = gaffr_get_player_events( $post_id, $liveblog_id );
+	$marks  = array();
+	foreach ( $lineups as $index => $lineup ) {
+		$players = gaffr_get_lineup_players( $lineup['attributes'] );
+		foreach ( gaffr_count_marks( $events, $lineup['side'], gaffr_get_player_names( $players ) ) as $place => $player_marks ) {
+			$marks[ gaffr_get_player_key( $lineup['attributes'], $index, $players[ $place ] ) ] = gaffr_render_marks( $player_marks );
+		}
+	}
+	return $marks;
+}
+
+/**
+ * Get the names of players.
+ *
+ * @param array[] $players Players.
+ * @return string[]
+ */
+function gaffr_get_player_names( $players ) {
+	return array_map(
+		static function ( $player ) {
+			return gaffr_field( $player, 'name' );
+		},
+		$players
+	);
+}
+
+/**
+ * Get the icons for goals and cards in a lineup. They are those of the kinds.
+ *
+ * @return string[] SVG markup.
+ */
+function gaffr_get_mark_icons() {
+	$kinds = gaffr_get_kinds();
+	$icons = array( 'second-yellow-card' => gaffr_icon( 'second-yellow-card' ) );
+	foreach ( array( 'goal', 'yellow-card', 'red-card' ) as $kind ) {
+		$icons[ $kind ] = gaffr_icon( isset( $kinds[ $kind ] ) ? $kinds[ $kind ]['icon'] : $kind );
+	}
+	$icons['own-goal'] = $icons['goal'];
+	return $icons;
+}
+
+/**
+ * Render the goals and cards of a player.
+ *
+ * The same markup is printed with the page and sent to open pages.
+ *
+ * @param array $marks See gaffr_get_typed_marks().
+ * @return string HTML, or an empty string without any.
+ */
+function gaffr_render_marks( $marks ) {
+	$cards = array(
+		'yellow'        => array( 'yellow-card' => __( 'yellow card', 'gaffr' ) ),
+		'second-yellow' => array( 'second-yellow-card' => __( 'second yellow card', 'gaffr' ) ),
+		'red'           => array( 'red-card' => __( 'red card', 'gaffr' ) ),
+		'yellow-red'    => array(
+			'yellow-card' => __( 'yellow card', 'gaffr' ),
+			'red-card'    => __( 'red card', 'gaffr' ),
+		),
+	);
+	$texts = isset( $cards[ $marks['card'] ] ) ? $cards[ $marks['card'] ] : array();
+	if ( $marks['ownGoals'] ) {
+		/* translators: %s: number of own goals. */
+		$texts = array( 'own-goal' => sprintf( _n( '%s own goal', '%s own goals', $marks['ownGoals'], 'gaffr' ), number_format_i18n( $marks['ownGoals'] ) ) ) + $texts;
+	}
+	if ( $marks['goals'] ) {
+		/* translators: %s: number of goals. */
+		$texts = array( 'goal' => sprintf( _n( '%s goal', '%s goals', $marks['goals'], 'gaffr' ), number_format_i18n( $marks['goals'] ) ) ) + $texts;
+	}
+	if ( ! $texts ) {
+		return '';
+	}
+
+	$types  = array_keys( $texts );
+	$icons  = gaffr_get_mark_icons();
+	$labels = array(
+		'goal'     => array( '', $marks['goals'] ),
+		'own-goal' => array( gaffr_own_goal_abbreviation(), $marks['ownGoals'] ),
+	);
+	$heard  = array_shift( $texts );
+	foreach ( $texts as $text ) {
+		/* translators: 1: such as "2 goals", 2: such as "yellow card". */
+		$heard = sprintf( __( '%1$s, %2$s', 'gaffr' ), $heard, $text );
+	}
+	$html = '<span class="gaffr-visually-hidden">' . esc_html( $heard ) . '</span>';
+	foreach ( $types as $type ) {
+		list( $label, $count ) = isset( $labels[ $type ] ) ? $labels[ $type ] : array( '', 1 );
+		$label                .= $count > 1 ? ' ×' . number_format_i18n( $count ) : '';
+
+		$html .= '<span class="gaffr-lineup__mark gaffr-lineup__mark--' . $type . '" aria-hidden="true">' . $icons[ $type ] . esc_html( trim( $label ) ) . '</span>';
+	}
+	return $html;
+}
