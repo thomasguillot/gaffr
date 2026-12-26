@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function gaffr_get_icons() {
 	$icons = array(
 		'update'             => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
-		'goal'               => '<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 1.7a7.8 7.8 0 1 1 0 15.6 7.8 7.8 0 0 1 0-15.6Z"/><path d="M12 8.3L15.52 10.86L14.17 14.99L9.83 14.99L8.48 10.86z"/><path stroke="currentColor" stroke-width="1.5" d="M12 8.6L12 3.4M15.23 10.95L20.18 9.34M14 14.75L17.05 18.96M10 14.75L6.95 18.96M8.77 10.95L3.82 9.34"/>',
+		'goal'               => '<path fill-rule="evenodd" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM14.17 5.87A6.5 6.5 0 0 1 17.16 8.04L17.04 10.36L18.5 12.17A6.5 6.5 0 0 1 17.36 15.68L15.12 16.29L13.85 18.23A6.5 6.5 0 0 1 10.15 18.23L8.88 16.29L6.64 15.68A6.5 6.5 0 0 1 5.5 12.17L6.96 10.36L6.84 8.04A6.5 6.5 0 0 1 9.83 5.87L12 6.7Z"/><path d="M12 8.9L14.95 11.04L13.82 14.51L10.18 14.51L9.05 11.04Z"/>',
 		'yellow-card'        => '<rect class="gaffr-icon__fill" x="6" y="3" width="12" height="18" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/>',
 		'second-yellow-card' => '<rect class="gaffr-icon__fill" x="3" y="2" width="11" height="16" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/><rect class="gaffr-icon__red" x="9" y="6" width="12" height="16" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m12.4 11.4 5.2 5.2m0-5.2-5.2 5.2"/>',
 		'red-card'           => '<rect class="gaffr-icon__red" x="6" y="3" width="12" height="18" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m9.4 9.4 5.2 5.2m0-5.2-5.2 5.2"/>',
