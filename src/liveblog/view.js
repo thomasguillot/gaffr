@@ -9,6 +9,7 @@ import { hasTimeline, setHTML, updateFollowers } from './followers';
 import { createTimer, getDelay, getUpdates, SLOW_INTERVAL } from './polling';
 
 const MIN_GAP = 5000;
+const RECONNECT_SPREAD = 3000;
 
 const timer = createTimer();
 const pace = Math.random();
@@ -475,6 +476,15 @@ function setUp( root ) {
 		status !== 'ended'
 	) {
 		document.addEventListener( 'visibilitychange', resume );
+		window.addEventListener( 'online', () => {
+			// Not all at once, when a whole train leaves the tunnel.
+			setTimeout( () => {
+				errors = 0;
+				if ( ! document.hidden && status !== 'ended' ) {
+					poll();
+				}
+			}, Math.random() * RECONNECT_SPREAD );
+		} );
 		window.addEventListener( 'pageshow', ( event ) => {
 			if ( event.persisted ) {
 				resume();
