@@ -1,0 +1,56 @@
+# REST API
+
+Read a live blog or publish to it from somewhere other than the editor.
+
+This page is for developers. The editor uses the same routes, so anything it can do, your script can do.
+
+## Who may use it
+
+Reading what changed is open to everyone, for a published post without a password. Everything else needs a user who may edit that post, with an [application password](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/) or the usual cookie and nonce. The lock of WordPress on open posts does not apply.
+
+## The routes
+
+All of them start with `/wp-json/gaffr/v1/liveblogs/<post>/<liveblog>`. The first number is the ID of the post. The second is the `liveblogId` in the block's markup, which you see in the code editor.
+
+| Route | Method | What it does |
+| --- | --- | --- |
+| `/updates` | GET | What changed. The only one that is open to everyone. |
+| `/` | GET, PUT | Read everything. Change the status, the type labels or typed scores. |
+| `/entries` | POST | Publish an entry. |
+| `/entries?deleted=1` | GET | The last 20 deleted entries. |
+| `/entries/<id>` | PUT, DELETE | Edit, move or delete an entry. |
+| `/entries/<id>/restore` | POST | Bring a deleted entry back. |
+
+## Publish an entry
+
+```sh
+curl -u "marisol:xxxx xxxx xxxx xxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "minute": "58", "kind": "goal", "content": "Brandvold rolls the defender.", "team": "away", "player": "Brandvold", "pinned": true }' \
+  https://example.com/wp-json/gaffr/v1/liveblogs/240/67451aec53d9938114b4/entries
+```
+
+| Field | What it holds |
+| --- | --- |
+| `content` | The text. Bold, italic, strikethrough, code, links and line breaks are kept. |
+| `minute` | Any text. A number is a minute. |
+| `kind` | The type, such as `goal`. The [reference](../reference.md#class-names) lists them. |
+| `team` | `home` or `away` |
+| `player`, `playerOff` | Names. In a substitution, the first comes on and the second goes off. |
+| `pinned` | Whether it is a key event |
+| `image` | The ID of a picture in the Media Library |
+| `date` | When it was published, for an entry from the past |
+
+## Start and stop
+
+Send `{ "status": "live" }` to `/` with PUT. The others are `scheduled`, `paused` and `ended`.
+
+## When two people change the same entry
+
+Send the `version` you read with the change. If somebody was faster, the answer is a 409 with the entry as it is now, and nothing is overwritten.
+
+## React to an entry in PHP
+
+`gaffr_entry_saved` runs after an entry is published, edited or restored, for example to send it to a chat. The [reference](../reference.md#actions) has all actions and filters with what they receive.
+
+The [README](../../README.md#routes) describes the answer of `/updates` field by field.

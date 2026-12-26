@@ -1,5 +1,7 @@
 # Reference
 
+Every custom property, theme.json key, class name, hook and block attribute.
+
 <!-- Written by bin/build-reference.js. Do not edit. -->
 
 Everything on this page is public and follows the rules in [the contract](theming.md#the-contract). Anything else can change at any time.

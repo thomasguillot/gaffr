@@ -1,5 +1,7 @@
 # Using Gaffr in your theme
 
+How the blocks get their look, and how to make them yours.
+
 This page takes you from an empty child theme to a styled live match in about ten minutes. You need a site with WordPress 7.2, Gaffr and the Twenty Twenty-Five theme.
 
 ![The same live match in Twenty Twenty-Five as it is, and with the child theme from this page](images/before-after.png)

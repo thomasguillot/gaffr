@@ -416,6 +416,7 @@ function build() {
 	return (
 		[
 			'# Reference',
+			'Every custom property, theme.json key, class name, hook and block attribute.',
 			'<!-- Written by bin/build-reference.js. Do not edit. -->',
 			'Everything on this page is public and follows the rules in [the contract](theming.md#the-contract). Anything else can change at any time.',
 			'- [Blocks in theme.json](#blocks-in-themejson)\n- [Custom properties](#custom-properties)\n- [Class names](#class-names)\n- [Filters](#filters)\n- [Actions](#actions)\n- [Block attributes](#block-attributes)',

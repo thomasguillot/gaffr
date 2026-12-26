@@ -1,0 +1,48 @@
+# Install Gaffr
+
+Put the plugin on your site and find its blocks in the editor.
+
+This page is for site owners. It takes a few minutes, and there is nothing to set up afterward.
+
+## What you need
+
+- WordPress 7.2 or later.
+- PHP 8.3 or later. Your host can tell you which version you have. In WordPress it is under **Tools**, **Site Health**, **Info**, **Server**.
+- A theme that uses the block editor. Any block theme works. [Theme compatibility](compatibility.md) lists the ones that were tested.
+
+## Install the plugin
+
+1. Download `gaffr.zip` from the [latest release](https://github.com/thomasguillot/gaffr/releases/latest).
+2. In WordPress, go to **Plugins**, **Add Plugin** and choose **Upload Plugin**.
+3. Pick the zip file, choose **Install Now**, then **Activate Plugin**.
+
+There is no settings page. Everything is in the blocks.
+
+## Find the blocks
+
+Open a post, choose the **+** button and search for one of these:
+
+| Block | What it does |
+| --- | --- |
+| [Live Blog](blocks/live-blog.md) | Entries that appear on the page as you publish them |
+| [Scoreboard](blocks/scoreboard.md) | The score, the minute and the scorers |
+| [Match Timeline](blocks/timeline.md) | The key moments, minute by minute |
+| [Match Stats](blocks/match-stats.md) | Two teams compared, bar by bar |
+| [Lineup](blocks/lineup.md) | A team in its formation, with the bench |
+| [Form Guide](blocks/form-guide.md) | A team's last results |
+| [Player Card](blocks/player-card.md) | A player with a photo and numbers |
+| [Standings](blocks/standings.md) | A league table |
+
+## Update the plugin
+
+Gaffr is downloaded from GitHub for now, so WordPress does not tell you about new versions. To update, download the new `gaffr.zip`, upload it the same way and choose **Replace current with uploaded**. Your posts, entries and settings stay.
+
+## Try it with the demo first
+
+You can [open a demo match in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/thomasguillot/gaffr/main/blueprint.json) without installing anything. Nothing you do there is kept.
+
+## Next
+
+- [Your first live blog](first-live-blog.md)
+- [Cover a match live](cover/live.md)
+- [Write a match report](cover/report.md)

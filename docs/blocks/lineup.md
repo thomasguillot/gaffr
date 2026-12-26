@@ -1,0 +1,78 @@
+# Lineup
+
+A team in its formation, with the bench, the captain, and who scored, was booked or came on.
+
+<!-- site: BlockExample block="lineup" -->
+
+## Add it
+
+![A new lineup, with five formations to choose from](../images/lineup-new.png)
+
+1. Add the **Lineup** block and choose a formation, or **Skip**.
+2. Type the team name.
+3. Click a player and type the number and the name.
+
+**Change formation** in the toolbar has more of them, and **Custom…** for your own, such as 4-1-3-2. The players stay in their order.
+
+### Paste a team sheet
+
+This is faster. Click the first player and paste a list:
+
+```text
+1 Wexley
+2 Osterman (C)
+5 Quill
+6 Dembinski
+Substitutes
+13 Adair
+19 Hartigan
+```
+
+Start with the goalkeeper, then go line by line toward the attack, from left to right. The number can be before or after the name. **(C)** marks the captain, and what comes after **Substitutes** goes on the bench.
+
+## Change a player
+
+Select a player, and the toolbar has:
+
+- **Swap with previous player** and **Swap with next player**;
+- **Captain**, for the armband;
+- **Goals, cards, and substitutions**;
+- **Add note**, for a word under the name.
+
+## Goals, cards and substitutions
+
+![A lineup with Brandvold selected and fields for goals, own goals, a card and the minutes a player came on or went off](../images/lineup-marks.png)
+
+**By hand:** select a player and choose **Goals, cards, and substitutions**.
+
+**From a live blog:** with a [Live Blog](live-blog.md) in the same post, the lineup follows it. An entry of the type Goal, Yellow card, Red card or Substitution with a player marks that player, also on open pages. The entry suggests the names in the lineup, so there is little to type wrong.
+
+- Two yellow cards become a second yellow card.
+- An own goal is marked on the player who scored it, in the lineup of the other team.
+- "J. Marsh" finds Jonas Marsh. A name that fits two players marks neither, and the editor says so.
+
+Gaffr finds out which team a lineup is by its name. If it gets that wrong, use **Change side** in the toolbar.
+
+To take over from the live blog, choose **Enter Manually** in the same place. The lineup keeps what it has and stops following. **Change source** in the toolbar takes you back.
+
+The players themselves are saved with the post. So is the captain.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| **Goalkeeper stands alone** | The first player is not part of the formation numbers. Turn it off for a sport without one. |
+| **Show formation**, **Show substitutes**, **Show coach** | Hide a part without losing it. |
+| **Pitch** | Soccer markings, no markings, or a plain list. |
+
+## On small screens, and with a screen reader
+
+A pitch does not fit on a phone, so the players are a list there. Screen readers always get the list, with the captain, goals, cards and minutes in words.
+
+## See it in Gunnr
+
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#lineup).
+
+## Style it
+
+Colors, type, spacing and borders are in the block's **Styles** settings. For a whole theme, use `gaffr/lineup` in `theme.json`. [Gaffr in your theme](../theming.md) shows how, and the [style reference](../reference.md) has every property, class name and [attribute](../reference.md#lineup) of the block.

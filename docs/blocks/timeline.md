@@ -1,0 +1,42 @@
+# Match Timeline
+
+The key moments of a match, minute by minute, on the side of the team they belong to.
+
+<!-- site: BlockExample block="timeline" -->
+
+## Type the events
+
+![A timeline in the editor with three goals, and the menu Change type open on the last one](../images/timeline-new.png)
+
+1. Add the **Match Timeline** block and choose **Add Event**.
+2. Type the minute and what happened.
+3. In the toolbar, choose the type with **Change type**, and the side with **Change team**: **Home team**, **Away team** or **Both teams**, for something like half-time.
+4. Add the next one with the **+** in the toolbar.
+
+Events stay in the order you put them. Move one with the arrows in the toolbar.
+
+The team names come from the scoreboard in the same post. Click one to type another.
+
+## Let it follow a live blog
+
+An empty timeline in a post with a [Live Blog](live-blog.md) shows its key events: the entries with a star. A goal gets the star by itself.
+
+It puts them in the order of play. An entry for 45+2 that you publish at 46 still goes before the second half.
+
+A timeline that already has events of its own keeps them. To switch, use **Change source** in the toolbar. **Entered manually** starts an empty timeline of your own, and **Live blog** goes back.
+
+## Settings
+
+**Type labels**, under **Advanced**, renames the types in this timeline.
+
+## On small screens, and with a screen reader
+
+On a narrow screen the events are in one column. Screen readers hear the minute, the team and the type before the text, so the side is never only a matter of position.
+
+## See it in Gunnr
+
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#timeline).
+
+## Style it
+
+Colors, type, spacing and borders are in the block's **Styles** settings. For a whole theme, use `gaffr/timeline` in `theme.json`. [Gaffr in your theme](../theming.md) shows how, and the [style reference](../reference.md) has every property, class name and [attribute](../reference.md#match-timeline) of the block.

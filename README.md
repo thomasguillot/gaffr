@@ -29,7 +29,7 @@ npm run lint     # JavaScript, CSS and PHP
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
-| `docs/` | Documentation for theme developers. Not shipped. |
+| `docs/` | Documentation, also on the site of Gaffr. Not shipped. |
 | `bin/` | Release scripts, and the one that writes `docs/reference.md`. |
 
 `build/` is not committed. `npm run release:archive` puts the plugin zip in `release/`, from a fixed list of paths.

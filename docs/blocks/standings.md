@@ -1,0 +1,55 @@
+# Standings
+
+A league table with zones for promotion and relegation.
+
+<!-- site: BlockExample block="standings" -->
+
+## Create a table
+
+![The empty block, with a field for the number of teams and a Create Table button](../images/standings-new.png)
+
+1. Add the **Standings** block to a post or page.
+2. Set the number of teams and choose **Create Table**.
+3. Type in the table. Press Tab for the next cell, or Enter for the same column in the next row. Enter in the last row adds a team.
+
+### Paste one from a spreadsheet
+
+Copy the cells and paste them into the block. The first column with names becomes the team, and the rest fill the columns in order. With a heading row, the headings decide what goes where. If your spreadsheet has goals for and goals against in separate columns, the block joins them and works out the difference.
+
+A **Table** block you already have can become Standings too: select it, choose its icon in the toolbar and pick **Standings**.
+
+## Update it after a round
+
+Click a team, then open **Edit table** in the toolbar to insert, move, highlight or delete it.
+
+![A table in the editor, with the Edit table menu open on the second team](../images/standings-toolbar.png)
+
+**Sort by points** puts the table in order. Teams level on points are sorted by goal difference. Those level on both keep the order they have, so move them by hand if your league uses another rule.
+
+To show a crest, click the team and choose **Add crest**.
+
+## Mark the zones
+
+A zone is a colored bar beside a team, such as Promotion or Relegation. Name up to four under **Zones** in the sidebar. Then click a team and pick its zone with **Change zone** in the toolbar.
+
+Each zone has its own pattern as well as a color, and screen readers hear its name after the team. The legend under the table lists only the zones in use.
+
+## Choose the columns
+
+Turn columns off under **Columns** in the sidebar. To rename one, type in the heading in the table. This also suits sports without draws or goals.
+
+The short headings are read out in full: Pts is read as Points. If you rename a column, set its full name under **Advanced**.
+
+## On small screens
+
+The numbers scroll sideways, while the position and the team stay in view. Readers can scroll with the keyboard too. They cannot sort the table.
+
+
+
+## See it in Gunnr
+
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#standings).
+
+## Style it
+
+Colors, type, spacing and borders are in the block's **Styles** settings. For a whole theme, use `gaffr/standings` in `theme.json`. [Gaffr in your theme](../theming.md) shows how, and the [style reference](../reference.md) has every property, class name and [attribute](../reference.md#standings) of the block.

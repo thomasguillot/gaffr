@@ -1,5 +1,7 @@
 # Add another sport
 
+How a small plugin adds the events and points of its sport.
+
 Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline that follow it, are not tied to soccer though: another plugin can add the events of its sport with two filters. This page shows how, and says what does not work yet.
 
 ## Example: rugby

@@ -1,5 +1,7 @@
 # Recipes
 
+Short answers with code to copy, for theme makers.
+
 Put CSS in your theme's stylesheet, or in `styles.css` in `theme.json`. Put PHP in `functions.php`. Every property and class name here is in the [reference](reference.md).
 
 - [Dark sections](#dark-sections)

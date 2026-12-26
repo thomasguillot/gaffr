@@ -1,0 +1,30 @@
+# Player Card
+
+A player with a photo, a number and a few figures.
+
+<!-- site: BlockExample block="player-card" -->
+
+## Add it
+
+![A player card in the editor, with buttons for a photo, the name Cal Osterman, his number, position and team, and three figures](../images/player-card-new.png)
+
+1. Add the **Player Card** block.
+2. Upload a photo or choose one from the Media Library. Give it an alternative text there.
+3. Type the number, name, position and team.
+4. Fill in the figures. Click Games, Goals or Assists to call them something else, and choose **+** for another.
+
+Everything except the name can stay empty, and does not show then.
+
+The numbers are the ones you type. The card does not add a goal by itself when the player scores, so it is best in a story about a player, not in a live one.
+
+## On small screens, and with a screen reader
+
+The photo goes above the text. Screen readers hear the name first, and each figure with its label.
+
+## See it in Gunnr
+
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#player-card).
+
+## Style it
+
+Colors, type, spacing and borders are in the block's **Styles** settings. For a whole theme, use `gaffr/player-card` in `theme.json`. [Gaffr in your theme](../theming.md) shows how, and the [style reference](../reference.md) has every property, class name and [attribute](../reference.md#player-card) of the block.

@@ -1,5 +1,7 @@
 # Compatibility
 
+The themes and browsers Gaffr is tested with.
+
 Gaffr needs WordPress 7.2 and PHP 8.3. It works in any block theme, and in classic themes that use the block editor.
 
 ## Themes
