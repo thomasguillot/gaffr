@@ -22,6 +22,7 @@ import {
 } from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
+import PublishTime from './publish-time';
 import { hasTeam } from '../shared/kinds';
 import { TypeDropdown } from '../shared/type-menu';
 
@@ -313,6 +314,12 @@ export default function EntryForm( {
 					isPressed={ !! value.pinned }
 					onClick={ () => onChange( { pinned: ! value.pinned } ) }
 				/>
+				{ onCancel && !! value.date && (
+					<PublishTime
+						value={ value.date }
+						onChange={ ( date ) => onChange( { date } ) }
+					/>
+				) }
 				<div className="gaffr-entry-form__submit">
 					{ onCancel && (
 						<Button

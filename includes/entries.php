@@ -498,7 +498,7 @@ function gaffr_prepare_entry( $post ) {
 		'deleted'   => 'trash' === $post->post_status,
 	);
 
-	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'], $entry['playerOff'] ) ) ), 0, 10 );
+	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'], $entry['playerOff'], $entry['date'] ) ) ), 0, 10 );
 	return $entry;
 }
 
@@ -540,7 +540,7 @@ function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
  * @param string $liveblog_id Live blog ID.
  * @param array  $data        Any of minute, kind, content, image, pinned, team
  *                            ("home" or "away"), player, playerOff and date (a Unix
- *                            timestamp, for new entries).
+ *                            timestamp).
  * @param int    $entry_id    Entry to update. A new one is created without it.
  * @return array|WP_Error The saved entry.
  */
@@ -560,7 +560,9 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		if ( ! $existing ) {
 			return new WP_Error( 'gaffr_entry_not_found', __( 'This entry does not exist.', 'gaffr' ), array( 'status' => 404 ) );
 		}
-		$current = array_intersect_key( gaffr_prepare_entry( $existing ), $current );
+		$existing     = gaffr_prepare_entry( $existing );
+		$current      = array_intersect_key( $existing, $current );
+		$current_date = $existing['date'];
 	}
 
 	$data    = wp_parse_args( $data, $current );
@@ -611,9 +613,15 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 
 	if ( $entry_id ) {
 		$post['ID'] = $entry_id;
-		$saved      = wp_update_post( wp_slash( $post ), true );
+		if ( ! empty( $data['date'] ) && (int) $data['date'] !== $current_date ) {
+			// Not in the future, or WordPress would wait with the entry until then.
+			$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', min( time(), (int) $data['date'] ) );
+			$post['post_date']     = get_date_from_gmt( $post['post_date_gmt'] );
+			$post['edit_date']     = true;
+		}
+		$saved = wp_update_post( wp_slash( $post ), true );
 	} else {
-		$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', empty( $data['date'] ) ? time() : (int) $data['date'] );
+		$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', empty( $data['date'] ) ? time() : min( time(), (int) $data['date'] ) );
 		$post['post_date']     = get_date_from_gmt( $post['post_date_gmt'] );
 		$saved                 = wp_insert_post( wp_slash( $post ), true );
 		if ( ! empty( $data['date'] ) && ! is_wp_error( $saved ) ) {

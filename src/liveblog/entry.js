@@ -32,6 +32,8 @@ const FIELDS = [
 	'pinned',
 	'team',
 	'player',
+	'playerOff',
+	'date',
 	'version',
 ];
 const pick = ( entry ) =>
@@ -168,7 +170,7 @@ export default function Entry( {
 
 	const republish = () =>
 		run( async () => {
-			const { version, ...data } = draft;
+			const { version, date, imageUrl, imageAlt, ...data } = draft;
 			await onRepublish( data );
 			onEditEnd();
 		} );
@@ -180,16 +182,10 @@ export default function Entry( {
 		setIsBusy( true );
 		setError( '' );
 		try {
-			const { minute, kind, content, image, pinned, team, player } =
-				draft;
+			const { imageUrl, imageAlt, date, ...data } = draft;
 			const saved = await onSave( {
-				minute,
-				kind,
-				content,
-				image,
-				pinned,
-				team,
-				player,
+				...data,
+				...( date !== entry.date && { date } ),
 				version,
 			} );
 			if ( latest.current === draft ) {

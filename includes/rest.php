@@ -35,6 +35,11 @@ function gaffr_register_routes() {
 		),
 		'player'    => array( 'type' => 'string' ),
 		'playerOff' => array( 'type' => 'string' ),
+		'date'      => array(
+			'type'        => 'integer',
+			'minimum'     => 1,
+			'description' => __( 'When the entry was published, as a Unix timestamp. Sets its place.', 'gaffr' ),
+		),
 	);
 
 	register_rest_route(
@@ -535,7 +540,7 @@ function gaffr_rest_update_liveblog( $request ) {
  * @return array|WP_Error
  */
 function gaffr_rest_entry_data( $request, $current_image = 0 ) {
-	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player', 'playerOff' ) ) );
+	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player', 'playerOff', 'date' ) ) );
 	if ( isset( $data['image'] ) && (int) $data['image'] === $current_image ) {
 		unset( $data['image'] );
 	}

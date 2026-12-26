@@ -104,6 +104,28 @@ function setUp( root ) {
 		return template.content.firstElementChild;
 	}
 
+	function insertInOrder( element, entry ) {
+		const next = Array.from( feed.children ).find( ( item ) => {
+			const date = Number( item.dataset.date );
+			const difference =
+				date === entry.date
+					? idOf( item ) - entry.id
+					: date - entry.date;
+			return isNewestFirst ? difference < 0 : difference > 0;
+		} );
+		feed.insertBefore( element, next || null );
+	}
+
+	function replace( existing, entry ) {
+		const element = toElement( entry );
+		if ( Number( existing.dataset.date ) === entry.date ) {
+			existing.replaceWith( element );
+			return;
+		}
+		existing.remove();
+		insertInOrder( element, entry );
+	}
+
 	function insertPending() {
 		const wasComplete = feed.children.length <= shown;
 		const inserted = [];
@@ -114,15 +136,7 @@ function setUp( root ) {
 				existing.replaceWith( element );
 				continue;
 			}
-			const next = Array.from( feed.children ).find( ( item ) => {
-				const date = Number( item.dataset.date );
-				const difference =
-					date === entry.date
-						? idOf( item ) - entry.id
-						: date - entry.date;
-				return isNewestFirst ? difference < 0 : difference > 0;
-			} );
-			feed.insertBefore( element, next || null );
+			insertInOrder( element, entry );
 			inserted.push( element );
 		}
 		pending.clear();
@@ -253,9 +267,7 @@ function setUp( root ) {
 				}
 				pending.set( entry.id, entry );
 			} else if ( existing.dataset.version !== entry.version ) {
-				changes.push( () =>
-					existing.replaceWith( toElement( entry ) )
-				);
+				changes.push( () => replace( existing, entry ) );
 			}
 		}
 		for ( const id of findGone( data ) ) {

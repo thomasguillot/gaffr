@@ -598,6 +598,27 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An entry that was published late can be put in its place, and open pages hear
+	 * about it. It never goes to the future, where WordPress would hide it.
+	 */
+	public function test_publishing_time() {
+		wp_set_current_user( $this->author );
+		$late  = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Late' ) );
+		$other = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Other' ) );
+		$move  = function ( $data ) use ( $late ) {
+			return $this->send( 'PUT', '/entries/' . $late['id'], $data )->get_data();
+		};
+		$moved = $move( array( 'date' => time() - HOUR_IN_SECONDS ) );
+		$this->assertSame( array( $other['id'], $late['id'] ), wp_list_pluck( gaffr_get_entries( $this->post_id, self::ID ), 'id' ) );
+		$this->assertNotSame( $late['version'], $moved['version'] );
+
+		$this->assertSame( $moved['date'], $move( array( 'content' => 'Edited' ) )['date'] );
+		$future = $move( array( 'date' => time() + HOUR_IN_SECONDS ) );
+		$this->assertEqualsWithDelta( time(), $future['date'], 2 );
+		$this->assertSame( 'publish', get_post_status( $late['id'] ) );
+	}
+
+	/**
 	 * Images do not add queries for each entry.
 	 */
 	public function test_image_queries() {
