@@ -431,6 +431,14 @@ function setUp( root ) {
 	keyEvents?.addEventListener( 'click', ( event ) => {
 		const link = event.target.closest( 'a' );
 		if ( link ) {
+			const isPending = Array.from( pending.keys() ).some(
+				( id ) => link.hash === '#gaffr-entry-' + id
+			);
+			if ( isPending ) {
+				insertPending();
+				updateVisibility();
+				updateNewButton();
+			}
 			revealTarget( link.hash );
 		}
 	} );
