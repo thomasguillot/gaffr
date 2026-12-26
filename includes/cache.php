@@ -147,6 +147,30 @@ function gaffr_raise_revision_for_visibility( $post_id, $after, $before ) {
 add_action( 'post_updated', 'gaffr_raise_revision_for_visibility', 10, 3 );
 
 /**
+ * Run a function that reads live blogs from the database, not from the caches.
+ *
+ * WordPress keeps the result of a query until some post changes. One that came
+ * from a database replica that was behind would be read again every time.
+ *
+ * @param int      $post_id  ID of the post that contains the block.
+ * @param callable $callback Function.
+ * @param array    $args     Its arguments.
+ * @return mixed What the function returns.
+ */
+function gaffr_read_past_cache( $post_id, $callback, $args ) {
+	$skip_cache = static function ( $query ) {
+		if ( 'gaffr_entry' === $query->get( 'post_type' ) ) {
+			$query->set( 'cache_results', false );
+		}
+	};
+	wp_cache_delete( $post_id, 'post_meta' );
+	add_action( 'pre_get_posts', $skip_cache );
+	$result = call_user_func_array( $callback, $args );
+	remove_action( 'pre_get_posts', $skip_cache );
+	return $result;
+}
+
+/**
  * Get an answer for readers' pages, stored or new.
  *
  * Check that the live blog is public first.
@@ -183,7 +207,7 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 		return $stored + array( 'is_stale' => true );
 	}
 
-	$data   = gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $since );
+	$data   = gaffr_read_past_cache( $post_id, 'gaffr_build_updates', array( $post_id, $liveblog_id, $revision, $options, $since ) );
 	$answer = array(
 		'revision' => $revision,
 		'due'      => time() + GAFFR_UPDATES_LIFETIME,

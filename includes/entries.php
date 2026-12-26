@@ -295,6 +295,7 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 		'post_type'              => 'gaffr_entry',
 		'post_parent'            => $post_id,
 		'post_status'            => 'publish',
+		'fields'                 => 'ids',
 		'nopaging'               => true,
 		'no_found_rows'          => true,
 		'ignore_sticky_posts'    => true,
@@ -347,7 +348,14 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 	$posts = new WP_Query( $query );
 	remove_filter( 'posts_orderby', $by_change );
 
-	$entries = array_map( 'gaffr_prepare_entry', $posts->posts );
+	// See gaffr_read_past_cache().
+	if ( ! $posts->get( 'cache_results' ) ) {
+		wp_cache_delete_multiple( $posts->posts, 'posts' );
+		wp_cache_delete_multiple( $posts->posts, 'post_meta' );
+	}
+	_prime_post_caches( $posts->posts, false, true );
+
+	$entries = array_map( 'gaffr_prepare_entry', array_filter( array_map( 'get_post', $posts->posts ) ) );
 	$images  = array_filter( array_unique( array_column( $entries, 'image' ) ) );
 	if ( $images ) {
 		_prime_post_caches( $images, false, true );
