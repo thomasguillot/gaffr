@@ -287,7 +287,11 @@ export default function Edit( {
 						__next40pxDefaultSize
 						variant="primary"
 						isBusy={ linked.isSaving }
-						disabled={ ! linked.isDirty || linked.isSaving }
+						disabled={
+							! linked.isLoaded ||
+							! linked.isDirty ||
+							linked.isSaving
+						}
 						accessibleWhenDisabled
 						aria-keyshortcuts="Meta+Enter Control+Enter"
 						onClick={ linked.save }

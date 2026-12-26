@@ -11,32 +11,59 @@ const EMPTY = {
 	awayScorers: [],
 };
 
+const getInitialState = ( path ) => ( {
+	path,
+	server: null,
+	changes: {},
+	status: 'not-started',
+	isLoaded: false,
+	isSaving: false,
+	error: '',
+} );
+
 /**
  * Loads and saves the score kept with a live blog.
  *
  * Changes stay in the editor until save() is called, so that readers do not see
- * half a name. Meanwhile, changes by others are not loaded over them.
+ * half a name. Meanwhile, changes by others to the same fields are not loaded
+ * over them.
  *
  * @param {number} postId     ID of the post that contains the block.
  * @param {string} liveblogId Live blog ID, or an empty string when not linked.
  * @param {Object} fallback   Score to start from when none was saved.
  */
 export default function useLinkedScore( postId, liveblogId, fallback ) {
-	const [ score, setScore ] = useState( { ...EMPTY, ...fallback } );
-	const [ status, setStatus ] = useState( 'not-started' );
-	const [ isDirty, setIsDirty ] = useState( false );
-	const [ isSaving, setIsSaving ] = useState( false );
-	const [ error, setError ] = useState( '' );
-	const edits = useRef( 0 );
 	const path = '/gaffr/v1/liveblogs/' + postId + '/' + liveblogId;
+	const [ stored, setStored ] = useState( () => getInitialState( path ) );
+	const state = stored.path === path ? stored : getInitialState( path );
+	const { server, changes, status, isLoaded, isSaving, error } = state;
+	const score = { ...EMPTY, ...( server ?? fallback ), ...changes };
+	const isDirty = Object.keys( changes ).length > 0;
+	// Counts the starts and ends of saves, so that a load which overlaps one
+	// does not put the old score back.
+	const saves = useRef( 0 );
+
+	// Does nothing once the block follows another live blog.
+	const update = useCallback(
+		( getChanges ) =>
+			setStored( ( current ) =>
+				current.path === path
+					? { ...current, ...getChanges( current ) }
+					: current
+			),
+		[ path ]
+	);
 
 	useEffect( () => {
+		setStored( ( current ) =>
+			current.path === path ? current : getInitialState( path )
+		);
 		if ( ! postId || ! liveblogId ) {
 			return;
 		}
 		let isCurrent = true;
 		const load = async () => {
-			const before = edits.current;
+			const before = saves.current;
 			try {
 				const data = await apiFetch( {
 					// Only the score is needed, not the entries.
@@ -44,17 +71,17 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 						since: Math.floor( Date.now() / 1000 ),
 					} ),
 				} );
-				if ( ! isCurrent ) {
-					return;
-				}
-				setStatus( data.status );
-				setError( '' );
-				if ( data.score && before === edits.current && ! before ) {
-					setScore( { ...EMPTY, ...data.score } );
+				if ( isCurrent && before === saves.current ) {
+					update( () => ( {
+						server: data.score,
+						status: data.status,
+						isLoaded: true,
+						error: '',
+					} ) );
 				}
 			} catch ( failure ) {
 				if ( isCurrent ) {
-					setError( failure.message );
+					update( () => ( { error: failure.message } ) );
 				}
 			}
 		};
@@ -67,29 +94,51 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 			isCurrent = false;
 			clearInterval( timer );
 		};
-	}, [ postId, liveblogId, path ] );
+	}, [ postId, liveblogId, path, update ] );
 
-	const change = useCallback( ( changes ) => {
-		edits.current++;
-		setIsDirty( true );
-		setScore( ( current ) => ( { ...current, ...changes } ) );
-	}, [] );
+	const change = useCallback(
+		( changed ) =>
+			update( ( current ) => ( {
+				changes: { ...current.changes, ...changed },
+			} ) ),
+		[ update ]
+	);
 
 	const save = async () => {
-		const before = edits.current;
-		setIsSaving( true );
-		setError( '' );
-		try {
-			await apiFetch( { path, method: 'PUT', data: { score } } );
-			if ( before === edits.current ) {
-				edits.current = 0;
-				setIsDirty( false );
-			}
-		} catch ( failure ) {
-			setError( failure.message );
+		if ( ! isLoaded || ! isDirty || isSaving ) {
+			return;
 		}
-		setIsSaving( false );
+		saves.current++;
+		update( () => ( { isSaving: true, error: '' } ) );
+		try {
+			const saved = await apiFetch( {
+				path,
+				method: 'PUT',
+				data: { score },
+			} );
+			update( ( current ) => ( {
+				server: saved.score,
+				changes: Object.fromEntries(
+					Object.entries( current.changes ).filter(
+						( [ key, value ] ) => value !== changes[ key ]
+					)
+				),
+			} ) );
+		} catch ( failure ) {
+			update( () => ( { error: failure.message } ) );
+		}
+		saves.current++;
+		update( () => ( { isSaving: false } ) );
 	};
 
-	return { score, status, change, save, isDirty, isSaving, error };
+	return {
+		score,
+		status,
+		change,
+		save,
+		isLoaded,
+		isDirty,
+		isSaving,
+		error,
+	};
 }

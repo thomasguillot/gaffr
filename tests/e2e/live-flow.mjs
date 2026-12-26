@@ -711,6 +711,53 @@ try {
 	);
 	await board.page.close();
 
+	const lateContext = await logIn( users.author );
+	const showScore = await hold(
+		lateContext,
+		( url ) => url.href.includes( 'e2e-match-0001?' ),
+		( route ) => route.fallback()
+	);
+	const late = await openEditor( lateContext, posts.match );
+	let scoreSaves = 0;
+	late.page.on( 'request', ( request ) => {
+		if (
+			request.method() !== 'GET' &&
+			request.url().includes( 'e2e-match-0001' )
+		) {
+			scoreSaves++;
+		}
+	} );
+	const lateBoard = late.canvas.locator( '.wp-block-gaffr-scoreboard' );
+	const lateField = ( name ) =>
+		lateBoard.getByRole( 'textbox', { name, exact: true } );
+	await lateField( 'Away score' ).click();
+	await late.page.keyboard.press( 'ControlOrMeta+a' );
+	await late.page.keyboard.type( '2' );
+	await late.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await settle();
+	check(
+		'A score that is not loaded yet cannot be published',
+		scoreSaves === 0,
+		scoreSaves + ' requests'
+	);
+	showScore();
+	await lateBoard
+		.locator( '.gaffr-scoreboard__digits', { hasText: '1' } )
+		.waitFor();
+	await lateBoard.getByRole( 'button', { name: 'Update Score' } ).click();
+	await lateBoard.getByText( 'go live from here' ).waitFor();
+	const merged = returns(
+		'$r = gaffr_get_score( ' + posts.match + ', "e2e-match-0001" );'
+	);
+	check(
+		'Updating the score keeps the fields that were not touched',
+		merged.homeScore === '1' &&
+			merged.awayScore === '2' &&
+			merged.homeScorers.length === 1,
+		JSON.stringify( merged )
+	);
+	await lateContext.close();
+
 	console.log( '\nPermissions' );
 	const anonymous = await asUser( null );
 	const entry = save( posts.live, 'e2e-live-0001', {
