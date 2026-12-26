@@ -1,0 +1,358 @@
+<?php
+/**
+ * Works out a match from the entries of its live blog: the order of play, the
+ * minute, the score and the scorers.
+ *
+ * @package gaffr
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Values of a scoreboard that a live blog provides.
+ */
+define( 'GAFFR_SCORE_FIELDS', array( 'homeScore', 'awayScore', 'status', 'homeScorers', 'awayScorers' ) );
+
+/**
+ * Read a match minute.
+ *
+ * @param string $minute Text such as "67", "67'", "45+2" or "45'+2'".
+ * @return int[]|null The minute and the stoppage time, or null for any other text.
+ */
+function gaffr_parse_minute( $minute ) {
+	if ( ! preg_match( '/^(\d{1,3})\s*[\'’′]?(?:\s*\+\s*(\d{1,2})\s*[\'’′]?)?(?:\s*min\.?)?$/iu', trim( $minute ), $match ) ) {
+		return null;
+	}
+	return array( (int) $match[1], isset( $match[2] ) ? (int) $match[2] : 0 );
+}
+
+/**
+ * Get what an entry's minute says about where the match is.
+ *
+ * @param string $minute Minute or time label.
+ * @return string A minute in one notation, other text as typed, or an empty string
+ *                for a time of day, which says nothing about the match.
+ */
+function gaffr_match_minute( $minute ) {
+	$parsed = gaffr_parse_minute( $minute );
+	if ( $parsed ) {
+		return $parsed[0] . ( $parsed[1] ? '+' . $parsed[1] : '' ) . "'";
+	}
+	return preg_match( '/^\d{1,2}[:.h]\d{2}(?:\s*[ap]\.?m\.?)?$/i', trim( $minute ) ) ? '' : trim( $minute );
+}
+
+/**
+ * Put entries in the order of play, which is not always the order they were
+ * published in.
+ *
+ * An entry without a minute belongs right after the latest minute published
+ * before it. The end of a period comes after all of its stoppage time.
+ *
+ * @param array[] $entries Entries. See gaffr_prepare_entry().
+ * @return array[]
+ */
+function gaffr_order_by_play( $entries ) {
+	usort(
+		$entries,
+		static function ( $a, $b ) {
+			return array( $a['date'], $a['id'] ) <=> array( $b['date'], $b['id'] );
+		}
+	);
+
+	$kinds     = gaffr_get_kinds();
+	$positions = array();
+	$latest    = array( 0, 0, 0, 0 );
+	foreach ( $entries as $index => $entry ) {
+		$period = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['period'] : '';
+		$minute = gaffr_parse_minute( $entry['minute'] );
+		if ( $minute && ( 'start' !== $period || $minute[0] !== $latest[0] ) ) {
+			$position = array( $minute[0], $minute[1], 'start' === $period ? 0 : 1, $index );
+		} else {
+			$position = array( $latest[0], $latest[1], 2, $index );
+		}
+		if ( 'end' === $period ) {
+			if ( ! $minute ) {
+				// Entries often stop a little before the whistle, and one from
+				// stoppage time may still follow.
+				foreach ( array(
+					45  => 41,
+					90  => 81,
+					105 => 101,
+					120 => 111,
+				) as $end => $from ) {
+					if ( $position[0] >= $from && $position[0] <= $end ) {
+						$position[0] = $end;
+					}
+				}
+			}
+			$position[1] = 100;
+		}
+		$positions[ $index ] = $position;
+		$latest              = max( $latest, $position );
+	}
+
+	asort( $positions );
+	return array_values( array_replace( $positions, $entries ) );
+}
+
+/**
+ * Work out the minute, the score and the scorers from a live blog's entries.
+ *
+ * @param array[]  $entries Entries. See gaffr_prepare_entry().
+ * @param string   $status  Status of the live blog.
+ * @param string[] $labels  Replacement kind labels.
+ * @return array The fields of gaffr_get_score(), and a "state" for the scoreboard.
+ *               The scores are empty until the match has started.
+ */
+function gaffr_count_match( $entries, $status, $labels = array() ) {
+	$kinds   = gaffr_get_kinds();
+	$clock   = '';
+	$is_over = false;
+	$goals   = array(
+		'home' => array(),
+		'away' => array(),
+	);
+
+	foreach ( gaffr_order_by_play( $entries ) as $entry ) {
+		$period = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['period'] : '';
+		$minute = gaffr_match_minute( $entry['minute'] );
+		$label  = '' === $period ? $minute : gaffr_kind_label( $entry['kind'], $labels );
+		if ( '' !== $label ) {
+			$clock   = $label;
+			$is_over = 'end' === $period && 'half-time' !== $entry['kind'];
+		}
+		if ( 'goal' === $entry['kind'] && isset( $goals[ $entry['team'] ] ) ) {
+			$goals[ $entry['team'] ][] = array( $entry['player'], $minute );
+		}
+	}
+
+	$has_started = '' !== $clock || $goals['home'] || $goals['away'];
+	if ( '' === $clock || ( 'ended' === $status && ! $is_over ) ) {
+		$clock = gaffr_get_statuses()[ $status ];
+	}
+	return array(
+		'homeScore'   => $has_started ? (string) count( $goals['home'] ) : '',
+		'awayScore'   => $has_started ? (string) count( $goals['away'] ) : '',
+		'status'      => esc_html( $clock ),
+		'homeScorers' => gaffr_join_scorers( $goals['home'] ),
+		'awayScorers' => gaffr_join_scorers( $goals['away'] ),
+		'state'       => $is_over ? 'ended' : gaffr_scoreboard_state( $status ),
+	);
+}
+
+/**
+ * List the scorers of a team, each once with all of their minutes.
+ *
+ * What a player's name has in parentheses at the end, such as "(pen)", goes
+ * after the minute.
+ *
+ * @param array[] $goals Player and minute of each goal, in the order of play.
+ * @return array[] Rows with a text.
+ */
+function gaffr_join_scorers( $goals ) {
+	$scorers = array();
+	foreach ( $goals as list( $player, $minute ) ) {
+		preg_match( '/^(.*?)\s*(\([^()]*\))?$/su', trim( $player ), $match );
+		$name = isset( $match[1] ) ? $match[1] : trim( $player );
+		$note = isset( $match[2] ) ? $match[2] : '';
+		$key  = mb_strtolower( $name );
+
+		$scorers[ $key ]['name']    = isset( $scorers[ $key ] ) ? $scorers[ $key ]['name'] : $name;
+		$scorers[ $key ]['goals'][] = trim( $minute . ' ' . $note );
+	}
+
+	$rows = array();
+	foreach ( $scorers as $scorer ) {
+		$text = trim( $scorer['name'] . ' ' . implode( ', ', array_filter( $scorer['goals'], 'strlen' ) ) );
+		if ( '' !== $text ) {
+			$rows[] = array( 'text' => esc_html( $text ) );
+		}
+	}
+	return $rows;
+}
+
+/**
+ * Check whether a score has a value for a field.
+ *
+ * @param array|null $score See gaffr_get_score().
+ * @param string     $field One of GAFFR_SCORE_FIELDS.
+ * @return bool
+ */
+function gaffr_has_score_field( $score, $field ) {
+	if ( 'homeScorers' !== $field && 'awayScorers' !== $field ) {
+		return '' !== gaffr_field( $score, $field );
+	}
+	foreach ( gaffr_rows( (array) $score, $field ) as $row ) {
+		if ( '' !== gaffr_field( $row, 'text' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Get a match as its live blog has it, with the values that were set by hand.
+ *
+ * A value set through the live blog comes first, also an empty one, which stands
+ * for the counted value. Then what was typed into the scoreboard, then the count.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $typed       Attributes of a scoreboard.
+ * @return array {
+ *     @type array    $score  The values. See gaffr_get_score().
+ *     @type string   $state  "scheduled", "live" or "ended".
+ *     @type string[] $edited Fields that were set through the live blog.
+ *     @type string[] $typed  Fields that come from the scoreboard's attributes.
+ * }
+ */
+function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
+	$counted = gaffr_get_counted_match( $post_id, $liveblog_id );
+	$stored  = (array) gaffr_get_score( $post_id, $liveblog_id );
+	$match   = array(
+		'score'  => array_diff_key( $counted, array( 'state' => true ) ),
+		'state'  => $counted['state'],
+		'edited' => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
+		'typed'  => array(),
+	);
+	foreach ( GAFFR_SCORE_FIELDS as $field ) {
+		$is_edited = in_array( $field, $match['edited'], true );
+		$source    = $is_edited ? $stored : $typed;
+		if ( gaffr_has_score_field( $source, $field ) ) {
+			$match['score'][ $field ] = $source[ $field ];
+			if ( ! $is_edited ) {
+				$match['typed'][] = $field;
+			}
+		}
+	}
+	return $match;
+}
+
+/**
+ * Get a match as counted from the published entries of its live blog.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array See gaffr_count_match().
+ */
+function gaffr_get_counted_match( $post_id, $liveblog_id ) {
+	$state = gaffr_get_state( $post_id, $liveblog_id );
+	return gaffr_count_match( gaffr_get_entries( $post_id, $liveblog_id ), $state['status'], $state['labels'] );
+}
+
+/**
+ * Get a live blog's key events, in the order of play.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array[] Entries. See gaffr_prepare_entry().
+ */
+function gaffr_get_key_entries( $post_id, $liveblog_id ) {
+	return array_values(
+		array_filter(
+			gaffr_order_by_play( gaffr_get_entries( $post_id, $liveblog_id ) ),
+			static function ( $entry ) {
+				return $entry['pinned'];
+			}
+		)
+	);
+}
+
+/**
+ * Find the live blogs and scoreboards in post content, also in synced patterns.
+ *
+ * @param string $content Post content.
+ * @param int[]  $seen    Patterns that were already searched.
+ * @return array[] Name without the namespace, and attributes, in the order of the content.
+ */
+function gaffr_find_match_blocks( $content, &$seen = array() ) {
+	$blocks = array();
+	preg_match_all( '/<!--\s+wp:(?:gaffr\/(liveblog|scoreboard)|(?:core\/)?block)\s+(\{.*?\})\s+\/?-->/s', $content, $matches, PREG_SET_ORDER );
+	foreach ( $matches as list( , $name, $json ) ) {
+		$attributes = (array) json_decode( $json, true );
+		if ( '' !== $name ) {
+			$blocks[] = array( $name, $attributes );
+			continue;
+		}
+		$pattern_id = isset( $attributes['ref'] ) ? (int) $attributes['ref'] : 0;
+		if ( ! $pattern_id || in_array( $pattern_id, $seen, true ) ) {
+			continue;
+		}
+		$seen[]  = $pattern_id;
+		$pattern = get_post( $pattern_id );
+		if ( $pattern && 'wp_block' === $pattern->post_type && 'publish' === $pattern->post_status && '' === $pattern->post_password ) {
+			$blocks = array_merge( $blocks, gaffr_find_match_blocks( $pattern->post_content, $seen ) );
+		}
+	}
+	return $blocks;
+}
+
+/**
+ * Get the IDs of the live blogs in post content, in order.
+ *
+ * @param string $content Post content.
+ * @return string[]
+ */
+function gaffr_get_liveblog_ids( $content ) {
+	$ids = array();
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
+		if ( 'liveblog' === $name && isset( $attributes['liveblogId'] ) && gaffr_is_liveblog_id( $attributes['liveblogId'] ) ) {
+			$ids[] = $attributes['liveblogId'];
+		}
+	}
+	return array_values( array_unique( $ids ) );
+}
+
+/**
+ * Get the content that a post's blocks are being rendered from.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function gaffr_get_rendered_content( $post_id ) {
+	// In a preview, the global post has the content that is not saved yet.
+	$post = get_post();
+	if ( ! $post || (int) $post->ID !== $post_id ) {
+		$post = get_post( $post_id );
+	}
+	return $post ? $post->post_content : '';
+}
+
+/**
+ * Get the live blog that a scoreboard or timeline follows.
+ *
+ * Without a choice that is the first one in the post. Nothing is saved for that,
+ * so it is worked out here and, for the editor, in src/shared/follow.js.
+ *
+ * @param array    $attributes Block attributes.
+ * @param string[] $ids        Live blogs in the post. See gaffr_get_liveblog_ids().
+ * @return string Live blog ID, or an empty string.
+ */
+function gaffr_get_followed_id( $attributes, $ids ) {
+	if ( isset( $attributes['source'] ) && 'manual' === $attributes['source'] ) {
+		return '';
+	}
+	if ( ! empty( $attributes['liveblogId'] ) ) {
+		return gaffr_is_liveblog_id( $attributes['liveblogId'] ) ? $attributes['liveblogId'] : '';
+	}
+	return $ids ? $ids[0] : '';
+}
+
+/**
+ * Get the team names of the first scoreboard that follows a live blog.
+ *
+ * @param string $content     Content of the post.
+ * @param string $liveblog_id Live blog ID.
+ * @return string[] Unescaped names for home and away, empty when not set.
+ */
+function gaffr_get_team_names( $content, $liveblog_id ) {
+	$ids = gaffr_get_liveblog_ids( $content );
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
+		if ( 'scoreboard' === $name && gaffr_get_followed_id( $attributes, $ids ) === $liveblog_id ) {
+			return array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
+		}
+	}
+	return array( '', '' );
+}

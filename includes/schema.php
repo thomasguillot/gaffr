@@ -52,7 +52,7 @@ function gaffr_get_schema( $post_id, $liveblog_id, $state, $entries, $options ) 
 	);
 
 	foreach ( $entries as $entry ) {
-		$text     = trim( html_entity_decode( wp_strip_all_tags( str_replace( '<br', ' <br', $entry['content'] ) ), ENT_QUOTES, 'UTF-8' ) );
+		$text     = trim( html_entity_decode( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ), ENT_QUOTES, 'UTF-8' ) );
 		$kind     = gaffr_kind_label( $entry['kind'], $options['labels'] );
 		$headline = trim( $entry['minute'] . ' ' . ( '' === $text ? $kind : wp_trim_words( $text, 12, '…' ) ) );
 		$update   = array(

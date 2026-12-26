@@ -9,6 +9,11 @@
 	"keywords": [ "score", "match", "result", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"source": {
+			"type": "string",
+			"enum": [ "", "manual" ],
+			"default": ""
+		},
 		"liveblogId": {
 			"type": "string",
 			"default": ""

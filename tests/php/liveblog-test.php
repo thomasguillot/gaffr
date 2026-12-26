@@ -191,7 +191,7 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 		);
 		$this->assertSame( 401, $this->send( 'PUT', '', array( 'score' => $score ) )->get_status() );
 		$unscored = $this->send( 'GET', '/updates' )->get_data();
-		$this->assertNull( $unscored['score'] );
+		$this->assertSame( '', $unscored['score']['home'] );
 		$this->assertSame( 'scheduled', $unscored['state'] );
 
 		wp_set_current_user( $this->author );

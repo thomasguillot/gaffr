@@ -115,35 +115,43 @@ function gaffr_get_kinds() {
 		'goal'         => array(
 			'label' => __( 'Goal', 'gaffr' ),
 			'icon'  => 'goal',
+			'team'  => true,
 		),
 		'yellow-card'  => array(
 			'label' => __( 'Yellow card', 'gaffr' ),
 			'icon'  => 'yellow-card',
+			'team'  => true,
 		),
 		'red-card'     => array(
 			'label' => __( 'Red card', 'gaffr' ),
 			'icon'  => 'red-card',
+			'team'  => true,
 		),
 		'card'         => array(
 			'label'    => __( 'Card', 'gaffr' ),
 			'icon'     => 'card',
 			'optional' => true,
+			'team'     => true,
 		),
 		'substitution' => array(
 			'label' => __( 'Substitution', 'gaffr' ),
 			'icon'  => 'substitution',
+			'team'  => true,
 		),
 		'kick-off'     => array(
-			'label' => __( 'Kick-off', 'gaffr' ),
-			'icon'  => 'play',
+			'label'  => __( 'Kick-off', 'gaffr' ),
+			'icon'   => 'play',
+			'period' => 'start',
 		),
 		'half-time'    => array(
-			'label' => __( 'Half-time', 'gaffr' ),
-			'icon'  => 'pause',
+			'label'  => __( 'Half-time', 'gaffr' ),
+			'icon'   => 'pause',
+			'period' => 'end',
 		),
 		'full-time'    => array(
-			'label' => __( 'Full-time', 'gaffr' ),
-			'icon'  => 'stop',
+			'label'  => __( 'Full-time', 'gaffr' ),
+			'icon'   => 'stop',
+			'period' => 'end',
 		),
 	);
 
@@ -153,6 +161,9 @@ function gaffr_get_kinds() {
 	 * @param array[] $kinds Arrays with a label and an icon, keyed by slug. The
 	 *                       icon is a name from gaffr_get_icons() or SVG markup.
 	 *                       An optional kind is offered only once it is renamed or used.
+	 *                       One with "team" can belong to a team and a player. One
+	 *                       with "period" set to "start" or "end" shows its label
+	 *                       in place of the minute on scoreboards.
 	 */
 	$kinds = (array) apply_filters( 'gaffr_kinds', $kinds );
 
@@ -164,6 +175,8 @@ function gaffr_get_kinds() {
 				'label'    => (string) $kind['label'],
 				'icon'     => isset( $kind['icon'] ) ? (string) $kind['icon'] : '',
 				'optional' => ! empty( $kind['optional'] ),
+				'team'     => ! empty( $kind['team'] ),
+				'period'   => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : '',
 			);
 		}
 	}

@@ -12,8 +12,8 @@
 	"attributes": {
 		"source": {
 			"type": "string",
-			"enum": [ "manual", "liveblog" ],
-			"default": "manual"
+			"enum": [ "", "manual", "liveblog" ],
+			"default": ""
 		},
 		"liveblogId": {
 			"type": "string",

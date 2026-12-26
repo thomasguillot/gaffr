@@ -191,12 +191,15 @@ add_action( 'gaffr_entry_deleted', 'gaffr_refresh_ended_page', 10, 3 );
 add_action( 'gaffr_score_saved', 'gaffr_refresh_ended_page', 10, 3 );
 
 /**
- * Get the score kept with a live blog, for the scoreboards that follow it.
+ * Get the values set by hand for the scoreboards that follow a live blog.
+ *
+ * Everything else on them is counted from the entries. See gaffr_get_match().
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @return array|null homeScore, awayScore and status, and homeScorers and
- *                    awayScorers as rows with a text. Null when none was saved.
+ * @return array|null Any of homeScore, awayScore and status, and homeScorers and
+ *                    awayScorers as rows with a text. An empty one stands for the
+ *                    counted value. Null when none was set.
  */
 function gaffr_get_score( $post_id, $liveblog_id ) {
 	$score = get_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id, true );
@@ -204,22 +207,23 @@ function gaffr_get_score( $post_id, $liveblog_id ) {
 }
 
 /**
- * Save the score kept with a live blog.
+ * Set values by hand for the scoreboards that follow a live blog, or go back to
+ * the counted ones.
  *
  * It has its own meta key, so saving it cannot undo a status change made at
  * the same moment.
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @param array  $score       See gaffr_get_score().
- * @return array The saved score.
+ * @param array  $score       Values to change. See gaffr_get_score().
+ * @return array All values set by hand.
  */
 function gaffr_update_score( $post_id, $liveblog_id, $score ) {
-	$clean = array();
-	foreach ( array( 'homeScore', 'awayScore', 'status' ) as $key ) {
+	$clean = (array) gaffr_get_score( $post_id, $liveblog_id );
+	foreach ( array_intersect( array( 'homeScore', 'awayScore', 'status' ), array_keys( $score ) ) as $key ) {
 		$clean[ $key ] = esc_html( mb_substr( gaffr_field( $score, $key ), 0, 40 ) );
 	}
-	foreach ( array( 'homeScorers', 'awayScorers' ) as $key ) {
+	foreach ( array_intersect( array( 'homeScorers', 'awayScorers' ), array_keys( $score ) ) as $key ) {
 		$clean[ $key ] = array();
 		foreach ( array_slice( gaffr_rows( $score, $key ), 0, 40 ) as $row ) {
 			$clean[ $key ][] = array( 'text' => esc_html( mb_substr( gaffr_field( $row, 'text' ), 0, 80 ) ) );
@@ -228,9 +232,10 @@ function gaffr_update_score( $post_id, $liveblog_id, $score ) {
 	update_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id, wp_slash( $clean ) );
 
 	/**
-	 * Fires after the score kept with a live blog is saved.
+	 * Fires after values are set by hand for the scoreboards that follow a live
+	 * blog, not when a goal changes the count.
 	 *
-	 * @param array  $clean       The score. See gaffr_get_score().
+	 * @param array  $clean       The values. See gaffr_get_score().
 	 * @param int    $post_id     ID of the post that contains the block.
 	 * @param string $liveblog_id Live blog ID.
 	 */
@@ -441,13 +446,25 @@ function gaffr_prepare_entry( $post ) {
 		'content'  => (string) $post->post_content,
 		'image'    => (int) get_post_meta( $post->ID, '_gaffr_image', true ),
 		'pinned'   => '1' === get_post_meta( $post->ID, '_gaffr_pinned', true ),
+		'team'     => (string) get_post_meta( $post->ID, '_gaffr_team', true ),
+		'player'   => (string) get_post_meta( $post->ID, '_gaffr_player', true ),
 		'date'     => (int) get_post_time( 'U', true, $post ),
 		'modified' => (int) get_post_modified_time( 'U', true, $post ),
 		'deleted'  => 'trash' === $post->post_status,
 	);
 
-	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'] ) ) ), 0, 10 );
+	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'] ) ) ), 0, 10 );
 	return $entry;
+}
+
+/**
+ * Get the text of an entry: what was written, or else the player.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string HTML.
+ */
+function gaffr_entry_text( $entry ) {
+	return '' === $entry['content'] ? esc_html( $entry['player'] ) : gaffr_kses_entry( $entry['content'] );
 }
 
 /**
@@ -476,8 +493,9 @@ function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @param array  $data        Any of minute, kind, content, image, pinned and
- *                            date (a Unix timestamp, for new entries).
+ * @param array  $data        Any of minute, kind, content, image, pinned, team
+ *                            ("home" or "away"), player and date (a Unix
+ *                            timestamp, for new entries).
  * @param int    $entry_id    Entry to update. A new one is created without it.
  * @return array|WP_Error The saved entry.
  */
@@ -488,6 +506,8 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		'content' => '',
 		'image'   => 0,
 		'pinned'  => false,
+		'team'    => '',
+		'player'  => '',
 	);
 	if ( $entry_id ) {
 		$existing = gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id );
@@ -499,7 +519,11 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 
 	$data    = wp_parse_args( $data, $current );
 	$minute  = mb_substr( sanitize_text_field( $data['minute'] ), 0, 20 );
-	$kind    = isset( gaffr_get_kinds()[ $data['kind'] ] ) ? $data['kind'] : '';
+	$kinds   = gaffr_get_kinds();
+	$kind    = isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
+	$is_side = '' !== $kind && $kinds[ $kind ]['team'];
+	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
+	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
 	$image   = absint( $data['image'] );
 	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );
@@ -518,7 +542,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		'post_type'      => 'gaffr_entry',
 		'post_status'    => 'publish',
 		'post_parent'    => $post_id,
-		'post_title'     => wp_html_excerpt( trim( $minute . ' ' . ( '' === $text ? gaffr_kind_label( $kind ) : $text ) ), 80 ),
+		'post_title'     => wp_html_excerpt( trim( $minute . ' ' . ( '' === $text ? trim( gaffr_kind_label( $kind ) . ' ' . $player ) : $text ) ), 80 ),
 		'post_content'   => $content,
 		'comment_status' => 'closed',
 		'ping_status'    => 'closed',
@@ -528,6 +552,8 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 			'_gaffr_kind'     => $kind,
 			'_gaffr_image'    => $image,
 			'_gaffr_pinned'   => $data['pinned'] ? '1' : '',
+			'_gaffr_team'     => $team,
+			'_gaffr_player'   => $player,
 		),
 	);
 	if ( '' === $post['post_title'] ) {
@@ -652,37 +678,6 @@ function gaffr_delete_entries_with_parent( $post_id, $post ) {
 add_action( 'before_delete_post', 'gaffr_delete_entries_with_parent', 10, 2 );
 
 /**
- * Check whether post content contains a live blog, itself or in a synced pattern.
- *
- * Scoreboards and timelines also mention the ID, so this looks for the block.
- *
- * @param string $content     Post content.
- * @param string $liveblog_id Live blog ID.
- * @param int[]  $seen        Patterns that were already searched.
- * @return bool
- */
-function gaffr_content_has_liveblog( $content, $liveblog_id, $seen = array() ) {
-	if ( preg_match( '/<!-- wp:gaffr\/liveblog \{[^>]*"liveblogId":"' . preg_quote( $liveblog_id, '/' ) . '"/', $content ) ) {
-		return true;
-	}
-	preg_match_all( '/<!-- wp:(?:core\/)?block \{[^>]*"ref":(\d+)/', $content, $matches );
-	foreach ( array_diff( array_map( 'intval', $matches[1] ), $seen ) as $pattern_id ) {
-		$seen[]  = $pattern_id;
-		$pattern = get_post( $pattern_id );
-		if (
-			$pattern
-			&& 'wp_block' === $pattern->post_type
-			&& 'publish' === $pattern->post_status
-			&& '' === $pattern->post_password
-			&& gaffr_content_has_liveblog( $pattern->post_content, $liveblog_id, $seen )
-		) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
  * Check whether anyone may read a live blog's entries: the post must be
  * published without a password, and its saved content must contain the block.
  *
@@ -696,7 +691,7 @@ function gaffr_is_liveblog_public( $post_id, $liveblog_id ) {
 		&& gaffr_is_liveblog_id( $liveblog_id )
 		&& '' === $post->post_password
 		&& is_post_publicly_viewable( $post )
-		&& gaffr_content_has_liveblog( $post->post_content, $liveblog_id );
+		&& in_array( $liveblog_id, gaffr_get_liveblog_ids( $post->post_content ), true );
 
 	/**
 	 * Filters whether anyone may read a live blog's entries.

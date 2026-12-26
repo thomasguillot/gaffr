@@ -29,6 +29,11 @@ function gaffr_register_routes() {
 			'minimum' => 0,
 		),
 		'pinned'  => array( 'type' => 'boolean' ),
+		'team'    => array(
+			'type' => 'string',
+			'enum' => array( '', 'home', 'away' ),
+		),
+		'player'  => array( 'type' => 'string' ),
 	);
 
 	register_rest_route(
@@ -67,11 +72,16 @@ function gaffr_register_routes() {
 				'callback'            => 'gaffr_rest_get_liveblog',
 				'permission_callback' => 'gaffr_rest_can_edit',
 				'args'                => $target + array(
-					'since'  => $since,
-					'pinned' => array(
+					'since'   => $since,
+					'pinned'  => array(
 						'type'        => 'boolean',
 						'default'     => false,
-						'description' => __( 'Only return pinned entries.', 'gaffr' ),
+						'description' => __( 'Only return pinned entries, in the order of play.', 'gaffr' ),
+					),
+					'counted' => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => __( 'Whether to include the minute, score and scorers counted from the entries.', 'gaffr' ),
 					),
 				),
 			),
@@ -402,7 +412,7 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		);
 	}
 
-	$score = gaffr_get_score( $post_id, $liveblog_id );
+	$match = gaffr_get_match( $post_id, $liveblog_id );
 	$data  = array(
 		'revision'    => $revision,
 		'status'      => $state['status'],
@@ -417,8 +427,8 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		'ids'         => gaffr_get_entry_ids( $post_id, $liveblog_id ),
 		'labels'      => (object) gaffr_kind_labels( $state['labels'] ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
-		'state'       => gaffr_scoreboard_state( $state['status'] ),
-		'score'       => $score ? gaffr_prepare_score( $score, $state['status'] ) : null,
+		'state'       => $match['state'],
+		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array( 'edited' => gaffr_prepared_fields( $match['edited'] ) ),
 	);
 	if ( $options['timeline'] ) {
 		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), $state['labels'] );
@@ -441,14 +451,9 @@ function gaffr_rest_get_liveblog( $request ) {
 	$entries     = array();
 	$deleted     = array();
 
-	$changed = gaffr_get_entries(
-		$post_id,
-		$liveblog_id,
-		array(
-			'since'  => $since,
-			'pinned' => $request['pinned'],
-		)
-	);
+	$changed = $request['pinned']
+		? gaffr_get_key_entries( $post_id, $liveblog_id )
+		: gaffr_get_entries( $post_id, $liveblog_id, array( 'since' => $since ) );
 	foreach ( $changed as $entry ) {
 		$cursor = max( $cursor, $entry['modified'] );
 		if ( $entry['deleted'] ) {
@@ -458,7 +463,7 @@ function gaffr_rest_get_liveblog( $request ) {
 		}
 	}
 
-	return array(
+	$data = array(
 		'status'  => $state['status'],
 		'labels'  => (object) $state['labels'],
 		'cursor'  => $cursor,
@@ -467,6 +472,10 @@ function gaffr_rest_get_liveblog( $request ) {
 		'ids'     => gaffr_get_entry_ids( $post_id, $liveblog_id ),
 		'score'   => gaffr_get_score( $post_id, $liveblog_id ),
 	);
+	if ( $request['counted'] ) {
+		$data['counted'] = gaffr_get_counted_match( $post_id, $liveblog_id );
+	}
+	return $data;
 }
 
 /**
@@ -512,7 +521,7 @@ function gaffr_rest_update_liveblog( $request ) {
  * @return array|WP_Error
  */
 function gaffr_rest_entry_data( $request, $current_image = 0 ) {
-	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned' ) ) );
+	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player' ) ) );
 	if ( isset( $data['image'] ) && (int) $data['image'] === $current_image ) {
 		unset( $data['image'] );
 	}

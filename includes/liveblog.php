@@ -41,8 +41,9 @@ function gaffr_render_entry( $entry, $options ) {
 	$image  = $entry['image'] ? wp_get_attachment_image( $entry['image'], 'large', false, array( 'class' => 'gaffr-liveblog__image' ) ) : '';
 	$body   = '';
 
-	if ( '' !== $entry['content'] ) {
-		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( gaffr_kses_entry( $entry['content'] ) ) . '</p>';
+	$text = gaffr_entry_text( $entry );
+	if ( '' !== $text ) {
+		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( $text ) . '</p>';
 	} elseif ( '' === $chip && '' === $image ) {
 		$kind  = gaffr_kind_label( $entry['kind'], $options['labels'] );
 		$body .= '<p class="gaffr-liveblog__text">' . esc_html( '' === $kind ? __( 'Photo', 'gaffr' ) : $kind ) . '</p>';
@@ -83,7 +84,7 @@ function gaffr_render_key_events( $post_id, $liveblog_id, $options ) {
 	);
 	foreach ( $entries as $entry ) {
 		$label  = 'clock' === $options['time'] || '' === $entry['minute'] ? wp_date( get_option( 'time_format' ), $entry['date'] ) : $entry['minute'];
-		$text   = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $entry['content'] ) ) );
+		$text   = trim( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ) );
 		$text   = '' === $text ? gaffr_kind_label( $entry['kind'], $options['labels'] ) : wp_trim_words( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ), 10 );
 		$items .= sprintf(
 			'<li class="gaffr-liveblog__key-event"><span class="gaffr-liveblog__minute">%1$s</span> <a href="#gaffr-entry-%2$d">%3$s</a></li>',

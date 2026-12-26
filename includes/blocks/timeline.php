@@ -17,21 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array[]
  */
 function gaffr_get_timeline_events( $post_id, $liveblog_id ) {
-	$events  = array();
-	$entries = gaffr_get_entries(
-		$post_id,
-		$liveblog_id,
-		array(
-			'order'  => 'asc',
-			'pinned' => true,
-		)
-	);
-	foreach ( $entries as $entry ) {
+	$events = array();
+	foreach ( gaffr_get_key_entries( $post_id, $liveblog_id ) as $entry ) {
 		$events[] = array(
 			'minute' => '' === $entry['minute'] ? wp_date( get_option( 'time_format' ), $entry['date'] ) : $entry['minute'],
 			'kind'   => $entry['kind'],
-			'text'   => str_replace( '<br', ' <br', $entry['content'] ),
-			'side'   => '',
+			'text'   => str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ),
+			'side'   => $entry['team'],
 		);
 	}
 	return $events;
@@ -90,12 +82,14 @@ function gaffr_render_timeline_event_block( $attributes, $content, $block ) {
  *
  * @param array[]  $events See gaffr_get_timeline_events().
  * @param string[] $labels Replacement kind labels.
+ * @param string   $home   Home team.
+ * @param string   $away   Away team.
  * @return string List items.
  */
-function gaffr_render_timeline_events( $events, $labels ) {
+function gaffr_render_timeline_events( $events, $labels, $home = '', $away = '' ) {
 	$items = '';
 	foreach ( $events as $event ) {
-		$items .= gaffr_render_timeline_event( $event, $labels );
+		$items .= gaffr_render_timeline_event( $event, $labels, $home, $away );
 	}
 	return $items;
 }
@@ -109,36 +103,47 @@ function gaffr_render_timeline_events( $events, $labels ) {
  * @return string
  */
 function gaffr_render_timeline( $attributes, $content, $block ) {
-	$sides = false;
 	$extra = gaffr_gap_style( $attributes );
+	$home  = gaffr_field( $attributes, 'homeName' );
+	$away  = gaffr_field( $attributes, 'awayName' );
 
-	$is_linked = 'liveblog' === $attributes['source'];
-	if ( $is_linked ) {
-		$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-		$liveblog_id = $attributes['liveblogId'];
-		if ( ! gaffr_is_liveblog_id( $liveblog_id ) || post_password_required( $post_id ) ) {
+	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$liveblog_id = '';
+	// Events typed by hand stay until the live blog is chosen over them.
+	if ( $post_id && ( 'liveblog' === $attributes['source'] || ! count( $block->inner_blocks ) ) ) {
+		$post_content = gaffr_get_rendered_content( $post_id );
+		$liveblog_id  = gaffr_get_followed_id( $attributes, gaffr_get_liveblog_ids( $post_content ) );
+	}
+	if ( '' !== $liveblog_id ) {
+		if ( post_password_required( $post_id ) ) {
 			return '';
 		}
-		$items = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), gaffr_get_state( $post_id, $liveblog_id )['labels'] );
+		$names = gaffr_get_team_names( $post_content, $liveblog_id );
+		$home  = '' === $home ? $names[0] : $home;
+		$away  = '' === $away ? $names[1] : $away;
 
 		$extra['data-gaffr-follows'] = $post_id . '/' . $liveblog_id;
+	}
+	$home = '' === $home ? __( 'Home', 'gaffr' ) : $home;
+	$away = '' === $away ? __( 'Away', 'gaffr' ) : $away;
+
+	if ( '' !== $liveblog_id ) {
+		$items = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), gaffr_get_state( $post_id, $liveblog_id )['labels'], $home, $away );
 	} else {
 		$items = gaffr_join_items( $content, 'li' );
-		$sides = 1 === preg_match( '/ gaffr-timeline__event--(home|away)\b/', $items );
 	}
-
-	if ( '' === $items && ( ! $is_linked || is_feed() ) ) {
+	if ( '' === $items && ( '' === $liveblog_id || is_feed() ) ) {
 		return '';
 	}
 
-	$home           = gaffr_field( $attributes, 'homeName', __( 'Home', 'gaffr' ) );
-	$away           = gaffr_field( $attributes, 'awayName', __( 'Away', 'gaffr' ) );
+	$sides          = 1 === preg_match( '/<li [^>]*\bgaffr-timeline__event--(home|away)\b/', $items );
 	$extra['class'] = $sides ? 'has-sides' : 'has-no-sides';
 	return sprintf(
 		'<div %1$s%2$s>%3$s<ol class="gaffr-timeline__events" role="list">%4$s</ol></div>',
 		get_block_wrapper_attributes( $extra ),
 		'' === $items ? ' hidden' : '',
-		$sides ? sprintf( '<div class="gaffr-timeline__sides" aria-hidden="true">%s%s</div>', gaffr_element( 'span', 'gaffr-timeline__side', $home ), gaffr_element( 'span', 'gaffr-timeline__side', $away ) ) : '',
+		// The live blog's script shows the names once an event has a side.
+		$sides || '' !== $liveblog_id ? sprintf( '<div class="gaffr-timeline__sides" aria-hidden="true">%s%s</div>', gaffr_element( 'span', 'gaffr-timeline__side', $home ), gaffr_element( 'span', 'gaffr-timeline__side', $away ) ) : '',
 		$items
 	);
 }

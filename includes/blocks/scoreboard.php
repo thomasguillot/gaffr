@@ -28,16 +28,16 @@ function gaffr_scoreboard_state( $status ) {
 /**
  * Prepare the score of a scoreboard for printing.
  *
- * @param array  $score  homeScore, awayScore, status, homeScorers and awayScorers.
- * @param string $status Status of the live blog it follows.
+ * @param array  $score See gaffr_get_score().
+ * @param string $state "scheduled", "live" or "ended".
  * @return array Text for home and away, escaped HTML for the rest.
  */
-function gaffr_prepare_score( $score, $status ) {
+function gaffr_prepare_score( $score, $state ) {
 	$prepared = array(
 		'home'   => gaffr_field( $score, 'homeScore' ),
 		'away'   => gaffr_field( $score, 'awayScore' ),
 		'status' => gaffr_minute( gaffr_field( $score, 'status' ) ),
-		'state'  => gaffr_scoreboard_state( $status ),
+		'state'  => $state,
 	);
 	foreach ( array( 'home', 'away' ) as $side ) {
 		$prepared[ $side . 'Scorers' ] = '';
@@ -49,6 +49,16 @@ function gaffr_prepare_score( $score, $status ) {
 		}
 	}
 	return $prepared;
+}
+
+/**
+ * Get the names that a prepared score has for the fields of a score.
+ *
+ * @param string[] $fields Some of GAFFR_SCORE_FIELDS.
+ * @return string[]
+ */
+function gaffr_prepared_fields( $fields ) {
+	return preg_replace( '/^(home|away)Score$/', '$1', $fields );
 }
 
 /**
@@ -66,17 +76,23 @@ function gaffr_prepare_score( $score, $status ) {
 function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	$home  = gaffr_field( $attributes, 'homeName', __( 'Home', 'gaffr' ) );
 	$away  = gaffr_field( $attributes, 'awayName', __( 'Away', 'gaffr' ) );
-	$score = gaffr_prepare_score( $attributes, 'ended' );
+	$score = gaffr_prepare_score( $attributes, $attributes['state'] );
 
-	$score['state'] = $attributes['state'];
-	$is_linked      = gaffr_is_liveblog_id( $attributes['liveblogId'] ) && ! is_feed();
-	if ( $is_linked ) {
-		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$ids         = gaffr_get_liveblog_ids( gaffr_get_rendered_content( $post_id ) );
+	$liveblog_id = $post_id ? gaffr_get_followed_id( $attributes, $ids ) : '';
+	$is_linked   = in_array( $liveblog_id, $ids, true ) && ! is_feed();
+	if ( '' !== $liveblog_id ) {
 		if ( post_password_required( $post_id ) ) {
 			return '';
 		}
-		$stored = gaffr_get_score( $post_id, $attributes['liveblogId'] );
-		$score  = gaffr_prepare_score( $stored ? $stored : $attributes, gaffr_get_state( $post_id, $attributes['liveblogId'] )['status'] );
+		$match = gaffr_get_match( $post_id, $liveblog_id, $attributes );
+		if ( in_array( $liveblog_id, $ids, true ) ) {
+			$score = gaffr_prepare_score( $match['score'], $match['state'] );
+		} elseif ( gaffr_get_entry_ids( $post_id, $liveblog_id ) || $match['edited'] ) {
+			// The live blog was removed. The scoreboard keeps what it had.
+			$score = gaffr_prepare_score( $match['score'], 'live' === $match['state'] ? 'ended' : $match['state'] );
+		}
 	}
 
 	$crests       = array(
@@ -148,7 +164,7 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 			'span',
 			'class="gaffr-scoreboard__status"',
 			$part( $is_live, 'span', 'class="gaffr-scoreboard__dot" aria-hidden="true"', '' )
-			. $part( $is_live, 'span', 'class="gaffr-scoreboard__live gaffr-visually-hidden"', esc_html__( 'Live', 'gaffr' ) . ' ' )
+			. $part( $is_live && esc_html__( 'Live', 'gaffr' ) !== $score['status'], 'span', 'class="gaffr-scoreboard__live gaffr-visually-hidden"', esc_html__( 'Live', 'gaffr' ) . ' ' )
 			. '<span class="gaffr-scoreboard__status-text">' . $score['status'] . '</span>'
 		);
 
@@ -179,8 +195,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 
 	$extra = array( 'class' => 'is-' . sanitize_html_class( $score['state'] ) );
 	if ( $is_linked ) {
-		$extra['data-gaffr-follows']  = $post_id . '/' . $attributes['liveblogId'];
+		$extra['data-gaffr-follows']  = $post_id . '/' . $liveblog_id;
 		$extra['data-gaffr-sentence'] = $sentence;
+		if ( $match['typed'] ) {
+			$extra['data-gaffr-typed'] = implode( ' ', gaffr_prepared_fields( $match['typed'] ) );
+		}
 	}
 
 	return sprintf(

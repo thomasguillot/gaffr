@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/entries.php';
+require_once __DIR__ . '/includes/match.php';
 require_once __DIR__ . '/includes/cache.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
@@ -83,6 +84,7 @@ function gaffr_editor_data() {
 			'label'    => $kind['label'],
 			'icon'     => gaffr_icon( $kind['icon'] ),
 			'optional' => $kind['optional'],
+			'team'     => $kind['team'],
 		);
 	}
 	$data = 'window.gaffrEditor = ' . wp_json_encode( array( 'kinds' => $kinds ), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
