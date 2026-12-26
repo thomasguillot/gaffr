@@ -194,6 +194,41 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An own goal that was saved in the language of an editor is one for readers in
+	 * that of the site, and the other way around.
+	 */
+	public function test_own_goal_across_languages() {
+		$abbreviation = '';
+		add_filter(
+			'gettext_with_context_gaffr',
+			static function ( $translation, $text ) use ( &$abbreviation ) {
+				return 'OG' === $text && $abbreviation ? $abbreviation : $translation;
+			},
+			10,
+			2
+		);
+		foreach ( array(
+			array( 'ET', 'Vintner (et)', '', 'Vintner (og)' ),
+			array( '', 'Vintner (OG)', 'C.S.C.', 'Vintner (c.s.c.)' ),
+		) as list( $abbreviation, $typed, $other, $expected ) ) {
+			$entry        = $this->save( array( 'player' => $typed ) );
+			$abbreviation = $other;
+			$this->assertSame(
+				array(
+					'side' => 'away',
+					'type' => 'own-goal',
+					'name' => 'Vintner',
+				),
+				gaffr_get_player_event( $entry )
+			);
+			$this->assertSame( $expected, gaffr_rest_editor_entry( $entry )['player'] );
+			$this->assertSame( $expected, gaffr_entry_text( $entry ) );
+			$this->assertSame( $expected, gaffr_get_counted_match( $this->post_id, self::ID )['homeScorers'][0]['text'] );
+			wp_delete_post( $entry['id'], true );
+		}
+	}
+
+	/**
 	 * Values for goals, own goals and the card of a player, and what is heard.
 	 *
 	 * @return array[]

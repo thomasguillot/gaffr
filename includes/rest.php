@@ -494,6 +494,7 @@ function gaffr_rest_editor_entry( $entry ) {
 	$entry['content']  = gaffr_kses_entry( $entry['content'] );
 	$entry['clock']    = wp_date( get_option( 'time_format' ), $entry['date'] );
 	$entry['mark']     = gaffr_get_player_event( $entry );
+	$entry['player']   = gaffr_get_player_label( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
 	$entry['imageAlt'] = $entry['image'] ? (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) : '';
 	return $entry;

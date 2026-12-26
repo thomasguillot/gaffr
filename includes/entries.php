@@ -464,7 +464,7 @@ function gaffr_prepare_entry( $post ) {
  * @return string HTML.
  */
 function gaffr_entry_text( $entry ) {
-	return '' === $entry['content'] ? esc_html( $entry['player'] ) : gaffr_kses_entry( $entry['content'] );
+	return '' === $entry['content'] ? esc_html( gaffr_get_player_label( $entry ) ) : gaffr_kses_entry( $entry['content'] );
 }
 
 /**
@@ -524,6 +524,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$is_side = '' !== $kind && $kinds[ $kind ]['team'];
 	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
 	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
+	$player  = 'goal' === $kind ? gaffr_store_own_goal( $player ) : $player;
 	$image   = absint( $data['image'] );
 	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );

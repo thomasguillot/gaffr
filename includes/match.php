@@ -135,7 +135,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 			$is_over = 'end' === $period && 'half-time' !== $entry['kind'];
 		}
 		if ( 'goal' === $entry['kind'] && isset( $goals[ $entry['team'] ] ) ) {
-			$goals[ $entry['team'] ][] = array( $entry['player'], $minute );
+			$goals[ $entry['team'] ][] = array( gaffr_get_player_label( $entry ), $minute );
 		}
 	}
 

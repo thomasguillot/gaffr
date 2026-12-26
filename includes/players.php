@@ -47,8 +47,7 @@ function gaffr_get_player_event( $entry ) {
 
 	$side = $entry['team'];
 	$type = $entry['kind'];
-	$note = trim( $note, '() ' );
-	if ( 'goal' === $type && in_array( mb_strtolower( str_replace( '.', '', $note ) ), array( 'og', 'own goal', mb_strtolower( str_replace( '.', '', gaffr_own_goal_abbreviation() ) ) ), true ) ) {
+	if ( 'goal' === $type && gaffr_is_own_goal_note( $note ) ) {
 		// The entry has the team that gets the goal.
 		$side = 'home' === $side ? 'away' : 'home';
 		$type = 'own-goal';
@@ -67,6 +66,48 @@ function gaffr_get_player_event( $entry ) {
  */
 function gaffr_own_goal_abbreviation() {
 	return _x( 'OG', 'own goal, abbreviated', 'gaffr' );
+}
+
+/**
+ * Check whether what follows a scorer's name marks an own goal, in English or in the
+ * current language.
+ *
+ * @param string $note Note, with its parentheses.
+ * @return bool
+ */
+function gaffr_is_own_goal_note( $note ) {
+	$plain = static function ( $text ) {
+		return mb_strtolower( str_replace( '.', '', trim( $text, '() ' ) ) );
+	};
+	return '' !== $note && in_array( $plain( $note ), array( 'og', 'own goal', $plain( gaffr_own_goal_abbreviation() ) ), true );
+}
+
+/**
+ * Write the own goal mark of a scorer in one way that does not depend on a language.
+ *
+ * Whoever edits the entry can have another language than the site, and that of the
+ * site can change.
+ *
+ * @param string $player Player of a goal, as typed.
+ * @return string
+ */
+function gaffr_store_own_goal( $player ) {
+	list( $name, $note ) = gaffr_split_player( $player );
+	return gaffr_is_own_goal_note( $note ) ? trim( $name . ' (og)' ) : $player;
+}
+
+/**
+ * Get the player of an entry to show, with an own goal marked in the current language.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string
+ */
+function gaffr_get_player_label( $entry ) {
+	list( $name, $note ) = gaffr_split_player( $entry['player'] );
+	if ( 'goal' !== $entry['kind'] || '(og)' !== $note ) {
+		return $entry['player'];
+	}
+	return trim( $name . ' (' . mb_strtolower( gaffr_own_goal_abbreviation() ) . ')' );
 }
 
 /**
