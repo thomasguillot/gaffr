@@ -244,7 +244,7 @@ function KeyEvents( {
 								/>
 								<span className="gaffr-timeline__text">
 									{ toPrime(
-										toText( event.content ) || event.player
+										toText( event.content ) || event.summary
 									) }
 								</span>
 							</div>
@@ -301,7 +301,7 @@ export default function Edit( props ) {
 				minute: escapeHTML( event.label ),
 				kind: event.kind,
 				side: event.team,
-				text: escapeHTML( toText( event.content ) || event.player ),
+				text: escapeHTML( toText( event.content ) || event.summary ),
 			} )
 		);
 		if ( ! events.length ) {

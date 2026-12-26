@@ -374,6 +374,7 @@ function gaffr_updates_cache_control( $is_stale ) {
 function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $since = null ) {
 	$state             = gaffr_get_state( $post_id, $liveblog_id );
 	$options['labels'] = $state['labels'];
+	$options['teams']  = gaffr_get_team_names( (string) get_post_field( 'post_content', $post_id ), $liveblog_id );
 
 	$changed = gaffr_get_entries(
 		$post_id,
@@ -497,6 +498,7 @@ function gaffr_rest_editor_entry( $entry ) {
 	$entry['clock']    = gaffr_get_time_label( $entry, 'clock' );
 	$entry['mark']     = gaffr_get_player_event( $entry );
 	$entry['marks']    = gaffr_get_entry_player_events( $entry );
+	$entry['who']      = gaffr_get_entry_who( $entry );
 	$entry['summary']  = '' === $entry['content'] ? gaffr_describe_players( $entry ) : '';
 	$entry['player']   = gaffr_get_player_label( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';

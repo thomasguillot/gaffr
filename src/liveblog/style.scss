@@ -169,6 +169,29 @@
 		min-inline-size: 0;
 	}
 
+	.gaffr-liveblog__labels {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.125em 0.5em;
+		grid-column: 2;
+		grid-row: 1;
+		margin-block-end: 0.25em;
+
+		.gaffr-chip {
+			margin: 0;
+		}
+	}
+
+	.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) .gaffr-liveblog__labels {
+		padding-inline-end: 1.75em;
+	}
+
+	.gaffr-liveblog__who {
+		color: var(--_muted);
+		font-size: var(--_small);
+	}
+
 	.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) + .gaffr-liveblog__content {
 		padding-inline-end: 1.75em;
 	}

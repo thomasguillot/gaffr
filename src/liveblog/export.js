@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import { getKindLabel } from '../shared/kinds';
 
-const textOf = ( entry ) => entry.content || escapeHTML( entry.player );
+const textOf = ( entry ) => entry.content || escapeHTML( entry.summary );
 
 const timeOf = ( entry, timeFormat ) =>
 	timeFormat === 'clock' ? entry.clock : entry.label;

@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     @type string   $time   "label" for the minute as typed, "clock" for the publish time.
  *     @type bool     $kinds  Whether to print the kind chip.
  *     @type string[] $labels Replacement kind labels.
+ *     @type string[] $teams  Names for home and away. Optional.
  * }.
  * @return string
  */
@@ -37,6 +38,8 @@ function gaffr_render_entry( $entry, $options ) {
 	$label  = gaffr_get_time_label( $entry, $options['time'] );
 	$chip   = $options['kinds'] ? gaffr_render_chip( $entry['kind'], $options['labels'] ) : '';
 	$pinned = $entry['pinned'] ? '<span class="gaffr-liveblog__pin">' . gaffr_icon( 'star' ) . '<span class="gaffr-visually-hidden">' . esc_html__( 'Key event', 'gaffr' ) . '</span></span>' : '';
+	$who    = gaffr_get_entry_who( $entry, isset( $options['teams'] ) ? $options['teams'] : array( '', '' ) );
+	$chip   = '' === $who ? $chip : '<span class="gaffr-liveblog__labels">' . $chip . gaffr_element( 'span', 'gaffr-liveblog__who', $who ) . '</span>';
 	$image  = $entry['image'] ? wp_get_attachment_image( $entry['image'], 'large', false, array( 'class' => 'gaffr-liveblog__image' ) ) : '';
 	$body   = '';
 
@@ -139,6 +142,7 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 		'time'   => 'clock' === $attributes['timeFormat'] ? 'clock' : 'label',
 		'kinds'  => (bool) $attributes['showKinds'],
 		'labels' => $state['labels'],
+		'teams'  => gaffr_get_team_names( gaffr_get_rendered_content( $post_id ), $liveblog_id ),
 	);
 	$entries = gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => $order ) );
 	$is_feed = is_feed();

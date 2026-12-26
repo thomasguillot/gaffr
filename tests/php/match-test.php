@@ -388,6 +388,40 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Readers see the team and the player next to the kind, unless the text starts
+	 * with them.
+	 */
+	public function test_team_and_player_of_an_entry() {
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => '<!-- wp:gaffr/scoreboard {"homeName":"Tarrow Bay"} /-->' . self::LIVEBLOG,
+			)
+		);
+		$goal = array(
+			'minute' => '13',
+			'kind'   => 'goal',
+			'team'   => 'home',
+			'player' => 'Pellwick (pen)',
+			'pinned' => true,
+		);
+		foreach ( array(
+			array( $goal + array( 'content' => 'Level.' ), 'Tarrow Bay · Pellwick (pen)' ),
+			array( $goal + array( 'content' => '<strong>Tarrow Bay 1–0.</strong> At last.' ), 'Pellwick (pen)' ),
+			array( $goal + array( 'content' => 'Pellwick from the spot.' ), 'Tarrow Bay' ),
+			array( $goal, 'Tarrow Bay' ),
+			array( array( 'team' => 'away' ) + $goal, '' ),
+			array( array( 'content' => 'No kind' ), '' ),
+		) as list( $data, $expected ) ) {
+			$entry = gaffr_save_entry( $this->post_id, self::ID, $data );
+			$poll  = $this->poll();
+			$html  = array_column( $poll['entries'], 'html', 'id' )[ $entry['id'] ];
+			$this->assertSame( $expected, preg_match( '/__who">([^<]*)/', $html, $who ) ? $who[1] : '', wp_json_encode( $data ) );
+			wp_delete_post( $entry['id'], true );
+		}
+	}
+
+	/**
 	 * A minute typed without its prime has one everywhere on the page.
 	 */
 	public function test_minute_has_a_prime_everywhere() {

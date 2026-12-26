@@ -18,6 +18,7 @@ import {
 } from '@wordpress/icons';
 
 import EntryForm from './entry-form';
+import { getText } from './unsent';
 import { KindChip } from '../shared/kinds';
 import { getPlayerProblem } from '../shared/lineups';
 
@@ -71,6 +72,24 @@ function getHint( entry, teams, lineups ) {
 			lineups.filter( ( { isFollowing } ) => isFollowing )
 		)
 	];
+}
+
+/**
+ * Get the team and players of an entry, without what its text starts with.
+ *
+ * Mirrors gaffr_get_entry_who() in PHP, which has done the players already.
+ *
+ * @param {Object}  entry Entry.
+ * @param {?Object} teams Names for home and away, if known.
+ * @return {string} Text.
+ */
+function getWho( entry, teams ) {
+	const team = teams?.[ entry.team ] ?? '';
+	const text = getText( entry.content ).toLowerCase();
+	const isRepeated = text.startsWith( team.toLowerCase() );
+	return [ isRepeated ? '' : team, entry.who ]
+		.filter( Boolean )
+		.join( ' · ' );
 }
 
 /**
@@ -278,6 +297,7 @@ export default function Entry( {
 	}
 
 	const hint = getHint( entry, teams, lineups );
+	const who = getWho( entry, teams );
 	const time = timeFormat === 'clock' ? entry.clock : entry.label;
 
 	return (
@@ -289,8 +309,17 @@ export default function Entry( {
 		>
 			<div className="gaffr-liveblog__meta">
 				<span className="gaffr-liveblog__minute">{ time }</span>
-				{ showKinds && (
-					<KindChip slug={ entry.kind } labels={ labels } />
+				{ who ? (
+					<span className="gaffr-liveblog__labels">
+						{ showKinds && (
+							<KindChip slug={ entry.kind } labels={ labels } />
+						) }
+						<span className="gaffr-liveblog__who">{ who }</span>
+					</span>
+				) : (
+					showKinds && (
+						<KindChip slug={ entry.kind } labels={ labels } />
+					)
 				) }
 				{ entry.pinned && (
 					<span className="gaffr-liveblog__pin">
@@ -312,8 +341,10 @@ export default function Entry( {
 						dangerouslySetInnerHTML={ { __html: entry.content } }
 					/>
 				) }
-				{ ! entry.content && entry.player && (
-					<div className="gaffr-liveblog__text">{ entry.player }</div>
+				{ entry.summary && (
+					<div className="gaffr-liveblog__text">
+						{ entry.summary }
+					</div>
 				) }
 				{ hint && <div className="gaffr-liveblog__hint">{ hint }</div> }
 				{ entry.imageUrl && (

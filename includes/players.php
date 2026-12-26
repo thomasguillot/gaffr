@@ -159,6 +159,28 @@ function gaffr_describe_players( $entry ) {
 }
 
 /**
+ * Get the team and players of an entry to print next to its kind, without what its
+ * text starts with.
+ *
+ * @param array    $entry Entry. See gaffr_prepare_entry().
+ * @param string[] $names Names for home and away. An empty one is left out.
+ * @return string Unescaped text.
+ */
+function gaffr_get_entry_who( $entry, $names = array( '', '' ) ) {
+	$text = trim( html_entity_decode( wp_strip_all_tags( gaffr_entry_text( $entry ) ), ENT_QUOTES, 'UTF-8' ) );
+	$team = $names[ 'away' === $entry['team'] ? 1 : 0 ];
+	$who  = array();
+	if ( '' !== $entry['team'] && '' !== $team && 0 !== mb_stripos( $text, $team ) ) {
+		$who[] = $team;
+	}
+	$name = gaffr_split_player( '' === $entry['player'] ? $entry['playerOff'] : $entry['player'] )[0];
+	if ( '' !== $name && 0 !== mb_stripos( $text, $name ) ) {
+		$who[] = gaffr_describe_players( $entry );
+	}
+	return implode( ' · ', $who );
+}
+
+/**
  * Get what the published entries of a live blog say about players.
  *
  * @param int    $post_id     ID of the post that contains the block.
