@@ -644,6 +644,19 @@
 			],
 			"side": "home",
 			"expected": {}
+		},
+		{
+			"name": "points of another sport",
+			"events": [
+				{
+					"side": "home",
+					"type": "score",
+					"name": "Marsh",
+					"minute": "5'"
+				}
+			],
+			"side": "home",
+			"expected": {}
 		}
 	],
 	"sides": [

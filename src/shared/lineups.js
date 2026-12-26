@@ -123,7 +123,7 @@ export function countMarks( events, side, names ) {
 	const found = new Map();
 	const counts = {};
 	for ( const { type, name, minute } of events.filter(
-		( event ) => event.side === side
+		( event ) => event.side === side && event.type !== 'score'
 	) ) {
 		if ( ! found.has( name ) ) {
 			found.set( name, findPlayer( name, words ) );
@@ -237,7 +237,11 @@ export function getLineupSides( lineups, names ) {
  *                  or when there is nothing to show.
  */
 export function getPlayerProblem( entry, lineups ) {
-	const { kind, team, player, playerOff, marks = [] } = entry;
+	const { kind, team, player, playerOff } = entry;
+	// Points of another sport are not shown in a lineup.
+	const marks = ( entry.marks ?? [] ).filter(
+		( { type } ) => type !== 'score'
+	);
 	if ( ! marks.length ) {
 		const isMissing =
 			( player || playerOff ) &&
