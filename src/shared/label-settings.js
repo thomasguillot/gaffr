@@ -49,14 +49,16 @@ export function TypeLabelSettings( { labels, onChange, onBlur, help } ) {
 		<LabelSettings
 			title={ __( 'Type labels', 'gaffr' ) }
 			help={ help }
-			fields={ getKinds().map( ( { slug, label } ) => ( {
-				key: slug,
-				label,
-				placeholder: label,
-				value: labels[ slug ] ?? '',
-				onChange: ( value ) => onChange( slug, value ),
-				onBlur: onBlur && ( () => onBlur( slug ) ),
-			} ) ) }
+			fields={ getKinds()
+				.filter( ( { removed } ) => ! removed )
+				.map( ( { slug, label } ) => ( {
+					key: slug,
+					label,
+					placeholder: label,
+					value: labels[ slug ] ?? '',
+					onChange: ( value ) => onChange( slug, value ),
+					onBlur: onBlur && ( () => onBlur( slug ) ),
+				} ) ) }
 		/>
 	);
 }

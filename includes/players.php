@@ -94,8 +94,7 @@ function gaffr_get_entry_player_events( $entry ) {
 			}
 		}
 	}
-	$kinds  = gaffr_get_kinds();
-	$points = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+	$points = gaffr_get_entry_points( $entry );
 	$name   = gaffr_split_player( $entry['player'] )[0];
 	if ( ! $events && $points && '' !== $name && in_array( $entry['team'], array( 'home', 'away' ), true ) ) {
 		$events[] = array(
@@ -532,7 +531,7 @@ function gaffr_get_player_names( $players ) {
  * @return string[] SVG markup.
  */
 function gaffr_get_mark_icons() {
-	$kinds = gaffr_get_kinds();
+	$kinds = gaffr_get_known_kinds();
 	$icons = array( 'second-yellow-card' => gaffr_icon( 'second-yellow-card' ) );
 	foreach ( array( 'goal', 'yellow-card', 'red-card' ) as $kind ) {
 		$icons[ $kind ] = gaffr_icon( isset( $kinds[ $kind ] ) ? $kinds[ $kind ]['icon'] : $kind );

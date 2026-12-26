@@ -34,6 +34,23 @@ function gaffr_parse_minute( $minute ) {
 }
 
 /**
+ * Get the points that an entry adds to the score of its team.
+ *
+ * They are saved with the entry, so that a result stays when the plugin that added the
+ * kind is turned off or changes its points.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return int
+ */
+function gaffr_get_entry_points( $entry ) {
+	if ( isset( $entry['points'] ) ) {
+		return $entry['points'];
+	}
+	$kinds = gaffr_get_known_kinds();
+	return isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+}
+
+/**
  * Get what an entry's minute says about where the match is.
  *
  * @param string $minute Minute or time label.
@@ -86,7 +103,7 @@ function gaffr_order_by_play( $entries ) {
 		}
 	);
 
-	$kinds     = gaffr_get_kinds();
+	$kinds     = gaffr_get_known_kinds();
 	$positions = array();
 	$latest    = array( 0, 0, 0, 0 );
 	foreach ( $entries as $index => $entry ) {
@@ -132,7 +149,7 @@ function gaffr_order_by_play( $entries ) {
  *               The scores are empty until the match has started.
  */
 function gaffr_count_match( $entries, $status, $labels = array() ) {
-	$kinds   = gaffr_get_kinds();
+	$kinds   = gaffr_get_known_kinds();
 	$clock   = '';
 	$is_over = false;
 	$score   = array(
@@ -156,7 +173,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 			$clock   = $label;
 			$is_over = isset( $kinds[ $entry['kind'] ] ) && $kinds[ $entry['kind'] ]['ends_match'];
 		}
-		$points = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+		$points = gaffr_get_entry_points( $entry );
 		if ( $points && isset( $goals[ $entry['team'] ] ) ) {
 			$score[ $entry['team'] ]  += $points;
 			$goals[ $entry['team'] ][] = array( gaffr_get_player_label( $entry ), $minute );

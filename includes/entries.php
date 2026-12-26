@@ -484,7 +484,8 @@ function gaffr_get_cursor( $post_id, $liveblog_id ) {
  * @return array
  */
 function gaffr_prepare_entry( $post ) {
-	$entry = array(
+	$points = get_post_meta( $post->ID, '_gaffr_points', true );
+	$entry  = array(
 		'id'        => (int) $post->ID,
 		'minute'    => (string) get_post_meta( $post->ID, '_gaffr_minute', true ),
 		'kind'      => (string) get_post_meta( $post->ID, '_gaffr_kind', true ),
@@ -494,6 +495,7 @@ function gaffr_prepare_entry( $post ) {
 		'team'      => (string) get_post_meta( $post->ID, '_gaffr_team', true ),
 		'player'    => (string) get_post_meta( $post->ID, '_gaffr_player', true ),
 		'playerOff' => (string) get_post_meta( $post->ID, '_gaffr_player_off', true ),
+		'points'    => is_numeric( $points ) ? (int) $points : null,
 		'date'      => (int) get_post_time( 'U', true, $post ),
 		'modified'  => (int) get_post_modified_time( 'U', true, $post ),
 		'deleted'   => 'trash' === $post->post_status,
@@ -564,13 +566,19 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		$existing     = gaffr_prepare_entry( $existing );
 		$current      = array_intersect_key( $existing, $current );
 		$current_date = $existing['date'];
+		$saved_points = $existing['points'];
 	}
 
 	$data    = wp_parse_args( $data, $current );
 	$minute  = mb_substr( sanitize_text_field( $data['minute'] ), 0, 20 );
 	$kinds   = gaffr_get_kinds();
-	$kind    = isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
-	$is_side = '' !== $kind && $kinds[ $kind ]['team'];
+	$is_same = '' !== $current['kind'] && $data['kind'] === $current['kind'];
+	// The plugin that added the kind can be turned off for now. The entry keeps all it has.
+	$kind    = $is_same || isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
+	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
+	$known   = gaffr_get_known_kinds();
+	$points  = isset( $known[ $kind ] ) ? $known[ $kind ]['points'] : '';
+	$points  = $is_same && isset( $saved_points ) ? $saved_points : $points;
 	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
 	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
 	$player  = 'goal' === $kind ? gaffr_store_own_goal( $player ) : $player;
@@ -606,6 +614,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 			'_gaffr_team'       => $team,
 			'_gaffr_player'     => $player,
 			'_gaffr_player_off' => $off,
+			'_gaffr_points'     => $points,
 		),
 	);
 	if ( '' === $post['post_title'] ) {

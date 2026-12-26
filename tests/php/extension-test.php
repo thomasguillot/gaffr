@@ -19,6 +19,13 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	private $post_id;
 
 	/**
+	 * Filter that adds the kinds.
+	 *
+	 * @var callable
+	 */
+	private $add_sport;
+
+	/**
 	 * Add the sport, as an extension would.
 	 */
 	public function set_up() {
@@ -29,30 +36,27 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 				return $icons + array( 'rugby-ball' => '<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z"/>' );
 			}
 		);
-		add_filter(
-			'gaffr_kinds',
-			static function ( $kinds ) {
+		$this->add_sport = static function ( $kinds ) {
 				$sport = array(
-					'try'        => array(
+					'rugby-try'        => array(
 						'label'  => 'Try',
 						'icon'   => 'rugby-ball',
 						'points' => 5,
 					),
-					'conversion' => array(
+					'rugby-conversion' => array(
 						'label'  => 'Conversion',
 						'icon'   => 'rugby-ball',
 						'points' => 2,
 					),
-					'penalty'    => array(
+					'rugby-penalty'    => array(
 						'label'  => 'Penalty',
 						'icon'   => 'rugby-ball',
 						'points' => 3,
 					),
 				);
-				unset( $kinds['goal'] );
-				return $sport + $kinds;
-			}
-		);
+				return $kinds + $sport;
+		};
+		add_filter( 'gaffr_kinds', $this->add_sport );
 		$author = self::factory()->user->create( array( 'role' => 'author' ) );
 		wp_set_current_user( $author );
 		$this->post_id = self::factory()->post->create(
@@ -117,15 +121,15 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			);
 		};
 		$enter( '1', 'kick-off' );
-		$enter( '12', 'try', 'home', 'Vale' );
-		$enter( '13', 'conversion', 'home', 'Marsh' );
-		$enter( '30', 'penalty', 'away', 'Finch' );
-		$enter( '38', 'try', 'home', 'Vale' );
+		$enter( '12', 'rugby-try', 'home', 'Vale' );
+		$enter( '13', 'rugby-conversion', 'home', 'Marsh' );
+		$enter( '30', 'rugby-penalty', 'away', 'Finch' );
+		$enter( '38', 'rugby-try', 'home', 'Vale' );
 		$enter( '40', 'half-time' );
 		$this->assertStringContainsString( 'Reds 12, Blues 3', $this->read( 'scoreboard' ) );
 		$this->assertStringContainsString( 'Half-time', $this->read( 'scoreboard' ) );
 
-		$missed = $enter( '41', 'try' );
+		$missed = $enter( '41', 'rugby-try' );
 		$this->assertStringContainsString( 'Reds 12, Blues 3', $this->read( 'scoreboard' ) );
 		$this->send( 'PUT', '/entries/' . $missed['id'], array( 'team' => 'away' ) );
 
@@ -141,15 +145,111 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The editor offers the kinds, with a team and a player for those with points.
+	 * Get what readers see of the match.
+	 *
+	 * @return array Score, scorers and the players named in the timeline.
 	 */
-	public function test_kinds_in_the_editor() {
+	private function read_result() {
+		$updates = $this->send( 'GET', '/updates', array( 'timeline' => 1 ) );
+		return array( $updates['score']['home'], $updates['score']['away'], $updates['score']['homeScorers'], $updates['score']['awayScorers'], substr_count( $updates['timeline'], 'event--home' ) );
+	}
+
+	/**
+	 * A result stays when the plugin that added the kind is turned off or changes its
+	 * points, and so does all of an entry that is edited meanwhile.
+	 */
+	public function test_result_stays_without_the_extension() {
+		$this->send( 'PUT', '', array( 'status' => 'live' ) );
+		$try    = array(
+			'minute' => '12',
+			'kind'   => 'rugby-try',
+			'team'   => 'home',
+			'player' => 'Vale',
+			'pinned' => true,
+		);
+		$entry  = $this->send( 'POST', '/entries', $try );
+		$result = array( '5', '0', '<li>Vale 12&#8242;</li>', '', 1 );
+		$this->assertSame( $result, $this->read_result() );
+
+		remove_filter( 'gaffr_kinds', $this->add_sport );
+		$this->assertSame( $result, $this->read_result() );
+		$this->assertStringNotContainsString( 'Photo', $this->read( 'liveblog' ) );
+		$edited = $this->send( 'PUT', '/entries/' . $entry['id'], array( 'content' => 'Over in the corner.' ) );
+		$this->assertEquals( $try, array_intersect_key( $edited, $try ) );
+		// The edit form sends every field, also those of a kind it does not know.
+		$edited = $this->send( 'PUT', '/entries/' . $entry['id'], array_diff_key( $edited, array( 'version' => '' ) ) );
+		$this->assertEquals( $try, array_intersect_key( $edited, $try ) );
+		$this->assertSame( $result, $this->read_result() );
+
+		add_filter(
+			'gaffr_kinds',
+			static function ( $kinds ) {
+				$kinds['rugby-try'] = array(
+					'label'  => 'Try',
+					'points' => 4,
+				);
+				return $kinds;
+			}
+		);
+		$this->send( 'PUT', '/entries/' . $entry['id'], array( 'content' => 'Old rules.' ) );
+		$this->assertSame( $result, $this->read_result() );
+		$this->send( 'POST', '/entries', $try );
+		$this->assertSame( '9', $this->read_result()[0] );
+	}
+
+	/**
+	 * An extension that removes the goal and the final whistle changes nothing in a
+	 * soccer match on the same site, also in entries from before points were saved.
+	 */
+	public function test_removed_kinds_keep_old_results() {
+		$goal = array(
+			'minute' => '13',
+			'kind'   => 'goal',
+			'team'   => 'home',
+			'player' => 'Pellwick',
+			'pinned' => true,
+		);
+		$this->send( 'POST', '/entries', $goal );
+		$old = $this->send( 'POST', '/entries', array( 'team' => 'away' ) + $goal );
+		delete_post_meta( $old['id'], '_gaffr_points' );
+		$this->send(
+			'POST',
+			'/entries',
+			array(
+				'minute' => '90',
+				'kind'   => 'full-time',
+			)
+		);
+		$pages = array( $this->read( 'scoreboard' ), $this->read( 'timeline' ), $this->read( 'liveblog' ) );
+		$this->assertStringContainsString( 'Reds 1, Blues 1', $pages[0] );
+		$this->assertStringContainsString( 'Full-time', $pages[0] );
+
+		add_filter( 'gaffr_kinds', static fn( $kinds ) => array_diff_key( $kinds, array_flip( array( 'goal', 'full-time' ) ) ) );
+		$this->send( 'PUT', '/entries/' . $old['id'], array( 'pinned' => true ) );
+		$this->assertSame( $pages, array( $this->read( 'scoreboard' ), $this->read( 'timeline' ), $this->read( 'liveblog' ) ) );
+		$this->assertSame( 'ended', $this->send( 'GET', '/updates' )['state'] );
+		$this->assertTrue( $this->read_editor_kinds()['goal']['removed'] );
+	}
+
+	/**
+	 * Get the kinds that the editor's scripts receive.
+	 *
+	 * @return array[] Kinds keyed by slug.
+	 */
+	private function read_editor_kinds() {
 		do_action( 'enqueue_block_editor_assets' );
 		$script = implode( wp_scripts()->get_data( 'gaffr-liveblog-editor-script', 'before' ) );
 		preg_match( '/window\.gaffrEditor = (\{.*?\});/s', $script, $match );
-		$kinds = array_column( json_decode( $match[1], true )['kinds'], null, 'slug' );
-		$this->assertArrayNotHasKey( 'goal', $kinds );
-		$this->assertSame( array( true, 5 ), array( $kinds['try']['team'], $kinds['try']['points'] ) );
+		return array_column( json_decode( $match[1], true )['kinds'], null, 'slug' );
+	}
+
+	/**
+	 * The editor offers the kinds, with a team and a player for those with points.
+	 */
+	public function test_kinds_in_the_editor() {
+		$kinds = $this->read_editor_kinds();
+		$this->assertSame( array( false, 1 ), array( $kinds['goal']['removed'], $kinds['goal']['points'] ) );
+		$this->assertSame( array( true, 5 ), array( $kinds['rugby-try']['team'], $kinds['rugby-try']['points'] ) );
 		$this->assertSame( array( false, 0 ), array( $kinds['update']['team'], $kinds['update']['points'] ) );
 	}
 }

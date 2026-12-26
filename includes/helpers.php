@@ -103,12 +103,12 @@ function gaffr_svg_kses() {
 }
 
 /**
- * Get the kinds an entry or timeline event can have.
+ * Get the kinds that come with the plugin.
  *
- * @return array[] Label and icon name keyed by kind slug.
+ * @return array[] See the gaffr_kinds filter.
  */
-function gaffr_get_kinds() {
-	$kinds = array(
+function gaffr_get_built_in_kinds() {
+	return array(
 		'update'       => array(
 			'label' => __( 'Update', 'gaffr' ),
 			'icon'  => 'update',
@@ -157,7 +157,14 @@ function gaffr_get_kinds() {
 			'ends_match' => true,
 		),
 	);
+}
 
+/**
+ * Get the kinds an entry or timeline event can have.
+ *
+ * @return array[] Label and icon name keyed by kind slug.
+ */
+function gaffr_get_kinds() {
 	/**
 	 * Filters the kinds offered for live blog entries and timeline events.
 	 *
@@ -169,10 +176,35 @@ function gaffr_get_kinds() {
 	 *                       in place of the minute on scoreboards. One with
 	 *                       "ends_match" also ends the match there, until play goes on.
 	 *                       One with "points" adds that many to the score of its team,
-	 *                       and lists the player as a scorer. A goal has 1.
+	 *                       and lists the player as a scorer. A goal has 1. They are
+	 *                       saved with the entry, so a change is for new entries.
+	 *
+	 *                       Start the slugs of your own kinds with the name of your
+	 *                       plugin, such as "rugby-try", and never remove or replace
+	 *                       those of Gaffr, which other matches on the site use.
 	 */
-	$kinds = (array) apply_filters( 'gaffr_kinds', $kinds );
+	$kinds = (array) apply_filters( 'gaffr_kinds', gaffr_get_built_in_kinds() );
 
+	return gaffr_clean_kinds( $kinds );
+}
+
+/**
+ * Get the kinds that saved entries can have: those that are offered, and those of the
+ * plugin that a site has removed. Old matches keep their marks and results.
+ *
+ * @return array[] See gaffr_get_kinds().
+ */
+function gaffr_get_known_kinds() {
+	return gaffr_get_kinds() + gaffr_clean_kinds( gaffr_get_built_in_kinds() );
+}
+
+/**
+ * Fill in and check what a filter returned as kinds.
+ *
+ * @param array $kinds Kinds.
+ * @return array[]
+ */
+function gaffr_clean_kinds( $kinds ) {
 	$clean = array();
 	foreach ( $kinds as $slug => $kind ) {
 		$slug = sanitize_key( $slug );
@@ -201,7 +233,7 @@ function gaffr_get_kinds() {
  * @return string Chip markup, or an empty string for no kind or an unknown one.
  */
 function gaffr_render_chip( $slug, $labels = array() ) {
-	$kinds = gaffr_get_kinds();
+	$kinds = gaffr_get_known_kinds();
 	if ( ! is_string( $slug ) || ! isset( $kinds[ $slug ] ) ) {
 		return '';
 	}
@@ -221,7 +253,7 @@ function gaffr_render_chip( $slug, $labels = array() ) {
  * @return string
  */
 function gaffr_kind_label( $slug, $labels = array() ) {
-	$kinds = gaffr_get_kinds();
+	$kinds = gaffr_get_known_kinds();
 	if ( isset( $labels[ $slug ] ) && is_string( $labels[ $slug ] ) && '' !== trim( $labels[ $slug ] ) ) {
 		return gaffr_text( $labels[ $slug ] );
 	}
@@ -236,7 +268,7 @@ function gaffr_kind_label( $slug, $labels = array() ) {
  */
 function gaffr_kind_labels( $labels ) {
 	$all = array();
-	foreach ( array_keys( gaffr_get_kinds() ) as $slug ) {
+	foreach ( array_keys( gaffr_get_known_kinds() ) as $slug ) {
 		$all[ $slug ] = gaffr_kind_label( $slug, $labels );
 	}
 	return $all;

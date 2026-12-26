@@ -78,13 +78,15 @@ add_filter( 'block_categories_all', 'gaffr_block_category' );
  * Pass the entry kinds, and the icons of a lineup, to the editor scripts.
  */
 function gaffr_editor_data() {
-	$kinds = array();
-	foreach ( gaffr_get_kinds() as $slug => $kind ) {
+	$kinds   = array();
+	$offered = gaffr_get_kinds();
+	foreach ( gaffr_get_known_kinds() as $slug => $kind ) {
 		$kinds[] = array(
 			'slug'     => $slug,
 			'label'    => $kind['label'],
 			'icon'     => gaffr_icon( $kind['icon'] ),
 			'optional' => $kind['optional'],
+			'removed'  => ! isset( $offered[ $slug ] ),
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],

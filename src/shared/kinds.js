@@ -15,8 +15,9 @@ export const getKinds = () => window.gaffrEditor?.kinds ?? [];
  */
 export const getOfferedKinds = ( labels = {}, current = '' ) =>
 	getKinds().filter(
-		( { slug, optional } ) =>
-			! optional || labels[ slug ] || slug === current
+		( { slug, optional, removed } ) =>
+			slug === current ||
+			( ! removed && ( ! optional || labels[ slug ] ) )
 	);
 
 /**

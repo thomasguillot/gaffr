@@ -10,6 +10,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Get a label for an entry without text, whose kind has none either.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string
+ */
+function gaffr_get_neutral_label( $entry ) {
+	return $entry['image'] ? __( 'Photo', 'gaffr' ) : __( 'Update', 'gaffr' );
+}
+
+/**
  * Render one entry.
  *
  * The same markup is printed with the page and sent to open pages by the
@@ -48,7 +58,7 @@ function gaffr_render_entry( $entry, $options ) {
 		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( $text ) . '</p>';
 	} elseif ( '' === $chip && '' === $image ) {
 		$kind  = gaffr_kind_label( $entry['kind'], $options['labels'] );
-		$body .= '<p class="gaffr-liveblog__text">' . esc_html( '' === $kind ? __( 'Photo', 'gaffr' ) : $kind ) . '</p>';
+		$body .= '<p class="gaffr-liveblog__text">' . esc_html( '' === $kind ? gaffr_get_neutral_label( $entry ) : $kind ) . '</p>';
 	}
 	$body .= $image;
 
@@ -92,7 +102,7 @@ function gaffr_render_key_events( $post_id, $liveblog_id, $options ) {
 			'<li class="gaffr-liveblog__key-event"><span class="gaffr-liveblog__minute">%1$s</span> <a href="#gaffr-entry-%2$d">%3$s</a></li>',
 			gaffr_minute( $label ),
 			$entry['id'],
-			wptexturize( esc_html( '' === $text ? __( 'Photo', 'gaffr' ) : $text ) )
+			wptexturize( esc_html( '' === $text ? gaffr_get_neutral_label( $entry ) : $text ) )
 		);
 	}
 	return $items;
