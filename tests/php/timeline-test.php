@@ -30,6 +30,15 @@ class Gaffr_Timeline_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An event that is not printed does not bring the team names with it.
+	 */
+	public function test_no_team_names_for_an_empty_event_of_a_team() {
+		$html = do_blocks( '<!-- wp:gaffr/timeline {"homeName":"Hosts"} --><!-- wp:gaffr/timeline-event {"kind":"full-time"} /--><!-- wp:gaffr/timeline-event {"side":"home"} /--><!-- /wp:gaffr/timeline -->' );
+		$this->assertStringContainsString( 'has-no-sides', $html );
+		$this->assertStringNotContainsString( 'Hosts', $html );
+	}
+
+	/**
 	 * A timeline whose events are all empty prints nothing.
 	 */
 	public function test_empty_events_print_nothing() {

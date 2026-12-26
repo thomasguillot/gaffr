@@ -109,7 +109,7 @@ function gaffr_render_timeline_events( $events, $labels ) {
  * @return string
  */
 function gaffr_render_timeline( $attributes, $content, $block ) {
-	$sides = array();
+	$sides = false;
 	$extra = gaffr_gap_style( $attributes );
 
 	$is_linked = 'liveblog' === $attributes['source'];
@@ -124,10 +124,7 @@ function gaffr_render_timeline( $attributes, $content, $block ) {
 		$extra['data-gaffr-follows'] = $post_id . '/' . $liveblog_id;
 	} else {
 		$items = gaffr_join_items( $content, 'li' );
-		foreach ( $block->inner_blocks as $event ) {
-			$sides[] = isset( $event->attributes['side'] ) ? $event->attributes['side'] : '';
-		}
-		$sides = array_filter( $sides );
+		$sides = 1 === preg_match( '/ gaffr-timeline__event--(home|away)\b/', $items );
 	}
 
 	if ( '' === $items && ( ! $is_linked || is_feed() ) ) {
