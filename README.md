@@ -29,7 +29,8 @@ npm run lint     # JavaScript, CSS and PHP
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
-| `bin/` | Release scripts. |
+| `docs/` | Documentation for theme developers. Not shipped. |
+| `bin/` | Release scripts, and the one that writes `docs/reference.md`. |
 
 `build/` is not committed. `npm run release:archive` puts the plugin zip in `release/`, from a fixed list of paths.
 
@@ -160,75 +161,26 @@ Deactivated, the blocks print nothing and the rest of the page is unchanged. Del
 
 ## Theming
 
-Blocks can be styled in `theme.json` by name, such as `gaffr/scoreboard`. They all support text, background, gradient and link colors, typography, margin, padding, border, shadow, and wide and full alignment.
+The blocks take their text color, fonts and spacing from the theme, so they fit in without work, also in dark sections. A theme can change the rest:
 
-The events of a timeline (`gaffr/timeline-event`), the stats of a match (`gaffr/match-stat`) and a player (`gaffr/player-stat`), and the results in a form guide (`gaffr/form-result`) are child blocks. They inherit the styles of the block around them, which also supports block spacing.
-
-For everything inside a block, set custom properties. The plugin reads these and never sets them, so they can go on `:root`, on a block or on anything in between. Each block's wrapper picks up the values it inherits; one set deeper inside has no effect.
+- `theme.json` styles each block by name, such as `gaffr/scoreboard`.
+- Custom properties style the parts inside the blocks, such as `--gaffr-accent`, `--gaffr-radius` and `--gaffr-font-numeric`.
 
 ```css
 :root {
-	--gaffr-accent: var(--wp--preset--color--accent-1);
-	--gaffr-font-numeric: var(--wp--preset--font-family--archivo-condensed);
+	--gaffr-accent: #0a6b3d;
 	--gaffr-radius: 0;
 }
 ```
 
-### Variables for every block
+For theme developers:
 
-| Variable | Default | Used for |
-| --- | --- | --- |
-| `--gaffr-accent` | Preset `accent`, `accent-1`, `primary`, then the text color | Home bars and the edge of pinned entries. Also the star of pinned entries and the player number, but only when set: their default is the text color. |
-| `--gaffr-ink` | The text color | Text. |
-| `--gaffr-muted` | Text color at 88% | Secondary text. |
-| `--gaffr-surface` | Text color at 5% | Panels, chips, the pitch, highlighted rows. |
-| `--gaffr-line` | Text color at 18% | Rules and borders. |
-| `--gaffr-live` | `#e0203a` | The dot next to a live status. |
-| `--gaffr-positive`, `--gaffr-on-positive` | `#17733e`, white | Wins and zone 1. |
-| `--gaffr-negative`, `--gaffr-on-negative` | `#b8252f`, white | Losses and zone 3. |
-| `--gaffr-home`, `--gaffr-away` | The accent; text color at 55% | The two sides in match stats. |
-| `--gaffr-radius` | `6px` | Corners. |
-| `--gaffr-gap` | `1rem` | Space between the parts of the live blog. |
-| `--gaffr-font-display` | Preset `heading`, then inherited | Team names and titles. |
-| `--gaffr-font-numeric` | Inherited | Scores, minutes, numbers and tables. |
-| `--gaffr-font-size-small` | `0.875em` | Secondary text. |
+- [Using Gaffr in your theme](docs/theming.md), with a tutorial and what you can rely on between versions.
+- [Recipes](docs/recipes.md): dark sections, shapes, kinds, zones, sticky headers and classic themes.
+- [Reference](docs/reference.md): every custom property, theme.json key, class name, hook and attribute.
+- [Compatibility](docs/compatibility.md): tested themes and browsers.
 
-The defaults are made from the text color, so they follow a dark section or a dark style variation without extra work. `--gaffr-live`, `--gaffr-positive` and `--gaffr-negative` are the same in both.
-
-### Variables for some blocks
-
-| Variable | Default | Block |
-| --- | --- | --- |
-| `--gaffr-yellow-card`, `--gaffr-red-card` | `#f5c400`, negative | Icons of the two card kinds, in the live blog and the timeline. |
-| `--gaffr-chip-background`, `--gaffr-chip-border`, `--gaffr-chip-color`, `--gaffr-chip-radius` | Surface, line, inherited, radius | Kind chips. The radius also applies to the form guide. |
-| `--gaffr-button-background`, `--gaffr-button-color`, `--gaffr-button-radius` | Presets `contrast` and `base`, radius | The "new updates" button and form guide details. The radius also applies to "Load more". |
-| `--gaffr-sticky-offset` | Admin bar height plus `1rem` | How far from the top the "new updates" button sticks. Raise it under a sticky header. |
-| `--gaffr-bar-radius` | `99px` | Match stats. |
-| `--gaffr-pitch`, `--gaffr-pitch-line` | Surface, line | Lineup. |
-| `--gaffr-player-background`, `--gaffr-player-color`, `--gaffr-number-radius` | None, inherited, `50%` | Lineup numbers. |
-| `--gaffr-base` | Preset `base` | Standings on narrow screens. The position and team columns stay in view, on `--gaffr-surface` over this solid color. Set it when the block sits on another background; a background color set on the block itself is picked up. |
-| `--gaffr-zone-1` to `--gaffr-zone-4` | Positive and negative mixed with the text color for zones 1 and 3, the accent, the text color | Standings. |
-
-The plugin itself sets `--gaffr-share` (match stats) and `--gaffr-x` and `--gaffr-y` (lineup) inline. Leave those alone.
-
-### Class names
-
-| Block | Wrapper and states | Parts, each prefixed with the block's name |
-| --- | --- | --- |
-| Live Blog | `.wp-block-gaffr-liveblog` with `.is-not-started`, `.is-live`, `.is-paused` or `.is-ended` | `.gaffr-liveblog__header`, `__status`, `__dot`, `__status-label`, `__updated`, `__key-events`, `__key-events-title`, `__key-events-list`, `__key-event`, `__new`, `__empty`, `__feed`, `__entry`, `__meta`, `__minute`, `__pin`, `__content`, `__text`, `__image`, `__more` |
-| Scoreboard | `.wp-block-gaffr-scoreboard` with `.is-scheduled`, `.is-live` or `.is-ended` | `.gaffr-scoreboard__competition`, `__board`, `__side` (`--home`, `--away`), `__crest`, `__name`, `__middle`, `__sentence`, `__score`, `__digits`, `__separator`, `__versus`, `__status`, `__status-text`, `__live`, `__dot`, `__details`, `__scorers` (`--home`, `--away`), `__venue` |
-| Match Timeline | `.wp-block-gaffr-timeline` with `.has-sides` or `.has-no-sides` | `.gaffr-timeline__sides`, `__side`, `__events`, `__event` (`--home`, `--away`, `--none`), `__minute`, `__body`, `__team`, `__text` |
-| Match Stats | `.wp-block-gaffr-match-stats` | `.gaffr-match-stats__sides`, `__side` (`--home`, `--away`), `__rows`, `__row`, `__values`, `__value`, `__label`, `__bar` (home is `::before`, away is `::after`) |
-| Lineup | `.wp-block-gaffr-lineup` with `.has-pitch-soccer`, `.has-pitch-plain` or `.has-pitch-none` | `.gaffr-lineup__header`, `__team`, `__formation`, `__pitch`, `__markings`, `__players`, `__player`, `__number`, `__name`, `__note`, `__bench`, `__bench-title`, `__substitutes`, `__substitute`, `__coach`, `__coach-label` |
-| Form Guide | `.wp-block-gaffr-form-guide` | `.gaffr-form-guide__team`, `__results`, `__result`, `__chip` (`--win`, `--draw`, `--loss`), `__detail` |
-| Player Card | `.wp-block-gaffr-player-card` | `.gaffr-player-card__photo`, `__body`, `__heading`, `__number`, `__name`, `__position`, `__stats`, `__stat` |
-| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__scroll`, `__table`, `__caption`, `__caption-text`, `__position`, `__team`, `__team-inner`, `__crest`, `__row` (`--zone-1` to `--zone-4`, `.is-highlighted`), one per column (`__played`, `__won`, `__drawn`, `__lost`, `__goals`, `__difference`, `__points`), `__legend`, `__zone` (`--1` to `--4`) |
-
-A live blog entry also has `.gaffr-liveblog__entry--<kind>`, `.is-pinned`, `.is-new` for the four seconds after it arrives, and `.is-beyond` while it waits behind "Load more".
-
-Kinds are chips, in the live blog and the timeline: `.gaffr-chip`, `.gaffr-chip--<kind>` and `.gaffr-chip__label`, with an `svg.gaffr-icon` that also has `.gaffr-icon--<icon>`. The kinds are `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kick-off`, `half-time` and `full-time`.
-
-Every wrapper is an inline-size container, so the lineup, timeline and player card respond to the width of the block, not the screen.
+`docs/reference.md` is written from the source. After a change to a style, a `block.json`, a class name or a hook, run `npm run docs:reference` and commit the result. CI fails when they differ. A new property also needs a description in `bin/reference-notes.json`.
 
 ## Accessibility
 
@@ -237,7 +189,7 @@ Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light an
 - New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates".
 - Kinds, results and table zones have a label, letter or pattern as well as a color.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
-- The standings are not sortable for readers. On narrow screens the numbers scroll sideways, also with the keyboard, while the position and team stay in view. In blocks narrower than 320 pixels the crests are left out, to make room for the numbers.
+- The standings are not sortable for readers. On narrow screens the numbers scroll sideways, also with the keyboard. The position and team stay in view, except right to left, with reduced motion, and in browsers without scroll-driven animations. In blocks narrower than 320 pixels the crests are left out, to make room for the numbers.
 
 ## Releasing
 
