@@ -10,6 +10,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Get the state of a scoreboard that follows a live blog.
+ *
+ * @param string $status Status of the live blog.
+ * @return string "scheduled", "live" or "ended".
+ */
+function gaffr_scoreboard_state( $status ) {
+	$states = array(
+		'not-started' => 'scheduled',
+		'live'        => 'live',
+		'paused'      => 'live',
+		'ended'       => 'ended',
+	);
+	return $states[ $status ];
+}
+
+/**
  * Prepare the score of a scoreboard for printing.
  *
  * @param array  $score  homeScore, awayScore, status, homeScorers and awayScorers.
@@ -17,17 +33,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array Text for home and away, escaped HTML for the rest.
  */
 function gaffr_prepare_score( $score, $status ) {
-	$states   = array(
-		'not-started' => 'scheduled',
-		'live'        => 'live',
-		'paused'      => 'live',
-		'ended'       => 'ended',
-	);
 	$prepared = array(
 		'home'   => gaffr_field( $score, 'homeScore' ),
 		'away'   => gaffr_field( $score, 'awayScore' ),
 		'status' => gaffr_minute( gaffr_field( $score, 'status' ) ),
-		'state'  => $states[ $status ],
+		'state'  => gaffr_scoreboard_state( $status ),
 	);
 	foreach ( array( 'home', 'away' ) as $side ) {
 		$prepared[ $side . 'Scorers' ] = '';

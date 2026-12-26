@@ -294,6 +294,7 @@ function gaffr_rest_get_updates( $request ) {
 		'time'        => $time,
 		'labels'      => (object) gaffr_kind_labels( $state['labels'] ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
+		'state'       => gaffr_scoreboard_state( $state['status'] ),
 		'score'       => $score ? gaffr_prepare_score( $score, $state['status'] ) : null,
 	);
 	if ( $request['timeline'] ) {

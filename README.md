@@ -101,12 +101,13 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 	"time": 1798237120,
 	"labels": { "goal": "Goal", "…": "…" },
 	"keyEvents": "<li …>",
+	"state": "live",
 	"score": { "home": "2", "away": "1", "status": "67&#8242;", "state": "live", "homeScorers": "<li>…</li>", "awayScorers": "" },
 	"timeline": "<li …>"
 }
 ```
 
-`entries` and `deleted` hold what changed. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `score` is null until one is saved. `timeline` is only there when asked for.
+`entries` and `deleted` hold what changed. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` is null until one is saved. `timeline` is only there when asked for.
 
 The page ignores a response with a `time` before its own: that is an older answer from a cache.
 
