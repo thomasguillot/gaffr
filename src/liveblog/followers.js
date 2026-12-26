@@ -14,6 +14,20 @@ export const setHTML = ( element, html ) => {
 };
 
 /**
+ * Show whether the match is on.
+ *
+ * @param {Element} root  Scoreboard.
+ * @param {string}  state "scheduled", "live" or "ended".
+ */
+function updateScoreboardState( root, state ) {
+	const isLive = state === 'live';
+	root.classList.remove( 'is-scheduled', 'is-live', 'is-ended' );
+	root.classList.add( 'is-' + state );
+	root.querySelector( '.gaffr-scoreboard__dot' ).hidden = ! isLive;
+	root.querySelector( '.gaffr-scoreboard__live' ).hidden = ! isLive;
+}
+
+/**
  * Fill in a scoreboard printed by gaffr_render_scoreboard().
  *
  * @param {Element} root  Scoreboard.
@@ -23,14 +37,10 @@ export const setHTML = ( element, html ) => {
 function updateScoreboard( root, score ) {
 	const part = ( name ) => root.querySelector( '.gaffr-scoreboard__' + name );
 	const hasScore = score.home !== '' || score.away !== '';
-	const isLive = score.state === 'live';
 	const digits = root.querySelectorAll( '.gaffr-scoreboard__digits' );
 	const hasChanged =
 		digits[ 0 ].textContent !== score.home ||
 		digits[ 1 ].textContent !== score.away;
-
-	root.classList.remove( 'is-scheduled', 'is-live', 'is-ended' );
-	root.classList.add( 'is-' + score.state );
 
 	part( 'versus' ).hidden = hasScore;
 	part( 'score' ).hidden = ! hasScore;
@@ -44,8 +54,6 @@ function updateScoreboard( root, score ) {
 
 	part( 'status' ).hidden = score.status === '';
 	setHTML( part( 'status-text' ), score.status );
-	part( 'dot' ).hidden = ! isLive;
-	part( 'live' ).hidden = ! isLive;
 
 	setHTML( part( 'scorers--home' ), score.homeScorers );
 	setHTML( part( 'scorers--away' ), score.awayScorers );
@@ -79,8 +87,12 @@ export function updateFollowers( liveblog, key, data ) {
 			timeline.hidden = data.timeline === '';
 		}
 	}
+	const scoreboards = find( 'scoreboard', key );
+	scoreboards.forEach( ( scoreboard ) =>
+		updateScoreboardState( scoreboard, data.state )
+	);
 	const scores = data.score
-		? find( 'scoreboard', key ).map( ( scoreboard ) =>
+		? scoreboards.map( ( scoreboard ) =>
 				updateScoreboard( scoreboard, data.score )
 			)
 		: [];
