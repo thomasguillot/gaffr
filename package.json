@@ -17,7 +17,7 @@
 		"build": "wp-scripts build --experimental-modules",
 		"start": "wp-scripts start --experimental-modules",
 		"test": "wp-scripts test-unit-js",
-		"test:php": "phpunit",
+		"test:php": "vendor/bin/phpunit",
 		"test:e2e": "node tests/e2e/live-flow.mjs",
 		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",
 		"lint:js": "wp-scripts lint-js src tests bin",
