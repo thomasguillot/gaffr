@@ -142,7 +142,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 			$score = gaffr_prepare_score( $match['score'], $match['state'] );
 		} elseif ( $match['edited'] || $match['has_started'] ) {
 			// The live blog was removed. The scoreboard keeps what it had.
-			$score = gaffr_prepare_score( $match['score'], 'live' === $match['state'] ? 'ended' : $match['state'] );
+			$is_live = 'live' === $match['state'];
+			if ( $is_live && $match['score']['status'] === $match['late'] ) {
+				$match['score']['status'] = gaffr_get_statuses()['ended'];
+			}
+			$score = gaffr_prepare_score( $match['score'], $is_live ? 'ended' : $match['state'] );
 		}
 	}
 
@@ -249,6 +253,10 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	if ( $is_linked ) {
 		$extra['data-gaffr-follows']  = $post_id . '/' . $liveblog_id;
 		$extra['data-gaffr-sentence'] = $sentence;
+		if ( $match['until'] ) {
+			$extra['data-gaffr-until'] = $match['until'];
+			$extra['data-gaffr-late']  = $match['late'];
+		}
 		if ( $match['typed'] ) {
 			$extra['data-gaffr-typed'] = implode( ' ', gaffr_prepared_fields( $match['typed'] ) );
 		}

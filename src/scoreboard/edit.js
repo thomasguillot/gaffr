@@ -196,7 +196,13 @@ export default function Edit( {
 	// Nothing would end the match on a scoreboard without its live blog.
 	const getLast = () => ( {
 		...getTyped(),
-		state: state === 'live' ? 'ended' : state,
+		...( state === 'live' && {
+			state: 'ended',
+			status:
+				values.status === linked.counted.late
+					? __( 'Ended', 'gaffr' )
+					: values.status,
+		} ),
 	} );
 	const setValue = ( key ) => ( value ) => {
 		if ( isLinked ) {

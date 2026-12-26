@@ -5,7 +5,7 @@ import { EMPTY, mergeScore } from './score';
 import { refresh } from '../shared/liveblog-loader';
 import useLiveblogData, { getPath } from '../shared/use-liveblog-data';
 
-const NOT_COUNTED = { ...EMPTY, state: 'scheduled' };
+const NOT_COUNTED = { ...EMPTY, state: 'scheduled', late: '' };
 const getInitialState = ( path ) => ( {
 	path,
 	changes: {},

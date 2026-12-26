@@ -98,3 +98,17 @@ export function createTimer() {
 		},
 	};
 }
+
+/**
+ * Find out how far the clock of this device is off, from an answer of the server.
+ *
+ * @param {Headers} headers Headers of the answer. A cache says how old it is in "Age".
+ * @param {number}  now     Time on this device, in milliseconds.
+ * @return {number|undefined} Milliseconds to add, or undefined when the answer does not
+ *                            say, as one from another host.
+ */
+export function getClockOffset( headers, now ) {
+	const date = Date.parse( headers.get( 'date' ) );
+	const age = Number( headers.get( 'age' ) ) || 0;
+	return Number.isNaN( date ) ? undefined : date + age * 1000 - now;
+}

@@ -16,6 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'GAFFR_SCORE_FIELDS', array( 'homeScore', 'awayScore', 'status', 'homeScorers', 'awayScorers' ) );
 
 /**
+ * Seconds that a scoreboard shows the minute of the newest entry. Readers take it for a
+ * clock, and it does not run.
+ */
+define( 'GAFFR_MINUTE_LIFETIME', 4 * MINUTE_IN_SECONDS );
+
+/**
  * A minute and its stoppage time.
  */
 define( 'GAFFR_MINUTE_PATTERN', '/^(\d{1,3})\s*[\'’′]?(?:\s*[+＋]\s*(\d{1,2})\s*[\'’′]?)?(?:\s*(?:min\.?|分))?$/iu' );
@@ -145,12 +151,15 @@ function gaffr_order_by_play( $entries ) {
  * @param array[]  $entries Entries. See gaffr_prepare_entry().
  * @param string   $status  Status of the live blog.
  * @param string[] $labels  Replacement kind labels.
- * @return array The fields of gaffr_get_score(), and a "state" for the scoreboard.
- *               The scores are empty until the match has started.
+ * @return array The fields of gaffr_get_score(), a "state" for the scoreboard, and
+ *               "since": when the entry with the minute was published, or 0 when the
+ *               status is true for longer. The scores are empty until the match has
+ *               started.
  */
 function gaffr_count_match( $entries, $status, $labels = array() ) {
 	$kinds   = gaffr_get_known_kinds();
 	$clock   = '';
+	$since   = 0;
 	$is_over = false;
 	$score   = array(
 		'home' => 0,
@@ -171,6 +180,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		}
 		if ( '' !== $label ) {
 			$clock   = $label;
+			$since   = 'end' === $period ? 0 : $entry['date'];
 			$is_over = isset( $kinds[ $entry['kind'] ] ) && $kinds[ $entry['kind'] ]['ends_match'];
 		}
 		$points = gaffr_get_entry_points( $entry );
@@ -183,14 +193,17 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 	$has_started = '' !== $clock || $goals['home'] || $goals['away'];
 	if ( '' === $clock || ( 'ended' === $status && ! $is_over ) ) {
 		$clock = gaffr_get_statuses()[ $status ];
+		$since = 0;
 	}
+	$state = $is_over ? 'ended' : gaffr_scoreboard_state( $status );
 	return array(
 		'homeScore'   => $has_started ? (string) $score['home'] : '',
 		'awayScore'   => $has_started ? (string) $score['away'] : '',
 		'status'      => esc_html( $clock ),
 		'homeScorers' => gaffr_join_scorers( $goals['home'] ),
 		'awayScorers' => gaffr_join_scorers( $goals['away'] ),
-		'state'       => $is_over ? 'ended' : gaffr_scoreboard_state( $status ),
+		'state'       => $state,
+		'since'       => 'live' === $state ? $since : 0,
 	);
 }
 
@@ -274,6 +287,8 @@ function gaffr_has_score_field( $score, $field ) {
  * @return array {
  *     @type array    $score       The values. See gaffr_get_score().
  *     @type string   $state       "scheduled", "live" or "ended".
+ *     @type int      $until       When the minute has to go, as a Unix timestamp, or 0.
+ *     @type string   $late        What to show from then on.
  *     @type bool     $has_started Whether the entries have a minute, a period or a goal.
  *     @type string[] $edited      Fields that were set through the live blog.
  *     @type string[] $typed       Fields that come from the scoreboard's attributes.
@@ -283,8 +298,10 @@ function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
 	$counted = gaffr_get_counted_match( $post_id, $liveblog_id );
 	$stored  = (array) gaffr_get_score( $post_id, $liveblog_id );
 	$match   = array(
-		'score'       => array_diff_key( $counted, array( 'state' => true ) ),
+		'score'       => array_intersect_key( $counted, array_flip( GAFFR_SCORE_FIELDS ) ),
 		'state'       => $counted['state'],
+		'until'       => $counted['until'],
+		'late'        => $counted['late'],
 		'has_started' => '' !== $counted['homeScore'],
 		'edited'      => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
 		'typed'       => array(),
@@ -294,6 +311,9 @@ function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
 		$source    = $is_edited ? $stored : $typed;
 		if ( gaffr_has_score_field( $source, $field ) ) {
 			$match['score'][ $field ] = $source[ $field ];
+			if ( 'status' === $field ) {
+				$match['until'] = 0;
+			}
 			if ( ! $is_edited ) {
 				$match['typed'][] = $field;
 			}
@@ -307,11 +327,21 @@ function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @return array See gaffr_count_match().
+ * @return array See gaffr_count_match(). "until" and "late" as in gaffr_get_match()
+ *               stand in for "since".
  */
 function gaffr_get_counted_match( $post_id, $liveblog_id ) {
 	$state = gaffr_get_state( $post_id, $liveblog_id );
-	return gaffr_count_match( gaffr_get_entries( $post_id, $liveblog_id ), $state['status'], $state['labels'] );
+	$match = gaffr_count_match( gaffr_get_entries( $post_id, $liveblog_id ), $state['status'], $state['labels'] );
+	$until = $match['since'] ? $match['since'] + GAFFR_MINUTE_LIFETIME : 0;
+
+	$match['late']  = gaffr_get_statuses()[ $state['status'] ];
+	$match['until'] = $until > time() ? $until : 0;
+	if ( $until && ! $match['until'] ) {
+		$match['status'] = esc_html( $match['late'] );
+	}
+	unset( $match['since'] );
+	return $match;
 }
 
 /**

@@ -71,6 +71,8 @@ function updateScoreboard( root, score ) {
 	if ( ! isKept( 'status' ) ) {
 		part( 'status' ).hidden = score.status === '';
 		setHTML( part( 'status-text' ), score.status );
+		root.dataset.gaffrUntil = score.until;
+		root.dataset.gaffrLate = score.late;
 	}
 	for ( const side of [ 'home', 'away' ] ) {
 		if ( ! isKept( side + 'Scorers' ) ) {
@@ -146,6 +148,24 @@ const find = ( block, key ) =>
 	).filter( ( element ) => element.dataset.gaffrFollows === key );
 
 export const hasTimeline = ( key ) => find( 'timeline', key ).length > 0;
+
+/**
+ * Replace a minute that is no longer true with the status of the live blog.
+ *
+ * @param {string} key Post ID and live blog ID.
+ * @param {number} now Time in milliseconds.
+ */
+export function dropOldMinute( key, now ) {
+	for ( const root of find( 'scoreboard', key ) ) {
+		const until = Number( root.dataset.gaffrUntil ?? 0 );
+		if ( until && now >= until * 1000 ) {
+			root.dataset.gaffrUntil = 0;
+			root.querySelector( '.gaffr-scoreboard__status-text' ).textContent =
+				root.dataset.gaffrLate;
+			updateScoreboardState( root, 'live' );
+		}
+	}
+}
 
 /**
  * Update everything on the page that follows a live blog.

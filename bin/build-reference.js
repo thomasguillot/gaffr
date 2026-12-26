@@ -418,8 +418,8 @@ function build() {
 			.join( '\n\n' );
 
 	const describeDefault = ( { type, default: value } ) =>
-		value === ''
-			? 'Empty'
+		value === '' || value === undefined
+			? { undefined: 'Not set', '': 'Empty' }[ value ]
 			: code( type === 'string' ? value : JSON.stringify( value ) );
 
 	return (

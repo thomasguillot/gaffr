@@ -1,6 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createTimer, getDelay, getUpdates } from '../src/liveblog/polling';
+import {
+	createTimer,
+	getClockOffset,
+	getDelay,
+	getUpdates,
+} from '../src/liveblog/polling';
+
+describe( 'getClockOffset', () => {
+	const now = Date.parse( '2026-03-01T15:00:00Z' );
+	const minutes = ( headers ) =>
+		getClockOffset( new Headers( headers ), now ) / 60000;
+
+	it( 'tells how far the clock of a device is off', () => {
+		expect( minutes( { date: 'Sun, 01 Mar 2026 14:00:00 GMT' } ) ).toBe(
+			-60
+		);
+	} );
+
+	it( 'counts the time that a cache kept the answer', () => {
+		expect(
+			minutes( { date: 'Sun, 01 Mar 2026 14:58:00 GMT', age: '120' } )
+		).toBe( 0 );
+	} );
+
+	it( 'does not guess when the answer has no date', () => {
+		expect( getClockOffset( new Headers(), now ) ).toBeUndefined();
+	} );
+} );
 
 describe( 'getDelay', () => {
 	const delay = ( options ) =>

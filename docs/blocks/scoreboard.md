@@ -26,7 +26,7 @@ With a [Live Blog](live-blog.md) in the same post, the scoreboard follows it fro
 
 - **The score** is counted from the entries of the type Goal that have a team.
 - **The scorers** come from the player in those entries, with the minute, and with (og) or (pen) if you typed it.
-- **The minute** is that of the latest entry. Kickoff, Halftime and Full time show their name.
+- **The minute** is that of the latest entry, for about four minutes. After that the scoreboard says **Live** until the next entry with a minute, because the minute is no clock. Kickoff, Halftime and Full time show their name.
 
 Correct or delete an entry, and the scoreboard corrects itself, also on open pages. [Cover a match live](../cover/live.md) shows the whole day.
 

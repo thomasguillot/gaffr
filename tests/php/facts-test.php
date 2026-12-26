@@ -318,6 +318,69 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Entries, and what a scoreboard says some minutes later.
+	 *
+	 * @return array[]
+	 */
+	public function data_minutes() {
+		return array(
+			'just now'       => array( array( 'minute' => '80' ), 3, 'live', '80′' ),
+			'too long ago'   => array( array( 'minute' => '80' ), 5, 'live', 'Live' ),
+			'since kickoff'  => array( array( 'kind' => 'kick-off' ), 5, 'live', 'Live' ),
+			'other text'     => array( array( 'minute' => 'Lap 34' ), 5, 'live', 'Live' ),
+			'during a pause' => array( array( 'minute' => '80' ), 5, 'paused', 'Paused' ),
+			'halftime'       => array( array( 'kind' => 'half-time' ), 14, 'live', 'Halftime' ),
+			'full time'      => array( array( 'kind' => 'full-time' ), 300, 'live', 'Full time' ),
+		);
+	}
+
+	/**
+	 * The minute goes after a while, on the page and in updates. A page from a cache
+	 * knows when.
+	 *
+	 * @dataProvider data_minutes
+	 * @param array  $data     Entry fields.
+	 * @param int    $age      Minutes since the entry was published.
+	 * @param string $status   Status of the live blog.
+	 * @param string $expected What the scoreboard says.
+	 */
+	public function test_old_minute( $data, $age, $status, $expected ) {
+		$this->write_post( self::BOARD . self::LIVEBLOG );
+		gaffr_update_state( $this->post_id, self::ID, array( 'status' => $status ) );
+		$date = time() - $age * MINUTE_IN_SECONDS;
+		$this->publish(
+			$data + array(
+				'content' => 'A text',
+				'date'    => $date,
+			)
+		);
+		$score = $this->poll()['score'];
+		$html  = do_blocks( self::BOARD );
+		$this->assertSame( $expected, self::read( $score['status'] ) );
+		$this->assertStringContainsString( '__status-text">' . $score['status'] . '</span>', $html );
+
+		$until = '80′' === $expected ? $date + 4 * MINUTE_IN_SECONDS : 0;
+		$this->assertSame( $until, $score['until'] );
+		$this->assertSame( (bool) $until, str_contains( $html, 'data-gaffr-until="' . $until . '"' ) );
+	}
+
+	/**
+	 * What an editor typed in place of the minute stays.
+	 */
+	public function test_typed_status_stays() {
+		$this->write_post( self::BOARD . self::LIVEBLOG );
+		$this->publish(
+			array(
+				'minute'  => '80',
+				'content' => 'A text',
+				'date'    => time() - 60,
+			)
+		);
+		gaffr_update_score( $this->post_id, self::ID, array( 'status' => 'Injury break' ) );
+		$this->assertSame( array( 'Injury break', 0 ), array( $this->poll()['score']['status'], $this->poll()['score']['until'] ) );
+	}
+
+	/**
 	 * An event that is not a match has no score.
 	 */
 	public function test_no_score_without_a_match() {

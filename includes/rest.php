@@ -453,7 +453,11 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		'labels'      => (object) gaffr_kind_labels( $state['labels'], array_column( gaffr_get_entries( $post_id, $liveblog_id ), 'kind' ) ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
 		'state'       => $match['state'],
-		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array( 'edited' => gaffr_prepared_fields( $match['edited'] ) ),
+		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array(
+			'edited' => gaffr_prepared_fields( $match['edited'] ),
+			'until'  => $match['until'],
+			'late'   => $match['late'],
+		),
 	);
 	if ( $options['timeline'] ) {
 		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id, $content ), $state['labels'] );

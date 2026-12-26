@@ -5,8 +5,19 @@
  * has no directive to insert, so this is a plain module without dependencies.
  */
 
-import { hasTimeline, setHTML, updateFollowers } from './followers';
-import { createTimer, getDelay, getUpdates, SLOW_INTERVAL } from './polling';
+import {
+	dropOldMinute,
+	hasTimeline,
+	setHTML,
+	updateFollowers,
+} from './followers';
+import {
+	createTimer,
+	getClockOffset,
+	getDelay,
+	getUpdates,
+	SLOW_INTERVAL,
+} from './polling';
 
 const MIN_GAP = 5000;
 const RECONNECT_SPREAD = 3000;
@@ -56,6 +67,8 @@ function setUp( root ) {
 	let lastPoll = 0;
 	let isPolling = false;
 	let isStopped = false;
+	// Time of the server minus that of this device, once an answer has told it.
+	let offset;
 
 	const idOf = ( element ) =>
 		Number( element.id.replace( 'gaffr-entry-', '' ) );
@@ -233,6 +246,15 @@ function setUp( root ) {
 		}
 	}
 
+	// Without an answer, it is at least as late as when the page was made.
+	const getNow = () =>
+		offset === undefined
+			? Math.max(
+					Date.now(),
+					( config.time ?? 0 ) * 1000 + window.performance.now()
+				)
+			: Date.now() + offset;
+
 	function updateTime() {
 		const time = part( 'updated' ).querySelector( 'time' );
 		const seconds = ( new Date( time.dateTime ) - Date.now() ) / 1000;
@@ -404,6 +426,7 @@ function setUp( root ) {
 			credentials: 'omit',
 			signal: AbortSignal.timeout( 20000 ),
 		} );
+		offset = getClockOffset( response.headers, Date.now() ) ?? offset;
 		if ( response.status === 404 ) {
 			return null;
 		}
@@ -436,13 +459,14 @@ function setUp( root ) {
 			errors = Math.min( errors + 1, 5 );
 		} finally {
 			took = ( Date.now() - lastPoll ) / 1000;
+			dropOldMinute( config.key, getNow() );
 			isPolling = false;
 			schedule();
 		}
 	}
 
 	function resume() {
-		updateTime();
+		tick();
 		if ( document.hidden ) {
 			timer.clear( poll );
 		} else if ( status !== 'ended' ) {
@@ -515,16 +539,25 @@ function setUp( root ) {
 		}
 	} );
 
-	revealTarget( window.location.hash );
-	updateTime();
-	setInterval( updateTime, 30000 );
-
-	if (
+	const isPublic =
 		apiRoot &&
 		config.time &&
 		/^\d+\/[a-z0-9-]{8,64}$/.test( config.key ) &&
-		status !== 'ended'
-	) {
+		status !== 'ended';
+
+	function tick() {
+		updateTime();
+		// The first answer says what time it is, and this device can be wrong.
+		if ( lastPoll || ! isPublic ) {
+			dropOldMinute( config.key, getNow() );
+		}
+	}
+
+	revealTarget( window.location.hash );
+	tick();
+	setInterval( tick, 30000 );
+
+	if ( isPublic ) {
 		document.addEventListener( 'visibilitychange', resume );
 		window.addEventListener( 'online', () => {
 			// Not all at once, when a whole train leaves the tunnel.
