@@ -186,6 +186,13 @@ $fits: (
 	4: 1200px,
 );
 
+@container (width < 240px) {
+
+	.wp-block-gaffr-scoreboard {
+		@include rows;
+	}
+}
+
 @each $fit, $width in $fits {
 
 	@container (width < #{$width}) {
