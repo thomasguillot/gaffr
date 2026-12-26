@@ -21,6 +21,7 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -28,10 +29,17 @@ import { store as noticesStore } from '@wordpress/notices';
 import Entry from './entry';
 import EntryForm from './entry-form';
 import toBlocks from './export';
+import {
+	dropUnsent,
+	getText,
+	isPublished,
+	keepUnsent,
+	useUnsent,
+} from './unsent';
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import { liveblogIcon } from '../shared/icons';
-import { KindChip, getKinds } from '../shared/kinds';
+import { KindChip, getKindLabel, getKinds } from '../shared/kinds';
 import useTabWithin from '../shared/use-tab-within';
 
 const EMPTY = {
@@ -154,6 +162,45 @@ function KindLabels( { labels, onSave } ) {
 	);
 }
 
+function UnsentEntry( { item, labels, onRestore } ) {
+	const { entry, reason, message } = item;
+	let text = __(
+		'This entry may not have been published. Check the entries below before you publish it again.',
+		'gaffr'
+	);
+	if ( reason === 'failed' ) {
+		text = sprintf(
+			/* translators: %s: error message. */
+			__( 'This entry is not published yet. %s', 'gaffr' ),
+			message
+		);
+	} else if ( reason === 'replaced' ) {
+		text = __( 'The entry you were writing is kept here.', 'gaffr' );
+	}
+	const summary = [
+		getText( entry.minute ),
+		getKindLabel( entry.kind, labels ),
+		getText( entry.content ) ||
+			entry.imageAlt ||
+			( entry.image ? __( 'Image', 'gaffr' ) : '' ),
+	]
+		.filter( Boolean )
+		.join( ' ' );
+	return (
+		<Notice
+			status={ reason === 'replaced' ? 'info' : 'warning' }
+			isDismissible={ false }
+			spokenMessage={ text }
+			actions={ [
+				{ label: __( 'Restore Entry', 'gaffr' ), onClick: onRestore },
+			] }
+		>
+			<p>{ text }</p>
+			{ summary && <blockquote>{ summary }</blockquote> }
+		</Notice>
+	);
+}
+
 function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 	const {
 		liveblogId,
@@ -178,12 +225,17 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 	} = useLiveblog( postId, liveblogId );
 	const draftKey = 'gaffr-draft-' + postId + '-' + liveblogId;
 	const [ draft, setDraft ] = useState( () => readDraft( draftKey ) );
-	const [ isPublishing, setIsPublishing ] = useState( false );
+	const unsent = useUnsent( draftKey );
+	const isPublishing = unsent.some( ( { isSending } ) => isSending );
+	const [ formKey, setFormKey ] = useState( 0 );
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
 	const [ edited, setEdited ] = useState( [] );
 	const [ isExporting, setIsExporting ] = useState( false );
 	const contentRef = useRef();
+	const takesFocus = useRef( false );
+	const latestDraft = useRef();
+	latestDraft.current = draft;
 	const feedRef = useRef();
 	const visibility = useVisibilityMessage( liveblogId );
 	const { createNotice } = useDispatch( noticesStore );
@@ -191,38 +243,99 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 
 	useEffect( () => writeDraft( draftKey, draft ), [ draftKey, draft ] );
 
+	useEffect(
+		() => () => {
+			latestDraft.current = null;
+		},
+		[]
+	);
+
+	useEffect( () => {
+		unsent
+			.filter( ( item ) => ! item.isSending )
+			.filter( ( item ) => isPublished( item, entries ) )
+			.forEach( ( { id } ) => dropUnsent( draftKey, id ) );
+	}, [ draftKey, unsent, entries ] );
+
+	useEffect( () => {
+		if ( takesFocus.current ) {
+			takesFocus.current = false;
+			placeCaretAtHorizontalEdge( contentRef.current, true );
+		}
+	}, [ formKey ] );
+
 	const fail = ( failure ) =>
 		createNotice( 'error', failure.message, { type: 'snackbar' } );
+
+	// A new key also starts a new undo history, so that undo cannot bring back
+	// the text of another entry.
+	const fillComposer = ( entry, shouldFocus ) => {
+		takesFocus.current = shouldFocus;
+		setDraft( entry );
+		setFormKey( ( current ) => current + 1 );
+	};
 
 	const publish = async () => {
 		if ( isPublishing ) {
 			return;
 		}
-		const sent = draft;
-		setIsPublishing( true );
+		const sent = {
+			id: String( Date.now() ),
+			entry: draft,
+			after: isLoading
+				? null
+				: Math.max( 0, ...entries.map( ( { id } ) => id ) ),
+		};
+		keepUnsent( draftKey, { ...sent, isSending: true } );
 		setFormError( '' );
 		// Cleared before the request, so the next entry can be typed meanwhile.
 		setDraft( EMPTY );
 		contentRef.current?.focus();
 		try {
-			const { minute, kind, content, image } = sent;
+			const { minute, kind, content, image } = sent.entry;
 			await saveEntry( { minute, kind, content, image } );
+			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
 		} catch ( failure ) {
-			setDraft( ( current ) =>
-				isEmpty( current )
-					? sent
-					: {
-							...sent,
-							content: [ sent.content, current.content ]
-								.filter( Boolean )
-								.join( '<br>' ),
-						}
-			);
-			setFormError( failure.message );
-			speak( failure.message, 'assertive' );
+			// Closing the page also fails the request, and it may have reached the
+			// server. The page is gone before this wait ends, and the entry
+			// then stays stored as it was sent.
+			await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+			const isUnused =
+				latestDraft.current && isEmpty( latestDraft.current );
+			if ( isUnused || isEmpty( sent.entry ) ) {
+				if ( isUnused ) {
+					fillComposer(
+						sent.entry,
+						contentRef.current?.contains(
+							contentRef.current.ownerDocument.activeElement
+						)
+					);
+				}
+				dropUnsent( draftKey, sent.id );
+				setFormError( failure.message );
+			} else {
+				keepUnsent( draftKey, {
+					...sent,
+					reason: 'failed',
+					message: failure.message,
+				} );
+			}
 		}
-		setIsPublishing( false );
+	};
+
+	const restore = ( { id, entry } ) => {
+		if ( ! isEmpty( draft ) ) {
+			keepUnsent( draftKey, {
+				id: String( Date.now() ),
+				entry: draft,
+				after: null,
+				reason: 'replaced',
+			} );
+		}
+		setFormError( '' );
+		fillComposer( entry, true );
+		dropUnsent( draftKey, id );
 	};
 
 	const remove = async ( entry ) => {
@@ -509,7 +622,21 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 						{ formError }
 					</Notice>
 				) }
+				{ unsent
+					.filter(
+						( { isSending, reason } ) =>
+							! isSending && ( reason || ! isLoading )
+					)
+					.map( ( item ) => (
+						<UnsentEntry
+							key={ item.id }
+							item={ item }
+							labels={ labels }
+							onRestore={ () => restore( item ) }
+						/>
+					) ) }
 				<EntryForm
+					key={ formKey }
 					value={ draft }
 					onChange={ ( changes ) =>
 						setDraft( ( current ) => ( {

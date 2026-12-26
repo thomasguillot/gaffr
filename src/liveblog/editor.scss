@@ -15,6 +15,22 @@
 		margin: 12px 0;
 	}
 
+	.gaffr-liveblog__composer .components-notice {
+
+		p,
+		blockquote {
+			margin: 0;
+		}
+
+		blockquote {
+			border: 0;
+			font-size: inherit;
+			margin-block-start: 4px;
+			overflow-wrap: anywhere;
+			padding: 0;
+		}
+	}
+
 	> .gaffr-liveblog__header {
 		display: block;
 
