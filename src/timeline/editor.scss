@@ -9,6 +9,7 @@
 
 	.block-list-appender {
 		inset-block: 100% auto;
+		inset-inline: auto 0;
 	}
 
 	.gaffr-timeline__event--none .gaffr-chip + .gaffr-timeline__text:has([data-rich-text-placeholder]) {

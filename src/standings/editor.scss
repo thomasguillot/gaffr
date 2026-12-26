@@ -8,7 +8,7 @@
 	td {
 
 		[data-rich-text-placeholder]::after {
-			opacity: 1;
+			color: inherit;
 		}
 	}
 
@@ -17,5 +17,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
+	}
+
+	:is(.is-small, .is-medium) .gaffr-standings__new {
+		align-items: stretch;
 	}
 }
