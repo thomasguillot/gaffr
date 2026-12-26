@@ -176,7 +176,10 @@ async function checkPattern( context, { pattern, usage } ) {
 		.waitFor();
 	check(
 		'Once detached, it has its entries and takes new ones',
-		await block.getByText( 'Kept entry' ).isVisible()
+		await block
+			.getByText( 'Kept entry' )
+			.waitFor()
+			.then( () => true )
 	);
 	await page.close();
 	const source = await openEditor( context, pattern );
@@ -395,6 +398,109 @@ async function checkEditing( context, { user, post }, isLocked ) {
 	await page.close();
 }
 
+// Pastes text in the field that has the focus.
+const paste = ( field, text ) =>
+	field.evaluate( ( element, content ) => {
+		const { DataTransfer, ClipboardEvent } =
+			element.ownerDocument.defaultView;
+		const clipboardData = new DataTransfer();
+		clipboardData.setData( 'text/plain', content );
+		element.focus();
+		element.dispatchEvent(
+			new ClipboardEvent( 'paste', {
+				clipboardData,
+				bubbles: true,
+				cancelable: true,
+			} )
+		);
+	}, text );
+
+async function checkTyping( context, { post } ) {
+	const page = await openEditor( context, post );
+	const canvas = page.frameLocator( EDITOR );
+	await showInLayout( page, [ [ 'core/group', {} ] ] );
+	const getOrder = ( root ) =>
+		root.evaluate( ( element ) => {
+			const { activeElement } = element.ownerDocument;
+			return element.contains( activeElement )
+				? activeElement.ariaLabel || activeElement.tagName
+				: 'outside';
+		} );
+	const orders = {
+		'match-stats':
+			'Home team,Away team,Home value,Stat,Away value,Home value,Stat,Away value',
+		timeline: 'Home team,Away team,Minute,What happened,Minute',
+		'player-card': 'Number,Player name,Position,Team',
+		'form-guide': 'Team,Block: Result,Block: Result',
+	};
+	for ( const [ name, expected ] of Object.entries( orders ) ) {
+		const root = canvas.locator( '.wp-block-gaffr-' + name ).first();
+		await root.locator( '[contenteditable="true"]' ).first().focus();
+		const forward = [ await getOrder( root ) ];
+		while ( forward.length < expected.split( ',' ).length ) {
+			await page.keyboard.press( 'Tab' );
+			forward.push( await getOrder( root ) );
+		}
+		const found = forward.join().replace( /(Block: Result)[^,]*/g, '$1' );
+		for ( let index = 1; index < forward.length; index++ ) {
+			await page.keyboard.press( 'Shift+Tab' );
+		}
+		const back = await getOrder( root );
+		check(
+			'Tab goes from field to field and back in: ' + name,
+			found === expected && back === forward[ 0 ],
+			found + ', back to ' + back
+		);
+	}
+
+	const lineup = canvas.locator( '.wp-block-gaffr-lineup' ).first();
+	const names = lineup.locator( '[data-gaffr-field="name"]' );
+	await paste(
+		names.nth( 1 ),
+		'7 Pip Stone\n8 Al Grey\n9 Bo Reed\n10 Cal Wood'
+	);
+	await settle();
+	check(
+		'A pasted team sheet fills the lineup and goes on with the bench',
+		( await names.allInnerTexts() ).join() ===
+			'Abney,Pip Stone,Al Grey,Bo Reed,Cal Wood,Birch',
+		( await names.allInnerTexts() ).join()
+	);
+	await act( page, 'undo' );
+	check(
+		'One undo takes it back',
+		( await names.nth( 1 ).innerText() ) === 'Birch'
+	);
+
+	const table = canvas.locator( '.wp-block-gaffr-standings' ).first();
+	await paste(
+		table.getByText( 'Home Side' ).first(),
+		'Team\tP\tW\tD\tL\tGF\tGA\tPts\nPort Ellory\t18\t12\t4\t2\t38\t15\t40'
+	);
+	await settle();
+	const row = await table.locator( 'tbody tr' ).first().innerText();
+	check(
+		'A pasted table has its goals in one column, with the difference',
+		/38:15\s+\+23\s+40/.test( row ),
+		row.replace( /\s+/g, ' ' )
+	);
+	await paste(
+		table.getByText( 'Port Ellory' ).first(),
+		'Port Ellory\t1\t9'
+	);
+	check(
+		'The editor asks to check a table that does not say what it has',
+		await page
+			.locator( '.components-snackbar', { hasText: 'Check the columns' } )
+			.waitFor( { timeout: 5000 } )
+			.then(
+				() => true,
+				() => false
+			)
+	);
+	await page.close();
+}
+
 async function checkNames( context, { post } ) {
 	const page = await openEditor( context, post );
 	const children = [
@@ -451,4 +557,5 @@ await run( async () => {
 	await checkEditing( context, posts, true );
 	await checkEditing( context, posts, false );
 	await checkNames( context, posts );
+	await checkTyping( context, posts );
 } );
