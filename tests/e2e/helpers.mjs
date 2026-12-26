@@ -75,6 +75,41 @@ export async function logIn( userId ) {
 	return context;
 }
 
+/**
+ * Opens a post in the editor.
+ *
+ * @param {Object} context Browser context of someone who is logged in.
+ * @param {number} post    Post ID.
+ * @return {Object} The page. Its `problems` are the errors and warnings so far.
+ */
+export async function openEditor( context, post ) {
+	const page = await context.newPage();
+	page.problems = [];
+	page.on( 'pageerror', ( error ) => page.problems.push( error.message ) );
+	page.on( 'console', ( message ) => {
+		// WordPress warns about its own global styles on every theme.
+		if (
+			[ 'error', 'warning' ].includes( message.type() ) &&
+			! message.text().startsWith( 'global-styles-' )
+		) {
+			page.problems.push( message.text().slice( 0, 300 ) );
+		}
+	} );
+	await page.goto(
+		SITE + '/wp-admin/post.php?post=' + post + '&action=edit'
+	);
+	await page.waitForFunction(
+		() =>
+			window.wp?.data?.select( 'core/block-editor' )?.getBlockCount() > 0
+	);
+	await page.evaluate( () =>
+		window.wp.data
+			.dispatch( 'core/preferences' )
+			.set( 'core/edit-post', 'welcomeGuide', false )
+	);
+	return page;
+}
+
 // Counts polls and replaces the clock, so an interval passes in an instant.
 export async function openReader( url, { fakeClock = true, viewport } = {} ) {
 	const context = await newContext( viewport ? { viewport } : {} );

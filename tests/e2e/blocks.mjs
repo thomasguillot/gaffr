@@ -1,0 +1,454 @@
+#!/usr/bin/env node
+/**
+ * Checks every block in the layouts of WordPress, in a synced pattern, and when it
+ * is edited, undone, autosaved and locked, on a throwaway site with the plugin
+ * active. It creates its own posts and user, and deletes them. See helpers.mjs for
+ * the settings.
+ *
+ * Usage: node tests/e2e/blocks.mjs
+ */
+
+import { FILLED, LIVEBLOG } from './content.mjs';
+import {
+	EDITOR,
+	check,
+	logIn,
+	newContext,
+	openEditor,
+	returns,
+	run,
+	settle,
+} from './helpers.mjs';
+
+const NAMES = Object.keys( FILLED );
+const MIN_WIDTH = 120;
+
+const setup = () =>
+	returns( `
+	$user = wp_insert_user( array( 'user_login' => 'gaffr-e2e-editor', 'user_email' => 'gaffr-e2e-editor@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => 'editor' ) );
+	$make = static function ( $title, $content, $type = 'post' ) use ( $user ) { return wp_insert_post( array( 'post_title' => 'E2E ' . $title, 'post_type' => $type, 'post_status' => 'publish', 'post_author' => $user, 'post_content' => $content ) ); };
+	$post = $make( 'blocks', '<!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph -->' );
+	gaffr_save_entry( $post, '${ LIVEBLOG }', array( 'content' => 'An entry', 'pinned' => true ) );
+	$pattern = $make( 'pattern', '<!-- wp:gaffr/liveblog {"liveblogId":"e2e-pattern-0001"} /-->', 'wp_block' );
+	$usage   = $make( 'usage', '<!-- wp:block {"ref":' . $pattern . '} /-->' );
+	gaffr_save_entry( $usage, 'e2e-pattern-0001', array( 'content' => 'Kept entry' ) );
+	$lineup = '<!-- wp:gaffr/lineup {"players":[{"name":"Abney"}]} /-->';
+	$match  = $make( 'match', '<!-- wp:gaffr/scoreboard /--><!-- wp:gaffr/scoreboard /--><!-- wp:gaffr/liveblog {"liveblogId":"e2e-loader-0001"} /--><!-- wp:gaffr/timeline /-->' . $lineup . $lineup );
+	gaffr_save_entry( $match, 'e2e-loader-0001', array( 'kind' => 'goal', 'team' => 'home', 'player' => 'Abney', 'minute' => '5', 'pinned' => true ) );
+	$r = array( 'user' => $user, 'post' => $post, 'url' => get_permalink( $post ), 'pattern' => $pattern, 'usage' => $usage, 'match' => $match );
+	` );
+
+const flex = ( layout ) => [
+	'core/group',
+	{ layout: { type: 'flex', ...layout } },
+];
+const ROW = flex( { flexWrap: 'nowrap' } );
+const STACK = flex( { orientation: 'vertical' } );
+const COLUMN = [ 'core/columns', {}, [ 'core/column', {} ] ];
+// Wrappers from the outside in.
+const LAYOUTS = {
+	Row: [ ROW ],
+	'wrapping Row': [ flex( { flexWrap: 'wrap', justifyContent: 'center' } ) ],
+	Stack: [ STACK ],
+	'centered Stack': [
+		flex( { orientation: 'vertical', justifyContent: 'center' } ),
+	],
+	Grid: [
+		[
+			'core/group',
+			{ layout: { type: 'grid', minimumColumnWidth: '12rem' } },
+		],
+	],
+	Columns: [ COLUMN ],
+	'Row in a Stack': [ STACK, ROW ],
+	'Stack in a Row in a column': [ COLUMN, ROW, STACK ],
+	'Group in a Row': [ ROW, [ 'core/group', {} ] ],
+	'Columns in a Row': [ ROW, COLUMN ],
+};
+
+// Replaces the content with one group for each block, which holds it twice.
+const showInLayout = ( page, wrappers ) =>
+	page.evaluate(
+		( [ blocks, layers ] ) => {
+			const { createBlock } = window.wp.blocks;
+			const create = ( [ name, attributes, inner = [] ] ) =>
+				createBlock( 'gaffr/' + name, attributes, inner.map( create ) );
+			const wrap = ( content ) =>
+				layers.reduceRight( ( inner, [ name, attributes, child ] ) => {
+					const list = Array.isArray( inner ) ? inner : [ inner ];
+					return createBlock(
+						name,
+						attributes,
+						child
+							? list.map( ( block ) =>
+									createBlock( child[ 0 ], child[ 1 ], [
+										block,
+									] )
+								)
+							: list
+					);
+				}, content );
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.resetBlocks(
+					blocks.map( ( block ) =>
+						wrap(
+							block[ 0 ] === 'liveblog'
+								? [ create( block ) ]
+								: [ create( block ), create( block ) ]
+						)
+					)
+				);
+		},
+		[ NAMES.map( ( name ) => [ name, ...FILLED[ name ] ] ), wrappers ]
+	);
+
+const savePost = ( page ) =>
+	page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).savePost() );
+
+const findNarrow = ( root ) =>
+	root.locator( 'body' ).evaluate(
+		( body, [ names, min ] ) =>
+			names.flatMap( ( name ) => {
+				const widths = Array.from(
+					body.querySelectorAll( '.wp-block-gaffr-' + name ),
+					( block ) =>
+						Math.round( block.getBoundingClientRect().width )
+				);
+				return widths.length && Math.min( ...widths ) >= min
+					? []
+					: name + ' ' + widths.join( '/' );
+			} ),
+		[ NAMES, MIN_WIDTH ]
+	);
+
+async function checkLayouts( context, { post, url } ) {
+	const page = await openEditor( context, post );
+	const reader = await ( await newContext() ).newPage();
+	for ( const [ name, wrappers ] of Object.entries( LAYOUTS ) ) {
+		await showInLayout( page, wrappers );
+		await settle();
+		const edited = await findNarrow( page.frameLocator( EDITOR ) );
+		await savePost( page );
+		await reader.goto( url );
+		const shown = await findNarrow( reader );
+		check(
+			'Every block has a width in: ' + name,
+			! edited.length && ! shown.length,
+			[ ...edited.map( ( item ) => 'editor: ' + item ), ...shown ].join()
+		);
+	}
+	await page.close();
+}
+
+async function checkPattern( context, { pattern, usage } ) {
+	const page = await openEditor( context, usage );
+	const block = page
+		.frameLocator( EDITOR )
+		.locator( '.wp-block-gaffr-liveblog' );
+	const text = block.getByRole( 'textbox', { name: 'Entry text' } );
+	await block.getByText( 'Kept entry' ).waitFor();
+	check(
+		'A live blog in a synced pattern says how to publish, and has no form',
+		( await block.getByText( 'choose Detach' ).count() ) === 1 &&
+			! ( await block.locator( '.gaffr-entry-form' ).count() )
+	);
+	await page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const [ id ] = select( 'core/block-editor' ).getBlockOrder();
+		dispatch( 'core/block-editor' ).selectBlock( id );
+	} );
+	await page
+		.getByRole( 'toolbar', { name: 'Block tools' } )
+		.getByRole( 'button', { name: 'Options' } )
+		.click();
+	await page.getByRole( 'menuitem', { name: 'Detach' } ).click();
+	await page
+		.getByRole( 'dialog', { name: 'Detach pattern?' } )
+		.getByRole( 'button', { name: 'Detach' } )
+		.click();
+	await text.click();
+	await page.keyboard.type( 'Published after detaching' );
+	await page.keyboard.press( 'ControlOrMeta+Enter' );
+	await block
+		.locator( '.gaffr-liveblog__feed' )
+		.getByText( 'Published after detaching' )
+		.waitFor();
+	check(
+		'Once detached, it has its entries and takes new ones',
+		await block.getByText( 'Kept entry' ).isVisible()
+	);
+	await page.close();
+	const source = await openEditor( context, pattern );
+	check(
+		'The pattern itself says the same',
+		await source
+			.frameLocator( EDITOR )
+			.getByText( 'detach the pattern to publish' )
+			.waitFor()
+			.then( () => true )
+	);
+	await source.close();
+}
+
+async function checkRequests( context, { match } ) {
+	const requests = [];
+	context.on( 'request', ( request ) => {
+		if (
+			decodeURIComponent( request.url() ).includes( 'e2e-loader-0001' )
+		) {
+			requests.push( request.url() );
+		}
+	} );
+	const page = await openEditor( context, match );
+	const board = page
+		.frameLocator( EDITOR )
+		.locator( '.wp-block-gaffr-scoreboard' );
+	await board.first().getByText( 'Abney 5' ).waitFor();
+	await settle();
+	// WordPress can mount the canvas twice, and then all of them ask again.
+	const count = ( part ) =>
+		requests.filter( ( request ) => request.includes( part ) ).length;
+	check(
+		'Two scoreboards and two lineups share the requests for a live blog',
+		count( 'counted=1' ) === count( 'pinned=1' ),
+		count( 'counted=1' ) + ' next to ' + count( 'pinned=1' )
+	);
+	await board
+		.first()
+		.getByRole( 'textbox', { name: 'Home score', exact: true } )
+		.click();
+	await page.keyboard.press( 'ControlOrMeta+a' );
+	await page.keyboard.type( '4' );
+	await page.keyboard.press( 'ControlOrMeta+Enter' );
+	check(
+		'A score set in one scoreboard shows in the other',
+		await board
+			.nth( 1 )
+			.getByRole( 'textbox', { name: 'Home score', exact: true } )
+			.filter( { hasText: '4' } )
+			.waitFor( { timeout: 5000 } )
+			.then(
+				() => true,
+				() => false
+			)
+	);
+	await page.close();
+}
+
+const readPost = ( page ) =>
+	page.evaluate( () => {
+		const editor = window.wp.data.select( 'core/editor' );
+		return {
+			isDirty: editor.isEditedPostDirty(),
+			hasUndo: editor.hasEditorUndo(),
+			content: editor.getEditedPostContent(),
+		};
+	} );
+const act = ( page, action ) =>
+	page.evaluate(
+		( name ) => window.wp.data.dispatch( 'core/editor' )[ name ](),
+		action
+	);
+
+// Types into every field, takes it back and does it again.
+async function findBrokenFields( page, original ) {
+	const broken = [];
+	const canvas = page.frameLocator( EDITOR );
+	const waitForContent = ( content, isSame = true ) =>
+		page
+			.waitForFunction(
+				( [ expected, isEqual ] ) =>
+					( window.wp.data
+						.select( 'core/editor' )
+						.getEditedPostContent() ===
+						expected ) ===
+					isEqual,
+				[ content, isSame ],
+				{ timeout: 3000 }
+			)
+			.then(
+				() => true,
+				() => false
+			);
+	for ( const name of NAMES.filter( ( item ) => item !== 'liveblog' ) ) {
+		const fields = canvas.locator(
+			'.wp-block-gaffr-' + name + ' [contenteditable="true"]'
+		);
+		const count = await fields.count();
+		if ( ! count ) {
+			broken.push( name + ' has no fields' );
+		}
+		for ( let index = 0; index < count; index++ ) {
+			const field = fields.nth( index );
+			await field.focus();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( 'z' );
+			const isTyped = await waitForContent( original, false );
+			const { content } = await readPost( page );
+			await act( page, 'undo' );
+			const isUndone = await waitForContent( original );
+			await act( page, 'redo' );
+			const isRedone = await waitForContent( content );
+			await act( page, 'undo' );
+			if (
+				! isTyped ||
+				! isUndone ||
+				! isRedone ||
+				! ( await waitForContent( original ) )
+			) {
+				broken.push(
+					name + ': ' + ( await field.getAttribute( 'aria-label' ) )
+				);
+				return broken;
+			}
+		}
+	}
+	return broken;
+}
+
+async function checkEditing( context, { user, post }, isLocked ) {
+	const state = isLocked ? ' in a content-only group' : '';
+	let page = await openEditor( context, post );
+	await showInLayout( page, [
+		[ 'core/group', isLocked ? { templateLock: 'contentOnly' } : {} ],
+	] );
+	await savePost( page );
+	await page.close();
+	page = await openEditor( context, post );
+	const canvas = page.frameLocator( EDITOR );
+	await canvas.getByText( 'An entry' ).waitFor();
+	await settle();
+	const opened = await readPost( page );
+	check(
+		'Opening every block changes nothing' + state,
+		! opened.isDirty &&
+			! opened.hasUndo &&
+			opened.content ===
+				returns( '$r = get_post( ' + post + ' )->post_content;' )
+	);
+	const broken = await findBrokenFields( page, opened.content );
+	check(
+		'Every field takes text, undo and redo' + state,
+		! broken.length,
+		broken.join()
+	);
+	await canvas
+		.locator( '.gaffr-entry-form' )
+		.getByRole( 'textbox', { name: 'Entry text' } )
+		.click();
+	await page.keyboard.type( 'A draft' );
+	check(
+		'The live blog takes an entry' + state,
+		( await canvas.locator( '.gaffr-entry-form' ).innerText() ).includes(
+			'A draft'
+		) && ! ( await readPost( page ) ).isDirty
+	);
+	if ( isLocked ) {
+		await canvas
+			.locator( '.wp-block-gaffr-lineup [data-gaffr-field="name"]' )
+			.first()
+			.click();
+		const names = await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button' )
+			.evaluateAll( ( buttons ) =>
+				buttons.map( ( button ) => button.ariaLabel )
+			);
+		check(
+			'A locked lineup still takes a captain, goals, cards and notes, but no moves',
+			[ 'Captain', 'Goals and cards', 'Add note' ].every( ( name ) =>
+				names.includes( name )
+			) &&
+				! [ 'Swap with next player', 'Change formation' ].some(
+					( name ) => names.includes( name )
+				),
+			names.join()
+		);
+	} else {
+		await canvas
+			.locator( '.wp-block-gaffr-player-card [contenteditable="true"]' )
+			.first()
+			.click();
+		await page.keyboard.type( 'Autosaved' );
+		const { content } = await readPost( page );
+		await act( page, 'autosave' );
+		const [ autosaved, published ] = returns(
+			'$r = array( wp_get_post_autosave( ' +
+				post +
+				', ' +
+				user +
+				' )->post_content, get_post( ' +
+				post +
+				' )->post_content );'
+		);
+		check(
+			'An autosave keeps every block, and leaves the post as it was',
+			autosaved === content && published === opened.content
+		);
+	}
+	check(
+		'No warnings or errors in the console' + state,
+		! page.problems.length,
+		[ ...new Set( page.problems ) ].join( ' | ' )
+	);
+	await page.close();
+}
+
+async function checkNames( context, { post } ) {
+	const page = await openEditor( context, post );
+	const children = [
+		'timeline-event',
+		'match-stat',
+		'form-result',
+		'player-stat',
+	];
+	await page.evaluate( ( names ) => {
+		const { select, dispatch } = window.wp.data;
+		const { getBlocksByName } = select( 'core/block-editor' );
+		const { selectBlock, updateBlockAttributes } =
+			dispatch( 'core/block-editor' );
+		for ( const name of names ) {
+			const [ id ] = getBlocksByName( 'gaffr/' + name );
+			updateBlockAttributes( id, { metadata: { name: 'My ' + name } } );
+			selectBlock( id );
+		}
+		dispatch( 'core/editor' ).setIsListViewOpened( true );
+	}, children );
+	const list = page.getByRole( 'treegrid', {
+		name: 'Block navigation structure',
+	} );
+	await list.waitFor();
+	const missing = [];
+	for ( const name of children ) {
+		await page.evaluate( ( child ) => {
+			const { select, dispatch } = window.wp.data;
+			dispatch( 'core/block-editor' ).selectBlock(
+				select( 'core/block-editor' ).getBlocksByName(
+					'gaffr/' + child
+				)[ 0 ]
+			);
+		}, name );
+		await list
+			.getByText( 'My ' + name, { exact: true } )
+			.waitFor( { timeout: 5000 } )
+			.catch( () => missing.push( name ) );
+	}
+	check(
+		'List View shows the new name of a renamed child block',
+		! missing.length,
+		missing.join()
+	);
+	await page.close();
+}
+
+await run( async () => {
+	const posts = setup();
+	const context = await logIn( posts.user );
+	await checkLayouts( context, posts );
+	await checkPattern( context, posts );
+	await checkRequests( context, posts );
+	await checkEditing( context, posts, true );
+	await checkEditing( context, posts, false );
+	await checkNames( context, posts );
+} );

@@ -7,9 +7,9 @@
  * Usage: node tests/e2e/editor.mjs
  */
 
-import { EDITOR, SITE, check, logIn, returns, run } from './helpers.mjs';
+import { FILLED, LIVEBLOG } from './content.mjs';
+import { EDITOR, check, logIn, openEditor, returns, run } from './helpers.mjs';
 
-const LIVEBLOG = 'e2e-editor-0001';
 const WIDTHS = [ 640, 360 ];
 
 const setup = () =>
@@ -21,135 +21,6 @@ const setup = () =>
 	}
 	$r = array( 'user' => $user, 'post' => $post );
 	` );
-
-const players = [ 'Abney', 'Birch', 'Castellan', 'Dembinski' ].map(
-	( name, index ) => ( { number: String( index + 1 ), name } )
-);
-const teams = { homeName: 'Home Side', awayName: 'Away Side' };
-
-// Name, attributes and inner blocks of each block with everything filled in.
-const FILLED = {
-	liveblog: [ { liveblogId: LIVEBLOG } ],
-	scoreboard: [
-		{
-			...teams,
-			homeScore: '2',
-			awayScore: '1',
-			state: 'live',
-			status: "67'",
-			competition: 'Example League',
-			venue: 'Example Park',
-			homeScorers: [ { text: "Abney 12'" }, { text: "Birch 60'" } ],
-			awayScorers: [ { text: "Castellan 30'" } ],
-		},
-	],
-	timeline: [
-		teams,
-		[
-			[
-				'timeline-event',
-				{
-					minute: "12'",
-					kind: 'goal',
-					side: 'home',
-					text: 'Abney, 1–0',
-				},
-			],
-			[ 'timeline-event', { minute: "45'", kind: 'half-time' } ],
-			[
-				'timeline-event',
-				{
-					minute: "60'",
-					kind: 'red-card',
-					side: 'away',
-					text: 'Castellan',
-				},
-			],
-		],
-	],
-	'match-stats': [
-		teams,
-		[
-			[ 'match-stat', { label: 'Shots', home: '9', away: '15' } ],
-			[ 'match-stat', { label: 'Possession', home: '58%', away: '42%' } ],
-		],
-	],
-	lineup: [
-		{
-			teamName: 'Home Side',
-			formation: '1-2',
-			players,
-			bench: players.slice( 0, 2 ),
-			coach: 'Whitfield',
-		},
-	],
-	'form-guide': [
-		{ teamName: 'Home Side' },
-		[
-			[
-				'form-result',
-				{ result: 'win', opponent: 'Away Side', score: '2–1' },
-			],
-			[ 'form-result', { result: 'loss' } ],
-		],
-	],
-	'player-card': [
-		{
-			photo: {
-				url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
-				alt: '',
-			},
-			name: 'Abney',
-			number: '9',
-			position: 'Forward',
-			team: 'Home Side',
-		},
-		[
-			[ 'player-stat', { label: 'Goals', value: '7' } ],
-			[ 'player-stat', { label: 'Assists', value: '3' } ],
-		],
-	],
-	standings: [
-		{
-			caption: 'Example League',
-			rows: [ 'Home Side', 'Away Side' ].map( ( team ) => ( {
-				team,
-				played: '17',
-				points: '37',
-				zone: 'zone-1',
-			} ) ),
-			zones: [ { slug: 'zone-1', label: 'Promotion' } ],
-		},
-	],
-};
-
-async function openEditor( context, post ) {
-	const page = await context.newPage();
-	page.problems = [];
-	page.on( 'pageerror', ( error ) => page.problems.push( error.message ) );
-	page.on( 'console', ( message ) => {
-		// WordPress warns about its own global styles on every theme.
-		if (
-			[ 'error', 'warning' ].includes( message.type() ) &&
-			! message.text().startsWith( 'global-styles-' )
-		) {
-			page.problems.push( message.text().slice( 0, 300 ) );
-		}
-	} );
-	await page.goto(
-		SITE + '/wp-admin/post.php?post=' + post + '&action=edit'
-	);
-	await page.waitForFunction(
-		() =>
-			window.wp?.data?.select( 'core/block-editor' )?.getBlockCount() > 0
-	);
-	await page.evaluate( () =>
-		window.wp.data
-			.dispatch( 'core/preferences' )
-			.set( 'core/edit-post', 'welcomeGuide', false )
-	);
-	return page;
-}
 
 // Puts one block between two paragraphs.
 const show = ( page, name, attributes, innerBlocks ) =>

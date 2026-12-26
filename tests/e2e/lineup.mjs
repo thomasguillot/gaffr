@@ -11,12 +11,12 @@
 /* eslint-disable no-console -- command-line script. */
 import {
 	EDITOR,
-	SITE,
 	check,
 	chooseOption,
 	logIn,
 	newContext,
 	nextPoll,
+	openEditor,
 	openReader,
 	returns,
 	run,
@@ -46,36 +46,18 @@ const setup = ( lineup ) =>
 	$r = array( 'user' => $user, 'post' => $post, 'url' => get_permalink( $post ) );
 	` );
 
-async function openEditor( context, post ) {
-	const page = await context.newPage();
-	page.problems = [];
-	page.on( 'pageerror', ( error ) => page.problems.push( error.message ) );
-	page.on( 'console', ( message ) => {
-		// WordPress warns about its own global styles on every theme.
-		if (
-			[ 'error', 'warning' ].includes( message.type() ) &&
-			! message.text().startsWith( 'global-styles-' )
-		) {
-			page.problems.push( message.text().slice( 0, 300 ) );
-		}
-	} );
-	await page.goto(
-		SITE + '/wp-admin/post.php?post=' + post + '&action=edit'
+async function openLineup( context, post ) {
+	const page = await openEditor( context, post );
+	await page.evaluate( () =>
+		window.wp.data
+			.dispatch( 'core/preferences' )
+			.set( 'core', 'fixedToolbar', true )
 	);
-	await page.waitForFunction(
-		() =>
-			window.wp?.data?.select( 'core/block-editor' )?.getBlockCount() > 0
-	);
-	await page.evaluate( () => {
-		const { set } = window.wp.data.dispatch( 'core/preferences' );
-		set( 'core/edit-post', 'welcomeGuide', false );
-		set( 'core', 'fixedToolbar', true );
-	} );
 	return page;
 }
 
 async function checkEditor( context, post ) {
-	const page = await openEditor( context, post );
+	const page = await openLineup( context, post );
 	const block = page
 		.frameLocator( EDITOR )
 		.locator( '.wp-block-gaffr-lineup' );
@@ -272,7 +254,7 @@ const readMarks = ( root ) =>
 		);
 
 async function checkMatch( context, { post, url } ) {
-	const page = await openEditor( context, post );
+	const page = await openLineup( context, post );
 	const canvas = page.frameLocator( EDITOR );
 	const form = canvas.locator( '.gaffr-liveblog__composer' );
 	const lineups = canvas.locator( '.wp-block-gaffr-lineup' );
