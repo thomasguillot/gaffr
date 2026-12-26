@@ -457,7 +457,7 @@ function build() {
 					];
 				} )
 			),
-			'Every block except the child blocks can be wide or full width.',
+			'Every block except the child blocks can be wide. All but the lineup and the player card can be full width.',
 			'## Custom properties',
 			'Set them on ' +
 				code( ':root' ) +

@@ -114,8 +114,9 @@ function gaffr_svg_kses() {
 function gaffr_get_built_in_kinds() {
 	return array(
 		'update'       => array(
-			'label' => __( 'Update', 'gaffr' ),
-			'icon'  => 'update',
+			'label'    => __( 'Update', 'gaffr' ),
+			'icon'     => 'update',
+			'optional' => true,
 		),
 		'goal'         => array(
 			'label'  => __( 'Goal', 'gaffr' ),
@@ -385,6 +386,20 @@ function gaffr_rows( $attributes, $key ) {
  */
 function gaffr_join_items( $content, $tag ) {
 	return trim( preg_replace( '#</' . $tag . '>\s+<' . $tag . '\b#', '</' . $tag . '><' . $tag, $content ) );
+}
+
+/**
+ * Get the wrapper attributes of a block that cannot be full width. One that was saved
+ * so is wide.
+ *
+ * WordPress keeps printing the class of a width that a block no longer offers. Mirrored
+ * in src/shared/wide-only.js.
+ *
+ * @param string[] $extra See get_block_wrapper_attributes().
+ * @return string
+ */
+function gaffr_get_wide_attributes( $extra = array() ) {
+	return preg_replace( '/\balignfull\b/', 'alignwide', get_block_wrapper_attributes( $extra ), 1 );
 }
 
 /**

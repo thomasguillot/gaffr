@@ -11,6 +11,20 @@
 class Gaffr_Lineup_Test extends WP_UnitTestCase {
 
 	/**
+	 * A lineup or player card that was saved at full width is wide.
+	 */
+	public function test_full_width_is_wide() {
+		foreach ( array(
+			'<!-- wp:gaffr/lineup {"align":"full","players":[{"name":"Marsh"}]} /-->',
+			'<!-- wp:gaffr/player-card {"align":"full","name":"Marsh"} /-->',
+		) as $block ) {
+			$html = do_blocks( $block );
+			$this->assertStringContainsString( 'alignwide', $html );
+			$this->assertStringNotContainsString( 'alignfull', $html );
+		}
+	}
+
+	/**
 	 * Render a lineup.
 	 *
 	 * @param array $attributes Block attributes.

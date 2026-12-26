@@ -33,7 +33,7 @@
 		flex: 1 1 min(100%, 18rem);
 	}
 
-	&:where(.alignfull:not(.wp-block-gaffr-player-card)) {
+	&:where(.alignfull) {
 		padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);
 	}
 

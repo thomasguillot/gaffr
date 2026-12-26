@@ -218,7 +218,7 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 
 	return sprintf(
 		'<div %1$s><div class="gaffr-lineup__header">%2$s%3$s</div>%4$s%5$s%6$s</div>',
-		get_block_wrapper_attributes( $extra ),
+		gaffr_get_wide_attributes( $extra ),
 		gaffr_element( 'p', 'gaffr-lineup__team', $team ),
 		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $layout['label'] ) : '',
 		'' === $starters ? '' : sprintf(

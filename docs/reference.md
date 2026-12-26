@@ -34,7 +34,7 @@ Every block below that is not inside another one takes these keys: `color.backgr
 | Player Stat | `gaffr/player-stat` | `.gaffr-player-card__stat` | `color.background`, `color.text`, `typography.fontSize`, `css` |
 | Event | `gaffr/timeline-event` | `.gaffr-timeline__event` | `color.background`, `color.text`, `typography.fontSize`, `css` |
 
-Every block except the child blocks can be wide or full width.
+Every block except the child blocks can be wide. All but the lineup and the player card can be full width.
 
 ## Custom properties
 
