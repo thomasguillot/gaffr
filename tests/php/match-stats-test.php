@@ -37,4 +37,14 @@ class Gaffr_Match_Stats_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'style="--_block-gap:2rem"', $render( '2rem' ) );
 		$this->assertStringNotContainsString( '--_block-gap', $render( '1px;position:fixed' ) );
 	}
+
+	/**
+	 * The bar is split by the numbers, in whatever digits they were typed.
+	 */
+	public function test_bar_in_other_digits() {
+		foreach ( array( array( '٥٨%', '٤٢%', '58.00' ), array( '۱٬۲۰۴', '۳۰۱', '80.00' ), array( '１．８', '0.6', '75.00' ) ) as list( $home, $away, $share ) ) {
+			$html = do_blocks( '<!-- wp:gaffr/match-stats --><!-- wp:gaffr/match-stat ' . wp_json_encode( array( 'label' => 'Shots' ) + compact( 'home', 'away' ) ) . ' /--><!-- /wp:gaffr/match-stats -->' );
+			$this->assertStringContainsString( '--gaffr-share:' . $share . '%', $html );
+		}
+	}
 }

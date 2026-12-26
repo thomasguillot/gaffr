@@ -16,6 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return float
  */
 function gaffr_stat_number( $value ) {
+	$value = strtr(
+		gaffr_ascii_digits( $value ),
+		array(
+			'٫' => '.',
+			'٬' => ',',
+			'．' => '.',
+			'，' => ',',
+		)
+	);
 	$value = preg_replace( '/,(?=\d{3}(\D|$))/', '', $value );
 	$value = str_replace( ',', '.', $value );
 	return preg_match( '/\d+(\.\d+)?/', $value, $match ) ? (float) $match[0] : 0.0;

@@ -8,6 +8,9 @@ describe( 'match stats', () => {
 		expect( toNumber( '1,204' ) ).toBe( 1204 );
 		expect( toNumber( '1,8' ) ).toBe( 1.8 );
 		expect( toNumber( 'n/a' ) ).toBe( 0 );
+		expect( toNumber( '٥٨%' ) ).toBe( 58 );
+		expect( toNumber( '۱٬۲۰۴' ) ).toBe( 1204 );
+		expect( toNumber( '１．８' ) ).toBe( 1.8 );
 	} );
 
 	it( 'splits a bar between two sides', () => {

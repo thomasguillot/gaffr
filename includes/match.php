@@ -16,13 +16,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'GAFFR_SCORE_FIELDS', array( 'homeScore', 'awayScore', 'status', 'homeScorers', 'awayScorers' ) );
 
 /**
+ * A minute and its stoppage time.
+ */
+define( 'GAFFR_MINUTE_PATTERN', '/^(\d{1,3})\s*[\'’′]?(?:\s*[+＋]\s*(\d{1,2})\s*[\'’′]?)?(?:\s*(?:min\.?|分))?$/iu' );
+
+/**
  * Read a match minute.
  *
  * @param string $minute Text such as "67", "67'", "45+2" or "45'+2'".
  * @return int[]|null The minute and the stoppage time, or null for any other text.
  */
 function gaffr_parse_minute( $minute ) {
-	if ( ! preg_match( '/^(\d{1,3})\s*[\'’′]?(?:\s*\+\s*(\d{1,2})\s*[\'’′]?)?(?:\s*min\.?)?$/iu', trim( $minute ), $match ) ) {
+	if ( ! preg_match( GAFFR_MINUTE_PATTERN, gaffr_ascii_digits( trim( $minute ) ), $match ) ) {
 		return null;
 	}
 	return array( (int) $match[1], isset( $match[2] ) ? (int) $match[2] : 0 );
@@ -32,15 +37,21 @@ function gaffr_parse_minute( $minute ) {
  * Get what an entry's minute says about where the match is.
  *
  * @param string $minute Minute or time label.
- * @return string A minute in one notation, other text as typed, or an empty string
- *                for a time of day, which says nothing about the match.
+ * @return string A minute in one notation, in the digits it was typed in, other text
+ *                as typed, or an empty string for a time of day, which says nothing
+ *                about the match.
  */
 function gaffr_match_minute( $minute ) {
+	$minute = trim( $minute );
 	$parsed = gaffr_parse_minute( $minute );
-	if ( $parsed ) {
-		return $parsed[0] . ( $parsed[1] ? '+' . $parsed[1] : '' ) . "'";
+	if ( ! $parsed ) {
+		return preg_match( '/^\d{1,2}[:：.h]\d{2}(?:\s*[ap]\.?m\.?)?$/iu', gaffr_ascii_digits( $minute ) ) ? '' : $minute;
 	}
-	return preg_match( '/^\d{1,2}[:.h]\d{2}(?:\s*[ap]\.?m\.?)?$/i', trim( $minute ) ) ? '' : trim( $minute );
+	if ( gaffr_ascii_digits( $minute ) !== $minute ) {
+		preg_match( GAFFR_MINUTE_PATTERN, $minute, $match );
+		return $match[1] . ( $parsed[1] ? '+' . $match[2] : '' ) . "'";
+	}
+	return $parsed[0] . ( $parsed[1] ? '+' . $parsed[1] : '' ) . "'";
 }
 
 /**

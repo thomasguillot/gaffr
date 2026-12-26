@@ -1,3 +1,7 @@
+import { toAsciiDigits } from '../shared/digits';
+
+const MARKS = { '٫': '.', '٬': ',', '．': '.', '，': ',' };
+
 /**
  * Read the number in a stat such as "58%" or "1,204".
  *
@@ -7,7 +11,8 @@
  * @return {number} The number, or 0.
  */
 export function toNumber( value ) {
-	const match = String( value ?? '' )
+	const match = toAsciiDigits( String( value ?? '' ) )
+		.replace( /[٫٬．，]/g, ( mark ) => MARKS[ mark ] )
 		.replace( /,(?=\d{3}(\D|$))/g, '' )
 		.replace( ',', '.' )
 		.match( /\d+(\.\d+)?/ );

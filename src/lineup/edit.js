@@ -146,7 +146,7 @@ function useMarks( { attributes, setAttributes, clientId, context } ) {
 }
 
 // Mirrors gaffr_minute() in includes/helpers.php.
-const withPrime = ( note ) => note.replace( /(\d)['’](?!\p{L})/gu, '$1′' );
+const withPrime = ( note ) => note.replace( /(\p{Nd})['’](?!\p{L})/gu, '$1′' );
 
 function PlayerFields( {
 	player,

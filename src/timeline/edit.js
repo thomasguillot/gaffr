@@ -36,7 +36,7 @@ const toText = ( html ) =>
  * @param {string} text Minute or text.
  * @return {string} The text.
  */
-const toPrime = ( text ) => text.replace( /(\d)['’](?!\p{L})/gu, '$1′' );
+const toPrime = ( text ) => text.replace( /(\p{Nd})['’](?!\p{L})/gu, '$1′' );
 
 function Empty( { clientId, liveblogId, onLink } ) {
 	const canInsert = useSelect(

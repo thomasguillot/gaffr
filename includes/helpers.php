@@ -304,6 +304,35 @@ function gaffr_gap_style( $attributes ) {
 }
 
 /**
+ * Write the digits of other scripts, and full-width ones, as 0 to 9, so that the
+ * number can be read.
+ *
+ * Mirrored in src/shared/digits.js.
+ *
+ * @param string $text Text.
+ * @return string
+ */
+function gaffr_ascii_digits( $text ) {
+	if ( ! preg_match( '/[^\x00-\x7F]/', $text ) ) {
+		return $text;
+	}
+	$zeros = array( 0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x17E0, 0x1810, 0xFF10 );
+	return (string) preg_replace_callback(
+		'/\p{Nd}/u',
+		static function ( $digit ) use ( $zeros ) {
+			$code = mb_ord( $digit[0], 'UTF-8' );
+			foreach ( $zeros as $zero ) {
+				if ( $code >= $zero && $code <= $zero + 9 ) {
+					return (string) ( $code - $zero );
+				}
+			}
+			return $digit[0];
+		},
+		$text
+	);
+}
+
+/**
  * Get a match minute as HTML, with a prime in place of a typed apostrophe.
  *
  * @param string $minute Minute or time label.
