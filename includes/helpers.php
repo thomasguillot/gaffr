@@ -258,7 +258,7 @@ function gaffr_rows( $attributes, $key ) {
  * @return string Escaped HTML.
  */
 function gaffr_minute( $minute ) {
-	return preg_replace( '/(\d)(?:&#0?39;|\'|\x{2019})/u', '$1&#8242;', esc_html( $minute ) );
+	return preg_replace( '/(\d)(?:&#0?39;|\'|\x{2019})(?!\p{L})/u', '$1&#8242;', esc_html( $minute ) );
 }
 
 /**

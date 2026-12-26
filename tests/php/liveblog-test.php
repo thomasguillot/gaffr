@@ -583,6 +583,13 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An apostrophe becomes a prime after a minute, not inside a word.
+	 */
+	public function test_minute_prime() {
+		$this->assertSame( '45+2&#8242; from the 1990&#039;s', gaffr_minute( "45+2' from the 1990's" ) );
+	}
+
+	/**
 	 * Attributes of the wrong type do not break the page.
 	 */
 	public function test_malformed_result() {
