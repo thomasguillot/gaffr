@@ -48,6 +48,7 @@ const setup = () =>
 	}
 	$make( 'goals', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-goals-0001' ) . $follow( 'timeline', array() ) );
 	gaffr_update_state( $r['posts']['goals'], 'e2e-goals-0001', array( 'status' => 'live' ) );
+	$make( 'start', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-start-0001' ) . $follow( 'timeline', array() ) );
 	$make( 'two', $block( 'e2e-first-0001' ) . $block( 'e2e-second-0001' ) );
 	$make( 'draft', $block( 'e2e-draft-0001' ), array( 'post_status' => 'draft' ) );
 	$make( 'private', $block( 'e2e-private-0001' ), array( 'post_status' => 'private' ) );
@@ -1445,6 +1446,214 @@ await run( async () => {
 	);
 	await goals.page.close();
 	await watcher.context().close();
+
+	console.log( '\nFrom the start of a match to the end of its block' );
+	const start = await openEditor( authorContext, posts.start );
+	const startId = posts.start + '/e2e-start-0001';
+	const guest = await openReader( urls.start );
+	await guest.firstPoll;
+	await settle();
+	const startForm = start.canvas.locator( '.gaffr-liveblog__composer' );
+	const startRow = ( text ) =>
+		start.canvas.locator( '.gaffr-liveblog__entry', { hasText: text } );
+	const publishText = async ( text ) => {
+		await startForm.getByRole( 'textbox', { name: 'Entry text' } ).click();
+		await start.page.keyboard.type( text );
+		await start.page.keyboard.press( 'ControlOrMeta+Enter' );
+		await startRow( text ).waitFor();
+		await settle();
+	};
+	const statusButton = start.canvas.getByRole( 'button', {
+		name: 'Change status',
+	} );
+	const readStatus = async () =>
+		( await statusButton.innerText() ).replace( /\W+$/, '' ).trim();
+	await publishText( 'Team news' );
+	const reminder = start.canvas.getByRole( 'button', {
+		name: 'Set to Live',
+	} );
+	check(
+		'An entry before the start reminds of the status',
+		( await reminder.isVisible() ) &&
+			( await readStatus() ) === 'Not started'
+	);
+	await chooseOption( start.page, startForm, 'Change type', 'Kick-off' );
+	await publishText( 'And we are off' );
+	await reminder.waitFor( { state: 'detached' } );
+	check(
+		'A kick-off starts the live blog',
+		( await readStatus() ) === 'Live',
+		await readStatus()
+	);
+	await chooseOption(
+		start.page,
+		start.canvas.locator( '.gaffr-liveblog__header' ),
+		'Change status',
+		'Paused'
+	);
+	await settle();
+	const paused = await readStatus();
+	await chooseOption(
+		start.page,
+		start.canvas.locator( '.gaffr-liveblog__header' ),
+		'Change status',
+		'Live'
+	);
+	await settle();
+	check(
+		'The status in the block opens the choice',
+		paused === 'Paused' && ( await readStatus() ) === 'Live',
+		paused
+	);
+
+	await startForm.getByLabel( 'Minute or time' ).fill( '64' );
+	await chooseOption( start.page, startForm, 'Change type', 'Substitution' );
+	await startForm
+		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.click();
+	await startForm.getByLabel( 'Player on' ).fill( 'Hartigan' );
+	await startForm.getByLabel( 'Player off' ).fill( 'Marsh' );
+	await start.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await startRow( 'Hartigan for Marsh' ).waitFor();
+	await nextPoll( guest, 301 );
+	const change = guest.locator( '.gaffr-liveblog__entry', {
+		hasText: 'Hartigan for Marsh',
+	} );
+	check(
+		'Readers see the substitution, its team and the minute with a prime',
+		/64′.*Home Side.*Hartigan for Marsh/s.test( await change.innerText() ),
+		( await change.innerText() ).replace( /\s+/g, ' ' )
+	);
+
+	const { body: teamless } = await author( 'POST', startId + '/entries', {
+		kind: 'goal',
+		minute: '9',
+		content: 'Whose was that',
+	} );
+	await startRow( 'Whose was that' ).waitFor( { timeout: 15000 } );
+	const readOrder = ( page ) =>
+		page
+			.locator( '.gaffr-liveblog__entry' )
+			.evaluateAll( ( items ) =>
+				items.map( ( item ) => item.id.replace( /\D+/, '' ) )
+			);
+	await nextPoll( guest );
+	const placeBefore = ( await readOrder( guest ) ).indexOf(
+		String( teamless.id )
+	);
+	await author( 'PUT', startId + '/entries/' + teamless.id, {
+		date: teamless.date - 3600,
+	} );
+	await nextPoll( guest );
+	const order = await readOrder( guest );
+	check(
+		'An entry with an earlier publishing time moves on the open page',
+		placeBefore === 0 &&
+			order.at( -1 ) === String( teamless.id ) &&
+			new Set( order ).size === order.length,
+		order.join()
+	);
+	await startRow( 'Whose was that' ).waitFor();
+	await start.page.waitForTimeout( 11000 );
+	await chooseOption(
+		start.page,
+		startRow( 'Whose was that' ),
+		'Options',
+		'Edit'
+	);
+	const startEdit = start.canvas.getByRole( 'group', { name: 'Edit entry' } );
+	check(
+		'The publishing time can be changed in the edit form',
+		await startEdit
+			.getByRole( 'button', { name: 'Change publishing time' } )
+			.isVisible()
+	);
+	await startEdit
+		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.click();
+	await startEdit.getByRole( 'button', { name: 'Save' } ).click();
+	await startEdit.waitFor( { state: 'detached' } );
+	await nextPoll( guest );
+	check(
+		'A goal that gets its team later is in the score and the timeline',
+		( await guest
+			.locator( '.gaffr-scoreboard__digits' )
+			.first()
+			.innerText() ) === '1' &&
+			( await guest
+				.locator( '.gaffr-timeline__event--home' )
+				.count() ) === 1
+	);
+
+	await guest.context().setOffline( true );
+	await nextPoll( guest, 60 * 20 );
+	await author( 'POST', startId + '/entries', {
+		content: 'Out of the tunnel',
+	} );
+	await guest.context().setOffline( false );
+	await guest.clock.runFor( 4000 );
+	await guest
+		.getByText( 'Out of the tunnel' )
+		.waitFor( { timeout: 5000 } )
+		.catch( () => {} );
+	check(
+		'A page that is online again asks at once',
+		await guest.getByText( 'Out of the tunnel' ).isVisible()
+	);
+	await guest.context().close();
+
+	await chooseOption(
+		start.page,
+		startRow( 'Team news' ),
+		'Options',
+		'Delete'
+	);
+	await startRow( 'Team news' ).waitFor( { state: 'detached' } );
+	await start.canvas
+		.getByRole( 'button', { name: 'Recently Deleted' } )
+		.click();
+	await start.canvas
+		.getByRole( 'button', { name: /^Restore: .*Team news/ } )
+		.click();
+	await startRow( 'Team news' ).waitFor();
+	check(
+		'A deleted entry can be restored from the list',
+		! ( await start.canvas
+			.getByRole( 'button', { name: /^Restore: .*Team news/ } )
+			.count() )
+	);
+
+	const countLiveblogs = () =>
+		start.page.evaluate(
+			() =>
+				window.wp.data
+					.select( 'core/block-editor' )
+					.getBlocksByName( 'gaffr/liveblog' ).length
+		);
+	await start.page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const blockEditor = select( 'core/block-editor' );
+		dispatch( 'core/block-editor' ).removeBlock(
+			blockEditor.getBlocksByName( 'gaffr/liveblog' )[ 0 ]
+		);
+	} );
+	const farewell = start.page.locator( '.components-snackbar', {
+		hasText: 'Live blog removed.',
+	} );
+	await farewell.waitFor();
+	const removed = await countLiveblogs();
+	await farewell.getByRole( 'button', { name: 'Undo' } ).click();
+	await startRow( 'Team news' ).waitFor();
+	check(
+		'Removing the block says what happens to the entries, and Undo brings them back',
+		removed === 0 && ( await countLiveblogs() ) === 1
+	);
+	check(
+		'No script errors from start to end',
+		! start.page.problems.length,
+		start.page.problems.join( ' | ' )
+	);
+	await start.page.close();
 
 	console.log( '\nTwo live blogs and copies' );
 	const second = await openEditor( authorContext, posts.two );

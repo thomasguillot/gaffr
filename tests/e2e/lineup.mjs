@@ -320,16 +320,37 @@ async function checkMatch( context, { post, url } ) {
 	await form
 		.getByRole( 'button', { name: 'Home Side', exact: true } )
 		.click();
+	const playerField = form.getByRole( 'combobox', { name: 'Player' } );
+	await playerField.focus();
 	const suggested = await form
-		.locator( 'datalist option' )
+		.getByRole( 'option' )
 		.evaluateAll( ( options ) =>
-			options.map( ( { value } ) => value ).join()
+			options.map( ( { firstChild } ) => firstChild.textContent ).join()
 		);
 	check(
 		'The composer suggests the team, and the others for an own goal',
 		suggested === 'Abney,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og)',
 		suggested
 	);
+	const selected = () =>
+		page.evaluate( () =>
+			window.wp.data
+				.select( 'core/block-editor' )
+				.getSelectedBlockClientId()
+		);
+	const blockBefore = await selected();
+	await page.keyboard.type( 'fin' );
+	await page.keyboard.press( 'ArrowDown' );
+	await page.keyboard.press( 'ArrowDown' );
+	await page.keyboard.press( 'ArrowUp' );
+	await page.keyboard.press( 'Enter' );
+	check(
+		'Arrow keys and Enter choose a player, and stay in the block',
+		( await playerField.inputValue() ) === 'Romy Finch' &&
+			( await selected() ) === blockBefore,
+		await playerField.inputValue()
+	);
+	await playerField.fill( '' );
 	await form
 		.getByRole( 'button', { name: 'Home Side', exact: true } )
 		.click();
