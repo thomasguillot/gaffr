@@ -116,7 +116,9 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * @param array $row Events, side and expected marks.
 	 */
 	public function test_counts( $row ) {
-		$this->assertSame( $row['expected'], gaffr_count_marks( $row['events'], $row['side'], array( 'Marsh', 'Romy Kestrelby' ) ) );
+		$marks = gaffr_count_marks( $row['events'], $row['side'], array( 'Marsh', 'Romy Kestrelby' ) );
+		ksort( $marks );
+		$this->assertSame( $row['expected'], $marks );
 	}
 
 	/**
@@ -316,6 +318,16 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 				'',
 			),
 			'a card nobody knows' => array( array( 'card' => 'blue' ), '' ),
+			'on and off'          => array(
+				array(
+					'on'  => '46',
+					'off' => "80'",
+				),
+				'came on 46&#8242;, went off 80&#8242;',
+			),
+			'on, minute unknown'  => array( array( 'on' => '' ), 'came on' ),
+			'markup as a minute'  => array( array( 'off' => '<b>1</b>" x="' ), 'went off 1&quot; x=&quot;' ),
+			'a number as minute'  => array( array( 'on' => 46 ), '' ),
 		);
 	}
 
@@ -541,6 +553,18 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 			'undo'            => function () use ( &$entry ) {
 				gaffr_set_entry_deleted( $this->post_id, self::ID, $entry['id'], false );
 				return array( 'second yellow card', '' );
+			},
+			'substitution'    => function () use ( &$entry ) {
+				$this->save(
+					array(
+						'kind'      => 'substitution',
+						'minute'    => '64',
+						'player'    => 'Pellwick',
+						'playerOff' => 'Marsh',
+					),
+					$entry['id']
+				);
+				return array( 'yellow card, went off 64&#8242;', 'came on 64&#8242;' );
 			},
 			'other team'      => function () use ( &$entry ) {
 				$this->save( array( 'team' => 'away' ), $entry['id'] );

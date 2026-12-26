@@ -283,7 +283,7 @@ function gaffr_count_marks( $events, $side, $names ) {
 	$found  = array();
 	$counts = array();
 	foreach ( $events as $event ) {
-		if ( $event['side'] !== $side || in_array( $event['type'], array( 'sub-on', 'sub-off', 'score' ), true ) ) {
+		if ( $event['side'] !== $side || 'score' === $event['type'] ) {
 			continue;
 		}
 		$name = $event['name'];
@@ -293,9 +293,13 @@ function gaffr_count_marks( $events, $side, $names ) {
 		if ( 1 === count( $found[ $name ] ) ) {
 			$place = $found[ $name ][0];
 			if ( ! isset( $counts[ $place ] ) ) {
-				$counts[ $place ] = array_fill_keys( array( 'goal', 'own-goal', 'yellow-card', 'red-card' ), 0 );
+				$counts[ $place ] = array_fill_keys( array( 'goal', 'own-goal', 'yellow-card', 'red-card' ), 0 ) + array_fill_keys( array( 'sub-on', 'sub-off' ), null );
 			}
-			++$counts[ $place ][ $event['type'] ];
+			if ( in_array( $event['type'], array( 'sub-on', 'sub-off' ), true ) ) {
+				$counts[ $place ][ $event['type'] ] = $event['minute'];
+			} else {
+				++$counts[ $place ][ $event['type'] ];
+			}
 		}
 	}
 	return array_map(
@@ -314,6 +318,8 @@ function gaffr_count_marks( $events, $side, $names ) {
 				'goals'    => $count['goal'],
 				'ownGoals' => $count['own-goal'],
 				'card'     => $card,
+				'on'       => $count['sub-on'],
+				'off'      => $count['sub-off'],
 			);
 		},
 		$counts
@@ -321,24 +327,33 @@ function gaffr_count_marks( $events, $side, $names ) {
 }
 
 /**
- * Get the goals and card that were entered for a player by hand.
+ * Get what was entered for a player by hand: goals, a card, and when the player came
+ * on or went off.
  *
  * @param array $player Player.
  * @return array {
  *     @type int    $goals    Goals.
  *     @type int    $ownGoals Own goals.
  *     @type string $card     "yellow", "second-yellow", "red", "yellow-red" or empty.
+ *     @type string|null $on  Minute in which the player came on, empty when it is not
+ *                            known. Null for a player who did not.
+ *     @type string|null $off The same for going off.
  * }
  */
 function gaffr_get_typed_marks( $player ) {
-	$count = static function ( $key ) use ( $player ) {
+	$count  = static function ( $key ) use ( $player ) {
 		return isset( $player[ $key ] ) && is_numeric( $player[ $key ] ) ? (int) min( 99, max( 0, $player[ $key ] ) ) : 0;
 	};
-	$card  = isset( $player['card'] ) ? $player['card'] : '';
+	$minute = static function ( $key ) use ( $player ) {
+		return isset( $player[ $key ] ) && is_string( $player[ $key ] ) ? gaffr_match_minute( mb_substr( gaffr_field( $player, $key ), 0, 20 ) ) : null;
+	};
+	$card   = isset( $player['card'] ) ? $player['card'] : '';
 	return array(
 		'goals'    => $count( 'goals' ),
 		'ownGoals' => $count( 'ownGoals' ),
 		'card'     => in_array( $card, array( 'yellow', 'second-yellow', 'red', 'yellow-red' ), true ) ? $card : '',
+		'on'       => $minute( 'on' ),
+		'off'      => $minute( 'off' ),
 	);
 }
 
@@ -355,7 +370,7 @@ function gaffr_get_lineup_players( $attributes ) {
 /**
  * Get the live blog that a lineup follows.
  *
- * Goals and cards entered by hand stay until the live blog is chosen over them.
+ * What was entered by hand stays until the live blog is chosen over it.
  *
  * @param array    $attributes Block attributes.
  * @param string[] $ids        Live blogs in the post. See gaffr_get_liveblog_ids().
@@ -363,7 +378,8 @@ function gaffr_get_lineup_players( $attributes ) {
  */
 function gaffr_get_lineup_followed_id( $attributes, $ids ) {
 	foreach ( gaffr_get_lineup_players( $attributes ) as $player ) {
-		if ( array_filter( gaffr_get_typed_marks( $player ) ) ) {
+		$marks = gaffr_get_typed_marks( $player );
+		if ( array_filter( $marks ) || isset( $marks['on'] ) || isset( $marks['off'] ) ) {
 			return '';
 		}
 	}
@@ -537,11 +553,13 @@ function gaffr_get_mark_icons() {
 		$icons[ $kind ] = gaffr_icon( isset( $kinds[ $kind ] ) ? $kinds[ $kind ]['icon'] : $kind );
 	}
 	$icons['own-goal'] = $icons['goal'];
+	$icons['sub-on']   = gaffr_icon( 'sub-on' );
+	$icons['sub-off']  = gaffr_icon( 'sub-off' );
 	return $icons;
 }
 
 /**
- * Render the goals and cards of a player.
+ * Render the goals, cards and substitutions of a player.
  *
  * The same markup is printed with the page and sent to open pages.
  *
@@ -567,27 +585,38 @@ function gaffr_render_marks( $marks ) {
 		/* translators: %s: number of goals. */
 		$texts = array( 'goal' => sprintf( _n( '%s goal', '%s goals', $marks['goals'], 'gaffr' ), number_format_i18n( $marks['goals'] ) ) ) + $texts;
 	}
-	if ( ! $texts ) {
-		return '';
-	}
-
-	$types  = array_keys( $texts );
-	$icons  = gaffr_get_mark_icons();
 	$labels = array(
 		'goal'     => array( '', $marks['goals'] ),
 		'own-goal' => array( gaffr_own_goal_abbreviation(), $marks['ownGoals'] ),
 	);
-	$heard  = array_shift( $texts );
+	foreach ( array(
+		/* translators: %s: minute, such as 64'. */
+		'on'  => array( __( 'came on', 'gaffr' ), __( 'came on %s', 'gaffr' ) ),
+		/* translators: %s: minute, such as 64'. */
+		'off' => array( __( 'went off', 'gaffr' ), __( 'went off %s', 'gaffr' ) ),
+	) as $key => list( $text, $with_minute ) ) {
+		if ( null !== $marks[ $key ] ) {
+			$texts[ 'sub-' . $key ]  = '' === $marks[ $key ] ? $text : sprintf( $with_minute, $marks[ $key ] );
+			$labels[ 'sub-' . $key ] = array( $marks[ $key ], 1 );
+		}
+	}
+	if ( ! $texts ) {
+		return '';
+	}
+
+	$types = array_keys( $texts );
+	$icons = gaffr_get_mark_icons();
+	$heard = array_shift( $texts );
 	foreach ( $texts as $text ) {
 		/* translators: 1: such as "2 goals", 2: such as "yellow card". */
 		$heard = sprintf( __( '%1$s, %2$s', 'gaffr' ), $heard, $text );
 	}
-	$html = '<span class="gaffr-visually-hidden">' . esc_html( $heard ) . '</span>';
+	$html = '<span class="gaffr-visually-hidden">' . gaffr_minute( $heard ) . '</span>';
 	foreach ( $types as $type ) {
 		list( $label, $count ) = isset( $labels[ $type ] ) ? $labels[ $type ] : array( '', 1 );
 		$label                .= $count > 1 ? ' ×' . number_format_i18n( $count ) : '';
 
-		$html .= '<span class="gaffr-lineup__mark gaffr-lineup__mark--' . $type . '" aria-hidden="true">' . $icons[ $type ] . esc_html( trim( $label ) ) . '</span>';
+		$html .= '<span class="gaffr-lineup__mark gaffr-lineup__mark--' . $type . '" aria-hidden="true">' . $icons[ $type ] . gaffr_minute( trim( $label ) ) . '</span>';
 	}
 	return $html;
 }

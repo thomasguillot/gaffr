@@ -276,11 +276,14 @@ async function checkMatch( context, { post, url } ) {
 		}
 	} );
 
-	const publish = async ( { minute, kind, team, name } ) => {
+	const publish = async ( { minute, kind, team, name, off } ) => {
 		await form.getByLabel( 'Minute or time' ).fill( minute );
 		await chooseOption( page, form, 'Change type', kind );
 		await form.getByRole( 'button', { name: team, exact: true } ).click();
-		await form.getByLabel( 'Player' ).fill( name );
+		await form.getByLabel( off ? 'Player on' : 'Player' ).fill( name );
+		if ( off ) {
+			await form.getByLabel( 'Player off' ).fill( off );
+		}
 		await page.keyboard.press( 'ControlOrMeta+Enter' );
 		await getRow( name ).waitFor();
 		await settle();
@@ -406,6 +409,18 @@ async function checkMatch( context, { post, url } ) {
 	);
 
 	await publish( {
+		minute: '35',
+		kind: 'Substitution',
+		team: 'Home Side',
+		name: 'Sorrel',
+		off: 'Abney',
+	} );
+	await checkMarks(
+		'A substitution marks who comes on and who goes off',
+		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal, went off 35′; Sorrel: came on 35′'
+	);
+
+	await publish( {
 		minute: '40',
 		kind: 'Red card',
 		team: 'Home Side',
@@ -423,14 +438,17 @@ async function checkMatch( context, { post, url } ) {
 		.focus();
 	const tools = page.getByRole( 'toolbar', { name: 'Block tools' } );
 	const popover = page.locator( '.gaffr-lineup-popover' );
-	await tools.getByRole( 'button', { name: 'Goals and cards' } ).click();
+	await tools
+		.getByRole( 'button', { name: 'Goals, cards, and substitutions' } )
+		.click();
 	await popover.getByRole( 'button', { name: 'Enter Manually' } ).click();
 	await popover.getByRole( 'button', { name: 'Increment' } ).first().click();
 	await popover.getByLabel( 'Card' ).selectOption( 'Red card' );
+	await popover.getByLabel( 'Came on' ).fill( '50' );
 	const typed =
-		'Birch: 1 goal, red card; Finch: 1 goal; Dale: yellow card; Abney: 1 own goal';
+		'Birch: 1 goal, red card, came on 50′; Finch: 1 goal; Dale: yellow card; Abney: 1 own goal, went off 35′; Sorrel: came on 35′';
 	check(
-		'Entered manually, a player gets a goal and a card, and the others keep theirs',
+		'Entered manually, a player gets a goal, a card and a minute, and the others keep theirs',
 		( await readMarks( lineups ) ) === typed,
 		await readMarks( lineups )
 	);

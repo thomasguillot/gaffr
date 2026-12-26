@@ -360,8 +360,8 @@ async function checkEditing( context, { user, post }, isLocked ) {
 			);
 		check(
 			'A locked lineup still takes a captain, goals, cards and notes, but no moves',
-			[ 'Captain', 'Goals and cards', 'Add note' ].every( ( name ) =>
-				names.includes( name )
+			[ 'Captain', 'Goals, cards, and substitutions', 'Add note' ].every(
+				( name ) => names.includes( name )
 			) &&
 				! [ 'Swap with next player', 'Change formation' ].some(
 					( name ) => names.includes( name )

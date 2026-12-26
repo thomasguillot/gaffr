@@ -23,7 +23,7 @@ import {
 	getTypedMarks,
 } from '../src/shared/lineups';
 
-const NONE = { goals: 0, ownGoals: 0, card: '' };
+const NONE = { goals: 0, ownGoals: 0, card: '', on: null, off: null };
 const goalBy = ( name, side = 'home' ) => ( { side, type: 'goal', name } );
 
 describe( 'the same as in PHP', () => {
@@ -67,6 +67,7 @@ describe( 'marks entered by hand', () => {
 		[ 'too many', { goals: 1e9, ownGoals: -3 }, { ...NONE, goals: 99 } ],
 		[ 'other types', { goals: [ 2 ], ownGoals: {}, card: 1 }, NONE ],
 		[ 'an unknown card', { card: 'blue' }, NONE ],
+		[ 'a minute', { on: '64', off: 7 }, { ...NONE, on: '64' } ],
 	] )( 'reads %s', ( name, player, expected ) => {
 		expect( getTypedMarks( player ) ).toEqual( expected );
 	} );
@@ -97,8 +98,17 @@ describe( 'marks entered by hand', () => {
 
 	it( 'reads out goals and cards', () => {
 		expect(
-			describeMarks( { goals: 2, ownGoals: 1, card: 'yellow-red' } )
-		).toBe( '2 goals, 1 own goal, yellow card, red card' );
+			describeMarks( {
+				...NONE,
+				goals: 2,
+				ownGoals: 1,
+				card: 'yellow-red',
+				on: '46',
+				off: '',
+			} )
+		).toBe(
+			'2 goals, 1 own goal, yellow card, red card, came on 46′, went off'
+		);
 	} );
 } );
 
@@ -107,6 +117,11 @@ describe( 'getLineupFollowedId', () => {
 		[ 'the live blog in the post', {}, 'a' ],
 		[ 'none when entered manually', { source: 'manual' }, '' ],
 		[ 'none once a goal is entered', { bench: [ { goals: 1 } ] }, '' ],
+		[
+			'none once a substitution is entered',
+			{ bench: [ { on: '' } ] },
+			'',
+		],
 		[ 'the live blog at no goals', { bench: [ { goals: 0 } ] }, 'a' ],
 	] )( 'is %s', ( name, attributes, expected ) => {
 		expect( getLineupFollowedId( attributes, [ 'a', 'b' ] ) ).toBe(
@@ -121,19 +136,23 @@ describe( 'getPlayerProblem', () => {
 		kind: 'goal',
 		team: side,
 		player,
-		mark: goalBy( player, side ),
+		marks: [ goalBy( player, side ) ],
 	} );
 	it.each( [
 		[ 'found', goal( 'A. Silva' ), '' ],
 		[ 'nobody', goal( 'Vintner' ), 'nobody' ],
 		[ 'several', goal( 'Silva' ), 'several' ],
 		[ 'a team without a lineup', goal( 'Vintner', 'away' ), '' ],
+		[ 'no team', { kind: 'red-card', player: 'Silva', marks: [] }, 'team' ],
 		[
-			'no team',
-			{ kind: 'red-card', player: 'Silva', mark: null },
-			'team',
+			'one of two players',
+			{
+				...goal( 'Ana Silva' ),
+				marks: [ goalBy( 'Ana Silva' ), goalBy( 'Vintner' ) ],
+			},
+			'nobody',
 		],
-		[ 'no player', { kind: 'red-card', player: '', mark: null }, '' ],
+		[ 'no player', { kind: 'red-card', player: '', marks: [] }, '' ],
 	] )( 'is right for %s', ( name, entry, expected ) => {
 		expect( getPlayerProblem( entry, lineups ) ).toBe( expected );
 	} );

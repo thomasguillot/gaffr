@@ -302,12 +302,14 @@
 				{
 					"side": "home",
 					"type": "goal",
-					"name": "Kestrelby"
+					"name": "Kestrelby",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "goal",
-					"name": "R. Kestrelby"
+					"name": "R. Kestrelby",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -315,7 +317,9 @@
 				"1": {
 					"goals": 2,
 					"ownGoals": 0,
-					"card": ""
+					"card": "",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -325,7 +329,8 @@
 				{
 					"side": "away",
 					"type": "goal",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -337,7 +342,8 @@
 				{
 					"side": "home",
 					"type": "goal",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "",
@@ -349,7 +355,8 @@
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -357,7 +364,9 @@
 				"0": {
 					"goals": 0,
 					"ownGoals": 0,
-					"card": "yellow"
+					"card": "yellow",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -367,12 +376,14 @@
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -380,7 +391,9 @@
 				"0": {
 					"goals": 0,
 					"ownGoals": 0,
-					"card": "second-yellow"
+					"card": "second-yellow",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -390,17 +403,20 @@
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "red-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -408,7 +424,9 @@
 				"0": {
 					"goals": 0,
 					"ownGoals": 0,
-					"card": "second-yellow"
+					"card": "second-yellow",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -418,12 +436,14 @@
 				{
 					"side": "home",
 					"type": "red-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -431,7 +451,9 @@
 				"0": {
 					"goals": 0,
 					"ownGoals": 0,
-					"card": "yellow-red"
+					"card": "yellow-red",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -441,7 +463,8 @@
 				{
 					"side": "home",
 					"type": "red-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -449,7 +472,9 @@
 				"0": {
 					"goals": 0,
 					"ownGoals": 0,
-					"card": "red"
+					"card": "red",
+					"on": null,
+					"off": null
 				}
 			}
 		},
@@ -459,22 +484,26 @@
 				{
 					"side": "home",
 					"type": "goal",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "own-goal",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "yellow-card",
-					"name": "Marsh"
+					"name": "Marsh",
+					"minute": "5'"
 				},
 				{
 					"side": "home",
 					"type": "goal",
-					"name": "Nobody"
+					"name": "Nobody",
+					"minute": "5'"
 				}
 			],
 			"side": "home",
@@ -482,9 +511,139 @@
 				"0": {
 					"goals": 1,
 					"ownGoals": 1,
-					"card": "yellow"
+					"card": "yellow",
+					"on": null,
+					"off": null
 				}
 			}
+		},
+		{
+			"name": "one on and one off",
+			"events": [
+				{
+					"side": "home",
+					"type": "sub-on",
+					"name": "R. Kestrelby",
+					"minute": "64'"
+				},
+				{
+					"side": "home",
+					"type": "sub-off",
+					"name": "Marsh",
+					"minute": "64'"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "",
+					"on": null,
+					"off": "64'"
+				},
+				"1": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "",
+					"on": "64'",
+					"off": null
+				}
+			}
+		},
+		{
+			"name": "on, a goal, and off again",
+			"events": [
+				{
+					"side": "home",
+					"type": "sub-on",
+					"name": "Marsh",
+					"minute": "46'"
+				},
+				{
+					"side": "home",
+					"type": "goal",
+					"name": "Marsh",
+					"minute": "60'"
+				},
+				{
+					"side": "home",
+					"type": "sub-off",
+					"name": "Marsh",
+					"minute": "80'"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 1,
+					"ownGoals": 0,
+					"card": "",
+					"on": "46'",
+					"off": "80'"
+				}
+			}
+		},
+		{
+			"name": "the last time of two",
+			"events": [
+				{
+					"side": "home",
+					"type": "sub-off",
+					"name": "Marsh",
+					"minute": "20'"
+				},
+				{
+					"side": "home",
+					"type": "sub-off",
+					"name": "Marsh",
+					"minute": "70'"
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "",
+					"on": null,
+					"off": "70'"
+				}
+			}
+		},
+		{
+			"name": "a substitution without a minute",
+			"events": [
+				{
+					"side": "home",
+					"type": "sub-on",
+					"name": "Marsh",
+					"minute": ""
+				}
+			],
+			"side": "home",
+			"expected": {
+				"0": {
+					"goals": 0,
+					"ownGoals": 0,
+					"card": "",
+					"on": "",
+					"off": null
+				}
+			}
+		},
+		{
+			"name": "a substitution of the other team",
+			"events": [
+				{
+					"side": "away",
+					"type": "sub-on",
+					"name": "Marsh",
+					"minute": "64'"
+				}
+			],
+			"side": "home",
+			"expected": {}
 		}
 	],
 	"sides": [

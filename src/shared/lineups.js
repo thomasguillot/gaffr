@@ -109,18 +109,20 @@ function getCard( { yellow, red } ) {
 }
 
 /**
- * Count the goals and cards of the players in a lineup.
+ * Count the goals and cards of the players in a lineup, and find when they came on
+ * and went off.
  *
- * @param {Object[]} events What the entries say about players: side, type and name.
+ * @param {Object[]} events What the entries say about players: side, type, name and
+ *                          minute, in the order of play.
  * @param {string}   side   Side of the lineup, or an empty string.
  * @param {string[]} names  Names of the players, substitutes last.
- * @return {Object} Marks keyed by place: goals, ownGoals and card.
+ * @return {Object} Marks keyed by place. See getTypedMarks().
  */
 export function countMarks( events, side, names ) {
 	const words = getWords( names );
 	const found = new Map();
 	const counts = {};
-	for ( const { type, name } of events.filter(
+	for ( const { type, name, minute } of events.filter(
 		( event ) => event.side === side
 	) ) {
 		if ( ! found.has( name ) ) {
@@ -129,7 +131,9 @@ export function countMarks( events, side, names ) {
 		const [ place, ...others ] = found.get( name );
 		if ( place !== undefined && ! others.length ) {
 			counts[ place ] ??= {};
-			counts[ place ][ type ] = ( counts[ place ][ type ] ?? 0 ) + 1;
+			counts[ place ][ type ] = type.startsWith( 'sub-' )
+				? minute
+				: ( counts[ place ][ type ] ?? 0 ) + 1;
 		}
 	}
 	return Object.fromEntries(
@@ -142,16 +146,20 @@ export function countMarks( events, side, names ) {
 					yellow: count[ 'yellow-card' ] ?? 0,
 					red: count[ 'red-card' ] ?? 0,
 				} ),
+				on: count[ 'sub-on' ] ?? null,
+				off: count[ 'sub-off' ] ?? null,
 			},
 		] )
 	);
 }
 
 /**
- * Get the goals and card that were entered for a player by hand.
+ * Get what was entered for a player by hand: goals, a card, and the minutes in which
+ * the player came on and went off. Those are empty when they are not known, and null
+ * for a player who did not.
  *
  * @param {Object} player Player.
- * @return {{goals: number, ownGoals: number, card: string}} Marks.
+ * @return {{goals: number, ownGoals: number, card: string, on: ?string, off: ?string}} Marks.
  */
 export function getTypedMarks( player ) {
 	const count = ( value ) =>
@@ -162,11 +170,13 @@ export function getTypedMarks( player ) {
 		goals: count( player?.goals ),
 		ownGoals: count( player?.ownGoals ),
 		card: CARDS.includes( player?.card ) ? player.card : '',
+		on: typeof player?.on === 'string' ? player.on : null,
+		off: typeof player?.off === 'string' ? player.off : null,
 	};
 }
 
-export const hasMarks = ( { goals, ownGoals, card } ) =>
-	goals > 0 || ownGoals > 0 || card !== '';
+export const hasMarks = ( { goals, ownGoals, card, on, off } ) =>
+	goals > 0 || ownGoals > 0 || card !== '' || on !== null || off !== null;
 
 export const getPlayers = ( { players = [], bench = [] } ) => [
 	...players,
@@ -227,19 +237,25 @@ export function getLineupSides( lineups, names ) {
  *                  or when there is nothing to show.
  */
 export function getPlayerProblem( entry, lineups ) {
-	const { kind, team, player, mark } = entry;
-	if ( ! mark ) {
+	const { kind, team, player, playerOff, marks = [] } = entry;
+	if ( ! marks.length ) {
 		const isMissing =
-			player && ! team && [ 'yellow-card', 'red-card' ].includes( kind );
+			( player || playerOff ) &&
+			! team &&
+			[ 'yellow-card', 'red-card', 'substitution' ].includes( kind );
 		return isMissing && lineups.length ? 'team' : '';
 	}
-	const found = lineups
-		.filter( ( { side } ) => side === mark.side )
-		.map(
-			( { names } ) => findPlayer( mark.name, getWords( names ) ).length
-		);
-	if ( ! found.length || found.includes( 1 ) ) {
-		return '';
-	}
-	return found.some( Boolean ) ? 'several' : 'nobody';
+	const problems = marks.map( ( mark ) => {
+		const found = lineups
+			.filter( ( { side } ) => side === mark.side )
+			.map(
+				( { names } ) =>
+					findPlayer( mark.name, getWords( names ) ).length
+			);
+		if ( ! found.length || found.includes( 1 ) ) {
+			return '';
+		}
+		return found.some( Boolean ) ? 'several' : 'nobody';
+	} );
+	return problems.find( Boolean ) ?? '';
 }

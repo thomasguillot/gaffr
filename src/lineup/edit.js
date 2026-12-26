@@ -493,7 +493,7 @@ export default function Edit( props ) {
 				{ isLinked && ! side && ! isPreview && (
 					<p className="gaffr-lineup__hint">
 						{ __(
-							'To show the goals and cards of the live blog, choose Home or Away in the toolbar.',
+							'To show what the live blog says about these players, choose Home or Away in the toolbar.',
 							'gaffr'
 						) }
 					</p>

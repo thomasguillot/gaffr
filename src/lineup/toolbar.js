@@ -66,12 +66,12 @@ function FieldPopover( { anchor, onClose, variant, ...props } ) {
 }
 
 /**
- * Enters the goals and card of a player, or shows those of the live blog.
+ * Enters the goals, card and substitutions of a player, or shows those of the live blog.
  *
  * @param {Object}        props
  * @param {Element}       props.anchor      Element of the player.
  * @param {Function}      props.onClose     Closes the popover.
- * @param {Object}        props.marks       Goals, own goals and card.
+ * @param {Object}        props.marks       See getTypedMarks().
  * @param {Function}      props.onChange    Called with the new marks.
  * @param {boolean}       props.isFollowing Whether they come from the live blog.
  * @param {Function|null} props.onSource    Changes between the two. Null without a
@@ -103,6 +103,20 @@ function MarksPopover( {
 			/>
 		</FlexBlock>
 	);
+	const getMinute = ( key, label ) => (
+		<FlexBlock>
+			<TextControl
+				__next40pxDefaultSize
+				label={ label }
+				placeholder={ __( '64’', 'gaffr' ) }
+				maxLength={ 20 }
+				value={ marks[ key ] ?? '' }
+				onChange={ ( value ) =>
+					onChange( { ...marks, [ key ]: value || null } )
+				}
+			/>
+		</FlexBlock>
+	);
 	return (
 		// Below the goals and cards on the pitch, which change with it.
 		<FormPopover anchor={ anchor } onClose={ onClose } offset={ 32 }>
@@ -120,7 +134,7 @@ function MarksPopover( {
 										describeMarks( marks )
 									)
 								: __(
-										'No goals or cards in the live blog.',
+										'Nothing in the live blog about this player.',
 										'gaffr'
 									) }
 						</p>
@@ -170,6 +184,10 @@ function MarksPopover( {
 								onChange( { ...marks, card } )
 							}
 						/>
+						<Flex gap={ 3 }>
+							{ getMinute( 'on', __( 'Came on', 'gaffr' ) ) }
+							{ getMinute( 'off', __( 'Went off', 'gaffr' ) ) }
+						</Flex>
 					</>
 				) }
 				{ onSource && (
@@ -407,7 +425,10 @@ export function PlayerMenu( {
 					/>
 					<ToolbarButton
 						icon={ getKindIcon( 'goal' ) }
-						label={ __( 'Goals and cards', 'gaffr' ) }
+						label={ __(
+							'Goals, cards, and substitutions',
+							'gaffr'
+						) }
 						{ ...getToggleProps( 'marks' ) }
 					/>
 					<ToolbarButton
@@ -455,10 +476,7 @@ export function PlayerMenu( {
 					anchor={ anchor }
 					onClose={ closePopover }
 					label={ __( 'Note', 'gaffr' ) }
-					help={ __(
-						'Such as the minute of a substitution.',
-						'gaffr'
-					) }
+					help={ __( 'Such as an injury or a position.', 'gaffr' ) }
 					value={ player.note ?? '' }
 					onChange={ onNote }
 				/>

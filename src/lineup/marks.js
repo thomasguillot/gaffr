@@ -2,18 +2,27 @@ import { __, _n, _x, sprintf } from '@wordpress/i18n';
 
 import { getPlayers, getTypedMarks } from '../shared/lineups';
 
+// Shows a minute as gaffr_match_minute() and gaffr_minute() do in PHP.
+const toMinute = ( text ) =>
+	text
+		.trim()
+		.replace( /^(\p{Nd}{1,3}(?:\s*\+\s*\p{Nd}{1,2})?)['’′]?$/u, '$1′' )
+		.replace( /\s*\+\s*/, '+' );
+
 /**
- * Describe the goals and cards of a player.
+ * Describe the goals, cards and substitutions of a player.
  *
  * Mirrors gaffr_render_marks() in includes/players.php.
  *
- * @param {Object} marks          Marks.
- * @param {number} marks.goals    Goals.
- * @param {number} marks.ownGoals Own goals.
- * @param {string} marks.card     Card.
+ * @param {Object}  marks          Marks.
+ * @param {number}  marks.goals    Goals.
+ * @param {number}  marks.ownGoals Own goals.
+ * @param {string}  marks.card     Card.
+ * @param {?string} marks.on       Minute in which the player came on.
+ * @param {?string} marks.off      Minute in which the player went off.
  * @return {Object[]} Parts: type, text, and the label next to the icon.
  */
-export function getParts( { goals, ownGoals, card } ) {
+export function getParts( { goals, ownGoals, card, on, off } ) {
 	const yellow = {
 		type: 'yellow-card',
 		text: __( 'yellow card', 'gaffr' ),
@@ -31,6 +40,12 @@ export function getParts( { goals, ownGoals, card } ) {
 		'yellow-red': [ yellow, red ],
 	};
 	const times = ( count ) => ( count > 1 ? '×' + count : '' );
+	const getMinute = ( type, minute, text, withMinute ) =>
+		minute !== null && {
+			type,
+			text: minute ? sprintf( withMinute, toMinute( minute ) ) : text,
+			label: toMinute( minute ),
+		};
 	return [
 		goals > 0 && {
 			type: 'goal',
@@ -56,6 +71,20 @@ export function getParts( { goals, ownGoals, card } ) {
 				.join( ' ' ),
 		},
 		...( cards[ card ] ?? [] ),
+		getMinute(
+			'sub-on',
+			on,
+			__( 'came on', 'gaffr' ),
+			/* translators: %s: minute, such as 64'. */
+			__( 'came on %s', 'gaffr' )
+		),
+		getMinute(
+			'sub-off',
+			off,
+			__( 'went off', 'gaffr' ),
+			/* translators: %s: minute, such as 64'. */
+			__( 'went off %s', 'gaffr' )
+		),
 	].filter( Boolean );
 }
 
@@ -72,18 +101,21 @@ export const describeMarks = ( marks ) =>
 		);
 
 /**
- * Set the goals and card of a player, without fields for what there is not.
+ * Set what a player did, without fields for what there is not.
  *
  * @param {Object} player Player.
- * @param {Object} marks  Marks: goals, ownGoals and card.
+ * @param {Object} marks  See getTypedMarks().
  * @return {Object} Player.
  */
 export function setMarks( player, marks ) {
-	const { goals, ownGoals, card, ...others } = player;
+	const { goals, ownGoals, card, on, off, ...others } = player;
 	return {
 		...others,
 		...Object.fromEntries(
-			Object.entries( marks ).filter( ( [ , value ] ) => value )
+			Object.entries( marks ).filter(
+				( [ key, value ] ) =>
+					value || ( value === '' && key !== 'card' )
+			)
 		),
 	};
 }
