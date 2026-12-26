@@ -20,7 +20,7 @@ A post can have more than one. Each keeps its own entries.
 | --- | --- |
 | **Not started** | They look about every five minutes, so you can publish before the start. |
 | **Live** | They look at the interval you set. |
-| **Paused** | The same, but readers see that there is a break. |
+| **Paused** | The same, but readers see that there is a break. Use it for an interruption, such as bad weather, and not for halftime. |
 | **Ended** | They stop looking. |
 
 Change it at the top of the block or with **Change status** in the toolbar. It takes effect at once, without saving the post.

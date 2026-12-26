@@ -32,6 +32,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import DeletedEntries from './deleted-entries';
 import Entry from './entry';
 import EntryForm from './entry-form';
+import isMinuteForgotten from './forgotten-minute';
 import toBlocks from './export';
 import {
 	dropUnsent,
@@ -227,12 +228,15 @@ function UnsentEntry( { item, labels, onRestore } ) {
 	);
 }
 
-function getStatusChoices() {
-	return Object.entries( getStatuses() ).map( ( [ value, label ] ) => ( {
+const getStatusChoices = () =>
+	Object.entries( getStatuses() ).map( ( [ value, label ] ) => ( {
 		value,
 		label,
+		info:
+			value === 'paused'
+				? __( 'For an interruption, such as bad weather', 'gaffr' )
+				: undefined,
 	} ) );
-}
 
 /**
  * The status in the block, which opens the same choice as the one in the toolbar.
@@ -282,9 +286,7 @@ function StatusMenu( { value, onChange, isUnknown } ) {
 					accessibleWhenDisabled: true,
 				} }
 				value={ value }
-				choices={ Object.entries( statuses ).map(
-					( [ status, label ] ) => ( { value: status, label } )
-				) }
+				choices={ getStatusChoices() }
 				onChange={ onChange }
 			/>
 		</BlockControls>
@@ -403,6 +405,7 @@ function LiveBlog( {
 	const [ formKey, setFormKey ] = useState( 0 );
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
+	const [ isAsked, setIsAsked ] = useState( false );
 	const [ isReminded, setIsReminded ] = useState( false );
 	const [ edited, setEdited ] = useState( [] );
 	// Entries that are open for editing, which stay when someone else deletes them.
@@ -482,6 +485,19 @@ function LiveBlog( {
 		if ( isPublishing ) {
 			return;
 		}
+		if (
+			! isAsked &&
+			isMinuteForgotten( draft, entries, attributes ) &&
+			status === 'live'
+		) {
+			setIsAsked( true );
+			contentRef.current
+				?.closest( '.gaffr-entry-form' )
+				.querySelector( '.gaffr-entry-form__minute input' )
+				.focus();
+			return;
+		}
+		setIsAsked( false );
 		const sent = {
 			id: String( Date.now() ),
 			entry: draft,
@@ -845,6 +861,17 @@ function LiveBlog( {
 				) }
 				{ ! isInPattern && (
 					<div className="gaffr-liveblog__composer">
+						{ isAsked && ! draft.minute && (
+							<Notice
+								status="warning"
+								onRemove={ () => setIsAsked( false ) }
+							>
+								{ __(
+									'This entry has no minute. Type one, or publish it again to go without.',
+									'gaffr'
+								) }
+							</Notice>
+						) }
 						{ formError && (
 							<Notice
 								status="error"
@@ -883,6 +910,7 @@ function LiveBlog( {
 							sport={ sport }
 							teams={ teams }
 							lineups={ lineups }
+							entries={ entries }
 							contentRef={ contentRef }
 						/>
 					</div>
@@ -914,6 +942,7 @@ function LiveBlog( {
 								sport={ sport }
 								teams={ teams }
 								lineups={ lineups }
+								entries={ entries }
 								showKinds={ showKinds }
 								timeFormat={ timeFormat }
 								onEdit={ () => {

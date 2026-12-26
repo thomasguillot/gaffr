@@ -41,7 +41,7 @@ From now on you only publish entries. You do not save the post.
 
 ## A goal
 
-1. Type the minute and what happened.
+1. Type the minute and what happened. If you forget the minute during play, the block asks once.
 2. Choose **Type**, then **Goal**.
 3. Choose the team.
 4. Start typing the player. The names come from the lineup.
@@ -57,7 +57,7 @@ That one entry does all of this:
 
 ![The scoreboard in the editor: 1–1 after 51 minutes, with Kerrigan and an own goal by Molina-Tate under the teams](../images/live-blog-score.png)
 
-For an own goal, choose the team that **gets** the goal, and type **(og)** after the player. For a penalty, type **(pen)**. The scoreboard shows it after the minute.
+For an own goal, choose the team that **gets** the goal, and type **(og)** after the player. For a penalty, choose the name with **(pen)**, or type it. The scoreboard shows it after the minute.
 
 A goal without a team is not counted. The editor says so under the entry.
 
@@ -65,14 +65,14 @@ A goal without a team is not counted. The editor says so under the entry.
 
 | Type | What follows |
 | --- | --- |
-| None, or **Update** | Nothing. Most of a live blog is this. |
+| **None** | Nothing. Most of a live blog is this. |
 | **Goal** | Score, scorers, timeline and lineup |
 | **Yellow card**, **Red card** | The player in the lineup. The second yellow card of a player says so everywhere. |
 | **Substitution** | **Player on** and **Player off** get an arrow and the minute in the lineup |
 | **VAR review** | Nothing by itself. It is there to say that everybody is waiting. |
 | **Kickoff**, **Halftime**, **Full time** | The scoreboard shows the words in place of the minute. Halftime and Full time print the score by themselves. |
 
-An entry shows in the timeline when it is a key event. A goal is one from the start. For the rest, such as a red card, choose the star.
+An entry shows in the timeline when it is a key event. A goal, a red card and a second yellow card are from the start. For the rest, choose the star.
 
 If the video assistant takes a goal away, edit the goal and change its type to **VAR review**. The score goes back by itself.
 

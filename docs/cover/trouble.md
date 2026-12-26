@@ -53,7 +53,7 @@ Set it back to **Live**. Readers who had the page open have to reload it, becaus
 
 ## The match is delayed, or stopped
 
-Set the live blog to **Paused**. Pages keep asking, so readers hear about it when it goes on. To say why, publish an entry, or type it in the scoreboard's status.
+Set the live blog to **Paused**. Pages keep asking, so readers hear about it when it goes on. To say why, publish an entry, or type it on the scoreboard in place of the minute.
 
 ## Somebody took over my post
 

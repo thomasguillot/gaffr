@@ -85,6 +85,7 @@ function getHint( entry, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away, if known.
  * @param {Object[]} props.lineups     Lineups in the post.
+ * @param {Object[]} props.entries     Published entries.
  * @param {boolean}  props.showKinds   Whether to show the chip.
  * @param {string}   props.timeFormat  "label" or "clock".
  * @param {Function} props.onEdit      Called when editing starts.
@@ -101,6 +102,7 @@ export default function Entry( {
 	sport,
 	teams,
 	lineups,
+	entries,
 	showKinds,
 	timeFormat,
 	onEdit,
@@ -272,6 +274,9 @@ export default function Entry( {
 					sport={ sport }
 					teams={ teams }
 					lineups={ lineups }
+					entries={ entries.filter(
+						( { id: other } ) => other !== entry.id
+					) }
 					contentRef={ contentRef }
 				/>
 			</li>
@@ -340,6 +345,8 @@ export default function Entry( {
 				toggleProps={ {
 					ref: optionsButton,
 					size: 'small',
+					// On a touch screen, the first tap would only show it.
+					showTooltip: false,
 					'aria-describedby': id,
 				} }
 			>

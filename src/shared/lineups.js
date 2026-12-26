@@ -263,3 +263,28 @@ export function getPlayerProblem( entry, lineups ) {
 	} );
 	return problems.find( Boolean ) ?? '';
 }
+
+/**
+ * Whether a yellow card is for a player who has one already.
+ *
+ * gaffr_add_match_facts() in PHP decides what readers see. This is for an entry that is
+ * being written.
+ *
+ * @param {Object}   entry   Entry that is being written.
+ * @param {Object[]} entries Published entries, without this one.
+ * @return {boolean} Whether it is.
+ */
+export function isSecondYellow( entry, entries ) {
+	const { kind, team, player } = entry;
+	const words = getNameWords( player ?? '' );
+	return (
+		kind === 'yellow-card' &&
+		words.length > 0 &&
+		entries.some(
+			( other ) =>
+				other.kind === kind &&
+				other.team === team &&
+				isSame( getNameWords( other.player ), words )
+		)
+	);
+}

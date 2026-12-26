@@ -26,13 +26,14 @@ import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 import PlayerField from './player-field';
 import PublishTime from './publish-time';
 import { hasPoints, hasTeam } from '../shared/kinds';
+import { isSecondYellow } from '../shared/lineups';
 import { TypeDropdown } from '../shared/type-menu';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
 
 /**
  * Get the players to suggest: those of the team, and for a goal the others as
- * scorers of an own goal.
+ * scorers of an own goal, and those of the team from the penalty spot.
  *
  * @param {Object}   entry      Entry.
  * @param {string}   entry.kind Kind slug.
@@ -54,11 +55,10 @@ function getSuggestions( { kind, team }, teams, lineups ) {
 		return [];
 	}
 	const abbreviation = _x( 'OG', 'own goal, abbreviated', 'gaffr' );
+	const own = getNames( ( side ) => side === team );
 	const others = kind === 'goal' ? getNames( ( side ) => side !== team ) : [];
 	return [
-		...getNames( ( side ) => side === team ).map( ( value ) => ( {
-			value,
-		} ) ),
+		...own.map( ( value ) => ( { value } ) ),
 		...others.map( ( name ) => ( {
 			value: name + ' (' + abbreviation.toLowerCase() + ')',
 			label: sprintf(
@@ -66,6 +66,14 @@ function getSuggestions( { kind, team }, teams, lineups ) {
 				__( 'Own goal by %s', 'gaffr' ),
 				teams?.[ team === 'home' ? 'away' : 'home' ] ?? ''
 			),
+		} ) ),
+		...( kind === 'goal' ? own : [] ).map( ( name ) => ( {
+			value:
+				name +
+				' (' +
+				_x( 'pen', 'penalty, abbreviated', 'gaffr' ) +
+				')',
+			label: __( 'Penalty', 'gaffr' ),
 		} ) ),
 	];
 }
@@ -85,6 +93,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
+ * @param {Object[]} props.entries     Published entries, without this one.
  * @param {Object}   props.contentRef  Ref for the text field.
  */
 export default function EntryForm( {
@@ -99,6 +108,7 @@ export default function EntryForm( {
 	sport,
 	teams,
 	lineups,
+	entries,
 	contentRef,
 } ) {
 	const id = useInstanceId( EntryForm, 'gaffr-entry-form' );
@@ -130,28 +140,22 @@ export default function EntryForm( {
 		}
 	};
 
-	const changeKind = ( kind ) => {
-		// A goal belongs in the timeline, which shows the key events.
-		const isNew = ! onCancel && teams;
-		const isGoal = hasPoints( kind );
-		const pinned =
-			isNew && ( isGoal || hasPoints( value.kind ) )
-				? isGoal
-				: value.pinned || ( isGoal && !! value.team );
-		onChange( { kind, pinned } );
+	// Goals, and what sends a player off, belong in the timeline, which shows the key
+	// events. In an entry that is published already, only once the team is known.
+	const changeEvent = ( changes ) => {
+		const next = { ...value, ...changes };
+		const isKeyEvent = ( entry ) =>
+			( ! onCancel || !! entry.team ) &&
+			( hasPoints( entry.kind ) ||
+				entry.kind === 'red-card' ||
+				isSecondYellow( entry, entries ) );
+		const isKey = isKeyEvent( next );
+		const hasChanged = isKey !== isKeyEvent( value );
+		if ( hasChanged && ( onCancel ? isKey : teams ) ) {
+			next.pinned = isKey;
+		}
+		onChange( { ...changes, pinned: next.pinned } );
 	};
-
-	const changeTeam = ( team = '' ) =>
-		onChange( {
-			team,
-			// A goal that did not count until now belongs there as well.
-			pinned:
-				value.pinned ||
-				( !! onCancel &&
-					hasPoints( value.kind ) &&
-					! value.team &&
-					!! team ),
-		} );
 
 	const minuteHelp = __(
 		'A number is a minute. Any other text, such as Lap 34, is shown as typed.',
@@ -249,7 +253,7 @@ export default function EntryForm( {
 			<div className="gaffr-entry-form__actions">
 				<TypeDropdown
 					value={ value.kind }
-					onChange={ changeKind }
+					onChange={ ( kind ) => changeEvent( { kind } ) }
 					labels={ labels }
 					sport={ sport }
 				/>
@@ -257,12 +261,13 @@ export default function EntryForm( {
 					<>
 						<ToggleGroupControl
 							__next40pxDefaultSize
-							isAdaptiveWidth
-							isDeselectable
+							isBlock
 							hideLabelFromVision
 							label={ __( 'Team', 'gaffr' ) }
 							value={ value.team || undefined }
-							onChange={ changeTeam }
+							onChange={ ( team = '' ) =>
+								changeEvent( { team } )
+							}
 						>
 							<ToggleGroupControlOption
 								value="home"
@@ -279,13 +284,17 @@ export default function EntryForm( {
 									? __( 'Player on', 'gaffr' )
 									: __( 'Player', 'gaffr' )
 							}
+							prefix={
+								isSubstitution && _x( 'On', 'player', 'gaffr' )
+							}
 							value={ value.player }
-							onChange={ ( player ) => onChange( { player } ) }
+							onChange={ ( player ) => changeEvent( { player } ) }
 							suggestions={ suggestions }
 						/>
 						{ isSubstitution && (
 							<PlayerField
 								label={ __( 'Player off', 'gaffr' ) }
+								prefix={ _x( 'Off', 'player', 'gaffr' ) }
 								value={ value.playerOff ?? '' }
 								onChange={ ( playerOff ) =>
 									onChange( { playerOff } )

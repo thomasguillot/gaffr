@@ -150,6 +150,10 @@
 		}
 	}
 
+	.gaffr-entry-form__prefix {
+		color: #757575;
+	}
+
 	.gaffr-liveblog__status-button.components-button {
 		block-size: auto;
 		color: inherit;
@@ -256,5 +260,20 @@
 
 	> .components-spinner {
 		color: inherit;
+	}
+}
+
+@container (width < 480px) {
+
+	.wp-block-gaffr-liveblog {
+
+		.gaffr-liveblog__meta {
+			grid-column: 1 / 3;
+			grid-row: 1;
+		}
+
+		.gaffr-liveblog__options {
+			grid-row: 1;
+		}
 	}
 }

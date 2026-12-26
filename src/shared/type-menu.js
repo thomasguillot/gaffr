@@ -56,7 +56,7 @@ export function TypeDropdown( { value, onChange, labels, sport, ...props } ) {
 			text={ getKindLabel( value, labels ) || __( 'Type', 'gaffr' ) }
 			label={ __( 'Change type', 'gaffr' ) }
 			controls={ getControls( { value, onChange, labels, sport } ) }
-			toggleProps={ { __next40pxDefaultSize: true, showTooltip: true } }
+			toggleProps={ { __next40pxDefaultSize: true, showTooltip: false } }
 			{ ...props }
 		/>
 	);

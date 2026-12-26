@@ -27,8 +27,16 @@ export const hasPoints = ( slug ) =>
  * @param {string} slug Kind slug.
  * @return {boolean} Whether it does.
  */
-export const startsPlay = ( slug ) =>
-	getKinds().find( ( kind ) => kind.slug === slug )?.period === 'start';
+export const startsPlay = ( slug ) => getPeriod( slug ) === 'start';
+
+/**
+ * Get whether a period starts or ends with an entry of a kind.
+ *
+ * @param {string} slug Kind slug.
+ * @return {string|undefined} "start" or "end". Empty for neither, undefined for no kind.
+ */
+export const getPeriod = ( slug ) =>
+	getKinds().find( ( kind ) => kind.slug === slug )?.period;
 
 export function getKindLabel( slug, labels = {} ) {
 	return (

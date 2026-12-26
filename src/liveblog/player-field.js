@@ -1,5 +1,10 @@
 import { speak } from '@wordpress/a11y';
-import { TextControl } from '@wordpress/components';
+import {
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalInputControl as InputControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
+} from '@wordpress/components';
 import { useDebounce, useInstanceId, useRefEffect } from '@wordpress/compose';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -11,12 +16,19 @@ const LIMIT = 8;
  * ComboboxControl does not allow; the rest works in the same way.
  *
  * @param {Object}   props
- * @param {string}   props.label       Label, also shown as the placeholder.
+ * @param {string}   props.label       Label, shown as the placeholder without a prefix.
+ * @param {string}   props.prefix      Short label that stays in the field. Optional.
  * @param {string}   props.value       Player.
  * @param {Function} props.onChange    Called with the new player.
  * @param {Object[]} props.suggestions What to fill in, and a label when that is not enough.
  */
-export default function PlayerField( { label, value, onChange, suggestions } ) {
+export default function PlayerField( {
+	label,
+	prefix,
+	value,
+	onChange,
+	suggestions,
+} ) {
 	const id = useInstanceId( PlayerField, 'gaffr-player' );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const [ active, setActive ] = useState( -1 );
@@ -84,11 +96,20 @@ export default function PlayerField( { label, value, onChange, suggestions } ) {
 
 	return (
 		<div className="gaffr-entry-form__player" ref={ ref }>
-			<TextControl
+			<InputControl
 				__next40pxDefaultSize
 				label={ label }
 				hideLabelFromVision
-				placeholder={ label }
+				placeholder={ prefix ? undefined : label }
+				prefix={
+					prefix && (
+						<InputControlPrefixWrapper>
+							<span className="gaffr-entry-form__prefix">
+								{ prefix }
+							</span>
+						</InputControlPrefixWrapper>
+					)
+				}
 				maxLength={ 80 }
 				autoComplete="off"
 				role="combobox"
@@ -99,7 +120,7 @@ export default function PlayerField( { label, value, onChange, suggestions } ) {
 					isExpanded && active >= 0 ? id + '-' + active : undefined
 				}
 				value={ value }
-				onChange={ ( next ) => {
+				onChange={ ( next = '' ) => {
 					onChange( next );
 					setActive( -1 );
 					setIsOpen( true );
