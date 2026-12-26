@@ -5,11 +5,12 @@ on:
   push:
     branches:
       - main
-      - release
-      - alpha
+  # A release runs these checks before it publishes anything.
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The prefix keeps a called run out of the caller's group, which would cancel it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -63,3 +64,65 @@ jobs:
       - run: composer install --no-interaction --no-progress
 
       - run: composer lint
+
+  phpunit:
+    name: Test PHP (multisite ${{ matrix.multisite }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        multisite: [ 0, 1 ]
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      WP_VERSION: '7.2'
+      WP_MULTISITE: ${{ matrix.multisite }}
+      WP_TESTS_DIR: /tmp/wordpress-develop/tests/phpunit
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli
+          tools: composer
+          coverage: none
+
+      # The tests render the blocks from build/.
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: composer install --no-interaction --no-progress
+
+      - name: Install WordPress and its test library
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" | tar -xz -C /tmp
+          git clone --quiet --depth 1 --branch "$WP_VERSION.0" --filter=blob:none --sparse https://github.com/WordPress/wordpress-develop.git /tmp/wordpress-develop
+          git -C /tmp/wordpress-develop sparse-checkout set tests/phpunit/includes tests/phpunit/data
+          sed \
+            -e "s|dirname( __FILE__ ) . '/src/'|'/tmp/wordpress/'|" \
+            -e 's/youremptytestdbnamehere/wordpress_tests/' \
+            -e 's/yourusernamehere/root/' \
+            -e 's/yourpasswordhere/root/' \
+            -e 's/localhost/127.0.0.1/' \
+            /tmp/wordpress-develop/wp-tests-config-sample.php > /tmp/wordpress-develop/wp-tests-config.php
+
+      - run: npm run test:php
