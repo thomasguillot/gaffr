@@ -42,6 +42,7 @@ import {
 } from './unsent';
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
+import useRemovalNotice from './use-removal-notice';
 import ChoiceMenu from '../shared/choice-menu';
 import { useLineups, useTeams } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
@@ -396,6 +397,7 @@ function LiveBlog( {
 	const hasLoaded = useRef( false );
 	hasLoaded.current = hasLoaded.current || ( ! isLoading && ! error );
 	const isUnknown = ! hasLoaded.current;
+	const isKept = useRemovalNotice( postId, liveblogId, entries.length );
 	const visibility = useVisibilityMessage( liveblogId );
 	const teams = useTeams( liveblogId );
 	const lineups = useLineups( liveblogId );
@@ -550,6 +552,7 @@ function LiveBlog( {
 	const convert = async () => {
 		try {
 			const blocks = toBlocks( await fetchAll(), attributes, labels );
+			isKept.current = true;
 			replaceBlocks( clientId, blocks );
 			createNotice(
 				'info',
