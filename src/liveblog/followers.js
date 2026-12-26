@@ -21,14 +21,21 @@ export const setHTML = ( element, html ) => {
  */
 function updateScoreboardState( root, state ) {
 	const isLive = state === 'live';
+	const label = root.querySelector( '.gaffr-scoreboard__live' );
+	const status = root.querySelector( '.gaffr-scoreboard__status-text' );
 	root.classList.remove( 'is-scheduled', 'is-live', 'is-ended' );
 	root.classList.add( 'is-' + state );
 	root.querySelector( '.gaffr-scoreboard__dot' ).hidden = ! isLive;
-	root.querySelector( '.gaffr-scoreboard__live' ).hidden = ! isLive;
+	// The status can say the same, and would be read out twice.
+	label.hidden =
+		! isLive || status.textContent.trim() === label.textContent.trim();
 }
 
 /**
  * Fill in a scoreboard printed by gaffr_render_scoreboard().
+ *
+ * What was typed into the scoreboard itself stays, unless the same value was
+ * set through the live blog since.
  *
  * @param {Element} root  Scoreboard.
  * @param {Object}  score Score from the updates route.
@@ -36,30 +43,68 @@ function updateScoreboardState( root, state ) {
  */
 function updateScoreboard( root, score ) {
 	const part = ( name ) => root.querySelector( '.gaffr-scoreboard__' + name );
-	const hasScore = score.home !== '' || score.away !== '';
 	const digits = root.querySelectorAll( '.gaffr-scoreboard__digits' );
+	const typed = ( root.dataset.gaffrTyped ?? '' ).split( ' ' );
+	const isKept = ( key ) =>
+		typed.includes( key ) && ! score.edited.includes( key );
+	const values = {
+		home: isKept( 'home' ) ? digits[ 0 ].textContent : score.home,
+		away: isKept( 'away' ) ? digits[ 1 ].textContent : score.away,
+	};
+	const hasScore = values.home !== '' || values.away !== '';
 	const hasChanged =
-		digits[ 0 ].textContent !== score.home ||
-		digits[ 1 ].textContent !== score.away;
+		digits[ 0 ].textContent !== values.home ||
+		digits[ 1 ].textContent !== values.away;
 
 	part( 'versus' ).hidden = hasScore;
 	part( 'score' ).hidden = ! hasScore;
 	part( 'sentence' ).hidden = ! hasScore;
 	part( 'sentence' ).textContent = root.dataset.gaffrSentence.replace(
 		/\{(home|away)\}/g,
-		( match, side ) => score[ side ]
+		( match, side ) => values[ side ]
 	);
-	digits[ 0 ].textContent = score.home;
-	digits[ 1 ].textContent = score.away;
+	digits[ 0 ].textContent = values.home;
+	digits[ 1 ].textContent = values.away;
 
-	part( 'status' ).hidden = score.status === '';
-	setHTML( part( 'status-text' ), score.status );
-
-	setHTML( part( 'scorers--home' ), score.homeScorers );
-	setHTML( part( 'scorers--away' ), score.awayScorers );
-	part( 'details' ).hidden = ! ( score.homeScorers + score.awayScorers );
+	if ( ! isKept( 'status' ) ) {
+		part( 'status' ).hidden = score.status === '';
+		setHTML( part( 'status-text' ), score.status );
+	}
+	for ( const side of [ 'home', 'away' ] ) {
+		if ( ! isKept( side + 'Scorers' ) ) {
+			setHTML( part( 'scorers--' + side ), score[ side + 'Scorers' ] );
+		}
+	}
+	part( 'details' ).hidden =
+		part( 'scorers--home' ).hidden && part( 'scorers--away' ).hidden;
 
 	return hasScore && hasChanged ? part( 'sentence' ).textContent : '';
+}
+
+/**
+ * Fill in a timeline printed by gaffr_render_timeline().
+ *
+ * The events come without team names, which each timeline has of its own.
+ *
+ * @param {Element} root Timeline.
+ * @param {string}  html Events.
+ */
+function updateTimeline( root, html ) {
+	const [ home, away ] = Array.from(
+		root.querySelectorAll( '.gaffr-timeline__side' ),
+		( side ) => side.textContent
+	);
+	const template = document.createElement( 'template' );
+	template.innerHTML = html;
+	const teams = template.content.querySelectorAll( '.gaffr-timeline__team' );
+	teams.forEach( ( team ) => {
+		const isHome = team.closest( '.gaffr-timeline__event--home' );
+		team.textContent = ( isHome ? home : away ) + ': ';
+	} );
+	root.classList.toggle( 'has-sides', teams.length > 0 );
+	root.classList.toggle( 'has-no-sides', teams.length === 0 );
+	setHTML( root.querySelector( 'ol' ), template.innerHTML );
+	root.hidden = html === '';
 }
 
 const find = ( block, key ) =>
@@ -82,20 +127,17 @@ export const hasTimeline = ( key ) => find( 'timeline', key ).length > 0;
 export function updateFollowers( liveblog, key, data ) {
 	const timelines = find( 'timeline', key );
 	if ( typeof data.timeline === 'string' ) {
-		for ( const timeline of timelines ) {
-			setHTML( timeline.querySelector( 'ol' ), data.timeline );
-			timeline.hidden = data.timeline === '';
-		}
+		timelines.forEach( ( timeline ) =>
+			updateTimeline( timeline, data.timeline )
+		);
 	}
 	const scoreboards = find( 'scoreboard', key );
+	const scores = scoreboards.map( ( scoreboard ) =>
+		updateScoreboard( scoreboard, data.score )
+	);
 	scoreboards.forEach( ( scoreboard ) =>
 		updateScoreboardState( scoreboard, data.state )
 	);
-	const scores = data.score
-		? scoreboards.map( ( scoreboard ) =>
-				updateScoreboard( scoreboard, data.score )
-			)
-		: [];
 	for ( const [ kind, label ] of Object.entries( data.labels ) ) {
 		const selector =
 			'.gaffr-chip--' + window.CSS.escape( kind ) + ' .gaffr-chip__label';
