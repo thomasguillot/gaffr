@@ -102,16 +102,17 @@ When the live blog is removed from the post in the editor, the blocks keep what 
 
 Open pages refresh them from the live blog's own requests, so they make none of their own, and all stop when the live blog ends.
 
-#### Goals and cards in lineups
+#### Goals, cards and substitutions in lineups
 
-A lineup in a post with a live blog follows it too. `includes/players.php` gives the Goal, Yellow card and Red card entries with a team and a player to the players, on the pitch and on the bench. `src/shared/lineups.js` does the same in the editor, and both are tested with `tests/fixtures/lineups.json`.
+A lineup in a post with a live blog follows it too. `includes/players.php` gives the Goal, Yellow card, Red card and Substitution entries with a team and a player to the players, on the pitch and on the bench. `src/shared/lineups.js` does the same in the editor, and both are tested with `tests/fixtures/lineups.json`.
 
 - **Side.** The one chosen in the toolbar, or else that of the team name on the scoreboard or timeline, or else by order: the first lineup is home, the second away. A single lineup with another name than both teams follows neither until a side is chosen, and says so in the editor.
 - **Player.** Names match without case, accents and punctuation. A first name can be missing or an initial, on either side. A name that fits two players marks nobody, unless it is exactly that of one. The player field suggests the players of the chosen team, and an entry that marks nobody says so in the editor.
 - **Own goals.** An entry has the team that gets the goal, and "(og)", "(own goal)" or the translation of "OG" after the player. The mark goes to that player in the other team's lineup.
 - **Cards.** Two yellow cards become a second yellow card, with or without an entry for the red one. One yellow and one red show both, because nobody can tell whether the red was straight. The Card kind is for other sports and is not shown.
+- **Substitutions.** The player who comes on gets an arrow up with the minute, the one who goes off an arrow down. With several, the last minute of each counts.
 
-Goals and cards entered in a lineup are `goals`, `ownGoals` and `card` on the player. A lineup that has any of them follows nothing until someone chooses the live blog, which clears them. **Entered manually** copies the current ones and stops following.
+What is entered in a lineup is `goals`, `ownGoals`, `card`, `on` and `off` on the player. The last two are minutes, empty when the minute is not known. A lineup that has any of them follows nothing until someone chooses the live blog, which clears them. **Entered manually** copies the current ones and stops following.
 
 ### Several people
 
@@ -254,9 +255,17 @@ Turning one off keeps what was entered.
 
 In a lineup, `captain` is `true` on the player who wears the armband, in `players` or `bench`. If several have it, the page shows the first.
 
+### Team names
+
+Match stats, and a timeline with events typed by hand, show the names of the scoreboard in the post until they have their own. With scoreboards of different matches in the post they do not.
+
+### Pasting a team sheet
+
+Several lines pasted in a player of a lineup fill the players from there on, and then the bench. Each line has a name, with a shirt number before or after it if there is one. "(C)" marks the captain, and what comes after a line "Substitutes" goes on the bench.
+
 ### Pasting a table
 
-Standings takes cells copied from a spreadsheet or a web page. In an empty block, the first column with names is the team and the rest fill the columns in order. A heading row and a column of positions before the names are left out, and goals for and against in two columns become one. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
+Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns, and the editor asks to check them unless the numbers add up. Goals for and against in two columns become one, and a missing goal difference is worked out. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
 
 A Table block with team names in it can be transformed into Standings. The rules are the same.
 

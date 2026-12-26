@@ -29,7 +29,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Scoreboard**: teams, crests, score, status, competition, venue and scorers. Next to a live blog it keeps itself up to date: publish a goal, and the score, scorers and minute follow on open pages too.
 * **Match Timeline**: events by minute, entered by hand or read from a live blog's key events.
 * **Match Stats**: two teams compared with paired bars.
-* **Lineup**: a formation on the pitch, with the captain, goals, cards, substitutes and the coach. Next to a live blog the goals and cards follow the entries. A plain list on small screens.
+* **Lineup**: a formation on the pitch, with the captain, goals, cards, substitutions, the bench and the coach. Next to a live blog they follow the entries. Paste a team sheet to fill it. A plain list on small screens.
 * **Form Guide**: a row of W, D and L chips.
 * **Player Card**: a photo, a position and a few numbers.
 * **Standings**: a league table with zones for promotion and relegation. Paste one from a spreadsheet, or transform a Table block.
@@ -63,11 +63,11 @@ Publish an entry of the type Goal and choose the team. A scoreboard in the same 
 
 You can also type a value into the scoreboard. It then stays until you choose Use Live Blog.
 
-= How do goals and cards get into a lineup? =
+= How do goals, cards and substitutions get into a lineup? =
 
-Choose the team and the player in the entry: the player field suggests the names in the lineup. The player then gets the goal or card, also on open pages. If a lineup is taken for the wrong team, change its side in the toolbar.
+Choose the team and the player in the entry: the player field suggests the names in the lineup. The player then gets the goal, card or minute, also on open pages. If a lineup is taken for the wrong team, change its side in the toolbar.
 
-Without a live blog, select a player and choose Goals and cards in the toolbar.
+Without a live blog, select a player and choose Goals, cards, and substitutions in the toolbar.
 
 = Can several people post at once? =
 

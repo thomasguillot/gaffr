@@ -85,7 +85,9 @@
 			"own-goal",
 			"yellow-card",
 			"second-yellow-card",
-			"red-card"
+			"red-card",
+			"sub-on",
+			"sub-off"
 		],
 		"gaffr-chip--": [
 			"<kind>"
@@ -147,7 +149,7 @@
 			"score": "Score."
 		},
 		"gaffr/lineup": {
-			"source": "Set to manual to follow no live blog. Empty follows the one in the post, unless a goal or card is entered.",
+			"source": "Set to manual to follow no live blog. Empty follows the one in the post, unless a goal, card or substitution is entered.",
 			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
 			"side": "Side of the team in the live blog. Empty to find it by the team name, or else by the order of the lineups.",
 			"teamName": "Team.",
@@ -157,7 +159,7 @@
 			"showBench": "Whether to print the bench.",
 			"showCoach": "Whether to print the coach.",
 			"pitch": "Markings on the pitch, or none for a list.",
-			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals and card (yellow, second-yellow, red or yellow-red).",
+			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), and on and off (minutes).",
 			"bench": "Substitutes, with the same fields as players.",
 			"benchLabel": "Replaces \"Bench\".",
 			"coach": "Coach.",
@@ -173,8 +175,8 @@
 			"interval": "Seconds between checks for updates."
 		},
 		"gaffr/match-stats": {
-			"homeName": "Home team.",
-			"awayName": "Away team."
+			"homeName": "Home team. Empty for that of the scoreboard in the post.",
+			"awayName": "Away team. The same."
 		},
 		"gaffr/match-stat": {
 			"label": "Name of the stat.",
