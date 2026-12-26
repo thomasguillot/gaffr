@@ -191,7 +191,7 @@ function gaffr_demo_players( $lines, $captain = '' ) {
 /**
  * Get the entries of the live match.
  *
- * @return array[] Minute, kind, text, whether it is pinned, and minutes before now.
+ * @return array[] Minute, kind, text, whether it is pinned, minutes before now, team and player.
  */
 function gaffr_demo_entries() {
 	return array(
@@ -201,23 +201,23 @@ function gaffr_demo_entries() {
 		array( "1'", 'kick-off', 'We are under way.', false, 82 ),
 		array( "4'", '', 'Early pressure from the home side. Two corners already, both headed clear by Thornquay.', false, 78 ),
 		array( "9'", '', 'Sorrelund tries his luck from 25 yards. Always rising.', false, 73 ),
-		array( "13'", 'goal', '<strong>Tarrow Bay 1–0 Lantern Falls.</strong> Pellwick peels off at the back post and heads in the third corner of the night.', true, 69 ),
+		array( "13'", 'goal', '<strong>Tarrow Bay 1–0 Lantern Falls.</strong> Pellwick peels off at the back post and heads in the third corner of the night.', true, 69, 'home', 'Pellwick' ),
 		array( "17'", '', 'Lantern Falls have not had a touch in the box yet. Their coach is asking for calm.', false, 65 ),
-		array( "22'", 'yellow-card', 'Underhay, late on Duskwell near the halfway line.', false, 60 ),
+		array( "22'", 'yellow-card', 'Underhay, late on Duskwell near the halfway line.', false, 60, 'home', 'Underhay' ),
 		array( "26'", '', 'Better from the visitors. Hollowmere finds space between the lines and wins a free kick.', false, 56 ),
 		array( "31'", '', 'Off the bar! Quenby curls it over the wall and the whole stand holds its breath.', false, 51 ),
-		array( "38'", 'goal', '<strong>1–1.</strong> It was coming. Hollowmere slides a pass through and Vintner finishes low to the left.', true, 44 ),
+		array( "38'", 'goal', '<strong>1–1.</strong> It was coming. Hollowmere slides a pass through and Vintner finishes low to the left.', true, 44, 'away', 'Vintner' ),
 		array( "44'", '', 'Fairlark gets a boot to the ball just before Vintner can. That is as good as a goal.', false, 38 ),
 		array( "45+2'", 'half-time', 'Level at the break, and nobody could argue with that.', false, 35 ),
 		array( '', 'update', 'Half-time numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
 		array( "46'", 'kick-off', 'Back under way. No changes.', false, 21 ),
 		array( "49'", '', 'Marrowby drives forward from the back and draws a foul. The home crowd wakes up.', false, 18 ),
-		array( "52'", 'substitution', 'Tarrow Bay change first: Kestrelby on, Sorrelund off.', false, 15 ),
+		array( "52'", 'substitution', 'Tarrow Bay change first: Kestrelby on, Sorrelund off.', false, 15, 'home', 'Kestrelby' ),
 		array( "55'", '', 'Kestrelby is straight into it, crossing low for Pellwick. Inches away.', false, 12 ),
-		array( "58'", 'goal', '<strong>Tarrow Bay 2–1 Lantern Falls.</strong> Kestrelby, six minutes after coming on. She picks up a loose ball, takes one touch and buries it.', true, 9 ),
+		array( "58'", 'goal', '<strong>Tarrow Bay 2–1 Lantern Falls.</strong> Kestrelby, six minutes after coming on. She picks up a loose ball, takes one touch and buries it.', true, 9, 'home', 'Kestrelby' ),
 		array( "60'", '', 'Lantern Falls push both fullbacks up. This is wide open now.', false, 7 ),
-		array( "62'", 'yellow-card', 'Thornquay stops a break and knows it.', false, 5 ),
-		array( "64'", 'substitution', 'Double change for the visitors: Wrenfield and Osterby on, Duskwell and Quenby off.', false, 3 ),
+		array( "62'", 'yellow-card', 'Thornquay stops a break and knows it.', false, 5, 'away', 'Thornquay' ),
+		array( "64'", 'substitution', 'Double change for the visitors: Wrenfield and Osterby on, Duskwell and Quenby off.', false, 3, 'away' ),
 		array( "65'", '', 'Brisgrove saves with his legs. Wrenfield had a clear sight of goal.', false, 2 ),
 		array( "67'", '', 'Tarrow Bay slow it down and take the ball to the corner. Early for that, but the crowd approves.', false, 1 ),
 	);
@@ -249,31 +249,18 @@ function gaffr_demo_seed_live_match() {
 	$content = gaffr_demo_block(
 		'scoreboard',
 		array(
-			'liveblogId'  => $liveblog_id,
 			'homeName'    => 'Tarrow Bay',
 			'awayName'    => 'Lantern Falls',
 			'homeCrest'   => gaffr_demo_image( 'tarrow-bay' ),
 			'awayCrest'   => gaffr_demo_image( 'lantern-falls' ),
-			'homeScore'   => '2',
-			'awayScore'   => '1',
-			'state'       => 'live',
-			'status'      => "67'",
 			'competition' => 'Meridian Coast League, matchday 19',
 			'venue'       => 'Saltlight Field',
-			'homeScorers' => array( array( 'text' => "Pellwick 13'" ), array( 'text' => "Kestrelby 58'" ) ),
-			'awayScorers' => array( array( 'text' => "Vintner 38'" ) ),
 		)
 	)
 	. gaffr_demo_text( 'First against second, two points apart, with the season past its halfway mark. Follow it here.' )
 	. gaffr_demo_block( 'liveblog', array( 'liveblogId' => $liveblog_id ) )
 	. gaffr_demo_heading( 'The match so far' )
-	. gaffr_demo_block(
-		'timeline',
-		array(
-			'source'     => 'liveblog',
-			'liveblogId' => $liveblog_id,
-		)
-	)
+	. gaffr_demo_block( 'timeline', array() )
 	. gaffr_demo_heading( 'By the numbers' )
 	. gaffr_demo_block(
 		'match-stats',
@@ -338,7 +325,9 @@ function gaffr_demo_seed_live_match() {
 	}
 
 	$now = time();
-	foreach ( gaffr_demo_entries() as list( $minute, $kind, $text, $pinned, $ago ) ) {
+	foreach ( gaffr_demo_entries() as $row ) {
+		list( $minute, $kind, $text, $pinned, $ago, $team, $player ) = array_pad( $row, 7, '' );
+
 		$entry = gaffr_save_entry(
 			$post_id,
 			$liveblog_id,
@@ -347,6 +336,8 @@ function gaffr_demo_seed_live_match() {
 				'kind'    => $kind,
 				'content' => $text,
 				'pinned'  => $pinned,
+				'team'    => $team,
+				'player'  => $player,
 				'date'    => $now - $ago * MINUTE_IN_SECONDS,
 			)
 		);
@@ -364,17 +355,7 @@ function gaffr_demo_seed_live_match() {
 			'modified' => $now,
 		)
 	);
-	gaffr_update_score(
-		$post_id,
-		$liveblog_id,
-		array(
-			'homeScore'   => '2',
-			'awayScore'   => '1',
-			'status'      => "67'",
-			'homeScorers' => array( array( 'text' => "Pellwick 13'" ), array( 'text' => "Kestrelby 58'" ) ),
-			'awayScorers' => array( array( 'text' => "Vintner 38'" ) ),
-		)
-	);
+	delete_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id );
 
 	return $post_id;
 }
