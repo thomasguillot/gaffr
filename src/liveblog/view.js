@@ -6,10 +6,12 @@
  */
 
 import { hasTimeline, setHTML, updateFollowers } from './followers';
+import { createTimer, getDelay, getUpdates, SLOW_INTERVAL } from './polling';
 
-const SLOW_INTERVAL = 300;
-const MAX_INTERVAL = 900;
 const MIN_GAP = 5000;
+
+const timer = createTimer();
+const pace = Math.random();
 
 // Authors can write any element with any data attribute, but not a script.
 const apiRoot = JSON.parse(
@@ -47,9 +49,9 @@ function setUp( root ) {
 	let status = root.dataset.status;
 	let shown = config.perPage || Infinity;
 	let cursor = config.cursor;
-	let updatedAt = config.time;
+	let revision = config.revision ?? 0;
 	let errors = 0;
-	let timer = null;
+	let took = 0;
 	let lastPoll = 0;
 	let isPolling = false;
 	let isStopped = false;
@@ -312,38 +314,29 @@ function setUp( root ) {
 		updateNewButton();
 		announce( messages );
 		cursor = data.cursor;
+		revision = data.revision;
 	}
 
 	function schedule() {
-		clearTimeout( timer );
+		timer.clear( poll );
 		if ( document.hidden || isStopped || status === 'ended' ) {
 			return;
 		}
 		const isActive = status === 'live' || status === 'paused';
-		const seconds = isActive ? config.interval : SLOW_INTERVAL;
-		timer = setTimeout(
-			poll,
-			Math.min(
-				seconds * 2 ** errors,
-				Math.max( MAX_INTERVAL, seconds )
-			) * 1000
-		);
+		const interval = isActive ? config.interval : SLOW_INTERVAL;
+		timer.set( poll, getDelay( { interval, errors, took, pace } ) );
 	}
 
 	async function request( since ) {
 		const url = new URL( apiRoot + config.key + '/updates' );
 		url.searchParams.set( 'time', config.timeFormat );
 		url.searchParams.set( 'kinds', config.kinds );
-		url.searchParams.set( 'since', since );
 		if ( hasTimeline( config.key ) ) {
 			url.searchParams.set( 'timeline', 1 );
 		}
-		// Shared by everyone polling in the same interval, so a cache that
-		// ignores max-age still cannot hold an answer for longer than that.
-		url.searchParams.set(
-			't',
-			Math.floor( lastPoll / 1000 / config.interval )
-		);
+		if ( since !== undefined ) {
+			url.searchParams.set( 'since', since );
+		}
 		const response = await fetch( url, {
 			credentials: 'omit',
 			signal: AbortSignal.timeout( 20000 ),
@@ -361,26 +354,25 @@ function setUp( root ) {
 		if ( isPolling || isStopped ) {
 			return;
 		}
-		clearTimeout( timer );
+		timer.clear( poll );
 		isPolling = true;
 		const isFirst = ! lastPoll;
 		lastPoll = Date.now();
 		try {
-			let data = await request( cursor );
-			if ( data && isIncomplete( data ) ) {
-				data = await request( 0 );
-			}
-			if ( ! data ) {
-				isStopped = true;
-			} else if ( data.time >= updatedAt ) {
-				// An older answer comes from a cache, and the page is ahead of it.
-				updatedAt = data.time;
+			const { isGone, data } = await getUpdates( request, {
+				revision,
+				cursor,
+				isIncomplete,
+			} );
+			isStopped = isGone;
+			if ( data ) {
 				apply( data, isFirst );
 			}
 			errors = 0;
 		} catch {
 			errors = Math.min( errors + 1, 5 );
 		} finally {
+			took = ( Date.now() - lastPoll ) / 1000;
 			isPolling = false;
 			schedule();
 		}
@@ -389,7 +381,7 @@ function setUp( root ) {
 	function resume() {
 		updateTime();
 		if ( document.hidden ) {
-			clearTimeout( timer );
+			timer.clear( poll );
 		} else if ( status !== 'ended' ) {
 			if ( Date.now() - lastPoll > MIN_GAP ) {
 				poll();
