@@ -33,6 +33,12 @@ define( 'GAFFR_REVISION_LIFETIME', 10 );
 define( 'GAFFR_UPDATES_LIFETIME', MINUTE_IN_SECONDS );
 
 /**
+ * Seconds that a stored answer is kept. Longer than it counts as up to date, so
+ * that there is one to give out while a single request makes the next.
+ */
+define( 'GAFFR_UPDATES_EXPIRY', 5 * MINUTE_IN_SECONDS );
+
+/**
  * Get the revision of a post's live blogs.
  *
  * @param int $post_id ID of the post that contains the block.
@@ -151,6 +157,7 @@ add_action( 'post_updated', 'gaffr_raise_revision_for_visibility', 10, 3 );
  * @param int|null $since       See gaffr_build_updates().
  * @return array {
  *     @type int    $revision Revision it was made from.
+ *     @type int    $due      When it has to be made again, as a Unix timestamp.
  *     @type string $etag     Changes with the data.
  *     @type array  $data     See gaffr_build_updates().
  *     @type bool   $is_stale Whether another request is making a newer one.
@@ -167,7 +174,7 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 	// Only the answer that everyone asks for is worth a place in the database
 	// when there is no object cache.
 	$stored = $is_main ? get_transient( $key ) : wp_cache_get( $key, 'gaffr_updates' );
-	if ( is_array( $stored ) && $stored['revision'] === $revision ) {
+	if ( is_array( $stored ) && $stored['revision'] === $revision && $stored['due'] > time() ) {
 		return $stored + array( 'is_stale' => false );
 	}
 
@@ -179,13 +186,14 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 	$data   = gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $since );
 	$answer = array(
 		'revision' => $revision,
+		'due'      => time() + GAFFR_UPDATES_LIFETIME,
 		'etag'     => md5( wp_json_encode( $data ) ),
 		'data'     => $data,
 	);
 	if ( $is_main ) {
-		set_transient( $key, $answer, GAFFR_UPDATES_LIFETIME );
+		set_transient( $key, $answer, GAFFR_UPDATES_EXPIRY );
 	} else {
-		wp_cache_set( $key, $answer, 'gaffr_updates', GAFFR_UPDATES_LIFETIME );
+		wp_cache_set( $key, $answer, 'gaffr_updates', GAFFR_UPDATES_EXPIRY );
 	}
 	if ( $has_lock ) {
 		wp_cache_delete( $key, 'gaffr_locks' );
