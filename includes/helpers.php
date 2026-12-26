@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string[] SVG contents keyed by icon name.
  */
 function gaffr_get_icons() {
-	return array(
+	$icons = array(
 		'update'       => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
 		'goal'         => '<path fill-rule="evenodd" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/><circle cx="12" cy="12" r="3.25"/>',
 		'yellow-card'  => '<path class="gaffr-icon__fill" fill="#f5c400" d="M8 5h8v14H8z"/><path fill-rule="evenodd" d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Zm0 1.5v13h7v-13z"/>',
@@ -27,6 +27,13 @@ function gaffr_get_icons() {
 		'stop'         => '<path d="M7 7h10v10H7z"/>',
 		'star'         => '<path d="m12 4 2.35 5.1 5.65.65-4.2 3.8 1.15 5.5L12 16.3l-4.95 2.75 1.15-5.5L4 9.75l5.65-.65z"/>',
 	);
+
+	/**
+	 * Filters the icons.
+	 *
+	 * @param string[] $icons Shapes in SVG on a 24 by 24 grid, keyed by icon name.
+	 */
+	return (array) apply_filters( 'gaffr_icons', $icons );
 }
 
 /**
@@ -44,7 +51,8 @@ function gaffr_icon( $name ) {
 	if ( ! isset( $icons[ $name ] ) ) {
 		return '';
 	}
-	return '<svg class="gaffr-icon gaffr-icon--' . esc_attr( $name ) . '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">' . $icons[ $name ] . '</svg>';
+	$svg = '<svg class="gaffr-icon gaffr-icon--' . esc_attr( $name ) . '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">' . $icons[ $name ] . '</svg>';
+	return wp_kses( $svg, gaffr_svg_kses() );
 }
 
 /**
@@ -54,6 +62,7 @@ function gaffr_icon( $name ) {
  */
 function gaffr_svg_kses() {
 	$shape = array(
+		'class'           => true,
 		'd'               => true,
 		'cx'              => true,
 		'cy'              => true,

@@ -109,6 +109,16 @@ Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kic
 
 ## Filters
 
+### `gaffr_icons`
+
+Filters the icons.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$icons` | `string[]` | Shapes in SVG on a 24 by 24 grid, keyed by icon name. |
+
+In `includes/helpers.php`.
+
 ### `gaffr_kinds`
 
 Filters the kinds offered for live blog entries and timeline events.

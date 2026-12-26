@@ -105,7 +105,17 @@ add_filter(
 );
 ```
 
-People can still rename a kind for one live blog in the editor.
+People can still rename a kind for one live blog in the editor. An icon that belongs to no kind, such as the star of a pinned entry, has a filter of its own:
+
+```php
+add_filter(
+	'gaffr_icons',
+	function ( $icons ) {
+		$icons['star'] = '<path d="M6 4h12v16l-6-4-6 4z"/>';
+		return $icons;
+	}
+);
+```
 
 ## A color per kind
 
