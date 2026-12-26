@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/entries.php';
+require_once __DIR__ . '/includes/cache.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
 require_once __DIR__ . '/includes/schema.php';

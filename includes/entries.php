@@ -21,6 +21,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'GAFFR_CURSOR_OVERLAP', 10 );
 
 /**
+ * How many changes the answer that all readers share holds.
+ */
+define( 'GAFFR_LATEST_CHANGES', 10 );
+
+/**
  * Register the entry post type. It has no screens, URLs or REST routes of its
  * own: entries are managed in the block and served by the gaffr/v1 routes.
  */
@@ -277,6 +282,7 @@ function gaffr_kses_entry( $content ) {
  *     @type string $order  "desc" for newest first, "asc" for oldest first.
  *     @type int    $since  Only entries changed since this timestamp, including deleted ones.
  *     @type bool   $pinned Only pinned entries.
+ *     @type int    $latest Only this many entries, those that changed last, including deleted ones.
  * }
  * @return array[] Entries. See gaffr_prepare_entry().
  */
@@ -327,7 +333,20 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 		);
 	}
 
-	$posts   = new WP_Query( $query );
+	$by_change = static function () {
+		global $wpdb;
+		return "{$wpdb->posts}.post_modified_gmt DESC, {$wpdb->posts}.ID DESC";
+	};
+	if ( ! empty( $args['latest'] ) ) {
+		$query['post_status']    = array( 'publish', 'trash' );
+		$query['posts_per_page'] = (int) $args['latest'];
+		unset( $query['nopaging'] );
+		// WP_Query can only sort by local time. See below.
+		add_filter( 'posts_orderby', $by_change );
+	}
+	$posts = new WP_Query( $query );
+	remove_filter( 'posts_orderby', $by_change );
+
 	$entries = array_map( 'gaffr_prepare_entry', $posts->posts );
 	$images  = array_filter( array_unique( array_column( $entries, 'image' ) ) );
 	if ( $images ) {
@@ -613,8 +632,13 @@ function gaffr_delete_entries_with_parent( $post_id, $post ) {
 			'numberposts' => -1,
 		)
 	);
+
+	$is_hooked = remove_action( 'deleted_post', 'gaffr_raise_revision_for_entry' );
 	foreach ( $entries as $entry_id ) {
 		wp_delete_post( $entry_id, true );
+	}
+	if ( $is_hooked ) {
+		add_action( 'deleted_post', 'gaffr_raise_revision_for_entry', 10, 2 );
 	}
 }
 add_action( 'before_delete_post', 'gaffr_delete_entries_with_parent', 10, 2 );

@@ -18,7 +18,6 @@ function gaffr_register_routes() {
 	$since  = array(
 		'type'        => 'integer',
 		'minimum'     => 0,
-		'default'     => 0,
 		'description' => __( 'Only return what changed since this cursor.', 'gaffr' ),
 	);
 	$entry  = $target + array(
@@ -235,33 +234,104 @@ function gaffr_rest_can_edit( $request ) {
 }
 
 /**
- * Return what changed since a cursor, for readers' pages.
+ * Answer a reader's page.
  *
  * @param WP_REST_Request $request Request.
  * @return WP_REST_Response
  */
 function gaffr_rest_get_updates( $request ) {
-	$post_id     = (int) $request['post'];
-	$liveblog_id = $request['liveblog'];
-	$time        = time();
-	$state       = gaffr_get_state( $post_id, $liveblog_id );
-	$since       = min( (int) $request['since'], $time );
-	$options     = array(
-		'time'   => $request['time'],
-		'kinds'  => $request['kinds'],
-		'labels' => $state['labels'],
+	$since  = isset( $request['since'] ) ? min( (int) $request['since'], time() ) : null;
+	$answer = gaffr_get_updates(
+		(int) $request['post'],
+		$request['liveblog'],
+		array(
+			'time'     => $request['time'],
+			'kinds'    => $request['kinds'],
+			'timeline' => $request['timeline'],
+		),
+		$since
 	);
+
+	// Servers that compress add a suffix or a prefix to the tag.
+	$is_known = false !== strpos( (string) $request->get_header( 'if_none_match' ), $answer['etag'] );
+	$response = new WP_REST_Response( $is_known ? null : $answer['data'], $is_known ? 304 : 200 );
+	$response->header( 'ETag', '"' . $answer['etag'] . '"' );
+	$response->header( 'Cache-Control', gaffr_updates_cache_control( $answer['is_stale'] ) );
+	return $response;
+}
+
+/**
+ * Get the Cache-Control header of an answer to a reader's page.
+ *
+ * @param bool $is_stale Whether a newer answer is being made.
+ * @return string
+ */
+function gaffr_updates_cache_control( $is_stale ) {
+	// Pages ask without cookies. A filter can answer someone who is logged in
+	// differently, and that is not for everyone.
+	if ( is_user_logged_in() ) {
+		return 'private, no-store';
+	}
+	if ( $is_stale ) {
+		return 'public, max-age=0, s-maxage=1';
+	}
+
+	/**
+	 * Filters how many seconds a shared cache may keep an answer to readers'
+	 * pages. New entries can take this much longer to arrive.
+	 *
+	 * @param int $seconds Seconds.
+	 */
+	$shared = max( 1, (int) apply_filters( 'gaffr_updates_max_age', 10 ) );
+	// Browsers always ask, and mostly get a 304. No stale-while-revalidate, which
+	// they follow too: a reader who returns to the page would see an old answer.
+	return 'public, max-age=0, s-maxage=' . $shared . ', stale-if-error=300';
+}
+
+/**
+ * Make an answer for readers' pages.
+ *
+ * Without a cursor it holds the latest changes, so that all readers can ask for
+ * the same URL. A page whose cursor is below "from" has missed more than that,
+ * and asks again with its cursor.
+ *
+ * @param int      $post_id     ID of the post that contains the block.
+ * @param string   $liveblog_id Live blog ID.
+ * @param int      $revision    See gaffr_get_revision().
+ * @param array    $options {
+ *     How to print it.
+ *
+ *     @type string $time     See gaffr_render_entry().
+ *     @type bool   $kinds    See gaffr_render_entry().
+ *     @type bool   $timeline Whether to include the events of timelines that follow.
+ * }
+ * @param int|null $since       Cursor, 0 for every entry, or null for the latest changes.
+ * @return array
+ */
+function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $since = null ) {
+	$state             = gaffr_get_state( $post_id, $liveblog_id );
+	$options['labels'] = $state['labels'];
 
 	$changed = gaffr_get_entries(
 		$post_id,
 		$liveblog_id,
-		array(
-			'order' => 'asc',
-			'since' => $since,
-		)
+		array( 'order' => 'asc' ) + ( null === $since ? array( 'latest' => GAFFR_LATEST_CHANGES + 1 ) : array( 'since' => $since ) )
 	);
 
-	$cursor  = max( $since, (int) $state['modified'] );
+	$from = 0;
+	if ( null === $since && count( $changed ) > GAFFR_LATEST_CHANGES ) {
+		// More may have changed in the same second as the first one left out.
+		$oldest  = min( array_column( $changed, 'modified' ) );
+		$from    = $oldest + 1 + GAFFR_CURSOR_OVERLAP;
+		$changed = array_filter(
+			$changed,
+			static function ( $entry ) use ( $oldest ) {
+				return $entry['modified'] > $oldest;
+			}
+		);
+	}
+
+	$cursor  = max( (int) $since, (int) $state['modified'] );
 	$updated = 0;
 	$entries = array();
 	$deleted = array();
@@ -282,8 +352,10 @@ function gaffr_rest_get_updates( $request ) {
 
 	$score = gaffr_get_score( $post_id, $liveblog_id );
 	$data  = array(
+		'revision'    => $revision,
 		'status'      => $state['status'],
 		'statusLabel' => gaffr_get_statuses()[ $state['status'] ],
+		'from'        => $from,
 		'cursor'      => $cursor,
 		'updated'     => $updated,
 		'entries'     => $entries,
@@ -291,26 +363,15 @@ function gaffr_rest_get_updates( $request ) {
 		// Read after the entries: one published in between is then listed here
 		// but missing above, and the page asks again instead of losing it.
 		'ids'         => gaffr_get_entry_ids( $post_id, $liveblog_id ),
-		'time'        => $time,
 		'labels'      => (object) gaffr_kind_labels( $state['labels'] ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
 		'state'       => gaffr_scoreboard_state( $state['status'] ),
 		'score'       => $score ? gaffr_prepare_score( $score, $state['status'] ) : null,
 	);
-	if ( $request['timeline'] ) {
+	if ( $options['timeline'] ) {
 		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), $state['labels'] );
 	}
-
-	/**
-	 * Filters how many seconds browsers and caches may keep a response to a
-	 * reader's poll. Keep it well below the poll interval.
-	 *
-	 * @param int $seconds Seconds.
-	 */
-	$max_age  = max( 1, (int) apply_filters( 'gaffr_updates_max_age', 15 ) );
-	$response = new WP_REST_Response( $data );
-	$response->header( 'Cache-Control', 'public, max-age=' . $max_age . ', s-maxage=' . $max_age );
-	return $response;
+	return $data;
 }
 
 /**
