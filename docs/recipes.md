@@ -139,51 +139,39 @@ A table has up to four zones. The colors are properties, and each zone keeps its
 }
 ```
 
-For your own zone names, offer a pattern with the first teams in it. The names of an empty table are filled in by the editor when someone creates its rows.
+To give new tables your own zone names, add a block variation that is the default:
 
 ```php
-add_action(
-	'init',
-	function () {
-		$attributes = array(
-			'caption' => __( 'Coast Cup, group A', 'matchday' ),
-			'zones'   => array(
-				array(
-					'slug'  => 'zone-1',
-					'label' => __( 'Quarterfinals', 'matchday' ),
+add_filter(
+	'get_block_type_variations',
+	function ( $variations, $block_type ) {
+		if ( 'gaffr/standings' === $block_type->name ) {
+			$variations[] = array(
+				'name'       => 'matchday',
+				'title'      => __( 'Standings', 'matchday' ),
+				'isDefault'  => true,
+				'attributes' => array(
+					'zones' => array(
+						array(
+							'slug'  => 'zone-1',
+							'label' => __( 'Quarterfinals', 'matchday' ),
+						),
+						array(
+							'slug'  => 'zone-2',
+							'label' => __( 'Best third place', 'matchday' ),
+						),
+					),
 				),
-				array(
-					'slug'  => 'zone-2',
-					'label' => __( 'Best third place', 'matchday' ),
-				),
-			),
-			'rows'    => array(
-				array(
-					'team' => __( 'Team 1', 'matchday' ),
-					'zone' => 'zone-1',
-				),
-				array(
-					'team' => __( 'Team 2', 'matchday' ),
-					'zone' => 'zone-1',
-				),
-				array(
-					'team' => __( 'Team 3', 'matchday' ),
-					'zone' => 'zone-2',
-				),
-				array( 'team' => __( 'Team 4', 'matchday' ) ),
-			),
-		);
-		register_block_pattern(
-			'matchday/group-table',
-			array(
-				'title'      => __( 'Group table', 'matchday' ),
-				'categories' => array( 'posts' ),
-				'content'    => get_comment_delimited_block_content( 'gaffr/standings', $attributes, '' ),
-			)
-		);
-	}
+			);
+		}
+		return $variations;
+	},
+	10,
+	2
 );
 ```
+
+Tables that are already in posts keep their names. People can still rename a zone in the editor.
 
 ## Other defaults for a block
 

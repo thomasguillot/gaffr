@@ -17,7 +17,7 @@ import {
 
 import { deleteRow, insertRow, moveRow } from './rows';
 import { sortRows } from './sort';
-import { getZoneIcon } from './zones';
+import { getZoneIcon } from './zone-icon';
 
 /**
  * Marks the zone of a team.

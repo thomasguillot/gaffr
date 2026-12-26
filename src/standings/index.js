@@ -1,10 +1,15 @@
-import { createBlock, registerBlockType } from '@wordpress/blocks';
+import {
+	createBlock,
+	registerBlockType,
+	store as blocksStore,
+} from '@wordpress/blocks';
+import { select } from '@wordpress/data';
 import { escapeHTML } from '@wordpress/escape-html';
 
 import metadata from './block.json';
 import Edit from './edit';
 import { fillRows, hasTeams, htmlToText } from './paste';
-import { getDefaultZones } from './zones';
+import { getNamedZones } from './zones';
 import { standingsIcon as icon } from '../shared/icons';
 import './style.scss';
 import './editor.scss';
@@ -31,7 +36,11 @@ registerBlockType( metadata.name, {
 						anchor: attributes.anchor,
 						caption: escapeHTML( htmlToText( attributes.caption ) ),
 						rows: fillRows( [], readTableBlock( attributes ) ),
-						zones: getDefaultZones(),
+						zones: getNamedZones(
+							select( blocksStore ).getDefaultBlockVariation(
+								metadata.name
+							)?.attributes?.zones
+						),
 					} ),
 			},
 		],

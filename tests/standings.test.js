@@ -3,11 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { fillRows, hasTeams } from '../src/standings/paste';
 import { deleteRow, insertRow, moveRow } from '../src/standings/rows';
 import { sortRows } from '../src/standings/sort';
+import { getNamedZones } from '../src/standings/zones';
 
 const getTeams = ( rows ) => rows.map( ( { team } ) => team );
 const ROWS = [ { team: 'A' }, { team: 'B' }, { team: 'C' } ];
 
 describe( 'standings', () => {
+	it( 'keeps the zone names of a theme in a new table, and has its own without them', () => {
+		const named = [
+			{ slug: 'zone-1', label: 'Cup places' },
+			{ slug: 'zone-2', label: '' },
+		];
+		const unnamed = named.map( ( zone ) => ( { ...zone, label: '' } ) );
+
+		expect( getNamedZones( named ) ).toEqual( named );
+		expect( getNamedZones( unnamed )[ 0 ].label ).toBe( 'Promotion' );
+	} );
+
 	it( 'sorts by points, then goal difference, and keeps ties in order', () => {
 		const rows = [
 			{ team: 'A', points: '10', difference: '−3' },

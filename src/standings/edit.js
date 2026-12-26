@@ -17,7 +17,7 @@ import { fillRows, hasTeams, readTable } from './paste';
 import { createRows, insertRow } from './rows';
 import Settings from './settings';
 import { TableMenu, ZoneMenu } from './toolbar';
-import { getDefaultZones } from './zones';
+import { getNamedZones } from './zones';
 import { standingsIcon } from '../shared/icons';
 import ImageToolbar from '../shared/image-toolbar';
 import { Text } from '../shared/text';
@@ -223,7 +223,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		if ( rows.length ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
 		} else {
-			setAttributes( { rows: filled, zones: getDefaultZones() } );
+			setAttributes( { rows: filled, zones: getNamedZones( zones ) } );
 			focusCell( '0.team' );
 		}
 		speak(
@@ -261,7 +261,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					onCreate={ ( count ) => {
 						setAttributes( {
 							rows: createRows( count ),
-							zones: getDefaultZones(),
+							zones: getNamedZones( zones ),
 						} );
 						focusCell( '0.team' );
 					} }
