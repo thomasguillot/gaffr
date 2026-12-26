@@ -188,9 +188,9 @@ function gaffr_get_kinds() {
 	 *                       and lists the player as a scorer. A goal has 1. They are
 	 *                       saved with the entry, so a change is for new entries. "short",
 	 *                       such as "con", goes after the minute of a scorer, and without a
-	 *                       player the label takes the place of the name. One with "lineup"
-	 *                       is shown by the player in a lineup. One with "sport" is offered
-	 *                       only in blocks for that sport, and one without in all of them.
+	 *                       player the label takes the place of the name. One with "sport"
+	 *                       is offered only in blocks for that sport, and one without in all
+	 *                       of them.
 	 *
 	 *                       Start the slugs of your own kinds with the name of your
 	 *                       plugin, such as "rugby-try", and never remove or replace
@@ -248,7 +248,6 @@ function gaffr_clean_kinds( $kinds ) {
 				'team'       => $points > 0 || ! empty( $kind['team'] ),
 				'points'     => $points,
 				'short'      => isset( $kind['short'] ) ? (string) $kind['short'] : '',
-				'lineup'     => ! empty( $kind['lineup'] ),
 				'sport'      => isset( $kind['sport'] ) ? sanitize_key( $kind['sport'] ) : '',
 				'ends_match' => ! empty( $kind['ends_match'] ),
 				'period'     => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : ( empty( $kind['ends_match'] ) ? '' : 'end' ),

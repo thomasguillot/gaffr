@@ -376,12 +376,11 @@ export default function Edit( props ) {
 	const isNew =
 		isSoccer && ! attributes.formation && ! attributes.players.length;
 	const shapes = sport?.field.shapes;
-	const drawnPitch = shapes ? sportSlug : 'plain';
+	const isDrawn = pitch === 'field' && ( isSoccer || !! shapes );
+	const drawnPitch = isDrawn ? sportSlug : 'plain';
 	const blockProps = useBlockProps( {
 		ref,
-		className:
-			'has-pitch-' +
-			( pitch === SOCCER && ! isSoccer ? drawnPitch : pitch ),
+		className: 'has-pitch-' + ( pitch === 'field' ? drawnPitch : pitch ),
 	} );
 
 	if ( isNew ) {
@@ -523,7 +522,7 @@ export default function Edit( props ) {
 					</p>
 				) }
 				<div className="gaffr-lineup__pitch">
-					{ pitch === SOCCER && ( isSoccer || shapes ) && (
+					{ isDrawn && (
 						<svg
 							className="gaffr-lineup__markings"
 							viewBox="0 0 300 380"

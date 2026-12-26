@@ -34,7 +34,7 @@ import { describeMarks } from './marks';
 import ChoiceMenu from '../shared/choice-menu';
 import { getKindIcon } from '../shared/kinds';
 import { hasMarks } from '../shared/lineups';
-import { getSportKinds, SOCCER } from '../shared/sports';
+import { SOCCER } from '../shared/sports';
 
 function FormPopover( { offset = 12, onClose, children, ...props } ) {
 	return (
@@ -88,26 +88,24 @@ function MarksPopover( {
 	isFollowing,
 	onSource,
 } ) {
-	const getNumber = ( key, label, value, change ) => (
-		<FlexBlock key={ key }>
+	const getNumber = ( key, label ) => (
+		<FlexBlock>
 			<NumberControl
 				__next40pxDefaultSize
 				label={ label }
 				min={ 0 }
 				max={ 99 }
 				spinControls="custom"
-				value={ value }
-				onChange={ ( next ) =>
-					change( Math.min( 99, parseInt( next, 10 ) || 0 ) )
+				value={ marks[ key ] }
+				onChange={ ( value ) =>
+					onChange( {
+						...marks,
+						[ key ]: Math.min( 99, parseInt( value, 10 ) || 0 ),
+					} )
 				}
 			/>
 		</FlexBlock>
 	);
-	const getGoals = ( key, label ) =>
-		getNumber( key, label, marks[ key ], ( value ) =>
-			onChange( { ...marks, [ key ]: value } )
-		);
-	const others = getSportKinds( sport ).filter( ( { lineup } ) => lineup );
 	const getMinute = ( key, label ) => (
 		<FlexBlock>
 			<TextControl
@@ -154,27 +152,12 @@ function MarksPopover( {
 					<>
 						{ sport === SOCCER && (
 							<Flex gap={ 3 }>
-								{ getGoals( 'goals', __( 'Goals', 'gaffr' ) ) }
-								{ getGoals(
+								{ getNumber( 'goals', __( 'Goals', 'gaffr' ) ) }
+								{ getNumber(
 									'ownGoals',
 									__( 'Own goals', 'gaffr' )
 								) }
 							</Flex>
-						) }
-						{ others.map( ( { slug, label } ) =>
-							getNumber(
-								slug,
-								label,
-								marks.others?.[ slug ] ?? 0,
-								( value ) =>
-									onChange( {
-										...marks,
-										others: {
-											...marks.others,
-											[ slug ]: value,
-										},
-									} )
-							)
 						) }
 						<SelectControl
 							__next40pxDefaultSize
@@ -390,7 +373,6 @@ export function PlayerMenu( {
 	anchor,
 } ) {
 	const isSoccer = sport === SOCCER;
-	const scoring = getSportKinds( sport ).find( ( { points } ) => points );
 	const [ openPopover, setOpenPopover ] = useState( '' );
 	const closePopover = () => setOpenPopover( '' );
 	const getToggleProps = ( name ) => ( {
@@ -459,7 +441,7 @@ export function PlayerMenu( {
 					/>
 					<ToolbarButton
 						icon={ getKindIcon(
-							isSoccer ? 'goal' : scoring?.slug
+							isSoccer ? 'goal' : 'yellow-card'
 						) }
 						label={
 							isSoccer
@@ -467,10 +449,7 @@ export function PlayerMenu( {
 										'Goals, cards, and substitutions',
 										'gaffr'
 									)
-								: __(
-										'Scores, cards, and substitutions',
-										'gaffr'
-									)
+								: __( 'Cards and substitutions', 'gaffr' )
 						}
 						{ ...getToggleProps( 'marks' ) }
 					/>

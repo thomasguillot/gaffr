@@ -263,9 +263,19 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			static fn( $sports ) => $sports + array(
 				'rugby' => array(
 					'columns'    => array(
-						'played'      => array( 'P', 'Played' ),
-						'rugby-bonus' => array( 'BP', 'Bonus points' ),
-						'points'      => array( 'Pts', 'Points' ),
+						'played'      => array(
+							'short' => 'P',
+							'label' => 'Played',
+						),
+						'rugby-bonus' => array(
+							'short' => 'BP',
+							'label' => 'Bonus points',
+							'sorts' => true,
+						),
+						'points'      => array(
+							'short' => 'Pts',
+							'label' => 'Points',
+						),
 					),
 					'formations' => array(
 						'1-2' => array(
@@ -283,13 +293,11 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		add_filter(
 			'gaffr_kinds',
 			static function ( $kinds ) {
-				$kinds['rugby-try']['lineup']       = true;
 				$kinds['rugby-conversion']['short'] = 'con';
 				$kinds['rugby-red']                 = array(
-					'label'  => 'Long red',
-					'icon'   => 'red-card',
-					'team'   => true,
-					'lineup' => true,
+					'label' => 'Long red',
+					'icon'  => 'red-card',
+					'team'  => true,
 				);
 				foreach ( array( 'rugby-try', 'rugby-conversion', 'rugby-penalty', 'rugby-red' ) as $slug ) {
 					$kinds[ $slug ]['sport'] = 'rugby';
@@ -320,12 +328,8 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			array( 'name' => 'Vale' ),
 			array( 'name' => '' ),
 			array(
-				'name'   => 'Marsh',
-				'others' => array(
-					'rugby-try' => 2,
-					'rugby-red' => 1,
-					'gone'      => 1,
-				),
+				'name' => 'Marsh',
+				'card' => 'yellow',
 			),
 		);
 		$lineup  = array(
@@ -357,7 +361,6 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'focusable="false"><path d="M0 22h300" /></svg>', $on );
 		$this->assertStringContainsString( '>Threes<', $on );
 		$this->assertStringContainsString( '--gaffr-x:80.50%;--gaffr-y:60.00%', $on );
-		$this->assertStringContainsString( '>Try: 2, Long red</span>', $on );
 		$GLOBALS['wp_locale']->text_direction = 'rtl';
 
 		$right_to_left = $this->render( 'lineup', $lineup );
@@ -368,7 +371,61 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * How points were scored on the scoreboard, and what a lineup shows of them.
+	 * What is wrong in a sport is left out, and the page still prints.
+	 */
+	public function test_wrong_values_in_a_sport() {
+		add_filter(
+			'gaffr_sports',
+			static fn() => array(
+				'soccer' => array( 'columns' => array( 'points' => array( 'label' => 'Never' ) ) ),
+				'rugby'  => array(
+					'columns'    => array(
+						'zone'        => array( 'label' => 'Zone' ),
+						'old'         => array( 'O', 'Old shape' ),
+						'rugby-bonus' => array( 'label' => 'Bonus points' ),
+					),
+					'formations' => array(
+						'1-1' => array(
+							'label'  => 'Pair',
+							'places' => array( array( '26%', '10%' ), array( 'x' => 1 ) ),
+						),
+					),
+					'field'      => 'none',
+				),
+			)
+		);
+		$lineup = $this->render(
+			'lineup',
+			array(
+				'sport'   => 'rugby',
+				'players' => array( array( 'name' => 'Vale' ), array( 'name' => 'Marsh' ) ),
+			)
+		);
+		$this->assertStringContainsString( '--gaffr-x:50.00%;--gaffr-y:90.00%', $lineup );
+		$this->assertStringContainsString( 'has-pitch-plain', $lineup );
+
+		$rows  = array(
+			array(
+				'team'        => 'Reds',
+				'rugby-bonus' => '7',
+				'points'      => '12',
+			),
+		);
+		$table = $this->render(
+			'standings',
+			array(
+				'sport' => 'rugby',
+				'rows'  => $rows,
+			)
+		);
+		$this->assertStringNotContainsString( 'Zone', $table );
+		$this->assertStringNotContainsString( 'Old shape', $table );
+		$this->assertStringContainsString( '<td class="gaffr-standings__rugby-bonus">7</td></tr>', $table );
+		$this->assertStringNotContainsString( 'Never', $this->render( 'standings', array( 'rows' => $rows ) ) );
+	}
+
+	/**
+	 * How points were scored on the scoreboard. A lineup shows none of them.
 	 */
 	public function test_ways_to_score() {
 		$this->add_everything();
@@ -399,8 +456,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		$score = $this->send( 'GET', '/updates' )['score'];
 		$this->assertSame( '12', $score['home'] );
 		$this->assertSame( '<li>Vale 12&#8242;</li><li>Marsh 13&#8242; (con), 20&#8242; (left foot)</li><li>Penalty 30&#8242;</li>', $score['homeScorers'] );
-		$this->assertStringContainsString( 'Vale Try, Long red', $this->read( 'lineup' ) );
-		$this->assertStringNotContainsString( 'Conversion', $this->read( 'lineup' ) );
+		$this->assertStringContainsString( 'Vale Marsh', $this->read( 'lineup' ) );
 	}
 
 	/**

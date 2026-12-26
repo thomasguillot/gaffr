@@ -54,8 +54,8 @@
 		},
 		"pitch": {
 			"type": "string",
-			"enum": [ "soccer", "plain", "none" ],
-			"default": "soccer"
+			"enum": [ "field", "plain", "none" ],
+			"default": "field"
 		},
 		"players": {
 			"type": "array",

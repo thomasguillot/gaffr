@@ -24,7 +24,7 @@ add_filter( 'gaffr_icons', function ( $icons ) {
 
 add_filter( 'gaffr_kinds', function ( $kinds ) {
 	return $kinds + array(
-		'rugby-try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5, 'lineup' => true, 'sport' => 'rugby' ),
+		'rugby-try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5, 'short' => 'try', 'sport' => 'rugby' ),
 		'rugby-conversion' => array( 'label' => 'Conversion', 'icon' => 'rugby-ball', 'points' => 2, 'short' => 'con', 'sport' => 'rugby' ),
 		'rugby-penalty'    => array( 'label' => 'Penalty', 'icon' => 'rugby-ball', 'points' => 3, 'short' => 'pen', 'sport' => 'rugby' ),
 	);
@@ -33,10 +33,10 @@ add_filter( 'gaffr_kinds', function ( $kinds ) {
 add_filter( 'gaffr_sports', function ( $sports ) {
 	$sports['rugby'] = array(
 		'columns' => array(
-			'played'      => array( 'P', 'Played' ),
-			'difference'  => array( 'PD', 'Points difference' ),
-			'rugby-bonus' => array( 'BP', 'Bonus points' ),
-			'points'      => array( 'Pts', 'Points' ),
+			'played'      => array( 'short' => 'P', 'label' => 'Played' ),
+			'difference'  => array( 'short' => 'PD', 'label' => 'Points difference' ),
+			'rugby-bonus' => array( 'short' => 'BP', 'label' => 'Bonus points' ),
+			'points'      => array( 'short' => 'Pts', 'label' => 'Points' ),
 		),
 	);
 	return $sports;
@@ -61,13 +61,14 @@ Icons are drawn on a grid of 24 by 24. `tests/php/extension-test.php` plays a ma
 
 ## Rules
 
-- **Start every slug with the name of your plugin**, such as `rugby-try`. The slug is saved with every entry, so it cannot change later, and a plain `penalty` can clash with another plugin.
+- **Start the slugs of kinds, icons and columns with the name of your plugin**, such as `rugby-try`. They are saved with entries and tables, so they cannot change later, and a plain `penalty` can clash with another plugin. Gaffr's own columns keep their names. `team`, `crest`, `zone` and `highlight` are not free: a column with one of these names is left out.
+- **Use the plain name of the sport as its slug**, such as `rugby`, and not that of your plugin. It is saved in every block. Plugins for the same sport share it, so that another one can take over old posts. If two are active, the last one wins, so use only one at a time.
 - **Give your kinds a `sport`.** Without one they are offered in every live blog and timeline on the site, also those for soccer.
 - **Never remove or replace Gaffr's own kinds.** The filter is for the whole site, and other matches on it use them. If a site removes one anyway, entries that have it keep their mark and their result, but nobody can enter new ones.
 
 ## When your plugin is turned off
 
-The points are saved with an entry when it is published, so the score, the scorers and the timeline stay as they were. A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
+The points are saved with an entry when it is published, so the score stays, and so do the names and minutes of the scorers and the events in the timeline. What comes from your kinds is gone until the plugin is back: the note after a minute, so "Marsh 13′ (con)" is "Marsh 13′", and the label in place of a missing name, so "Penalty 30′" is "30′". A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
 
 A lineup keeps its players and loses the markings. Players in places of your own go back to the rows of the formation. A table has the columns of soccer again, and keeps the numbers in yours for when the plugin is back. Save headings and labels that have to stay, such as "Points for and against", in the attributes of your variation.
 
@@ -82,7 +83,6 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
-| `lineup` | Shown by the player in a lineup, with the icon. |
 | `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and half-time, are there in every sport. |
 | `optional` | Offered only once an editor renames it. |
 
@@ -90,9 +90,11 @@ A lineup keeps its players and loses the markings. Players in places of your own
 
 | Key | What it does |
 | --- | --- |
-| `columns` | Columns of a table after the team, in order: a heading and a full name, keyed by slug. Gaffr's own are `played`, `won`, `drawn`, `lost`, `goals`, `difference` and `points`. The last two sort the table, and `goals` takes two columns, for and against, from a table that is pasted. |
-| `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, also in right-to-left languages. The first one is the default. |
+| `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `goals`, `difference` and `points`. A table is sorted by `points`, then by `difference`, and `goals` takes two columns, for and against, from a table that is pasted. |
+| `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
+
+Gaffr ignores keys that it does not know, so a plugin can use one from a newer version.
 
 ## What works without more code
 
@@ -105,6 +107,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 
 ## What an extension cannot change yet
 
+- **Marks in a lineup.** Only goals, own goals, yellow and red cards and substitutions are shown by a player.
 - **Own goals.** Only the kind `goal` has them.
 - **Substitutions.** Only the kind `substitution` has a player who goes off.
 - **End of a period without a minute.** It is put after stoppage time at 45, 90, 105 and 120 minutes. In a sport with other periods, give that entry its minute.

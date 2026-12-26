@@ -61,7 +61,7 @@ export default function Settings( { attributes, setAttributes } ) {
 					value={ attributes.pitch }
 					options={ [
 						{
-							value: 'soccer',
+							value: 'field',
 							label: isSoccer
 								? __( 'Soccer markings', 'gaffr' )
 								: fieldLabel || __( 'Markings', 'gaffr' ),

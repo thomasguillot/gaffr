@@ -216,7 +216,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 
 | Filter | Changes |
 | --- | --- |
-| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. With `team`, entries can have a team and a player. With `points`, they have both, and each one adds that many to the score of its team: a goal has 1. Start your slugs with the name of your plugin, and never remove Gaffr's own kinds. See [Add another sport](docs/add-another-sport.md). With `short`, scorers say how. With `lineup`, a lineup shows the kind by the player. With `sport`, it is only offered in blocks for that sport. With `period` set to `start` or `end`, scoreboards show its label in place of the minute. With `ends_match`, they also stop showing the match as live, until an entry with a later minute or a new period follows. |
+| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. With `team`, entries can have a team and a player. With `points`, they have both, and each one adds that many to the score of its team: a goal has 1. Start your slugs with the name of your plugin, and never remove Gaffr's own kinds. See [Add another sport](docs/add-another-sport.md). With `short`, scorers say how. With `sport`, it is only offered in blocks for that sport. With `period` set to `start` or `end`, scoreboards show its label in place of the minute. With `ends_match`, they also stop showing the match as live, until an entry with a later minute or a new period follows. |
 | `gaffr_sports` | Sports besides soccer, with the columns of a table and the formations and field of a lineup. Soccer posts never use them. |
 | `gaffr_liveblog_interval` | Seconds between requests. 5 or more. |
 | `gaffr_updates_max_age` | How many seconds a shared cache may keep a response. 10 by default. |
@@ -254,7 +254,7 @@ They are saved with the post, except for what follows a live blog. What an edito
 
 Turning one off keeps what was entered.
 
-A scoreboard never breaks the name of a team inside a word. When the names need more room than there is next to the score, each team gets a row of its own. That depends on the longest word, the score and the status, so short names stay side by side on a phone.
+A scoreboard never breaks the name of a team inside a word. When the names need more room than there is next to the score, each team gets a row of its own. That depends on the longest word and the length of the score, so short names stay side by side on a phone, and the status changes nothing. A long text before the match also gets a row.
 
 In a lineup, `captain` is `true` on the player who wears the armband, in `players` or `bench`. If several have it, the page shows the first.
 

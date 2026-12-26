@@ -657,48 +657,6 @@
 			],
 			"side": "home",
 			"expected": {}
-		},
-		{
-			"name": "what another plugin adds, but not its other points",
-			"events": [
-				{
-					"side": "home",
-					"type": "mark",
-					"name": "Marsh",
-					"minute": "12'",
-					"kind": "rugby-try",
-					"points": 5
-				},
-				{
-					"side": "home",
-					"type": "mark",
-					"name": "Marsh",
-					"minute": "38'",
-					"kind": "rugby-try",
-					"points": 5
-				},
-				{
-					"side": "home",
-					"type": "score",
-					"name": "Marsh",
-					"minute": "39'",
-					"kind": "rugby-conversion",
-					"points": 2
-				}
-			],
-			"side": "home",
-			"expected": {
-				"0": {
-					"goals": 0,
-					"ownGoals": 0,
-					"card": "",
-					"on": null,
-					"off": null,
-					"others": {
-						"rugby-try": 2
-					}
-				}
-			}
 		}
 	],
 	"sides": [

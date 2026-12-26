@@ -88,8 +88,7 @@
 			"second-yellow-card",
 			"red-card",
 			"sub-on",
-			"sub-off",
-			"<kind>"
+			"sub-off"
 		],
 		"gaffr-chip--": [
 			"<kind>"
@@ -162,8 +161,8 @@
 			"showBench": "Whether to print the bench.",
 			"showCoach": "Whether to print the coach.",
 			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter.",
-			"pitch": "Markings on the pitch, or none for a list. In another sport, soccer stands for the markings of that sport.",
-			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), on and off (minutes), and others (how many of each kind that another plugin adds, keyed by kind).",
+			"pitch": "The markings of the sport, a plain area, or none for a list.",
+			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), and on and off (minutes).",
 			"bench": "Substitutes, with the same fields as players.",
 			"benchLabel": "Replaces \"Bench\".",
 			"coach": "Coach.",

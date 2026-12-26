@@ -1,16 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock( '@wordpress/html-entities', () => ( {
-	decodeEntities: ( html ) => html,
-} ) );
-
 import { getPlaces } from '../src/lineup/formation';
-import { describeMarks, setMarks } from '../src/lineup/marks';
 import { getOfferedKinds, getSport, getSportKinds } from '../src/shared/sports';
 import { getColumns } from '../src/standings/columns';
 
 const slugs = ( kinds ) => kinds.map( ( { slug } ) => slug );
-const NONE = { goals: 0, ownGoals: 0, card: '', on: null, off: null };
 
 beforeEach( () => {
 	vi.stubGlobal( 'window', {
@@ -22,13 +16,11 @@ beforeEach( () => {
 				{
 					slug: 'rugby-red',
 					label: 'Red',
-					lineup: true,
 					sport: 'rugby',
 				},
 				{
 					slug: 'rugby-try',
 					label: 'Try',
-					lineup: true,
 					points: 5,
 					sport: 'rugby',
 				},
@@ -44,7 +36,6 @@ beforeEach( () => {
 			},
 		},
 	} );
-	vi.stubGlobal( 'DOMParser', undefined );
 } );
 afterEach( () => vi.unstubAllGlobals() );
 
@@ -88,28 +79,5 @@ describe( 'places', () => {
 			{ x: 10, y: 20 },
 		] );
 		expect( getPlaces( '2', false, 3, places ) ).toHaveLength( 3 );
-	} );
-} );
-
-describe( 'marks of other kinds', () => {
-	it( 'reads out scores first and the rest after the cards', () => {
-		expect(
-			describeMarks( {
-				...NONE,
-				card: 'yellow',
-				others: { 'rugby-red': 1, 'rugby-try': 2 },
-			} )
-		).toBe( 'Try: 2, yellow card, Red' );
-	} );
-
-	it( 'saves only what there is', () => {
-		const others = { 'rugby-try': 1, 'rugby-red': 0 };
-		expect( setMarks( { name: 'A' }, { ...NONE, others } ) ).toEqual( {
-			name: 'A',
-			others: { 'rugby-try': 1 },
-		} );
-		expect(
-			setMarks( { name: 'A', others }, { ...NONE, others: {} } )
-		).toEqual( { name: 'A' } );
 	} );
 } );

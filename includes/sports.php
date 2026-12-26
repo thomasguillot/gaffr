@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     Keyed by slug.
  *
  *     @type array[] $columns    Heading and full name, keyed by column.
- *     @type array[] $formations Arrays with a label and places, keyed by formation.
+ *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
+ *                               are x and y of each player, or none.
  *     @type array   $field      Array with a label and shapes.
  * }
  */
@@ -30,45 +31,72 @@ function gaffr_get_sports() {
 	 * variation or a pattern sets. Without the plugin that adds the sport, a block
 	 * keeps its content and has no markings, and a table has the columns of soccer.
 	 *
+	 * The slug is the plain name of the sport, such as "rugby", and not that of the
+	 * plugin: it is saved in the blocks, and another plugin for the sport can take over.
+	 *
 	 * @param array[] $sports Arrays keyed by slug, with any of these keys. "columns"
-	 *                        are those of a table after the team, in order: arrays of a
-	 *                        heading and a full name, keyed by slug. "goals",
-	 *                        "difference" and "points" have a meaning when a table is
-	 *                        pasted or sorted. "formations" are arrays with a "label" and
+	 *                        are those of a table after the team, in order: arrays keyed
+	 *                        by slug, with a "short" heading and a "label" for the full
+	 *                        name. "goals", "difference" and "points" have a meaning when
+	 *                        a table is pasted or sorted, and "team", "crest", "zone" and
+	 *                        "highlight" are not free. "formations" are arrays with a "label" and
 	 *                        "places", keyed by numbers with hyphens that add up to the
 	 *                        players. The places are x and y of each player, in percent of
 	 *                        the field from the top left. "field" has a "label" and
 	 *                        "shapes": the markings in SVG, on a field of 300 by 380.
+	 *                        Other keys are ignored.
 	 */
 	$sports = (array) apply_filters( 'gaffr_sports', array() );
 
+	$text  = static fn( $values, $key, $fallback = '' ) => is_array( $values ) && isset( $values[ $key ] ) && is_scalar( $values[ $key ] ) ? (string) $values[ $key ] : $fallback;
 	$clean = array();
 	foreach ( $sports as $slug => $sport ) {
 		$slug = sanitize_key( $slug );
 		if ( '' === $slug || 'soccer' === $slug || ! is_array( $sport ) ) {
 			continue;
 		}
+		$sport         += array_fill_keys( array( 'columns', 'formations', 'field' ), array() );
 		$clean[ $slug ] = array(
 			'columns'    => array(),
 			'formations' => array(),
 			'field'      => array(
-				'label'  => isset( $sport['field']['label'] ) ? (string) $sport['field']['label'] : '',
-				'shapes' => isset( $sport['field']['shapes'] ) ? gaffr_clean_shapes( (string) $sport['field']['shapes'] ) : '',
+				'label'  => $text( $sport['field'], 'label' ),
+				'shapes' => gaffr_clean_shapes( $text( $sport['field'], 'shapes' ) ),
 			),
 		);
-		foreach ( isset( $sport['columns'] ) ? (array) $sport['columns'] : array() as $key => $column ) {
-			if ( is_array( $column ) && 2 === count( $column ) ) {
-				$clean[ $slug ]['columns'][ sanitize_key( $key ) ] = array_map( 'strval', array_values( $column ) );
+		foreach ( (array) $sport['columns'] as $key => $column ) {
+			$key   = sanitize_key( $key );
+			$label = $text( $column, 'label' );
+			// A row keeps these next to its columns.
+			if ( '' !== $label && ! in_array( $key, array( '', 'team', 'crest', 'zone', 'highlight' ), true ) ) {
+				$clean[ $slug ]['columns'][ $key ] = array( $text( $column, 'short', $label ), $label );
 			}
 		}
-		foreach ( isset( $sport['formations'] ) ? (array) $sport['formations'] : array() as $key => $formation ) {
+		foreach ( (array) $sport['formations'] as $key => $formation ) {
 			if ( is_array( $formation ) ) {
 				$clean[ $slug ]['formations'][ (string) $key ] = array(
-					'label'  => isset( $formation['label'] ) ? (string) $formation['label'] : (string) $key,
-					'places' => isset( $formation['places'] ) ? array_values( (array) $formation['places'] ) : array(),
+					'label'  => $text( $formation, 'label', (string) $key ),
+					'places' => gaffr_clean_places( isset( $formation['places'] ) ? $formation['places'] : array() ),
 				);
 			}
 		}
+	}
+	return $clean;
+}
+
+/**
+ * Check the places of a formation. With one that is wrong, the players go in rows.
+ *
+ * @param mixed $places Places.
+ * @return array[] x and y of each player, or an empty array.
+ */
+function gaffr_clean_places( $places ) {
+	$clean = array();
+	foreach ( is_array( $places ) ? $places : array() as $place ) {
+		if ( ! is_array( $place ) || ! isset( $place[0], $place[1] ) || ! is_numeric( $place[0] ) || ! is_numeric( $place[1] ) ) {
+			return array();
+		}
+		$clean[] = array( (float) $place[0], (float) $place[1] );
 	}
 	return $clean;
 }

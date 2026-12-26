@@ -203,10 +203,10 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 
 	$pitch  = $attributes['pitch'];
 	$shapes = '';
-	if ( 'soccer' === $pitch && $is_soccer ) {
-		$shapes = '<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0"/><circle cx="150" cy="190" r="38"/>';
-	} elseif ( 'soccer' === $pitch ) {
+	if ( 'field' === $pitch ) {
+		$soccer = '<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0"/><circle cx="150" cy="190" r="38"/>';
 		$shapes = $sport ? $sport['field']['shapes'] : '';
+		$shapes = $is_soccer ? $soccer : $shapes;
 		$pitch  = '' === $shapes ? 'plain' : $attributes['sport'];
 	}
 	$markings = '' === $shapes ? '' : '<svg class="gaffr-lineup__markings" viewBox="0 0 300 380" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">' . $shapes . '</svg>';

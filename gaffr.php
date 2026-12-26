@@ -115,7 +115,6 @@ function gaffr_editor_data() {
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],
 			'sport'    => $kind['sport'],
-			'lineup'   => $kind['lineup'],
 		);
 	}
 	$data = array(
