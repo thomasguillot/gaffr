@@ -80,7 +80,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 | Route | Method | Who | What |
 | --- | --- | --- | --- |
 | `/updates` | GET | Everyone | What changed since a cursor. |
-| `/` | GET, PUT | Editors of the post | Read everything; change the status, the kind labels or the score. |
+| `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the score. |
 | `/entries` | POST | Editors of the post | Publish an entry. |
 | `/entries/<id>` | PUT, DELETE | Editors of the post | Edit, pin or delete an entry. |
 | `/entries/<id>/restore` | POST | Editors of the post | Undo a deletion. |

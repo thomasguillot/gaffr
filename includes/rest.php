@@ -67,7 +67,14 @@ function gaffr_register_routes() {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => 'gaffr_rest_get_liveblog',
 				'permission_callback' => 'gaffr_rest_can_edit',
-				'args'                => $target + array( 'since' => $since ),
+				'args'                => $target + array(
+					'since'  => $since,
+					'pinned' => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => __( 'Only return pinned entries.', 'gaffr' ),
+					),
+				),
 			),
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,
@@ -320,7 +327,15 @@ function gaffr_rest_get_liveblog( $request ) {
 	$entries     = array();
 	$deleted     = array();
 
-	foreach ( gaffr_get_entries( $post_id, $liveblog_id, array( 'since' => $since ) ) as $entry ) {
+	$changed = gaffr_get_entries(
+		$post_id,
+		$liveblog_id,
+		array(
+			'since'  => $since,
+			'pinned' => $request['pinned'],
+		)
+	);
+	foreach ( $changed as $entry ) {
 		$cursor = max( $cursor, $entry['modified'] );
 		if ( $entry['deleted'] ) {
 			$deleted[] = $entry['id'];
