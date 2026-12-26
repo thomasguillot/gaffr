@@ -2,4 +2,16 @@
 
 .wp-block-gaffr-match-stats {
 	@include ui;
+
+	.rich-text:focus-visible {
+		outline: none;
+	}
+
+	.gaffr-match-stats__side:has([data-rich-text-placeholder]) {
+		gap: 0.2em;
+	}
+
+	.block-list-appender {
+		inset-block: 100% auto;
+	}
 }
