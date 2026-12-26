@@ -26,7 +26,7 @@ Open `/tarrow-bay-lantern-falls-live/`, then publish an entry every 20 seconds, 
 docker exec <container> sh -c "cd /var/www/html && wp eval-file wp-content/plugins/gaffr/demo/simulate.php 20 10 --allow-root"
 ```
 
-The open page shows them at its next check, within 60 seconds. The scoreboard and the timeline follow by themselves, and the seventh entry is a goal. Run the seed again to clear them.
+The open page shows them at its next check, within 60 seconds. The scoreboard, the timeline and the lineups follow by themselves: the third entry is a yellow card and the seventh a goal. Run the seed again to clear them.
 
 ## Try it locally in Playground
 
@@ -43,7 +43,7 @@ npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mou
 | Page | URL | Shows |
 | --- | --- | --- |
 | Home | `/` | Tonight's scoreboard and a short table. |
-| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 25 entries, a scoreboard, a timeline read from the live blog, stats and two lineups. |
+| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 25 entries, a scoreboard, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
 | Report | `/port-sable-dunmarrow-report/` | A finished match, with a timeline typed by hand. |
 | Table | `/table/` | The full standings and two form guides. |
 | Player | `/player/` | A player card. |
