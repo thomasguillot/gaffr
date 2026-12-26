@@ -49,8 +49,12 @@ export default function EntryForm( {
 
 	// The entry is not part of the post, so the editor's undo does not cover it.
 	const history = useRef( { past: [], future: [], time: 0 } );
+	const wasUsed = useRef(
+		!! ( value.minute || value.kind || value.content || value.image )
+	);
 
 	const onChange = ( changes ) => {
+		wasUsed.current = true;
 		const now = Date.now();
 		if ( now - history.current.time > 600 ) {
 			history.current.past.push( value );
@@ -77,6 +81,11 @@ export default function EntryForm( {
 	const onKeyDown = ( event ) => {
 		// React also sends keys pressed in popovers, such as the link one.
 		if ( ! event.currentTarget.contains( event.target ) ) {
+			return;
+		}
+		// Until something is entered, undo is for what came before, such as adding
+		// the block.
+		if ( ! wasUsed.current && event.key.toLowerCase() === 'z' ) {
 			return;
 		}
 		if ( isKeyboardEvent.primary( event, 'Enter' ) ) {

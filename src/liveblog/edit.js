@@ -295,6 +295,7 @@ function LiveBlog( {
 	attributes,
 	setAttributes,
 	clientId,
+	isSelected,
 	postId,
 	blockProps,
 } ) {
@@ -361,6 +362,20 @@ function LiveBlog( {
 			placeCaretAtHorizontalEdge( contentRef.current, true );
 		}
 	}, [ formKey ] );
+
+	// A block without an ID, or a copy, is mounted again once it has its own, and
+	// the focus it had is gone.
+	useEffect( () => {
+		const { ownerDocument } = contentRef.current;
+		if (
+			isSelected &&
+			ownerDocument.hasFocus() &&
+			ownerDocument.activeElement === ownerDocument.body
+		) {
+			placeCaretAtHorizontalEdge( contentRef.current, true );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only when the block is mounted.
+	}, [] );
 
 	const fail = ( failure ) =>
 		createNotice( 'error', failure.message, { type: 'snackbar' } );
@@ -820,6 +835,7 @@ export default function Edit( {
 	setAttributes,
 	clientId,
 	context,
+	isSelected,
 } ) {
 	const { liveblogId } = attributes;
 	const { postId } = context;
@@ -848,6 +864,7 @@ export default function Edit( {
 				attributes={ attributes }
 				setAttributes={ setAttributes }
 				clientId={ clientId }
+				isSelected={ isSelected }
 				postId={ postId }
 				blockProps={ blockProps }
 			/>
