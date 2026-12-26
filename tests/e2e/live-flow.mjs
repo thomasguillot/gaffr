@@ -1530,7 +1530,7 @@ await run( async () => {
 	} );
 	check(
 		'Readers see the substitution, its team and the minute with a prime',
-		/64′.*Home Side.*Hartigan for Marsh/s.test( await change.innerText() ),
+		/64′.*Hartigan for Marsh.*Home Side/s.test( await change.innerText() ),
 		( await change.innerText() ).replace( /\s+/g, ' ' )
 	);
 
