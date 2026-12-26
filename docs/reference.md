@@ -58,6 +58,8 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-surface` | `color-mix(in oklab, currentColor 2.5%, transparent)` | Lineup, Live Blog, Standings | Key events, pinned entries, the pitch and highlighted rows. Keep it see-through, so that it works on every background. |
 | `--gaffr-line` | `color-mix(in oklab, currentColor 18%, transparent)` | Lineup, Live Blog, Player Card, Scoreboard, Standings, Match Timeline | Rules and borders. |
 | `--gaffr-font-size-small` | `max(0.875em, 0.75rem)` | Lineup, Live Blog, Player Card, Scoreboard, Standings, Match Timeline | Secondary text and chips. Never below 12 pixels by default. |
+| `--gaffr-yellow-card` | `#f5c400` | Lineup, Live Blog, Match Timeline | Yellow cards. |
+| `--gaffr-red-card` | `#c8102e` | Lineup, Live Blog, Match Timeline | Red cards. |
 | `--gaffr-number-radius` | `50%` | Lineup | Shirt numbers. 0 makes them square. |
 | `--gaffr-player-background` | `transparent` | Lineup | Circles of the starting players. |
 | `--gaffr-player-color` | `inherit` | Lineup | Shirt numbers of the starting players. |
@@ -67,8 +69,6 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-accent` | `currentColor` | Live Blog, Match Stats, Player Card, Standings | The edge and star of pinned entries, the player number, the home side in match stats and zone 2 in the standings. |
 | `--gaffr-live` | `#e0203a` | Live Blog, Scoreboard | The dot next to a live status. It has a ring in the text color. |
 | `--gaffr-gap` | `var(--wp--style--block-gap, 1rem)` | Live Blog | Space between the parts of the live blog. |
-| `--gaffr-yellow-card` | `#f5c400` | Live Blog, Match Timeline | The yellow card icon. |
-| `--gaffr-red-card` | `#c8102e` | Live Blog, Match Timeline | The red card icon. |
 | `--gaffr-chip-background` | `transparent` | Live Blog, Match Timeline | Kind chips. |
 | `--gaffr-chip-border` | `--gaffr-line` | Live Blog, Match Timeline | Kind chips. |
 | `--gaffr-chip-color` | `inherit` | Live Blog, Match Timeline | Text and icons of kind chips. |
@@ -94,7 +94,7 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 | Block | Wrapper and states | Parts |
 | --- | --- | --- |
 | Form Guide | `.wp-block-gaffr-form-guide` | `.gaffr-form-guide__chip`, `.gaffr-form-guide__chip--draw`, `.gaffr-form-guide__chip--loss`, `.gaffr-form-guide__chip--win`, `.gaffr-form-guide__detail`, `.gaffr-form-guide__result`, `.gaffr-form-guide__results`, `.gaffr-form-guide__team` |
-| Lineup | `.wp-block-gaffr-lineup`, `.has-pitch-soccer`, `.has-pitch-plain`, `.has-pitch-none` | `.gaffr-lineup__armband`, `.gaffr-lineup__bench`, `.gaffr-lineup__bench-title`, `.gaffr-lineup__captain`, `.gaffr-lineup__coach`, `.gaffr-lineup__coach-label`, `.gaffr-lineup__formation`, `.gaffr-lineup__header`, `.gaffr-lineup__markings`, `.gaffr-lineup__name`, `.gaffr-lineup__note`, `.gaffr-lineup__number`, `.gaffr-lineup__pitch`, `.gaffr-lineup__player`, `.gaffr-lineup__players`, `.gaffr-lineup__substitute`, `.gaffr-lineup__substitutes`, `.gaffr-lineup__team` |
+| Lineup | `.wp-block-gaffr-lineup`, `.has-pitch-soccer`, `.has-pitch-plain`, `.has-pitch-none` | `.gaffr-lineup__armband`, `.gaffr-lineup__bench`, `.gaffr-lineup__bench-title`, `.gaffr-lineup__captain`, `.gaffr-lineup__coach`, `.gaffr-lineup__coach-label`, `.gaffr-lineup__formation`, `.gaffr-lineup__header`, `.gaffr-lineup__mark`, `.gaffr-lineup__mark--goal`, `.gaffr-lineup__mark--own-goal`, `.gaffr-lineup__mark--red-card`, `.gaffr-lineup__mark--second-yellow-card`, `.gaffr-lineup__mark--yellow-card`, `.gaffr-lineup__markings`, `.gaffr-lineup__marks`, `.gaffr-lineup__name`, `.gaffr-lineup__note`, `.gaffr-lineup__number`, `.gaffr-lineup__pitch`, `.gaffr-lineup__player`, `.gaffr-lineup__players`, `.gaffr-lineup__substitute`, `.gaffr-lineup__substitutes`, `.gaffr-lineup__team` |
 | Live Blog | `.wp-block-gaffr-liveblog`, `.is-not-started`, `.is-live`, `.is-paused`, `.is-ended` | `.gaffr-liveblog__announcer`, `.gaffr-liveblog__content`, `.gaffr-liveblog__dot`, `.gaffr-liveblog__empty`, `.gaffr-liveblog__entry` with `.is-pinned`, `.is-new`, `.is-beyond`, `.gaffr-liveblog__entry--<kind>`, `.gaffr-liveblog__feed`, `.gaffr-liveblog__header`, `.gaffr-liveblog__image`, `.gaffr-liveblog__key-event`, `.gaffr-liveblog__key-events`, `.gaffr-liveblog__key-events-list`, `.gaffr-liveblog__key-events-title`, `.gaffr-liveblog__meta`, `.gaffr-liveblog__minute`, `.gaffr-liveblog__more`, `.gaffr-liveblog__more-wrap`, `.gaffr-liveblog__new`, `.gaffr-liveblog__new-wrap`, `.gaffr-liveblog__pin`, `.gaffr-liveblog__status`, `.gaffr-liveblog__status-label`, `.gaffr-liveblog__text`, `.gaffr-liveblog__updated` |
 | Match Stats | `.wp-block-gaffr-match-stats` | `.gaffr-match-stats__bar`, `.gaffr-match-stats__label`, `.gaffr-match-stats__row`, `.gaffr-match-stats__rows`, `.gaffr-match-stats__side`, `.gaffr-match-stats__side--away`, `.gaffr-match-stats__side--home`, `.gaffr-match-stats__sides`, `.gaffr-match-stats__value`, `.gaffr-match-stats__values` |
 | Player Card | `.wp-block-gaffr-player-card` | `.gaffr-player-card__body`, `.gaffr-player-card__heading`, `.gaffr-player-card__name`, `.gaffr-player-card__number`, `.gaffr-player-card__photo`, `.gaffr-player-card__position`, `.gaffr-player-card__stat`, `.gaffr-player-card__stats` |
@@ -102,9 +102,9 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 | Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__caption`, `.gaffr-standings__caption-text`, `.gaffr-standings__crest`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__goals`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
 | Match Timeline | `.wp-block-gaffr-timeline`, `.has-sides`, `.has-no-sides` | `.gaffr-timeline__body`, `.gaffr-timeline__event`, `.gaffr-timeline__event--away`, `.gaffr-timeline__event--home`, `.gaffr-timeline__event--none`, `.gaffr-timeline__events`, `.gaffr-timeline__minute`, `.gaffr-timeline__side`, `.gaffr-timeline__sides`, `.gaffr-timeline__team`, `.gaffr-timeline__text` |
 
-Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`.
+Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`, `.gaffr-icon__red`.
 
-Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `play`, `pause`, `stop`, `star`.
+Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `play`, `pause`, `stop`, `star`.
 
 ## Filters
 
@@ -264,6 +264,9 @@ In `includes/cache.php`.
 
 | Attribute | Type | Default | What it is |
 | --- | --- | --- | --- |
+| `source` | `manual` | Empty | Set to manual to follow no live blog. Empty follows the one in the post, unless a goal or card is entered. |
+| `liveblogId` | string | Empty | ID of the live blog to follow. Empty for the first one in the post. |
+| `side` | `home` or `away` | Empty | Side of the team in the live blog. Empty to find it by the team name, or else by the order of the lineups. |
 | `teamName` | string | Empty | Team. |
 | `formation` | string | Empty | Numbers separated by hyphens, such as 4-3-3. |
 | `hasKeeper` | boolean | `true` | Whether the first player stands alone at the back. |
@@ -271,8 +274,8 @@ In `includes/cache.php`.
 | `showBench` | boolean | `true` | Whether to print the bench. |
 | `showCoach` | boolean | `true` | Whether to print the coach. |
 | `pitch` | `soccer` or `plain` or `none` | `soccer` | Markings on the pitch, or none for a list. |
-| `players` | array | `[]` | Players, from the back line to the front: number, name and note. |
-| `bench` | array | `[]` | Substitutes: number, name and note. |
+| `players` | array | `[]` | Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals and card (yellow, second-yellow, red or yellow-red). |
+| `bench` | array | `[]` | Substitutes, with the same fields as players. |
 | `benchLabel` | string | Empty | Replaces "Bench". |
 | `coach` | string | Empty | Coach. |
 | `coachLabel` | string | Empty | Replaces "Coach". |

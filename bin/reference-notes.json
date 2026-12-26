@@ -25,8 +25,8 @@
 		"font-size-minute": "Minutes in the live blog and the timeline.",
 		"minute-color": "Minutes in the live blog and the timeline.",
 		"number-color": "The shirt number in the player card.",
-		"yellow-card": "The yellow card icon.",
-		"red-card": "The red card icon.",
+		"yellow-card": "Yellow cards.",
+		"red-card": "Red cards.",
 		"chip-background": "Kind chips.",
 		"chip-border": "Kind chips.",
 		"chip-color": "Text and icons of kind chips.",
@@ -80,6 +80,13 @@
 		]
 	},
 	"modifiers": {
+		"gaffr-lineup__mark--": [
+			"goal",
+			"own-goal",
+			"yellow-card",
+			"second-yellow-card",
+			"red-card"
+		],
 		"gaffr-chip--": [
 			"<kind>"
 		],
@@ -140,6 +147,9 @@
 			"score": "Score."
 		},
 		"gaffr/lineup": {
+			"source": "Set to manual to follow no live blog. Empty follows the one in the post, unless a goal or card is entered.",
+			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
+			"side": "Side of the team in the live blog. Empty to find it by the team name, or else by the order of the lineups.",
 			"teamName": "Team.",
 			"formation": "Numbers separated by hyphens, such as 4-3-3.",
 			"hasKeeper": "Whether the first player stands alone at the back.",
@@ -147,8 +157,8 @@
 			"showBench": "Whether to print the bench.",
 			"showCoach": "Whether to print the coach.",
 			"pitch": "Markings on the pitch, or none for a list.",
-			"players": "Players, from the back line to the front: number, name and note.",
-			"bench": "Substitutes: number, name and note.",
+			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals and card (yellow, second-yellow, red or yellow-red).",
+			"bench": "Substitutes, with the same fields as players.",
 			"benchLabel": "Replaces \"Bench\".",
 			"coach": "Coach.",
 			"coachLabel": "Replaces \"Coach\"."

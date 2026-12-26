@@ -268,7 +268,7 @@ add_filter(
 );
 ```
 
-[`WP_HTML_Tag_Processor`](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/) changes attributes safely. An element around a block works too, but then the block can no longer be wide or full width. Do not remove or rename elements of a live blog, or of a scoreboard or timeline that follows one: the script looks for them. New entries come from the server without this filter, so a change to the HTML of an entry would be gone after an update.
+[`WP_HTML_Tag_Processor`](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/) changes attributes safely. An element around a block works too, but then the block can no longer be wide or full width. Do not remove or rename elements of a live blog, or of a scoreboard, timeline or lineup that follows one: the script looks for them. New entries come from the server without this filter, so a change to the HTML of an entry would be gone after an update.
 
 ## A classic theme
 

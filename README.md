@@ -72,7 +72,7 @@ A deleted entry goes to the trash. That is how open pages learn that it is gone,
 
 A live blog in a synced pattern has separate entries on each page that shows the pattern.
 
-### Scoreboards and timelines that follow
+### Blocks that follow
 
 A scoreboard in a post with a live blog follows it from the start, whichever was added first. So does a timeline without events of its own. Nothing is saved for that: `gaffr_get_followed_id()` works it out on the page, and `src/shared/follow.js` in the editor. With several live blogs it is the first one. The source menu in the toolbar offers the others, and **Entered manually**.
 
@@ -82,7 +82,7 @@ A scoreboard in a post with a live blog follows it from the start, whichever was
 | `liveblogId` | That one. |
 | `"source": "manual"` | None, also when there is a live blog. |
 
-A block in a template or a synced pattern follows the live blog of the post it is shown in.
+A block in a template or a synced pattern follows the live blog of the post it is shown in. A lineup in a template does too, but open pages do not update it.
 
 `gaffr_count_match()` in `includes/match.php` makes the score, scorers and minute from the entries:
 
@@ -94,11 +94,22 @@ An edited, deleted or restored entry corrects all of it, on open pages too.
 
 What an editor types into a scoreboard that follows wins, for that field only. It has a mark in the editor. **Update Score** publishes it at once, without saving the post, and **Use Live Blog** or an empty field goes back to the count. Values that were typed before the live blog was added are kept in the same way.
 
-The timeline shows the key events in the order of play, on the side of their team. Choosing Goal for a new entry also marks it as a key event, when a scoreboard or timeline follows. It takes the team names from the scoreboard unless it has its own.
+The timeline shows the key events in the order of play, on the side of their team. Choosing Goal for a new entry also marks it as a key event, when a scoreboard or timeline follows. It takes the team names from the scoreboard, or else the lineups, unless it has its own.
 
-When the live blog is removed from the post in the editor, both blocks keep what they showed as typed content.
+When the live blog is removed from the post in the editor, the blocks keep what they showed as typed content.
 
-Open pages refresh both from the live blog's own requests, so they make none of their own, and both stop when the live blog ends.
+Open pages refresh them from the live blog's own requests, so they make none of their own, and all stop when the live blog ends.
+
+#### Goals and cards in lineups
+
+A lineup in a post with a live blog follows it too. `includes/players.php` gives the Goal, Yellow card and Red card entries with a team and a player to the players, on the pitch and on the bench. `src/shared/lineups.js` does the same in the editor, and both are tested with `tests/fixtures/lineups.json`.
+
+- **Side.** The one chosen in the toolbar, or else that of the team name on the scoreboard or timeline, or else by order: the first lineup is home, the second away. A single lineup with another name than both teams follows neither until a side is chosen, and says so in the editor.
+- **Player.** Names match without case, accents and punctuation. A first name can be missing or an initial, on either side. A name that fits two players marks nobody, unless it is exactly that of one. The player field suggests the players of the chosen team, and an entry that marks nobody says so in the editor.
+- **Own goals.** An entry has the team that gets the goal, and "(og)", "(own goal)" or the translation of "OG" after the player. The mark goes to that player in the other team's lineup.
+- **Cards.** Two yellow cards become a second yellow card, with or without an entry for the red one. One yellow and one red show both, because nobody can tell whether the red was straight. The Card kind is for other sports and is not shown.
+
+Goals and cards entered in a lineup are `goals`, `ownGoals` and `card` on the player. A lineup that has any of them follows nothing until someone chooses the live blog, which clears them. **Entered manually** copies the current ones and stops following.
 
 ### Routes
 
@@ -107,7 +118,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 | Route | Method | Who | What |
 | --- | --- | --- | --- |
 | `/updates` | GET | Everyone | What changed since a cursor. |
-| `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the values set by hand. With `counted`, the count is included. |
+| `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the values set by hand. With `counted`, the count is included, and the goals and cards of players. |
 | `/entries` | POST | Editors of the post | Publish an entry. |
 | `/entries/<id>` | PUT, DELETE | Editors of the post | Edit, pin or delete an entry. |
 | `/entries/<id>/restore` | POST | Editors of the post | Undo a deletion. |
@@ -131,11 +142,12 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 	"keyEvents": "<li …>",
 	"state": "live",
 	"score": { "home": "2", "away": "1", "status": "67&#8242;", "state": "live", "homeScorers": "<li>…</li>", "awayScorers": "", "edited": [ "status" ] },
-	"timeline": "<li …>"
+	"timeline": "<li …>",
+	"lineups": { "5f0c2b7d1e": "<span …>" }
 }
 ```
 
-`entries` and `deleted` hold what changed. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` has the values to show, and `edited` lists those that were set by hand through the live blog. The others do not replace what was typed into a scoreboard itself, which is listed in its `data-gaffr-typed`. `timeline` is only there when asked for.
+`entries` and `deleted` hold what changed. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` has the values to show, and `edited` lists those that were set by hand through the live blog. The others do not replace what was typed into a scoreboard itself, which is listed in its `data-gaffr-typed`. `timeline` is only there when asked for. `lineups` is only there when a lineup in the post follows, so the URL stays the same. It has the players with a goal or card, by the key in their `data-gaffr-player`, which is made of the team, number and name: a change to the lineup does not move a mark to someone else.
 
 The page ignores a response with a `revision` below its own: that is an older answer from a cache.
 
@@ -209,7 +221,7 @@ Deactivated, the blocks print nothing and the rest of the page is unchanged. Del
 
 ## The other blocks
 
-They are saved with the post, except for a scoreboard that follows a live blog. What an editor can leave out has its own attribute, `true` by default. While one is `true`, the editor keeps a place for the part, and the page prints it only once it is filled in.
+They are saved with the post, except for what follows a live blog. What an editor can leave out has its own attribute, `true` by default. While one is `true`, the editor keeps a place for the part, and the page prints it only once it is filled in.
 
 | Block | Attributes |
 | --- | --- |
@@ -254,7 +266,8 @@ For theme developers:
 Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light and dark, and on all blocks in the editor. Tested by keyboard in the editor and for the live updates. Not tested with a screen reader.
 
 - New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates".
-- Kinds, results and table zones have a label, letter or pattern as well as a color.
+- Kinds, results and table zones have a label, letter or pattern as well as a color. A red card has a cross.
+- Goals and cards in a lineup are read out with the player, such as "2 goals, yellow card". A new one there is not announced again.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
 - The standings are not sortable for readers. In blocks narrower than 480 pixels each team is above its numbers. When the numbers do not fit, they scroll sideways, also with the keyboard, while the position and team stay in view.
 
