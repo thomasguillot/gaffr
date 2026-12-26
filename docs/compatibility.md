@@ -12,12 +12,12 @@ Tested in December 2026 with every block: live, paused, ended and empty, at cont
 | Twenty Twenty-Five | 1.5 | 23 | Text in the Morning style has little contrast to begin with. In that style, the bars of the away team in match stats have a contrast of 2.8 to 1. |
 | Twenty Twenty-Four | 1.6 | 7 | Team names use Cardo, the theme's heading font. |
 | Twenty Twenty-Three | 1.7 | 10 | The Pitch style has a link color with a contrast of about 3 to 1, also in live blog entries. |
-| Twenty Twenty-One (classic) | 2.9 | 0 | Nothing. |
+| Twenty Twenty-One (classic) | 2.9 | 0 | In a group with a custom background color, the text of the "new updates" button has the color of the button, except on hover. The theme does this to every button that is not a Button block. A background color from the theme's palette works. |
 | Extendable | 2.2.3 | 88 | In the Thimphu style, all text has a contrast of 3.2 to 1, also in the blocks. |
 | Ollie | 1.6.6 | 12 | Nothing. |
 | Base Layr | 1.0.0 | 28 | Nothing. |
 | Plastc | 1.0.0 | 1 | Nothing. |
-| Gunnr | 1.0.0 | 17 | Has its own style for Gaffr. That style is made for Gunnr's sections. In a group with another background, some of its colors have too little contrast. |
+| Gunnr | 1.0.0 | 17 | Has its own style for Gaffr. |
 
 In Ipsum, Twenty Twenty-Three, Twenty Twenty-Four, Ollie, Plastc and Gunnr, links in a group with its own colors keep the link color of the page, and can be hard to see. Set a link color on the group. Links inside Gaffr's blocks use the text color of the group.
 
@@ -27,5 +27,4 @@ Tested in Chromium. The live page was also tested in Firefox and WebKit, at 390 
 
 | Feature | Without it |
 | --- | --- |
-| Scroll-driven animations | The position and team in a narrow league table scroll along with the numbers, instead of staying in view. The same happens right to left, and with reduced motion. |
-| Relative colors | The "new updates" button and the match shown for a result have no background. |
+| Relative colors | The match shown for a form guide result has no background. |
