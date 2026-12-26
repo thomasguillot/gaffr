@@ -31,7 +31,12 @@
 			"role": "content"
 		}
 	},
-	"usesContext": [ "gaffr/homeName", "gaffr/awayName", "gaffr/kindLabels" ],
+	"usesContext": [
+		"postId",
+		"gaffr/homeName",
+		"gaffr/awayName",
+		"gaffr/kindLabels"
+	],
 	"supports": {
 		"html": false,
 		"reusable": false,

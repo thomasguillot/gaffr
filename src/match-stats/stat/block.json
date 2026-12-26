@@ -25,7 +25,7 @@
 			"role": "content"
 		}
 	},
-	"usesContext": [ "gaffr/homeName", "gaffr/awayName" ],
+	"usesContext": [ "postId", "gaffr/homeName", "gaffr/awayName" ],
 	"supports": {
 		"html": false,
 		"reusable": false,

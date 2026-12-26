@@ -21,6 +21,7 @@
 			"role": "content"
 		}
 	},
+	"usesContext": [ "postId" ],
 	"providesContext": {
 		"gaffr/homeName": "homeName",
 		"gaffr/awayName": "awayName"

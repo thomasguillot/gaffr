@@ -166,6 +166,35 @@ export function useTeams( liveblogId ) {
 }
 
 /**
+ * Get the team names for a block that has none of its own: those of the scoreboard in
+ * the post. With scoreboards of several matches, nobody can tell which it is.
+ *
+ * Mirrors gaffr_fill_team_names() in PHP.
+ *
+ * @return {{home: string, away: string}} Names, empty when not known.
+ */
+export function useScoreboardNames() {
+	// As text, which stays the same between renders.
+	const names = useSelect( ( select ) => {
+		const { getBlockAttributes } = select( blockEditorStore );
+		const all = getBlocksInPost( select, 'gaffr/scoreboard' ).map(
+			( clientId ) => {
+				const { homeName, awayName } = getBlockAttributes( clientId );
+				return JSON.stringify( {
+					home: toText( homeName ),
+					away: toText( awayName ),
+				} );
+			}
+		);
+		return new Set( all ).size === 1 ? all[ 0 ] : '';
+	}, [] );
+	return useMemo(
+		() => ( names ? JSON.parse( names ) : { home: '', away: '' } ),
+		[ names ]
+	);
+}
+
+/**
  * Lets a block keep what it showed when its live blog is removed from the post,
  * and follow again when the live blog comes back, as when it is cut and pasted.
  *

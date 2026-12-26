@@ -610,4 +610,43 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'wp-block-gaffr-timeline', $this->render( $board . '<!-- wp:gaffr/timeline {"source":"manual"} /-->' ) );
 	}
+
+	/**
+	 * Posts with match stats and a timeline typed by hand, and the names they show.
+	 *
+	 * @return array[]
+	 */
+	public function data_default_names() {
+		$one   = '<!-- wp:gaffr/scoreboard {"homeName":"Hosts","awayName":"A &amp; B"} /-->';
+		$other = '<!-- wp:gaffr/scoreboard {"homeName":"Reds","awayName":"Blues"} /-->';
+		return array(
+			'one scoreboard'       => array( $one, '', array( 'Hosts', 'A &amp; B' ) ),
+			'the same one twice'   => array( $one . $one, '', array( 'Hosts', 'A &amp; B' ) ),
+			'typed names win'      => array( $one, '{"homeName":"Own"}', array( 'Own', 'A &amp; B' ) ),
+			'scoreboards of two'   => array( $one . $other, '', array( 'Home', 'Away' ) ),
+			'without a scoreboard' => array( '', '', array( 'Home', 'Away' ) ),
+		);
+	}
+
+	/**
+	 * Match stats and a timeline take the names of the only match in the post, for
+	 * everyone to see and to hear.
+	 *
+	 * @dataProvider data_default_names
+	 * @param string   $boards     Scoreboards.
+	 * @param string   $attributes Attributes of the two blocks.
+	 * @param string[] $expected   Home and away.
+	 */
+	public function test_default_names( $boards, $attributes, $expected ) {
+		list( $home, $away ) = $expected;
+
+		$stats = strstr( $this->render( $boards . '<!-- wp:gaffr/match-stats ' . $attributes . ' --><!-- wp:gaffr/match-stat {"label":"Shots","home":"1","away":"2"} /--><!-- /wp:gaffr/match-stats -->' ), 'gaffr-match-stats__sides' );
+		$this->assertStringContainsString( 'side--home">' . $home . '<', $stats );
+		$this->assertStringContainsString( 'side--away">' . $away . '<', $stats );
+		$this->assertStringContainsString( "Shots: $home 1, $away 2", $stats );
+
+		$timeline = strstr( $this->render( $boards . '<!-- wp:gaffr/timeline ' . $attributes . ' --><!-- wp:gaffr/timeline-event {"side":"away","text":"Goal"} /--><!-- /wp:gaffr/timeline -->' ), 'gaffr-timeline__sides' );
+		$this->assertStringContainsString( '__side">' . $home . '<', $timeline );
+		$this->assertStringContainsString( '__team gaffr-visually-hidden">' . $away . ': <', $timeline );
+	}
 }

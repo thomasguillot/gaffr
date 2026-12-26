@@ -4,6 +4,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, isRTL } from '@wordpress/i18n';
 import { justifyCenter, justifyLeft, justifyRight } from '@wordpress/icons';
 
+import { useScoreboardNames } from '../../shared/follow';
 import { KindChip } from '../../shared/kinds';
 import { Text, useRemoveWhenEmpty } from '../../shared/text';
 import { TypeMenu } from '../../shared/type-menu';
@@ -31,10 +32,13 @@ export default function Edit( {
 } ) {
 	const { minute, kind, side, text } = attributes;
 	const labels = context[ 'gaffr/kindLabels' ];
+	const names = useScoreboardNames();
 	const team =
 		side === 'home'
-			? context[ 'gaffr/homeName' ] || __( 'Home', 'gaffr' )
-			: context[ 'gaffr/awayName' ] || __( 'Away', 'gaffr' );
+			? context[ 'gaffr/homeName' ] || names.home || __( 'Home', 'gaffr' )
+			: context[ 'gaffr/awayName' ] ||
+				names.away ||
+				__( 'Away', 'gaffr' );
 	const sides = getSides();
 	const onRemove = useRemoveWhenEmpty( clientId, [ minute, kind, text ] );
 

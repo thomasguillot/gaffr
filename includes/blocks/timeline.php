@@ -69,11 +69,12 @@ function gaffr_render_timeline_event( $event, $labels, $home = '', $away = '', $
  * @return string
  */
 function gaffr_render_timeline_event_block( $attributes, $content, $block ) {
+	list( $home, $away ) = gaffr_fill_team_names( gaffr_field( $block->context, 'gaffr/homeName' ), gaffr_field( $block->context, 'gaffr/awayName' ), $block );
 	return gaffr_render_timeline_event(
 		$attributes,
 		isset( $block->context['gaffr/kindLabels'] ) ? (array) $block->context['gaffr/kindLabels'] : array(),
-		gaffr_field( $block->context, 'gaffr/homeName', __( 'Home', 'gaffr' ) ),
-		gaffr_field( $block->context, 'gaffr/awayName', __( 'Away', 'gaffr' ) ),
+		$home,
+		$away,
 		true
 	);
 }
@@ -125,8 +126,7 @@ function gaffr_render_timeline( $attributes, $content, $block ) {
 
 		$extra['data-gaffr-follows'] = $post_id . '/' . $liveblog_id;
 	}
-	$home = '' === $home ? __( 'Home', 'gaffr' ) : $home;
-	$away = '' === $away ? __( 'Away', 'gaffr' ) : $away;
+	list( $home, $away ) = gaffr_fill_team_names( $home, $away, $block );
 
 	if ( '' !== $liveblog_id ) {
 		$items = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), gaffr_get_state( $post_id, $liveblog_id )['labels'], $home, $away );

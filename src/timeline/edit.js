@@ -16,6 +16,7 @@ import { __ } from '@wordpress/i18n';
 import {
 	getFollowedId,
 	useKeepWhenRemoved,
+	useScoreboardNames,
 	useTeams,
 } from '../shared/follow';
 import getGapStyle from '../shared/gap';
@@ -98,7 +99,7 @@ function Sides( { attributes, setAttributes, teams } ) {
 			identifier={ key }
 			className="gaffr-timeline__side"
 			label={ label }
-			placeholder={ teams?.[ side ] ?? label }
+			placeholder={ teams?.[ side ] || label }
 			value={ attributes[ key ] }
 			onChange={ ( value ) => setAttributes( { [ key ]: value } ) }
 		/>
@@ -118,6 +119,7 @@ function Events( {
 	hasEvents,
 	hasSides,
 } ) {
+	const names = useScoreboardNames();
 	const side = useSelect(
 		( select ) => {
 			const { getBlocks, getSelectedBlockClientId } =
@@ -150,6 +152,7 @@ function Events( {
 				<Sides
 					attributes={ attributes }
 					setAttributes={ setAttributes }
+					teams={ names }
 				/>
 			) }
 			<ol { ...innerBlocksProps } />

@@ -26,6 +26,34 @@ function gaffr_scoreboard_state( $status ) {
 }
 
 /**
+ * Get the team names for a block that has none of its own: those of the scoreboard in
+ * the post. With scoreboards of several matches, nobody can tell which it is.
+ *
+ * Mirrored by useScoreboardNames() in src/shared/follow.js.
+ *
+ * @param string   $home  Home team of the block.
+ * @param string   $away  Away team of the block.
+ * @param WP_Block $block Block instance.
+ * @return string[] Unescaped names for home and away.
+ */
+function gaffr_fill_team_names( $home, $away, $block ) {
+	$names = array();
+	if ( '' === $home || '' === $away ) {
+		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+		foreach ( gaffr_find_match_blocks( gaffr_get_rendered_content( $post_id ) ) as list( $name, $attributes ) ) {
+			if ( 'scoreboard' === $name ) {
+				$names[] = array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
+			}
+		}
+	}
+	$names = 1 === count( array_unique( $names, SORT_REGULAR ) ) ? $names[0] : array( '', '' );
+	return array(
+		'' === $home ? ( '' === $names[0] ? __( 'Home', 'gaffr' ) : $names[0] ) : $home,
+		'' === $away ? ( '' === $names[1] ? __( 'Away', 'gaffr' ) : $names[1] ) : $away,
+	);
+}
+
+/**
  * Prepare the score of a scoreboard for printing.
  *
  * @param array  $score See gaffr_get_score().
