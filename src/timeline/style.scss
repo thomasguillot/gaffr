@@ -121,3 +121,22 @@
 		}
 	}
 }
+
+@container (width < 14em) {
+
+	.wp-block-gaffr-timeline {
+
+		.gaffr-timeline__events::before {
+			display: none;
+		}
+
+		.gaffr-timeline__event {
+			gap: 0.25em;
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.gaffr-timeline__minute {
+			text-align: start;
+		}
+	}
+}
