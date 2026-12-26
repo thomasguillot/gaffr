@@ -129,10 +129,15 @@ export default function Entry( {
 				<EntryForm
 					value={ draft }
 					onChange={ ( changes ) =>
-						setDraft( ( current ) => ( {
-							...current,
-							...changes,
-						} ) )
+						// Undo sends whole entries, with the version they had then.
+						setDraft(
+							( current ) =>
+								current && {
+									...current,
+									...changes,
+									version: current.version,
+								}
+						)
 					}
 					onSubmit={ () => save() }
 					onCancel={ close }
