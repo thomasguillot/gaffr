@@ -146,10 +146,12 @@ function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
 		update_post_meta( $post_id, '_gaffr_liveblog_' . $liveblog_id, wp_slash( array_diff_key( $state, array( 'labels' => true ) ) ) );
 	}
 
-	if ( $previous !== $state['status'] ) {
+	if ( $previous !== $state['status'] || 'ended' === $state['status'] ) {
 		// Page caches purge on this, so a cached copy does not keep saying "Live".
 		clean_post_cache( $post_id );
+	}
 
+	if ( $previous !== $state['status'] ) {
 		/**
 		 * Fires after a live blog's status changes.
 		 *
@@ -163,6 +165,25 @@ function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
 
 	return $state;
 }
+
+/**
+ * Clear the post's cache when something changes after the live blog ended.
+ *
+ * A page printed after the end makes no requests, so nothing else would bring
+ * a cached copy up to date.
+ *
+ * @param array  $saved       The entry or score.
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ */
+function gaffr_refresh_ended_page( $saved, $post_id, $liveblog_id ) {
+	if ( 'ended' === gaffr_get_state( $post_id, $liveblog_id )['status'] ) {
+		clean_post_cache( $post_id );
+	}
+}
+add_action( 'gaffr_entry_saved', 'gaffr_refresh_ended_page', 10, 3 );
+add_action( 'gaffr_entry_deleted', 'gaffr_refresh_ended_page', 10, 3 );
+add_action( 'gaffr_score_saved', 'gaffr_refresh_ended_page', 10, 3 );
 
 /**
  * Get the score kept with a live blog, for the scoreboards that follow it.

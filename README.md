@@ -122,7 +122,7 @@ A `PUT` with an outdated `version` gets a 409 with the current entry.
 - The URL also has a `t` parameter that changes once per interval. A cache that ignores `max-age` can hold an answer for one interval at most.
 - A cache that drops the query string would break updates. Exclude `/wp-json/gaffr/` from it.
 - After an error the wait doubles, up to 15 minutes. After a 404 the page stops asking.
-- Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. Publishing an entry does not: on a busy page that would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
+- Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. So does any change to the entries, score or kind labels after the live blog ended. Before that, publishing an entry does not: on a busy page it would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
 
 ### Why not the Interactivity API
 

@@ -302,6 +302,45 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Changes clear the post's cache only once the live blog has ended.
+	 */
+	public function test_cache_after_end() {
+		$cleared = 0;
+		add_action(
+			'clean_post_cache',
+			function ( $post_id ) use ( &$cleared ) {
+				$cleared += $post_id === $this->post_id ? 1 : 0;
+			}
+		);
+		foreach ( array(
+			'live'  => 0,
+			'ended' => 1,
+		) as $status => $expected ) {
+			gaffr_update_state( $this->post_id, self::ID, array( 'status' => $status ) );
+			$entry   = array();
+			$changes = array(
+				'publish' => function () use ( &$entry ) {
+					$entry = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Hello' ) );
+				},
+				'delete'  => function () use ( &$entry ) {
+					gaffr_set_entry_deleted( $this->post_id, self::ID, $entry['id'], true );
+				},
+				'score'   => function () {
+					gaffr_update_score( $this->post_id, self::ID, array( 'homeScore' => '1' ) );
+				},
+				'labels'  => function () {
+					gaffr_update_state( $this->post_id, self::ID, array( 'labels' => array( 'goal' => 'Try' ) ) );
+				},
+			);
+			foreach ( $changes as $name => $change ) {
+				$cleared = 0;
+				$change();
+				$this->assertSame( $expected, $cleared, $status . ': ' . $name );
+			}
+		}
+	}
+
+	/**
 	 * Nobody can change an entry as a post, over XML-RPC for example: an author
 	 * could then move their own entry into someone else's live blog.
 	 */
