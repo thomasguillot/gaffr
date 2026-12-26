@@ -4,7 +4,7 @@ Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline tha
 
 ## Example: rugby
 
-A complete plugin. It adds three ways to score, with an icon of its own, and takes out the goal.
+A complete plugin. It adds three ways to score, with an icon of its own.
 
 ```php
 <?php
@@ -19,16 +19,24 @@ add_filter( 'gaffr_icons', function ( $icons ) {
 } );
 
 add_filter( 'gaffr_kinds', function ( $kinds ) {
-	unset( $kinds['goal'] );
-	return array(
-		'try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5 ),
-		'conversion' => array( 'label' => 'Conversion', 'icon' => 'rugby-ball', 'points' => 2 ),
-		'penalty'    => array( 'label' => 'Penalty', 'icon' => 'rugby-ball', 'points' => 3 ),
-	) + $kinds;
+	return $kinds + array(
+		'rugby-try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5 ),
+		'rugby-conversion' => array( 'label' => 'Conversion', 'icon' => 'rugby-ball', 'points' => 2 ),
+		'rugby-penalty'    => array( 'label' => 'Penalty', 'icon' => 'rugby-ball', 'points' => 3 ),
+	);
 } );
 ```
 
 Icons are drawn on a grid of 24 by 24. The same set is in `tests/php/extension-test.php`, which plays a match with it.
+
+## Two rules
+
+- **Start every slug with the name of your plugin**, such as `rugby-try`. The slug is saved with every entry, so it cannot change later, and a plain `penalty` can clash with another plugin.
+- **Never remove or replace Gaffr's own kinds.** The filter is for the whole site, and other matches on it use them. If a site removes one anyway, entries that have it keep their mark and their result, but nobody can enter new ones.
+
+## When your plugin is turned off
+
+The points are saved with an entry when it is published, so the score, the scorers and the timeline stay as they were. A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
 
 ## What a kind can say
 
@@ -42,15 +50,13 @@ Icons are drawn on a grid of 24 by 24. The same set is in `tests/php/extension-t
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `optional` | Offered only once an editor renames it. |
 
-Keep the slug of a kind once it is in use. It is stored with every entry.
-
 ## What works without more code
 
 - The score is the sum of the points. Entries without a team never count.
 - Scorers are listed by team with their minutes, also on open pages.
 - The timeline puts each event on the side of its team.
 - Half-time and full-time work at any minute, such as 40 and 80. For quarters, add kinds with a `period`.
-- A minute can be other text, such as "Q3 4 left". Those entries are ordered by when they were published.
+- The minute is free text. A number is a minute, gets its prime and sets the order. Any other text, such as "Q3 4 left" or "Lap 34", prints as typed, and those entries keep the order of publishing.
 - An editor can rename kinds and the headings of Standings, in each block.
 
 ## What an extension cannot change yet

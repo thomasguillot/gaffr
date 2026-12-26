@@ -72,13 +72,13 @@ An accent color often needs a second value for dark sections. Set it on the clas
 
 ## A custom kind
 
-A kind is the label with an icon on a live blog entry or a timeline event. The key is saved with the entry, so do not change it later.
+A kind is the label with an icon on a live blog entry or a timeline event. The key is saved with the entry, so do not change it later. Start it with the name of your theme or plugin, and never remove the kinds of Gaffr.
 
 ```php
 add_filter(
 	'gaffr_kinds',
 	function ( $kinds ) {
-		$kinds['penalty'] = array(
+		$kinds['matchday-penalty'] = array(
 			'label' => __( 'Penalty', 'matchday' ),
 			'icon'  => '<svg class="gaffr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 5h16v14h-1.5V6.5h-13V19H4z"/><circle cx="12" cy="16" r="2.5"/></svg>',
 		);
@@ -126,7 +126,7 @@ add_filter(
 }
 ```
 
-This works for your own kinds too, with `.gaffr-chip--penalty`. For a whole live blog entry, use `.gaffr-liveblog__entry--goal`.
+This works for your own kinds too, with `.gaffr-chip--matchday-penalty`. For a whole live blog entry, use `.gaffr-liveblog__entry--goal`.
 
 ## Custom zones
 

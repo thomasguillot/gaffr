@@ -1,6 +1,6 @@
 # Gaffr
 
-Sports and live-coverage blocks for WordPress, built around a live blog.
+Soccer (football) and live-coverage blocks for WordPress, built around a live blog. The live blog also works for other events.
 
 Add the Live Blog block to a post and publish entries from it. Each one goes live at once, without saving the post, and pages that readers have open update by themselves. Seven more blocks cover the rest of a match page: scoreboard, timeline, stats, lineup, form guide, player card and standings.
 
@@ -61,6 +61,7 @@ Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or RE
 | `_gaffr_liveblog` | The block's `liveblogId` attribute. |
 | `_gaffr_minute`, `_gaffr_kind`, `_gaffr_image`, `_gaffr_pinned` | The rest of the entry. |
 | `_gaffr_team`, `_gaffr_player`, `_gaffr_player_off` | Team (`home` or `away`) and player, for goals, cards and substitutions. In a substitution they are the player who comes on and the one who goes off. |
+| `_gaffr_points` | What the entry adds to the score, from its kind when it was published. The score stays when the plugin that added the kind is turned off or changes its points. |
 
 A live blog is identified by its post **and** its ID. Two blocks in a post have different IDs, and the same block pasted into another post has a different parent, so neither shares entries by accident. Duplicating a block in the editor gives the copy a new ID.
 
@@ -88,7 +89,7 @@ A block in a template or a synced pattern follows the live blog of the post it i
 
 - **Score.** The points of the entries with a team: 1 for a goal. Goals without one never count, and the editor says so at the entry. Before the first minute, kick-off or goal there is no score.
 - **Scorers.** Listed by team, each player once: "Pellwick 13', 60' (pen)". Anything in parentheses after the name goes after the minute, so an own goal is a goal for the team it counts for, with the player as "Vintner (og)". It is stored that way in any language and shown in that of the site.
-- **Minute.** That of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kick-off, Half-time and Full-time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full-time" if there was such an entry, or else "Ended".
+- **Minute.** The field is free text. A number, such as 13 or 45+2, is a minute: it gets its prime and sets the order of play. Any other text, such as "Lap 34", prints as typed, and those entries keep the order of publishing. The scoreboard has the minute of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kick-off, Half-time and Full-time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full-time" if there was such an entry, or else "Ended".
 
 An edited, deleted or restored entry corrects all of it, on open pages too.
 
@@ -213,7 +214,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 
 | Filter | Changes |
 | --- | --- |
-| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. With `team`, entries can have a team and a player. With `points`, they have both, and each one adds that many to the score of its team: a goal has 1. See [Add another sport](docs/add-another-sport.md). With `period` set to `start` or `end`, scoreboards show its label in place of the minute. With `ends_match`, they also stop showing the match as live, until an entry with a later minute or a new period follows. |
+| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. With `team`, entries can have a team and a player. With `points`, they have both, and each one adds that many to the score of its team: a goal has 1. Start your slugs with the name of your plugin, and never remove Gaffr's own kinds. See [Add another sport](docs/add-another-sport.md). With `period` set to `start` or `end`, scoreboards show its label in place of the minute. With `ends_match`, they also stop showing the match as live, until an entry with a later minute or a new period follows. |
 | `gaffr_liveblog_interval` | Seconds between requests. 5 or more. |
 | `gaffr_updates_max_age` | How many seconds a shared cache may keep a response. 10 by default. |
 | `gaffr_updates_stale_if_error` | How many seconds longer it may use one while the site fails. 60 by default. |
@@ -230,7 +231,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 
 ```php
 add_filter( 'gaffr_kinds', function ( $kinds ) {
-	$kinds['penalty'] = array( 'label' => 'Penalty', 'icon' => 'goal' );
+	$kinds['matchday-penalty'] = array( 'label' => 'Penalty', 'icon' => 'goal' );
 	return $kinds;
 } );
 ```

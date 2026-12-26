@@ -34,7 +34,9 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Player Card**: a photo, a position and a few numbers.
 * **Standings**: a league table with zones for promotion and relegation. Paste one from a spreadsheet, or transform a Table block.
 
-You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service. Labels can be changed, so the blocks also suit other sports.
+You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
+
+Gaffr is made for soccer, football to most of the world. The live blog also works for other events, from an election night to an awards show: leave out the minute, or type any text in it.
 
 The blocks take their colors and fonts from your theme.
 
