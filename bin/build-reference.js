@@ -358,11 +358,15 @@ function build() {
 
 	const findKeys = ( name ) => {
 		const start = php.indexOf( '{', php.indexOf( 'function ' + name ) );
-		return [
+		const keys = [
 			...php
 				.slice( start, findEnd( php, start ) )
 				.matchAll( /^\t\t'([a-z-]+)' +=>/gm ),
 		].map( ( [ , key ] ) => key );
+		if ( ! keys.length ) {
+			throw new Error( 'No keys found in ' + name + '()' );
+		}
+		return keys;
 	};
 
 	const hooks = files.flatMap( ( file ) => findHooks( read( file ), file ) );
@@ -486,7 +490,7 @@ function build() {
 				classList( 'gaffr-icon' ) +
 				'.',
 			'Kinds: ' +
-				list( findKeys( 'gaffr_get_kinds' ) ) +
+				list( findKeys( 'gaffr_get_built_in_kinds' ) ) +
 				'. Icon names: ' +
 				list( findKeys( 'gaffr_get_icons' ) ) +
 				'.',
