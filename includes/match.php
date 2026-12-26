@@ -135,6 +135,10 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 	$kinds   = gaffr_get_kinds();
 	$clock   = '';
 	$is_over = false;
+	$score   = array(
+		'home' => 0,
+		'away' => 0,
+	);
 	$goals   = array(
 		'home' => array(),
 		'away' => array(),
@@ -152,7 +156,9 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 			$clock   = $label;
 			$is_over = isset( $kinds[ $entry['kind'] ] ) && $kinds[ $entry['kind'] ]['ends_match'];
 		}
-		if ( 'goal' === $entry['kind'] && isset( $goals[ $entry['team'] ] ) ) {
+		$points = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+		if ( $points && isset( $goals[ $entry['team'] ] ) ) {
+			$score[ $entry['team'] ]  += $points;
 			$goals[ $entry['team'] ][] = array( gaffr_get_player_label( $entry ), $minute );
 		}
 	}
@@ -162,8 +168,8 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		$clock = gaffr_get_statuses()[ $status ];
 	}
 	return array(
-		'homeScore'   => $has_started ? (string) count( $goals['home'] ) : '',
-		'awayScore'   => $has_started ? (string) count( $goals['away'] ) : '',
+		'homeScore'   => $has_started ? (string) $score['home'] : '',
+		'awayScore'   => $has_started ? (string) $score['away'] : '',
 		'status'      => esc_html( $clock ),
 		'homeScorers' => gaffr_join_scorers( $goals['home'] ),
 		'awayScorers' => gaffr_join_scorers( $goals['away'] ),

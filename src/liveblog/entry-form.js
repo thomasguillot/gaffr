@@ -24,7 +24,7 @@ import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
 import PlayerField from './player-field';
 import PublishTime from './publish-time';
-import { hasTeam } from '../shared/kinds';
+import { hasPoints, hasTeam } from '../shared/kinds';
 import { TypeDropdown } from '../shared/type-menu';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
@@ -130,9 +130,9 @@ export default function EntryForm( {
 	const changeKind = ( kind ) => {
 		// A goal belongs in the timeline, which shows the key events.
 		const isNew = ! onCancel && teams;
-		const isGoal = kind === 'goal';
+		const isGoal = hasPoints( kind );
 		const pinned =
-			isNew && ( isGoal || value.kind === 'goal' )
+			isNew && ( isGoal || hasPoints( value.kind ) )
 				? isGoal
 				: value.pinned || ( isGoal && !! value.team );
 		onChange( { kind, pinned } );
@@ -145,7 +145,7 @@ export default function EntryForm( {
 			pinned:
 				value.pinned ||
 				( !! onCancel &&
-					value.kind === 'goal' &&
+					hasPoints( value.kind ) &&
 					! value.team &&
 					!! team ),
 		} );

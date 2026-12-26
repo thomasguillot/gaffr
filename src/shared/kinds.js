@@ -29,6 +29,15 @@ export const hasTeam = ( slug ) =>
 	!! getKinds().find( ( kind ) => kind.slug === slug )?.team;
 
 /**
+ * Whether entries of a kind count in the score, as a goal does.
+ *
+ * @param {string} slug Kind slug.
+ * @return {boolean} Whether they do.
+ */
+export const hasPoints = ( slug ) =>
+	getKinds().find( ( kind ) => kind.slug === slug )?.points > 0;
+
+/**
  * Whether play starts with an entry of a kind, such as a kick-off.
  *
  * @param {string} slug Kind slug.

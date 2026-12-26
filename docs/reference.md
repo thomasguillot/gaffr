@@ -124,7 +124,7 @@ Filters the kinds offered for live blog entries and timeline events.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. |
 
 In `includes/helpers.php`.
 

@@ -87,6 +87,7 @@ function gaffr_editor_data() {
 			'optional' => $kind['optional'],
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
+			'points'   => $kind['points'],
 		);
 	}
 	$data = array(

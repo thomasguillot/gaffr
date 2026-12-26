@@ -74,7 +74,8 @@ function gaffr_own_goal_abbreviation() {
  *
  * @param array $entry Entry. See gaffr_prepare_entry().
  * @return array[] Events as in gaffr_get_player_event(), with the "minute". Those of
- *                 a substitution have the type "sub-on" and "sub-off".
+ *                 a substitution have the type "sub-on" and "sub-off". A kind that a
+ *                 site added with points has "score", with its "kind" and "points".
  */
 function gaffr_get_entry_player_events( $entry ) {
 	$events = array_filter( array( gaffr_get_player_event( $entry ) ) );
@@ -92,6 +93,18 @@ function gaffr_get_entry_player_events( $entry ) {
 				);
 			}
 		}
+	}
+	$kinds  = gaffr_get_kinds();
+	$points = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+	$name   = gaffr_split_player( $entry['player'] )[0];
+	if ( ! $events && $points && '' !== $name && in_array( $entry['team'], array( 'home', 'away' ), true ) ) {
+		$events[] = array(
+			'side'   => $entry['team'],
+			'type'   => 'score',
+			'name'   => $name,
+			'kind'   => $entry['kind'],
+			'points' => $points,
+		);
 	}
 	$minute = array( 'minute' => gaffr_match_minute( $entry['minute'] ) );
 	return array_map( static fn( $event ) => $event + $minute, $events );
@@ -271,7 +284,7 @@ function gaffr_count_marks( $events, $side, $names ) {
 	$found  = array();
 	$counts = array();
 	foreach ( $events as $event ) {
-		if ( $event['side'] !== $side || in_array( $event['type'], array( 'sub-on', 'sub-off' ), true ) ) {
+		if ( $event['side'] !== $side || in_array( $event['type'], array( 'sub-on', 'sub-off', 'score' ), true ) ) {
 			continue;
 		}
 		$name = $event['name'];

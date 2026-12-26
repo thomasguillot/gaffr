@@ -19,7 +19,7 @@ import {
 
 import EntryForm from './entry-form';
 import { getText } from './unsent';
-import { KindChip } from '../shared/kinds';
+import { KindChip, hasPoints } from '../shared/kinds';
 import { getPlayerProblem } from '../shared/lineups';
 
 const FIELDS = [
@@ -48,7 +48,7 @@ const pick = ( entry ) =>
  * @return {string|undefined} Hint.
  */
 function getHint( entry, teams, lineups ) {
-	if ( teams && entry.kind === 'goal' && ! entry.team ) {
+	if ( teams && hasPoints( entry.kind ) && ! entry.team ) {
 		return __(
 			'Not in the score. Edit the entry to choose a team.',
 			'gaffr'

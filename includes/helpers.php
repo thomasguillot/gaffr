@@ -114,9 +114,10 @@ function gaffr_get_kinds() {
 			'icon'  => 'update',
 		),
 		'goal'         => array(
-			'label' => __( 'Goal', 'gaffr' ),
-			'icon'  => 'goal',
-			'team'  => true,
+			'label'  => __( 'Goal', 'gaffr' ),
+			'icon'   => 'goal',
+			'points' => 1,
+			'team'   => true,
 		),
 		'yellow-card'  => array(
 			'label' => __( 'Yellow card', 'gaffr' ),
@@ -167,6 +168,8 @@ function gaffr_get_kinds() {
 	 *                       with "period" set to "start" or "end" shows its label
 	 *                       in place of the minute on scoreboards. One with
 	 *                       "ends_match" also ends the match there, until play goes on.
+	 *                       One with "points" adds that many to the score of its team,
+	 *                       and lists the player as a scorer. A goal has 1.
 	 */
 	$kinds = (array) apply_filters( 'gaffr_kinds', $kinds );
 
@@ -174,11 +177,14 @@ function gaffr_get_kinds() {
 	foreach ( $kinds as $slug => $kind ) {
 		$slug = sanitize_key( $slug );
 		if ( '' !== $slug && is_array( $kind ) && ! empty( $kind['label'] ) ) {
+			$points = isset( $kind['points'] ) && is_numeric( $kind['points'] ) ? max( 0, (int) $kind['points'] ) : 0;
+
 			$clean[ $slug ] = array(
 				'label'      => (string) $kind['label'],
 				'icon'       => isset( $kind['icon'] ) ? (string) $kind['icon'] : '',
 				'optional'   => ! empty( $kind['optional'] ),
-				'team'       => ! empty( $kind['team'] ),
+				'team'       => $points > 0 || ! empty( $kind['team'] ),
+				'points'     => $points,
 				'ends_match' => ! empty( $kind['ends_match'] ),
 				'period'     => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : ( empty( $kind['ends_match'] ) ? '' : 'end' ),
 			);
