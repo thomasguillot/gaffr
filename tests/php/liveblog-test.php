@@ -213,10 +213,13 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A renamed kind is in the response.
+	 * A renamed kind is in the response, and is stored apart from the status.
 	 */
 	public function test_labels() {
+		gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'live' ) );
+		$stored = get_post_meta( $this->post_id, '_gaffr_liveblog_' . self::ID, true );
 		gaffr_update_state( $this->post_id, self::ID, array( 'labels' => array( 'goal' => 'Touchdown' ) ) );
+		$this->assertSame( $stored, get_post_meta( $this->post_id, '_gaffr_liveblog_' . self::ID, true ) );
 		$labels = (array) $this->send( 'GET', '/updates' )->get_data()['labels'];
 		$this->assertSame( 'Touchdown', $labels['goal'] );
 		$this->assertSame( 'Yellow card', $labels['yellow-card'] );

@@ -63,7 +63,7 @@ A live blog is identified by its post **and** its ID. Two blocks in a post have 
 
 Entries are posts because that brings dates, authors, caching, import and export with it, and saving one never touches the post around the block.
 
-The status, its times and any renamed kinds are in the parent's `_gaffr_liveblog_<id>` meta, and the score for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. Order, length and other display settings are block attributes, saved with the post.
+The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any renamed kinds in `_gaffr_liveblog_labels_<id>`, and the score for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. Order, length and other display settings are block attributes, saved with the post.
 
 A deleted entry goes to the trash. That is how open pages learn that it is gone, and how the editor can undo. WordPress empties the trash after 30 days. Deleting the post for good deletes its entries.
 

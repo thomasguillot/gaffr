@@ -81,7 +81,7 @@ function gaffr_get_statuses() {
  *     @type string   $status   One of the keys of gaffr_get_statuses().
  *     @type int      $started  When it first went live, as a Unix timestamp, or 0.
  *     @type int      $ended    When it ended, or 0.
- *     @type int      $modified When any of this last changed, or 0.
+ *     @type int      $modified When the status last changed, or 0.
  *     @type string[] $labels   Replacement kind labels keyed by kind.
  * }
  */
@@ -94,9 +94,11 @@ function gaffr_get_state( $post_id, $liveblog_id ) {
 			'started'  => 0,
 			'ended'    => 0,
 			'modified' => 0,
-			'labels'   => array(),
 		)
 	);
+	$labels = get_post_meta( $post_id, '_gaffr_liveblog_labels_' . $liveblog_id, true );
+
+	$state['labels'] = is_array( $labels ) ? $labels : array();
 	if ( ! isset( gaffr_get_statuses()[ $state['status'] ] ) ) {
 		$state['status'] = 'not-started';
 	}
@@ -106,6 +108,9 @@ function gaffr_get_state( $post_id, $liveblog_id ) {
 /**
  * Change a live blog's status or kind labels.
  *
+ * Each has its own meta key, so saving one cannot undo a change to the other
+ * made at the same moment.
+ *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
  * @param array  $changes     New values for status and labels. Both are optional.
@@ -114,19 +119,6 @@ function gaffr_get_state( $post_id, $liveblog_id ) {
 function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
 	$state    = gaffr_get_state( $post_id, $liveblog_id );
 	$previous = $state['status'];
-	$now      = time();
-
-	if ( isset( $changes['status'] ) && isset( gaffr_get_statuses()[ $changes['status'] ] ) ) {
-		$state['status'] = $changes['status'];
-		if ( 'live' === $state['status'] && ! $state['started'] ) {
-			$state['started'] = $now;
-		}
-		if ( 'ended' === $state['status'] ) {
-			$state['ended'] = 'ended' === $previous && $state['ended'] ? $state['ended'] : $now;
-		} else {
-			$state['ended'] = 0;
-		}
-	}
 
 	if ( isset( $changes['labels'] ) && is_array( $changes['labels'] ) ) {
 		$state['labels'] = array();
@@ -136,10 +128,23 @@ function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
 				$state['labels'][ sanitize_key( $kind ) ] = $label;
 			}
 		}
+		update_post_meta( $post_id, '_gaffr_liveblog_labels_' . $liveblog_id, wp_slash( $state['labels'] ) );
 	}
 
-	$state['modified'] = $now;
-	update_post_meta( $post_id, '_gaffr_liveblog_' . $liveblog_id, wp_slash( $state ) );
+	if ( isset( $changes['status'] ) && isset( gaffr_get_statuses()[ $changes['status'] ] ) ) {
+		$now             = time();
+		$state['status'] = $changes['status'];
+		if ( 'live' === $state['status'] && ! $state['started'] ) {
+			$state['started'] = $now;
+		}
+		if ( 'ended' === $state['status'] ) {
+			$state['ended'] = 'ended' === $previous && $state['ended'] ? $state['ended'] : $now;
+		} else {
+			$state['ended'] = 0;
+		}
+		$state['modified'] = $now;
+		update_post_meta( $post_id, '_gaffr_liveblog_' . $liveblog_id, wp_slash( array_diff_key( $state, array( 'labels' => true ) ) ) );
+	}
 
 	if ( $previous !== $state['status'] ) {
 		// Page caches purge on this, so a cached copy does not keep saying "Live".
