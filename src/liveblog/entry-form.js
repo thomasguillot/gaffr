@@ -95,7 +95,7 @@ export default function EntryForm( {
 
 	return (
 		<div
-			className="gaffr-entry-form"
+			className="gaffr-ui gaffr-entry-form"
 			role="group"
 			aria-label={ label }
 			onKeyDownCapture={ onKeyDown }

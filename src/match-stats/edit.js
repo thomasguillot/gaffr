@@ -29,7 +29,9 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				/>
 			</div>
 			{ ! isSelected && ! rows.length && (
-				<p>{ __( 'Select this block to add stats.', 'gaffr' ) }</p>
+				<p className="gaffr-ui">
+					{ __( 'Select this block to add stats.', 'gaffr' ) }
+				</p>
 			) }
 			<Rows
 				className="gaffr-match-stats__rows"

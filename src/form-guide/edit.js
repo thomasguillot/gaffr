@@ -58,7 +58,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				/>
 			) }
 			{ ! isSelected && ! results.length && (
-				<p>
+				<p className="gaffr-ui">
 					{ __(
 						'Select this block to add results, oldest first.',
 						'gaffr'

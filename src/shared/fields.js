@@ -269,7 +269,7 @@ export function Rows( {
 export function RowSelect( { label, value, options, onChange } ) {
 	return (
 		<select
-			className="gaffr-field__select"
+			className="gaffr-ui gaffr-field__select"
 			aria-label={ label }
 			value={ value }
 			onChange={ ( event ) => onChange( event.target.value ) }

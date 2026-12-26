@@ -280,7 +280,7 @@ function TeamCells( { row, update, index, columns, zones, isSelected } ) {
 					/>
 				</span>
 				{ isSelected && (
-					<span className="gaffr-standings__row-tools">
+					<span className="gaffr-ui gaffr-standings__row-tools">
 						<RowSelect
 							label={ __( 'Zone', 'gaffr' ) }
 							value={ row.zone ?? '' }

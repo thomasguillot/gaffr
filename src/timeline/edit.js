@@ -170,7 +170,7 @@ export default function Edit( {
 				</Notice>
 			) }
 			{ isLinked && linked.events?.length === 0 && (
-				<p>
+				<p className="gaffr-ui">
 					{ __(
 						'No key events yet. Pin entries in the live blog to show them here.',
 						'gaffr'
@@ -202,7 +202,9 @@ export default function Edit( {
 			) }
 
 			{ ! isLinked && ! isSelected && ! events.length && (
-				<p>{ __( 'Select this block to add events.', 'gaffr' ) }</p>
+				<p className="gaffr-ui">
+					{ __( 'Select this block to add events.', 'gaffr' ) }
+				</p>
 			) }
 			{ ! isLinked && (
 				<Rows

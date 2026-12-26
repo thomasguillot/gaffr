@@ -582,7 +582,7 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 				</Modal>
 			) }
 
-			<div className="gaffr-liveblog__header">
+			<div className="gaffr-ui gaffr-liveblog__header">
 				<ToggleGroupControl
 					__next40pxDefaultSize
 					isBlock
@@ -613,7 +613,7 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 				</Notice>
 			) }
 
-			<div className="gaffr-liveblog__composer">
+			<div className="gaffr-ui gaffr-liveblog__composer">
 				{ formError && (
 					<Notice
 						status="error"
@@ -661,7 +661,7 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 
 			{ isLoading && <Spinner /> }
 			{ ! isLoading && ! entries.length && ! error && (
-				<p className="gaffr-liveblog__empty">
+				<p className="gaffr-ui gaffr-liveblog__empty">
 					{ __( 'No entries yet.', 'gaffr' ) }
 				</p>
 			) }

@@ -1,0 +1,70 @@
+@use "@wordpress/base-styles/mixins" as wp;
+
+@mixin plain {
+	font-feature-settings: normal;
+	font-stretch: normal;
+	font-style: normal;
+	font-variant: normal;
+	font-variation-settings: normal;
+	letter-spacing: normal;
+	text-transform: none;
+	word-spacing: normal;
+}
+
+@mixin ui {
+
+	.gaffr-ui,
+	.components-notice,
+	.components-placeholder {
+		@include wp.body-medium;
+		@include plain;
+
+		* {
+			font-family: inherit;
+			font-feature-settings: inherit;
+			font-stretch: inherit;
+			font-variation-settings: inherit;
+			letter-spacing: inherit;
+			word-spacing: inherit;
+		}
+
+		:where(blockquote, button, input, label, p, select, textarea) {
+			font-style: inherit;
+		}
+
+		:where(blockquote, button, input, p, select, textarea) {
+			font-size: inherit;
+			line-height: inherit;
+			text-transform: inherit;
+		}
+
+		:where(blockquote, input, p, select, textarea) {
+			font-weight: inherit;
+		}
+	}
+
+	.components-button {
+		@include wp.heading-medium;
+		@include plain;
+
+		&.is-small {
+			font-size: 11px;
+			line-height: 22px;
+		}
+	}
+
+	.components-base-control__label {
+		@include wp.heading-small;
+		text-transform: uppercase;
+	}
+
+	.components-base-control__help {
+		@include wp.body-small;
+	}
+
+	.components-checkbox-control__label {
+		font-size: inherit;
+		font-weight: inherit;
+		text-transform: none;
+	}
+}

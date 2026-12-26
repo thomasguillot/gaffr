@@ -1,4 +1,7 @@
+@use "ui" as *;
+
 @mixin fields {
+	@include ui;
 
 	.gaffr-chip__icon {
 		display: contents;
@@ -36,8 +39,6 @@
 		border: 1px solid #949494;
 		border-radius: 2px;
 		color: #1e1e1e;
-		font-family: inherit;
-		font-size: 13px;
 		min-block-size: 28px;
 		padding-inline: 6px;
 	}

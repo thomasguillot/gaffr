@@ -282,7 +282,10 @@ export default function Edit( {
 				</div>
 			) }
 			{ isWaiting && isSelected && (
-				<p id={ waitingId } className="gaffr-scoreboard__waiting">
+				<p
+					id={ waitingId }
+					className="gaffr-ui gaffr-scoreboard__waiting"
+				>
 					{ __(
 						'You can edit the scorers once the score has loaded.',
 						'gaffr'
@@ -312,7 +315,7 @@ export default function Edit( {
 				</Notice>
 			) }
 			{ isLinked && ( isSelected || linked.isDirty ) && (
-				<div className="gaffr-scoreboard__update">
+				<div className="gaffr-ui gaffr-scoreboard__update">
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
