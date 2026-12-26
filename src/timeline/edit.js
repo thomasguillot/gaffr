@@ -1,4 +1,3 @@
-import apiFetch from '@wordpress/api-fetch';
 import {
 	store as blockEditorStore,
 	useBlockProps,
@@ -8,73 +7,23 @@ import {
 import { createBlock } from '@wordpress/blocks';
 import { Button, Notice, Placeholder, Spinner } from '@wordpress/components';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { escapeHTML } from '@wordpress/escape-html';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { addQueryArgs } from '@wordpress/url';
 
-import {
-	CHANGE_EVENT,
-	getFollowedId,
-	useKeepWhenRemoved,
-	useTeams,
-} from '../shared/follow';
+import { getFollowedId, useKeepWhenRemoved, useTeams } from '../shared/follow';
 import getGapStyle from '../shared/gap';
 import { timelineIcon } from '../shared/icons';
 import { KindChip } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
 import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
 import { Text } from '../shared/text';
+import useLiveblogData from '../shared/use-liveblog-data';
 
 const EVENT = 'gaffr/timeline-event';
-const NOT_LOADED = { events: null, labels: {}, error: '' };
-
-function useKeyEvents( postId, liveblogId ) {
-	const [ data, setData ] = useState( NOT_LOADED );
-
-	useEffect( () => {
-		setData( NOT_LOADED );
-		if ( ! postId || ! liveblogId ) {
-			return;
-		}
-		let isCurrent = true;
-		const load = () =>
-			apiFetch( {
-				path: addQueryArgs(
-					'/gaffr/v1/liveblogs/' + postId + '/' + liveblogId,
-					{ pinned: 1 }
-				),
-			} )
-				.then( ( { entries, labels } ) => {
-					if ( isCurrent ) {
-						setData( {
-							events: entries,
-							labels,
-							error: '',
-						} );
-					}
-				} )
-				.catch( ( failure ) => {
-					if ( isCurrent ) {
-						setData( ( current ) => ( {
-							...current,
-							error: failure.message,
-						} ) );
-					}
-				} );
-		load();
-		const timer = setInterval( () => ! document.hidden && load(), 10000 );
-		window.addEventListener( CHANGE_EVENT, load );
-		return () => {
-			clearInterval( timer );
-			window.removeEventListener( CHANGE_EVENT, load );
-			isCurrent = false;
-		};
-	}, [ postId, liveblogId ] );
-
-	return data;
-}
+const NO_LABELS = {};
+const getArgs = () => ( { pinned: 1 } );
 
 const toText = ( html ) =>
 	decodeEntities(
@@ -327,7 +276,16 @@ export default function Edit( props ) {
 			? getFollowedId( attributes, ids )
 			: '';
 	const isLinked = !! followedId;
-	const keyEvents = useKeyEvents( context.postId, followedId );
+	const { data, error } = useLiveblogData(
+		context.postId,
+		followedId,
+		getArgs
+	);
+	const keyEvents = {
+		events: data?.entries ?? null,
+		labels: data?.labels ?? NO_LABELS,
+		error,
+	};
 	const teams = useTeams( followedId );
 	const isSided = isLinked
 		? keyEvents.events?.some( ( { team } ) => team )
