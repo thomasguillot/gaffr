@@ -82,17 +82,19 @@
 	}
 }
 
-@mixin chip {
+@mixin cards {
 
 	.gaffr-icon__fill {
 		fill: var(--gaffr-yellow-card, #f5c400);
 	}
 
-	.gaffr-icon--red-card {
+	.gaffr-icon__red {
 		fill: var(--gaffr-red-card, #c8102e);
-		stroke: currentcolor;
-		stroke-width: 1.5;
 	}
+}
+
+@mixin chip {
+	@include cards;
 
 	.gaffr-chip {
 		align-items: center;

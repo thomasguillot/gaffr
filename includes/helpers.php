@@ -16,16 +16,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_get_icons() {
 	$icons = array(
-		'update'       => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
-		'goal'         => '<path fill-rule="evenodd" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/><circle cx="12" cy="12" r="3.25"/>',
-		'yellow-card'  => '<path class="gaffr-icon__fill" fill="#f5c400" d="M8 5h8v14H8z"/><path fill-rule="evenodd" d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Zm0 1.5v13h7v-13z"/>',
-		'red-card'     => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
-		'card'         => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
-		'substitution' => '<path d="M8 4.5 4 8.5l1.06 1.06L7.25 7.37V17h1.5V7.37l2.19 2.19L12 8.5zM16 19.5l4-4-1.06-1.06-2.19 2.19V7h-1.5v9.63l-2.19-2.19L12 15.5z"/>',
-		'play'         => '<path d="M8 5.5v13l10.5-6.5z"/>',
-		'pause'        => '<path d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z"/>',
-		'stop'         => '<path d="M7 7h10v10H7z"/>',
-		'star'         => '<path d="m12 4 2.35 5.1 5.65.65-4.2 3.8 1.15 5.5L12 16.3l-4.95 2.75 1.15-5.5L4 9.75l5.65-.65z"/>',
+		'update'             => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
+		'goal'               => '<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 1.7a7.8 7.8 0 1 1 0 15.6 7.8 7.8 0 0 1 0-15.6Z"/><path d="M12 8.3L15.52 10.86L14.17 14.99L9.83 14.99L8.48 10.86z"/><path stroke="currentColor" stroke-width="1.5" d="M12 8.6L12 3.4M15.23 10.95L20.18 9.34M14 14.75L17.05 18.96M10 14.75L6.95 18.96M8.77 10.95L3.82 9.34"/>',
+		'yellow-card'        => '<rect class="gaffr-icon__fill" x="6" y="3" width="12" height="18" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/>',
+		'second-yellow-card' => '<rect class="gaffr-icon__fill" x="3" y="2" width="11" height="16" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/><rect class="gaffr-icon__red" x="9" y="6" width="12" height="16" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m12.4 11.4 5.2 5.2m0-5.2-5.2 5.2"/>',
+		'red-card'           => '<rect class="gaffr-icon__red" x="6" y="3" width="12" height="18" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m9.4 9.4 5.2 5.2m0-5.2-5.2 5.2"/>',
+		'card'               => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
+		'substitution'       => '<path d="M8 4.5 4 8.5l1.06 1.06L7.25 7.37V17h1.5V7.37l2.19 2.19L12 8.5zM16 19.5l4-4-1.06-1.06-2.19 2.19V7h-1.5v9.63l-2.19-2.19L12 15.5z"/>',
+		'play'               => '<path d="M8 5.5v13l10.5-6.5z"/>',
+		'pause'              => '<path d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z"/>',
+		'stop'               => '<path d="M7 7h10v10H7z"/>',
+		'star'               => '<path d="m12 4 2.35 5.1 5.65.65-4.2 3.8 1.15 5.5L12 16.3l-4.95 2.75 1.15-5.5L4 9.75l5.65-.65z"/>',
 	);
 
 	/**
