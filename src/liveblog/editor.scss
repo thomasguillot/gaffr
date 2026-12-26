@@ -79,12 +79,12 @@
 
 	.gaffr-entry-form__text {
 		background: #fff;
-		border: 1px solid #949494;
+		border: 1px solid var(--wp-components-color-gray-600, var(--wpds-color-stroke-interactive-neutral, #8b8b8b));
 		border-radius: 2px;
 		color: #1e1e1e;
 		font-size: wp-variables.$mobile-text-min-font-size;
 		min-block-size: 80px;
-		padding: 8px 12px;
+		padding: 9px 11px;
 
 		@include wp.break-small {
 			font-size: inherit;
