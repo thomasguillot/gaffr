@@ -405,7 +405,9 @@ function LiveBlog( {
 	const [ formKey, setFormKey ] = useState( 0 );
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
+	// Closing the question is not an answer: the next try publishes.
 	const [ isAsked, setIsAsked ] = useState( false );
+	const [ isQuestionShown, setIsQuestionShown ] = useState( false );
 	const [ isReminded, setIsReminded ] = useState( false );
 	const [ edited, setEdited ] = useState( [] );
 	// Entries that are open for editing, which stay when someone else deletes them.
@@ -485,18 +487,6 @@ function LiveBlog( {
 		if ( isPublishing ) {
 			return;
 		}
-		if (
-			! isAsked &&
-			isMinuteForgotten( draft, entries, attributes ) &&
-			status === 'live'
-		) {
-			setIsAsked( true );
-			contentRef.current
-				?.closest( '.gaffr-entry-form' )
-				.querySelector( '.gaffr-entry-form__minute input' )
-				.focus();
-			return;
-		}
 		setIsAsked( false );
 		const sent = {
 			id: String( Date.now() ),
@@ -549,6 +539,24 @@ function LiveBlog( {
 				} );
 			}
 		}
+	};
+
+	const submit = () => {
+		if (
+			! isAsked &&
+			status === 'live' &&
+			! isEmpty( draft ) &&
+			isMinuteForgotten( draft, entries, attributes )
+		) {
+			setIsAsked( true );
+			setIsQuestionShown( true );
+			contentRef.current
+				?.closest( '.gaffr-entry-form' )
+				.querySelector( '.gaffr-entry-form__minute input' )
+				.focus();
+			return false;
+		}
+		publish();
 	};
 
 	const restore = ( { id, entry } ) => {
@@ -861,10 +869,10 @@ function LiveBlog( {
 				) }
 				{ ! isInPattern && (
 					<div className="gaffr-liveblog__composer">
-						{ isAsked && ! draft.minute && (
+						{ isAsked && isQuestionShown && ! draft.minute && (
 							<Notice
 								status="warning"
-								onRemove={ () => setIsAsked( false ) }
+								onRemove={ () => setIsQuestionShown( false ) }
 							>
 								{ __(
 									'This entry has no minute. Type one, or publish it again to go without.',
@@ -902,7 +910,7 @@ function LiveBlog( {
 									...changes,
 								} ) )
 							}
-							onSubmit={ publish }
+							onSubmit={ submit }
 							label={ __( 'New entry', 'gaffr' ) }
 							submitLabel={ __( 'Publish Entry', 'gaffr' ) }
 							isBusy={ isPublishing }

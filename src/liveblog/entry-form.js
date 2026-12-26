@@ -84,7 +84,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {Object}   props
  * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt, pinned, team, player, playerOff and date.
  * @param {Function} props.onChange    Called with the changed fields.
- * @param {Function} props.onSubmit    Called to publish or save.
+ * @param {Function} props.onSubmit    Called to publish or save. Returns false when nothing was sent.
  * @param {Function} props.onCancel    Called on Escape. Optional.
  * @param {string}   props.submitLabel Submit button label.
  * @param {string}   props.label       Accessible name of the form.
@@ -165,8 +165,9 @@ export default function EntryForm( {
 	const suggestions = getSuggestions( value, teams, lineups );
 
 	const onSubmit = () => {
-		history.current = { past: [], future: [], time: 0 };
-		onFormSubmit();
+		if ( onFormSubmit() !== false ) {
+			history.current = { past: [], future: [], time: 0 };
+		}
 	};
 
 	const onKeyDown = ( event ) => {

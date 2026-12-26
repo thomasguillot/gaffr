@@ -1674,6 +1674,8 @@ await run( async () => {
 	await timed.canvas.locator( '.gaffr-liveblog__entry' ).first().waitFor();
 	await timedForm.getByRole( 'textbox', { name: 'Entry text' } ).click();
 	await timed.page.keyboard.type( 'No minute here' );
+	await timed.page.waitForTimeout( 800 );
+	await timed.page.keyboard.type( ' oops' );
 	await timed.page.keyboard.press( 'ControlOrMeta+Enter' );
 	await question.waitFor();
 	check(
@@ -1683,10 +1685,26 @@ await run( async () => {
 				.getByLabel( 'Minute or time' )
 				.evaluate( ( field ) => field.matches( ':focus' ) ) )
 	);
+	const timedText = timedForm.getByRole( 'textbox', { name: 'Entry text' } );
+	await timedText.click();
+	await timed.page.keyboard.press( 'ControlOrMeta+z' );
+	await settle();
+	check(
+		'What was typed can still be undone after the question',
+		( await timedText.innerText() ).trim() === 'No minute here',
+		await timedText.innerText()
+	);
+	await timedForm
+		.locator( '.components-notice', {
+			hasText: 'This entry has no minute.',
+		} )
+		.getByRole( 'button', { name: 'Close' } )
+		.click();
+	await timedText.click();
 	await timed.page.keyboard.press( 'ControlOrMeta+Enter' );
 	await timedRow.waitFor();
 	check(
-		'Publishing once more goes without',
+		'Publishing once more goes without, also when the question was closed',
 		( await timedRow.count() ) === 1 && ( await question.count() ) === 0
 	);
 	await timed.page.close();

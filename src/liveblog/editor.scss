@@ -275,5 +275,10 @@
 		.gaffr-liveblog__options {
 			grid-row: 1;
 		}
+
+		.gaffr-entry-form__player {
+			flex-basis: 100%;
+			max-inline-size: none;
+		}
 	}
 }
