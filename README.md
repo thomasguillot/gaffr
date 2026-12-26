@@ -61,7 +61,7 @@ Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or RE
 
 A live blog is identified by its post **and** its ID. Two blocks in a post have different IDs, and the same block pasted into another post has a different parent, so neither shares entries by accident. Duplicating a block in the editor gives the copy a new ID.
 
-Entries are posts because that brings dates, authors, caching, import and export with it, and saving one never touches the post around the block.
+Entries are posts because that brings dates, authors, caching, import and export with it, and saving one never touches the post around the block. An entry keeps the attachment ID of its image, so after an import into a site that already has content, an entry can show another image until its own is set again.
 
 The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any renamed kinds in `_gaffr_liveblog_labels_<id>`, and the score for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. Order, length and other display settings are block attributes, saved with the post.
 
