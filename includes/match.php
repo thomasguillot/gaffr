@@ -202,23 +202,22 @@ function gaffr_has_score_field( $score, $field ) {
  * @param string $liveblog_id Live blog ID.
  * @param array  $typed       Attributes of a scoreboard.
  * @return array {
- *     @type array    $score  The values. See gaffr_get_score().
- *     @type string   $state  "scheduled", "live" or "ended".
- *     @type string[] $edited Fields that were set through the live blog.
- *     @type string[] $typed  Fields that come from the scoreboard's attributes.
- *     @type bool     $has_started Whether the entries have a minute or a goal.
+ *     @type array    $score       The values. See gaffr_get_score().
+ *     @type string   $state       "scheduled", "live" or "ended".
+ *     @type bool     $has_started Whether the entries have a minute, a period or a goal.
+ *     @type string[] $edited      Fields that were set through the live blog.
+ *     @type string[] $typed       Fields that come from the scoreboard's attributes.
  * }
  */
 function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
 	$counted = gaffr_get_counted_match( $post_id, $liveblog_id );
 	$stored  = (array) gaffr_get_score( $post_id, $liveblog_id );
 	$match   = array(
-		'score'  => array_diff_key( $counted, array( 'state' => true ) ),
-		'state'  => $counted['state'],
-		'edited' => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
-		'typed'  => array(),
-
+		'score'       => array_diff_key( $counted, array( 'state' => true ) ),
+		'state'       => $counted['state'],
 		'has_started' => '' !== $counted['homeScore'],
+		'edited'      => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
+		'typed'       => array(),
 	);
 	foreach ( GAFFR_SCORE_FIELDS as $field ) {
 		$is_edited = in_array( $field, $match['edited'], true );
