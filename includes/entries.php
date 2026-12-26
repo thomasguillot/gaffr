@@ -576,8 +576,8 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	// The plugin that added the kind can be turned off for now. The entry keeps all it has.
 	$kind    = $is_same || isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
 	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
-	$known   = gaffr_get_known_kinds();
-	$points  = isset( $known[ $kind ] ) ? $known[ $kind ]['points'] : '';
+	$known   = gaffr_find_kind( $kind );
+	$points  = '' === $kind || $known ? (int) ( $known['points'] ?? 0 ) : '';
 	$points  = $is_same && isset( $saved_points ) ? $saved_points : $points;
 	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
 	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';

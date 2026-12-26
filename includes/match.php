@@ -46,8 +46,8 @@ function gaffr_get_entry_points( $entry ) {
 	if ( isset( $entry['points'] ) ) {
 		return $entry['points'];
 	}
-	$kinds = gaffr_get_known_kinds();
-	return isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['points'] : 0;
+	$kind = gaffr_find_kind( $entry['kind'] );
+	return $kind ? $kind['points'] : 0;
 }
 
 /**

@@ -206,6 +206,23 @@ function gaffr_get_known_kinds() {
 }
 
 /**
+ * Get one of the kinds that a saved entry can have.
+ *
+ * @param mixed $slug Kind slug.
+ * @return array|null See gaffr_get_kinds().
+ */
+function gaffr_find_kind( $slug ) {
+	if ( ! is_string( $slug ) || '' === $slug ) {
+		return null;
+	}
+	$kinds = gaffr_get_kinds();
+	if ( ! isset( $kinds[ $slug ] ) ) {
+		$kinds = gaffr_get_known_kinds();
+	}
+	return isset( $kinds[ $slug ] ) ? $kinds[ $slug ] : null;
+}
+
+/**
  * Fill in and check what a filter returned as kinds.
  *
  * @param array $kinds Kinds.
@@ -240,14 +257,14 @@ function gaffr_clean_kinds( $kinds ) {
  * @return string Chip markup, or an empty string for no kind or an unknown one.
  */
 function gaffr_render_chip( $slug, $labels = array() ) {
-	$kinds = gaffr_get_known_kinds();
-	if ( ! is_string( $slug ) || ! isset( $kinds[ $slug ] ) ) {
+	$kind = gaffr_find_kind( $slug );
+	if ( ! $kind ) {
 		return '';
 	}
 	return sprintf(
 		'<span class="gaffr-chip gaffr-chip--%1$s">%2$s<span class="gaffr-chip__label">%3$s</span></span>',
 		esc_attr( $slug ),
-		gaffr_icon( $kinds[ $slug ]['icon'] ),
+		gaffr_icon( $kind['icon'] ),
 		esc_html( gaffr_kind_label( $slug, $labels ) )
 	);
 }
@@ -260,11 +277,11 @@ function gaffr_render_chip( $slug, $labels = array() ) {
  * @return string
  */
 function gaffr_kind_label( $slug, $labels = array() ) {
-	$kinds = gaffr_get_known_kinds();
 	if ( isset( $labels[ $slug ] ) && is_string( $labels[ $slug ] ) && '' !== trim( $labels[ $slug ] ) ) {
 		return gaffr_text( $labels[ $slug ] );
 	}
-	return isset( $kinds[ $slug ] ) ? $kinds[ $slug ]['label'] : '';
+	$kind = gaffr_find_kind( $slug );
+	return $kind ? $kind['label'] : '';
 }
 
 /**

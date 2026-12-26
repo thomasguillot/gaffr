@@ -238,7 +238,8 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	 */
 	private function read_editor_kinds() {
 		do_action( 'enqueue_block_editor_assets' );
-		$script = implode( wp_scripts()->get_data( 'gaffr-liveblog-editor-script', 'before' ) );
+		$scripts = wp_scripts()->get_data( 'gaffr-liveblog-editor-script', 'before' );
+		$script  = end( $scripts );
 		preg_match( '/window\.gaffrEditor = (\{.*?\});/s', $script, $match );
 		return array_column( json_decode( $match[1], true )['kinds'], null, 'slug' );
 	}
