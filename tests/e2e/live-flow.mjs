@@ -945,6 +945,54 @@ await run( async () => {
 		conflict.status === 409 && conflict.body.data.entry.id === entry.id
 	);
 
+	const editOne = async ( text ) => {
+		const { body } = await author( 'POST', live + '/entries', {
+			content: text,
+		} );
+		const item = canvas.locator( '.gaffr-liveblog__entry', {
+			hasText: text,
+		} );
+		await item.waitFor( { timeout: 15000 } );
+		await chooseOption( editor, item, 'Options', 'Edit' );
+		const form = canvas.getByRole( 'group', { name: 'Edit entry' } );
+		await form.waitFor();
+		await editor.keyboard.press( 'End' );
+		await editor.keyboard.type( ', and mine' );
+		await author( 'DELETE', live + '/entries/' + body.id );
+		const lost = canvas.locator( '.gaffr-liveblog__entry.is-editing', {
+			hasText: 'Someone else deleted this entry.',
+		} );
+		await lost.waitFor( { timeout: 15000 } );
+		return { id: body.id, item, lost };
+	};
+	const first = await editOne( 'Deleted by a colleague' );
+	const keptText = await first.lost
+		.getByRole( 'textbox', { name: 'Entry text' } )
+		.innerText();
+	await first.lost
+		.getByRole( 'button', { name: 'Publish as New Entry' } )
+		.click();
+	await first.lost.waitFor( { state: 'detached' } );
+	await first.item.waitFor();
+	const newId = await first.item.getAttribute( 'data-entry' );
+	check(
+		'Text being edited stays when someone else deletes the entry, and can be published again',
+		keptText.includes( 'Deleted by a colleague, and mine' ) &&
+			( await first.item.innerText() ).includes( ', and mine' ) &&
+			Number( newId ) > first.id,
+		keptText
+	);
+	const again = await editOne( 'Deleted by mistake' );
+	await again.lost.getByRole( 'button', { name: 'Restore Entry' } ).click();
+	await again.lost.waitFor( { state: 'detached' } );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await canvas
+		.locator( '.gaffr-liveblog__entry[data-entry="' + again.id + '"]', {
+			hasText: 'Deleted by mistake, and mine',
+		} )
+		.waitFor();
+	check( 'A deleted entry can be restored with the text', true );
+
 	const relabel = async ( page, label, value ) => {
 		const field = page.getByRole( 'textbox', { name: label, exact: true } );
 		await field.fill( value );

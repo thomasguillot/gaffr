@@ -77,15 +77,19 @@ function getHint( entry, teams, lineups ) {
  * An entry in the editor's feed.
  *
  * @param {Object}   props
- * @param {Object}   props.entry      Entry.
- * @param {Object}   props.labels     Replacement kind labels.
- * @param {?Object}  props.teams      Names for home and away, if known.
- * @param {Object[]} props.lineups    Lineups in the post.
- * @param {boolean}  props.showKinds  Whether to show the chip.
- * @param {string}   props.timeFormat "label" or "clock".
- * @param {Function} props.onEdit     Called when editing starts.
- * @param {Function} props.onSave     Saves changed fields and resolves to the saved entry.
- * @param {Function} props.onDelete   Deletes the entry.
+ * @param {Object}   props.entry       Entry.
+ * @param {Object}   props.labels      Replacement kind labels.
+ * @param {?Object}  props.teams       Names for home and away, if known.
+ * @param {Object[]} props.lineups     Lineups in the post.
+ * @param {boolean}  props.showKinds   Whether to show the chip.
+ * @param {string}   props.timeFormat  "label" or "clock".
+ * @param {Function} props.onEdit      Called when editing starts.
+ * @param {Function} props.onSave      Saves changed fields and resolves to the saved entry.
+ * @param {Function} props.onDelete    Deletes the entry.
+ * @param {Function} props.onEditEnd   Called when editing ends.
+ * @param {boolean}  props.isDeleted   Whether someone else deleted it during editing.
+ * @param {Function} props.onRestore   Brings the deleted entry back.
+ * @param {Function} props.onRepublish Publishes the text as a new entry.
  */
 export default function Entry( {
 	entry,
@@ -97,6 +101,10 @@ export default function Entry( {
 	onEdit,
 	onSave,
 	onDelete,
+	onEditEnd,
+	isDeleted,
+	onRestore,
+	onRepublish,
 } ) {
 	const id = useInstanceId( Entry, 'gaffr-entry' );
 	const [ draft, setDraft ] = useState( null );
@@ -106,6 +114,8 @@ export default function Entry( {
 	const optionsButton = useRef();
 	const contentRef = useRef();
 	const wasEditing = useRef( false );
+	const latest = useRef();
+	latest.current = draft;
 	const isEditing = draft !== null;
 
 	useEffect( () => {
@@ -122,6 +132,27 @@ export default function Entry( {
 		setConflict( null );
 		setError( '' );
 	};
+
+	const run = async ( action ) => {
+		if ( isBusy ) {
+			return;
+		}
+		setIsBusy( true );
+		setError( '' );
+		try {
+			await action();
+		} catch ( failure ) {
+			setError( failure.message );
+		}
+		setIsBusy( false );
+	};
+
+	const republish = () =>
+		run( async () => {
+			const { version, ...data } = draft;
+			await onRepublish( data );
+			onEditEnd();
+		} );
 
 	const save = async ( version = draft.version ) => {
 		if ( isBusy ) {
@@ -142,6 +173,9 @@ export default function Entry( {
 				player,
 				version,
 			} );
+			if ( latest.current === draft ) {
+				onEditEnd();
+			}
 			// What was typed during the request is not saved yet: keep it open.
 			setDraft( ( current ) =>
 				current === null || current === draft
@@ -161,6 +195,27 @@ export default function Entry( {
 	if ( isEditing ) {
 		return (
 			<li className="gaffr-liveblog__entry is-editing">
+				{ isDeleted && (
+					<Notice
+						status="warning"
+						isDismissible={ false }
+						actions={ [
+							{
+								label: __( 'Restore Entry', 'gaffr' ),
+								onClick: () =>
+									run( async () => {
+										await onRestore();
+										contentRef.current?.focus();
+									} ),
+							},
+						] }
+					>
+						{ __(
+							'Someone else deleted this entry. Restore it to save your changes, or publish them as a new entry.',
+							'gaffr'
+						) }
+					</Notice>
+				) }
 				{ error && (
 					<Notice
 						status={ conflict ? 'warning' : 'error' }
@@ -201,10 +256,17 @@ export default function Entry( {
 								}
 						)
 					}
-					onSubmit={ () => save() }
-					onCancel={ close }
+					onSubmit={ isDeleted ? republish : () => save() }
+					onCancel={ () => {
+						close();
+						onEditEnd();
+					} }
 					label={ __( 'Edit entry', 'gaffr' ) }
-					submitLabel={ __( 'Save', 'gaffr' ) }
+					submitLabel={
+						isDeleted
+							? __( 'Publish as New Entry', 'gaffr' )
+							: __( 'Save', 'gaffr' )
+					}
 					isBusy={ isBusy }
 					labels={ labels }
 					teams={ teams }

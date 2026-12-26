@@ -332,6 +332,11 @@ function LiveBlog( {
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
 	const [ edited, setEdited ] = useState( [] );
+	// Entries that are open for editing, which stay when someone else deletes them.
+	const [ open, setOpen ] = useState( {} );
+	const deleted = Object.values( open ).filter(
+		( { id } ) => ! entries.some( ( entry ) => entry.id === id )
+	);
 	const contentRef = useRef();
 	const takesFocus = useRef( false );
 	const latestDraft = useRef();
@@ -766,6 +771,8 @@ function LiveBlog( {
 							( { id }, index ) =>
 								index < visible || edited.includes( id )
 						)
+						.concat( deleted )
+						.sort( ( a, b ) => b.date - a.date || b.id - a.id )
 						.map( ( entry ) => (
 							<Entry
 								key={ entry.id }
@@ -775,9 +782,33 @@ function LiveBlog( {
 								lineups={ lineups }
 								showKinds={ showKinds }
 								timeFormat={ timeFormat }
-								onEdit={ () =>
-									setEdited( ( ids ) => [ ...ids, entry.id ] )
-								}
+								onEdit={ () => {
+									setEdited( ( ids ) => [
+										...ids,
+										entry.id,
+									] );
+									setOpen( ( current ) => ( {
+										...current,
+										[ entry.id ]: entry,
+									} ) );
+								} }
+								onEditEnd={ () => {
+									setOpen(
+										( {
+											[ entry.id ]: closed,
+											...others
+										} ) => others
+									);
+									if ( deleted.includes( entry ) ) {
+										contentRef.current?.focus();
+									}
+								} }
+								isDeleted={ deleted.includes( entry ) }
+								onRestore={ () => restoreEntry( entry.id ) }
+								onRepublish={ async ( data ) => {
+									await saveEntry( data );
+									speak( __( 'Entry published.', 'gaffr' ) );
+								} }
 								onSave={ async ( data ) => {
 									const saved = await saveEntry(
 										data,
