@@ -33,6 +33,6 @@ Mark what matters with the star. Those entries are listed together at the top, w
 
 ## Another sport
 
-A scoreboard typed by hand works for any two teams, and so do [Match Stats](../blocks/match-stats.md) and [Standings](../blocks/standings.md), where you can rename the columns or turn them off. A [lineup](../blocks/lineup.md) can have any number of players, a plain pitch or none.
+A scoreboard typed by hand works for any two teams, and so do [Match Stats](../blocks/match-stats.md) and [Standings](../blocks/standings.md), where you can rename the columns or turn them off. A [lineup](../blocks/lineup.md) can have any number of players, a plain field or none.
 
-What does not work without a developer is counting points that are not worth one, such as a try. [Add another sport](../add-another-sport.md) shows how a small plugin does that.
+Points that are not worth one, such as a try, need a small plugin. For rugby there is one, [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby). For another sport, a developer can [write one](../add-another-sport.md).

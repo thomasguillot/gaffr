@@ -97,4 +97,9 @@ No. Entries are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp
 
 = 1.0.0 =
 
-* Initial release
+* First version.
+* Live Blog: entries appear on open pages without a reload, with minutes, types, images and key events. It works for any event.
+* Scoreboard, Match Timeline and Lineup follow the live blog in the same post: a goal, card or substitution is typed once.
+* Match Stats, Form Guide, Player Card and Standings, and every block also works by hand.
+* The blocks take their colors and type from any block theme.
+* Other plugins can add a sport.

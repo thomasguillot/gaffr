@@ -29,7 +29,7 @@ Substitutes
 13 Adair
 ```
 
-The names go on the pitch from the goalkeeper up, **(C)** marks the captain, and what comes after **Substitutes** goes on the bench. Save the post, because lineups are part of it.
+The names go on the field from the goalkeeper up, **(C)** marks the captain, and what comes after **Substitutes** goes on the bench. Save the post, because lineups are part of it.
 
 You can already publish entries, such as the team news. Leave out the minute, and they show the time.
 

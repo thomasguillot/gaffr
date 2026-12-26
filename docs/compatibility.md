@@ -1,4 +1,4 @@
-# Compatibility
+# Theme compatibility
 
 The themes and browsers Gaffr is tested with.
 
@@ -17,15 +17,15 @@ Tested in December 2026 with every block: live, paused, ended and empty, at cont
 | Twenty Twenty-One (classic) | 2.9 | 0 | In a group with a custom background color, the text of the "new updates" button has the color of the button, except on hover. The theme does this to every button that is not a Button block. A background color from the theme's palette works. |
 | Extendable | 2.2.3 | 88 | In the Thimphu style, all text has a contrast of 3.2 to 1, also in the blocks. |
 | Ollie | 1.6.6 | 12 | Nothing. |
-| Base Layr | 1.0.0 | 28 | Nothing. |
-| Plastc | 1.0.0 | 1 | Nothing. |
+| Base Layr | 1.0.0 | 28 | A plain starting point for a site of your own. Nothing to watch out for. |
+| Plastc | 1.0.0 | 1 | A theme with one style. Nothing to watch out for. |
 | Gunnr | 1.0.0 | 17 | Has its own style for Gaffr. |
 
 In Ipsum, Twenty Twenty-Three, Twenty Twenty-Four, Ollie, Plastc and Gunnr, links in a group with its own colors keep the link color of the page, and can be hard to see. Set a link color on the group. Links inside Gaffr's blocks use the text color of the group.
 
 ## Browsers
 
-Tested in Chromium. The live page was also tested in Firefox and WebKit, at 390 and 1280 pixels, in the seven themes from the WordPress.org directory. Forced colors and print were tested in Chromium only.
+Tested in Chromium. The live page was also tested in Firefox and WebKit, at 390 and 1280 pixels, in the seven themes that are in the WordPress.org directory, so not in Base Layr, Plastc and Gunnr. Forced colors and print were tested in Chromium only.
 
 | Feature | Without it |
 | --- | --- |

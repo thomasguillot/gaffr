@@ -2,13 +2,17 @@
 
 How a small plugin adds its sport to the blocks.
 
-Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline that follow it, are not tied to soccer though: another plugin can add a sport with three filters. Soccer posts stay exactly as they are. This page shows how, and says what does not work yet.
+Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline that follow it, are not tied to soccer though: another plugin can add a sport with three filters. Soccer posts stay exactly as they are. This page shows how, and says what does not work yet. A *kind* is what the editor calls a **Type**, such as Goal.
 
-For a complete plugin to read or copy, see [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby).
+## Copy Gaffr Rugby
 
-## Example: rugby
+[Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby) is the first extension, and it is made to be copied. It has tries, conversions and penalties, lineups of fifteen and seven on a rugby field, and tables with bonus points. Its README [goes through a copy step by step](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby#make-your-own), with hockey as the example.
 
-It adds three ways to score, with an icon of its own, and a table with bonus points.
+![A rugby match: Brackenholt 27, Saltmarrow 21, with the scorers of tries, conversions and penalties, and the first events of the timeline](images/rugby.png)
+
+## Or start small
+
+This is a complete plugin too, in one file. It adds three ways to score, with an icon of its own, and a table with bonus points.
 
 ```php
 <?php
@@ -54,6 +58,8 @@ add_filter( 'get_block_type_variations', function ( $variations, $block_type ) {
 	return $variations;
 }, 10, 2 );
 ```
+
+Save it as `wp-content/plugins/rugby-for-gaffr/rugby-for-gaffr.php` and activate it under **Plugins**. Turn off Gaffr Rugby first, if you have it. Then add a **Rugby Live Blog** to a post: **Type** in an entry now lists Try, Conversion and Penalty.
 
 The variations put a Rugby Live Blog and Rugby Standings in the block inserter. That is how an editor chooses the sport: there is no setting, and a block without one is for soccer.
 

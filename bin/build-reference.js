@@ -385,6 +385,15 @@ function build() {
 			'No comment above the hook ' + undocumented.join( ', ' )
 		);
 	}
+	const withoutPrivate = ( text ) =>
+		text
+			.replace(
+				'See gaffr_prepare_entry().',
+				'Its [keys](#the-entry) are below.'
+			)
+			.replace( 'See gaffr_get_score().', notes.score )
+			.replace( 'gaffr_get_icons()', '`gaffr_icons`' );
+
 	const describeHooks = ( type ) =>
 		hooks
 			.filter( ( hook ) => hook.type === type )
@@ -399,7 +408,7 @@ function build() {
 							( { type: kind, variable, description } ) => [
 								code( variable ),
 								code( kind ),
-								description,
+								withoutPrivate( description ),
 							]
 						)
 					),
@@ -415,7 +424,7 @@ function build() {
 
 	return (
 		[
-			'# Reference',
+			'# Style reference',
 			'Every custom property, theme.json key, class name, hook and block attribute.',
 			'<!-- Written by bin/build-reference.js. Do not edit. -->',
 			'Everything on this page is public and follows the rules in [the contract](theming.md#the-contract). Anything else can change at any time.',
@@ -499,6 +508,16 @@ function build() {
 			describeHooks( 'filter' ),
 			'## Actions',
 			describeHooks( 'action' ),
+			'### The entry',
+			'What the actions above pass as ' + code( '$entry' ) + ':',
+			table(
+				[ 'Key', 'Type', 'What it is' ],
+				notes.entry.map( ( [ name, type, description ] ) => [
+					code( name ),
+					code( type ),
+					description,
+				] )
+			),
 			'## Block attributes',
 			...[ ...parents, ...children ].map( ( block ) => {
 				const described = notes.attributes[ block.name ] ?? {};

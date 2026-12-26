@@ -12,7 +12,7 @@ Nothing that was published is lost. Entries are saved one by one, not with the p
 
 ## What works without a change
 
-- **One person, several windows.** Your laptop and your phone, both signed in as you, can have the post open together. An entry from one shows in the other within 10 seconds.
+- **One person, several windows.** Your laptop and your phone, both signed in as you, can have the post open together. An entry from one shows in the editor of the other within 10 seconds. Readers wait for their own interval, usually a minute.
 - **Taking turns.** Agree on a minute, and let the second person take over.
 - **One person types, the others send.** A chat between the press box and the desk is still hard to beat.
 

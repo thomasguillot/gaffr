@@ -1,4 +1,4 @@
-# Reference
+# Style reference
 
 Every custom property, theme.json key, class name, hook and block attribute.
 
@@ -126,7 +126,7 @@ Filters the kinds offered for live blog entries and timeline events.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. They are saved with the entry, so a change is for new entries. "short", such as "con", goes after the minute of a scorer, and without a player the label takes the place of the name. One with "sport" is offered only in blocks for that sport, and one without in all of them. Start the slugs of your own kinds with the name of your plugin, such as "rugby-try", and never remove or replace those of Gaffr, which other matches on the site use. |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from `gaffr_icons` or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. They are saved with the entry, so a change is for new entries. "short", such as "con", goes after the minute of a scorer, and without a player the label takes the place of the name. One with "sport" is offered only in blocks for that sport, and one without in all of them. Start the slugs of your own kinds with the name of your plugin, such as "rugby-try", and never remove or replace those of Gaffr, which other matches on the site use. |
 
 In `includes/helpers.php`.
 
@@ -204,7 +204,7 @@ Fires after a live blog entry is deleted.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$entry` | `array` | The entry. See gaffr_prepare_entry(). |
+| `$entry` | `array` | The entry. Its [keys](#the-entry) are below. |
 | `$post_id` | `int` | ID of the post that contains the block. |
 | `$liveblog_id` | `string` | Live blog ID. |
 
@@ -216,7 +216,7 @@ Fires after a live blog entry is published or edited.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$entry` | `array` | The entry. See gaffr_prepare_entry(). |
+| `$entry` | `array` | The entry. Its [keys](#the-entry) are below. |
 | `$post_id` | `int` | ID of the post that contains the block. |
 | `$liveblog_id` | `string` | Live blog ID. |
 | `$is_new` | `bool` | Whether the entry was just created. |
@@ -242,7 +242,7 @@ Fires after values are set by hand for the scoreboards that follow a live blog, 
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$clean` | `array` | The values. See gaffr_get_score(). |
+| `$clean` | `array` | The values. Any of `homeScore`, `awayScore` and `status`, and `homeScorers` and `awayScorers` as rows with a `text`. An empty one stands for the counted value. |
 | `$post_id` | `int` | ID of the post that contains the block. |
 | `$liveblog_id` | `string` | Live blog ID. |
 
@@ -258,6 +258,27 @@ Fires when the answers of the updates route have changed, and when a post with a
 | `$url` | `string` | Address that the updates URLs of the post start with. |
 
 In `includes/cache.php`.
+
+### The entry
+
+What the actions above pass as `$entry`:
+
+| Key | Type | What it is |
+| --- | --- | --- |
+| `id` | `int` | ID of the entry. |
+| `minute` | `string` | As typed, such as 13 or Lap 34. |
+| `kind` | `string` | Slug of the kind, such as `goal`. Empty for none. |
+| `content` | `string` | The text, in HTML. |
+| `image` | `int` | ID of the image in the Media Library, or 0. |
+| `pinned` | `bool` | Whether it is a key event. |
+| `team` | `string` | `home`, `away` or empty. |
+| `player` | `string` | Player, or the one who comes on in a substitution. |
+| `playerOff` | `string` | The player who goes off in a substitution. |
+| `points` | `int\|null` | What the entry adds to the score of its team. |
+| `date` | `int` | When it was published, as a Unix timestamp. |
+| `modified` | `int` | When it last changed, as a Unix timestamp. |
+| `deleted` | `bool` | Whether it is in the trash. |
+| `version` | `string` | Changes with every edit. |
 
 ## Block attributes
 

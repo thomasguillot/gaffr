@@ -1,6 +1,6 @@
 # Lineup
 
-A team in its formation, with the bench, the captain, and who scored, was booked or came on.
+A team in its formation, with the bench, the captain, and who scored, got a card or came on.
 
 <!-- site: BlockExample block="lineup" -->
 
@@ -67,7 +67,7 @@ The players themselves are saved with the post. So is the captain.
 
 ## On small screens, and with a screen reader
 
-A pitch does not fit on a phone, so the players are a list there. Screen readers always get the list, with the captain, goals, cards and minutes in words.
+A field does not fit on a phone, so the players are a list there. Screen readers always get the list, with the captain, goals, cards and minutes in words.
 
 ## See it in Gunnr
 

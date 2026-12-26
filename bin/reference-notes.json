@@ -1,4 +1,33 @@
 {
+	"score": "Any of `homeScore`, `awayScore` and `status`, and `homeScorers` and `awayScorers` as rows with a `text`. An empty one stands for the counted value.",
+	"entry": [
+		[ "id", "int", "ID of the entry." ],
+		[ "minute", "string", "As typed, such as 13 or Lap 34." ],
+		[
+			"kind",
+			"string",
+			"Slug of the kind, such as `goal`. Empty for none."
+		],
+		[ "content", "string", "The text, in HTML." ],
+		[ "image", "int", "ID of the image in the Media Library, or 0." ],
+		[ "pinned", "bool", "Whether it is a key event." ],
+		[ "team", "string", "`home`, `away` or empty." ],
+		[
+			"player",
+			"string",
+			"Player, or the one who comes on in a substitution."
+		],
+		[ "playerOff", "string", "The player who goes off in a substitution." ],
+		[
+			"points",
+			"int|null",
+			"What the entry adds to the score of its team."
+		],
+		[ "date", "int", "When it was published, as a Unix timestamp." ],
+		[ "modified", "int", "When it last changed, as a Unix timestamp." ],
+		[ "deleted", "bool", "Whether it is in the trash." ],
+		[ "version", "string", "Changes with every edit." ]
+	],
 	"properties": {
 		"accent": "The edge and star of pinned entries, the player number, the home side in match stats and zone 2 in the standings.",
 		"ink": "Text. Better left alone: set the text color of the block or the group instead.",
@@ -54,15 +83,8 @@
 			"is-paused",
 			"is-ended"
 		],
-		"gaffr/scoreboard": [
-			"is-scheduled",
-			"is-live",
-			"is-ended"
-		],
-		"gaffr/timeline": [
-			"has-sides",
-			"has-no-sides"
-		],
+		"gaffr/scoreboard": [ "is-scheduled", "is-live", "is-ended" ],
+		"gaffr/timeline": [ "has-sides", "has-no-sides" ],
 		"gaffr/lineup": [
 			"has-pitch-soccer",
 			"has-pitch-<sport>",
@@ -71,14 +93,8 @@
 		]
 	},
 	"parts": {
-		"gaffr-liveblog__entry": [
-			"is-pinned",
-			"is-new",
-			"is-beyond"
-		],
-		"gaffr-standings__row": [
-			"is-highlighted"
-		]
+		"gaffr-liveblog__entry": [ "is-pinned", "is-new", "is-beyond" ],
+		"gaffr-standings__row": [ "is-highlighted" ]
 	},
 	"modifiers": {
 		"gaffr-lineup__mark--": [
@@ -90,45 +106,15 @@
 			"sub-on",
 			"sub-off"
 		],
-		"gaffr-chip--": [
-			"<kind>"
-		],
-		"gaffr-icon--": [
-			"<icon>"
-		],
-		"gaffr-liveblog__entry--": [
-			"<kind>"
-		],
-		"gaffr-form-guide__chip--": [
-			"win",
-			"draw",
-			"loss"
-		],
-		"gaffr-scoreboard__scorers--": [
-			"home",
-			"away"
-		],
-		"gaffr-scoreboard__side--": [
-			"home",
-			"away"
-		],
-		"gaffr-standings__row--zone-": [
-			"1",
-			"2",
-			"3",
-			"4"
-		],
-		"gaffr-standings__zone--": [
-			"1",
-			"2",
-			"3",
-			"4"
-		],
-		"gaffr-timeline__event--": [
-			"home",
-			"away",
-			"none"
-		],
+		"gaffr-chip--": [ "<kind>" ],
+		"gaffr-icon--": [ "<icon>" ],
+		"gaffr-liveblog__entry--": [ "<kind>" ],
+		"gaffr-form-guide__chip--": [ "win", "draw", "loss" ],
+		"gaffr-scoreboard__scorers--": [ "home", "away" ],
+		"gaffr-scoreboard__side--": [ "home", "away" ],
+		"gaffr-standings__row--zone-": [ "1", "2", "3", "4" ],
+		"gaffr-standings__zone--": [ "1", "2", "3", "4" ],
+		"gaffr-timeline__event--": [ "home", "away", "none" ],
 		"gaffr-standings__": [
 			"played",
 			"won",

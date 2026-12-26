@@ -1,4 +1,4 @@
-# Using Gaffr in your theme
+# Gaffr in your theme
 
 How the blocks get their look, and how to make them yours.
 
