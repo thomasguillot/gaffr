@@ -26,7 +26,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 
 = Seven more blocks =
 
-* **Scoreboard**: teams, crests, score, status, competition, venue and scorers. It can follow a live blog, so the score updates on open pages without saving the post.
+* **Scoreboard**: teams, crests, score, status, competition, venue and scorers. Next to a live blog it keeps itself up to date: publish a goal, and the score, scorers and minute follow on open pages too.
 * **Match Timeline**: events by minute, entered by hand or read from a live blog's key events.
 * **Match Stats**: two teams compared with paired bars.
 * **Lineup**: a formation on the pitch, with the captain, substitutes and the coach. A plain list on small screens.
@@ -54,6 +54,12 @@ The JavaScript and CSS are built with `@wordpress/scripts`. The source and build
 = Do I need to save the post after each entry? =
 
 No. Entries are saved on their own, and so is the score of a scoreboard that follows the live blog. You only save the post when you add the block, or change its settings.
+
+= How do I change the score during a match? =
+
+Publish an entry of the type Goal and choose the team. A scoreboard in the same post counts it, lists the scorer and shows the minute, and a timeline puts it on the right side. Edit or delete the entry to correct them. For an own goal, choose the team that gets the goal and add "(og)" after the player.
+
+You can also type a value into the scoreboard. It then stays until you choose Use Live Blog.
 
 = Can several people post at once? =
 

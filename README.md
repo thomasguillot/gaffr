@@ -60,12 +60,13 @@ Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or RE
 | `post_modified_gmt` | When it last changed. Sets the cursor. |
 | `_gaffr_liveblog` | The block's `liveblogId` attribute. |
 | `_gaffr_minute`, `_gaffr_kind`, `_gaffr_image`, `_gaffr_pinned` | The rest of the entry. |
+| `_gaffr_team`, `_gaffr_player` | Team (`home` or `away`) and player, for goals, cards and substitutions. |
 
 A live blog is identified by its post **and** its ID. Two blocks in a post have different IDs, and the same block pasted into another post has a different parent, so neither shares entries by accident. Duplicating a block in the editor gives the copy a new ID.
 
 Entries are posts because that brings dates, authors, caching, import and export with it, and saving one never touches the post around the block. An entry keeps the attachment ID of its image, so after an import into a site that already has content, an entry can show another image until its own is set again.
 
-The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any renamed kinds in `_gaffr_liveblog_labels_<id>`, and the score for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. Order, length and other display settings are block attributes, saved with the post.
+The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any renamed kinds in `_gaffr_liveblog_labels_<id>`, and values set by hand for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. The score itself is not stored: it is counted from the entries. Order, length and other display settings are block attributes, saved with the post.
 
 A deleted entry goes to the trash. That is how open pages learn that it is gone, and how the editor can undo. WordPress empties the trash after 30 days. Deleting the post for good deletes its entries.
 
@@ -73,7 +74,31 @@ A live blog in a synced pattern has separate entries on each page that shows the
 
 ### Scoreboards and timelines that follow
 
-A scoreboard can follow a live blog in the same post. Its score, status and scorers are then kept with the live blog, and **Update Score** in the block publishes them at once, without saving the post. A timeline can show the live blog's key events. Open pages refresh both from the live blog's own requests, so they make none of their own, and both stop when the live blog ends.
+A scoreboard in a post with a live blog follows it from the start, whichever was added first. So does a timeline without events of its own. Nothing is saved for that: `gaffr_get_followed_id()` works it out on the page, and `src/shared/follow.js` in the editor. With several live blogs it is the first one. The source menu in the toolbar offers the others, and **Entered manually**.
+
+| Saved attributes | Follows |
+| --- | --- |
+| Neither `source` nor `liveblogId` | The first live blog in the post. |
+| `liveblogId` | That one. |
+| `"source": "manual"` | None, also when there is a live blog. |
+
+A block in a template or a synced pattern follows the live blog of the post it is shown in.
+
+`gaffr_count_match()` in `includes/match.php` makes the score, scorers and minute from the entries:
+
+- **Score.** The number of Goal entries with a team. Goals without one never count, and the editor says so at the entry. Before the first minute, kick-off or goal there is no score.
+- **Scorers.** Listed by team, each player once: "Pellwick 13', 60' (pen)". Anything in parentheses after the name goes after the minute, so an own goal is a goal for the team it counts for, with the player as "Vintner (og)".
+- **Minute.** That of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kick-off, Half-time and Full-time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full-time" if there was such an entry, or else "Ended".
+
+An edited, deleted or restored entry corrects all of it, on open pages too.
+
+What an editor types into a scoreboard that follows wins, for that field only. It has a mark in the editor. **Update Score** publishes it at once, without saving the post, and **Use Live Blog** or an empty field goes back to the count. Values that were typed before the live blog was added are kept in the same way.
+
+The timeline shows the key events in the order of play, on the side of their team. Choosing Goal for a new entry also marks it as a key event, when a scoreboard or timeline follows. It takes the team names from the scoreboard unless it has its own.
+
+When the live blog is removed from the post in the editor, both blocks keep what they showed as typed content.
+
+Open pages refresh both from the live blog's own requests, so they make none of their own, and both stop when the live blog ends.
 
 ### Routes
 
@@ -82,7 +107,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 | Route | Method | Who | What |
 | --- | --- | --- | --- |
 | `/updates` | GET | Everyone | What changed since a cursor. |
-| `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the score. |
+| `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the values set by hand. With `counted`, the count is included. |
 | `/entries` | POST | Editors of the post | Publish an entry. |
 | `/entries/<id>` | PUT, DELETE | Editors of the post | Edit, pin or delete an entry. |
 | `/entries/<id>/restore` | POST | Editors of the post | Undo a deletion. |
@@ -105,12 +130,12 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 	"labels": { "goal": "Goal", "…": "…" },
 	"keyEvents": "<li …>",
 	"state": "live",
-	"score": { "home": "2", "away": "1", "status": "67&#8242;", "state": "live", "homeScorers": "<li>…</li>", "awayScorers": "" },
+	"score": { "home": "2", "away": "1", "status": "67&#8242;", "state": "live", "homeScorers": "<li>…</li>", "awayScorers": "", "edited": [ "status" ] },
 	"timeline": "<li …>"
 }
 ```
 
-`entries` and `deleted` hold what changed. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` is null until one is saved. `timeline` is only there when asked for.
+`entries` and `deleted` hold what changed. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` has the values to show, and `edited` lists those that were set by hand through the live blog. The others do not replace what was typed into a scoreboard itself, which is listed in its `data-gaffr-typed`. `timeline` is only there when asked for.
 
 The page ignores a response with a `revision` below its own: that is an older answer from a cache.
 
@@ -156,7 +181,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 
 | Filter | Changes |
 | --- | --- |
-| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. |
+| `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. With `team`, entries can have a team and a player. With `period` set to `start` or `end`, scoreboards show its label in place of the minute. |
 | `gaffr_liveblog_interval` | Seconds between requests. 5 or more. |
 | `gaffr_updates_max_age` | How many seconds a shared cache may keep a response. 10 by default. |
 | `gaffr_updates_stale_if_error` | How many seconds longer it may use one while the site fails. 60 by default. |
@@ -168,7 +193,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 | `gaffr_entry_saved` | An entry is published, edited or restored. |
 | `gaffr_entry_deleted` | An entry is deleted. |
 | `gaffr_liveblog_status_changed` | The status changes. |
-| `gaffr_score_saved` | The score for scoreboards that follow a live blog is saved. |
+| `gaffr_score_saved` | Values are set by hand for scoreboards that follow a live blog. A goal runs `gaffr_entry_saved` instead. |
 | `gaffr_updates_changed` | The responses to readers have changed. Gets the post ID and the start of their URLs. |
 
 ```php
