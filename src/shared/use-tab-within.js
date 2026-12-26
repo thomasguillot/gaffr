@@ -2,7 +2,7 @@ import { useRefEffect } from '@wordpress/compose';
 import { focus } from '@wordpress/dom';
 
 /**
- * Lets Tab and Shift+Tab move through a block's own fields.
+ * Lets Tab and Shift+Tab move through the fields of a block and its child blocks.
  *
  * The editor only does this between form controls. A rich text field is not
  * one, so Tab would leave the block and skip it.
@@ -21,15 +21,23 @@ export default function useTabWithin() {
 			) {
 				return;
 			}
-			const fields = focus.tabbable.find( node );
-			const current = fields.indexOf( event.target );
-			if ( current === -1 && event.target !== node ) {
+			const all = focus.tabbable.find( node );
+			const current = all.indexOf( event.target );
+			if (
+				current === -1 &&
+				( event.shiftKey || event.target !== node )
+			) {
 				return;
 			}
-			const next =
-				event.shiftKey && event.target !== node
-					? fields[ current - 1 ]
-					: ! event.shiftKey && fields[ current + 1 ];
+			// Not the wrapper of a child block, when it has fields itself.
+			const isField = ( field ) =>
+				! field.matches( '[data-block]' ) ||
+				! all.some(
+					( other ) => other !== field && field.contains( other )
+				);
+			const next = event.shiftKey
+				? all.slice( 0, current ).findLast( isField )
+				: all.slice( current + 1 ).find( isField );
 			if ( next ) {
 				event.preventDefault();
 				event.stopPropagation();

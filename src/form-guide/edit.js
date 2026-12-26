@@ -5,6 +5,7 @@ import { getResults } from './results';
 import getGapStyle from '../shared/gap';
 import { LabelSettings } from '../shared/label-settings';
 import { Text } from '../shared/text';
+import useTabWithin from '../shared/use-tab-within';
 
 const DEFAULT_BLOCK = { name: 'gaffr/form-result' };
 
@@ -28,7 +29,12 @@ export default function Edit( { attributes, setAttributes } ) {
 	} );
 
 	return (
-		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
+		<div
+			{ ...useBlockProps( {
+				ref: useTabWithin(),
+				style: getGapStyle( attributes ),
+			} ) }
+		>
 			<LabelSettings
 				title={ __( 'Result labels', 'gaffr' ) }
 				fields={ Object.entries( getResults() ).flatMap(

@@ -17,6 +17,7 @@ import { toImage } from '../shared/image';
 import ImageToolbar from '../shared/image-toolbar';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 import { Text } from '../shared/text';
+import useTabWithin from '../shared/use-tab-within';
 
 const DEFAULT_BLOCK = { name: 'gaffr/player-stat' };
 
@@ -45,7 +46,12 @@ export default function Edit( { attributes, setAttributes } ) {
 	);
 
 	return (
-		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
+		<div
+			{ ...useBlockProps( {
+				ref: useTabWithin(),
+				style: getGapStyle( attributes ),
+			} ) }
+		>
 			<ImageToolbar
 				value={ photo }
 				onChange={ set( 'photo' ) }

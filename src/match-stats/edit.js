@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 
 import getGapStyle from '../shared/gap';
 import { Text } from '../shared/text';
+import useTabWithin from '../shared/use-tab-within';
 
 const DEFAULT_BLOCK = { name: 'gaffr/match-stat' };
 
@@ -14,7 +15,12 @@ export default function Edit( { attributes, setAttributes } ) {
 	);
 
 	return (
-		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
+		<div
+			{ ...useBlockProps( {
+				ref: useTabWithin(),
+				style: getGapStyle( attributes ),
+			} ) }
+		>
 			<div className="gaffr-match-stats__sides">
 				<Text
 					identifier="homeName"

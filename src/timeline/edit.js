@@ -6,13 +6,18 @@ import {
 } from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
 import { Button, Notice, Placeholder, Spinner } from '@wordpress/components';
+import { useMergeRefs } from '@wordpress/compose';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { escapeHTML } from '@wordpress/escape-html';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 
-import { getFollowedId, useKeepWhenRemoved, useTeams } from '../shared/follow';
+import {
+	getFollowedId,
+	useKeepWhenRemoved,
+	useTeams,
+} from '../shared/follow';
 import getGapStyle from '../shared/gap';
 import { timelineIcon } from '../shared/icons';
 import { KindChip } from '../shared/kinds';
@@ -20,6 +25,7 @@ import { TypeLabelSettings } from '../shared/label-settings';
 import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
 import { Text } from '../shared/text';
 import useLiveblogData from '../shared/use-liveblog-data';
+import useTabWithin from '../shared/use-tab-within';
 
 const EVENT = 'gaffr/timeline-event';
 const NO_LABELS = {};
@@ -340,7 +346,7 @@ export default function Edit( props ) {
 	return (
 		<div
 			{ ...useBlockProps( {
-				ref,
+				ref: useMergeRefs( [ ref, useTabWithin() ] ),
 				className: isSided ? 'has-sides' : 'has-no-sides',
 				style: getGapStyle( attributes ),
 			} ) }
