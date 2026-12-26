@@ -3,45 +3,22 @@
  * Runs the live blog end to end in a real browser, on a throwaway site with
  * the plugin active. It creates its own posts and users, and deletes them.
  *
- * SITE_URL     Site address. Default: http://localhost:8888
- * WP_CLI       Command that runs WP-CLI on the site. Default: wp
- * CHROMIUM     Path to a Chromium binary. Default: the one Playwright installed.
- * SCREENSHOTS  Folder for screenshots. None are taken without it.
+ * SCREENSHOTS  Folder for screenshots. None are taken without it. See
+ *              helpers.mjs for the other settings.
  *
  * Usage: node tests/e2e/live-flow.mjs
  */
 
 /* eslint-disable no-console, @wordpress/no-global-active-element -- command-line script. */
-import { execSync } from 'node:child_process';
-import { chromium } from 'playwright';
-
-const SITE = process.env.SITE_URL || 'http://localhost:8888';
-const WP = process.env.WP_CLI || 'wp';
-const EDITOR = 'iframe[name="editor-canvas"]';
-
-let passed = 0;
-const failures = [];
-function check( label, ok, detail = '' ) {
-	if ( ok ) {
-		passed++;
-	} else {
-		failures.push( label );
-	}
-	console.log(
-		( ok ? 'ok    ' : 'FAIL  ' ) +
-			label +
-			( detail !== '' ? ' (' + detail + ')' : '' )
-	);
-}
-
-const php = ( code ) => {
-	const out = execSync( WP + ' eval-file -', {
-		input: '<?php ' + code,
-		encoding: 'utf8',
-	} );
-	return JSON.parse( out.slice( out.indexOf( '@@' ) + 2 ) || 'null' );
-};
-const returns = ( code ) => php( code + ' echo "@@" . wp_json_encode( $r );' );
+import {
+	EDITOR,
+	SITE,
+	check,
+	logIn,
+	newContext,
+	returns,
+	run,
+} from './helpers.mjs';
 
 const setup = () =>
 	returns( `
@@ -79,14 +56,6 @@ const setup = () =>
 	foreach ( $r['posts'] as $name => $id ) { $r['urls'][ $name ] = get_permalink( $id ); }
 	` );
 
-const cleanUp = () =>
-	php( `
-	require_once ABSPATH . 'wp-admin/includes/user.php';
-	foreach ( get_posts( array( 'post_type' => 'post', 'post_status' => 'any', 'numberposts' => -1 ) ) as $post ) { if ( 0 === strpos( $post->post_title, 'E2E ' ) ) { wp_delete_post( $post->ID, true ); } }
-	foreach ( get_users( array( 'search' => 'gaffr-e2e-*' ) ) as $user ) { wp_delete_user( $user->ID ); }
-	echo '@@1';
-	` );
-
 const save = ( post, id, data, entry = 0 ) =>
 	returns(
 		'$r = gaffr_save_entry( ' +
@@ -109,34 +78,6 @@ const setStatus = ( post, id, status ) =>
 			status +
 			'" ) );'
 	);
-
-const browser = await chromium.launch( {
-	executablePath: process.env.CHROMIUM || undefined,
-} );
-const newContext = ( options = {} ) =>
-	browser.newContext( {
-		ignoreHTTPSErrors: true,
-		viewport: { width: 1280, height: 900 },
-		...options,
-	} );
-
-async function logIn( userId ) {
-	const context = await newContext();
-	const cookies = returns( `
-		$expires = time() + HOUR_IN_SECONDS;
-		$token   = WP_Session_Tokens::get_instance( ${ userId } )->create( $expires );
-		$secure  = 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME );
-		$r       = array( array( $secure ? SECURE_AUTH_COOKIE : AUTH_COOKIE, wp_generate_auth_cookie( ${ userId }, $expires, $secure ? 'secure_auth' : 'auth', $token ) ), array( LOGGED_IN_COOKIE, wp_generate_auth_cookie( ${ userId }, $expires, 'logged_in', $token ) ) );
-	` );
-	await context.addCookies(
-		cookies.map( ( [ name, value ] ) => ( {
-			name,
-			value: encodeURIComponent( value ),
-			url: SITE,
-		} ) )
-	);
-	return context;
-}
 
 async function asUser( context ) {
 	const nonce = context
@@ -262,11 +203,8 @@ const feedTexts = ( page ) =>
 		.locator( '.gaffr-liveblog__entry .gaffr-liveblog__text' )
 		.allInnerTexts();
 
-let site;
-try {
-	cleanUp();
-	site = setup();
-	const { posts, urls, users } = site;
+await run( async () => {
+	const { posts, urls, users } = setup();
 	const live = posts.live + '/e2e-live-0001';
 
 	console.log( '\nLive flow, in real time' );
@@ -1495,13 +1433,4 @@ try {
 			'; wp_delete_post( $id, true ); $r = count( get_posts( array( "post_type" => "gaffr_entry", "post_parent" => $id, "post_status" => array( "publish", "trash" ), "numberposts" => -1 ) ) );'
 	);
 	check( 'Deleting the post deletes its entries', left === 0 );
-} catch ( error ) {
-	failures.push( error.message );
-	console.error( error );
-} finally {
-	await browser.close();
-	cleanUp();
-}
-
-console.log( '\n' + passed + ' passed, ' + failures.length + ' failed' );
-process.exit( failures.length ? 1 : 0 );
+} );
