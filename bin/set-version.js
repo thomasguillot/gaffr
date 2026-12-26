@@ -153,7 +153,7 @@ function main() {
 			}
 			return contents.replace(
 				'== Changelog ==\n',
-				`== Changelog ==\n\n${ entry }\n`
+				() => `== Changelog ==\n\n${ entry }\n`
 			);
 		}
 	);
