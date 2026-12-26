@@ -129,3 +129,73 @@ jobs:
             /tmp/wordpress-develop/wp-tests-config-sample.php > /tmp/wordpress-develop/wp-tests-config.php
 
       - run: npm run test:php
+
+  e2e:
+    name: Test in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      WP_VERSION: '7.2'
+      SITE_URL: http://localhost:8888
+      WP_CLI: wp --path=/tmp/wordpress
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Install WordPress with the plugin
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" | tar -xz -C /tmp
+          ln -s "$GITHUB_WORKSPACE" /tmp/wordpress/wp-content/plugins/gaffr
+          $WP_CLI config create --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1 --extra-php <<'PHP'
+          define( 'DISABLE_WP_CRON', true );
+          define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+          define( 'AUTOMATIC_UPDATER_DISABLED', true );
+          PHP
+          $WP_CLI core install --url="$SITE_URL" --title=Test --admin_user=admin --admin_email=admin@example.org --skip-email
+          $WP_CLI rewrite structure '/%postname%/'
+          $WP_CLI plugin activate gaffr
+
+      - name: Start the site
+        # The editor makes several requests at once.
+        env:
+          PHP_CLI_SERVER_WORKERS: 6
+        run: |
+          php -S localhost:8888 -t /tmp/wordpress > /tmp/server.log 2>&1 &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null "$SITE_URL/wp-json/"
+
+      - run: npm run test:e2e
+
+      - name: Show the server log
+        if: failure()
+        run: tail -n 200 /tmp/server.log

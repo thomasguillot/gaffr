@@ -40,7 +40,7 @@ They need the [WordPress test library](https://make.wordpress.org/core/handbook/
 
 ### Browser test
 
-Selects every block, filled and empty, and checks that its height stays the same. Then runs the live flow with a reader and an editor side by side. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
+Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then runs the live flow with a reader and an editor side by side. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
 
 ```bash
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" npm run test:e2e
@@ -299,7 +299,7 @@ Pushing `main` never releases anything. It only runs CI.
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Pull requests, pushes to `main`, and every run of `release.yml` | Lints, builds, and runs the JavaScript and PHP tests, the latter on a single site and on multisite. Publishes nothing. |
+| `ci.yml` | Pull requests, pushes to `main`, and every run of `release.yml` | Lints, builds, and runs the JavaScript, PHP and browser tests, the PHP tests on a single site and on multisite. Publishes nothing. |
 | `release.yml` | Pushes to `release` and `alpha`, or by hand | Runs `ci.yml`, then publishes a GitHub release if it passes: stable from `release`, a pre-release from `alpha`. From `release`, it then deploys to WordPress.org and merges `release` into `main`. Run by hand on any other branch, it publishes nothing. |
 | `release-wporg.yml` | Every successful run of `release.yml` on `release`, or by hand | Deploys the latest stable version to WordPress.org, unless it is there already. From `release.yml` only when the repository variable `WP_ORG_DEPLOY` is `true`, and by hand as a dry run by default. Never without the `WP_ORG_USERNAME` and `WP_ORG_PASSWORD` secrets. |
 
