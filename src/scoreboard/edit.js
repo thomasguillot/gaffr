@@ -11,13 +11,10 @@ import {
 import {
 	Button,
 	Icon,
-	MenuGroup,
-	MenuItemsChoice,
 	Notice,
 	TextControl,
 	ToggleControl,
 	ToolbarButton,
-	ToolbarDropdownMenu,
 	ToolbarGroup,
 	Tooltip,
 } from '@wordpress/components';
@@ -32,6 +29,7 @@ import { addQueryArgs } from '@wordpress/url';
 
 import { fromLines, toLines } from './scorers';
 import useLinkedScore from './use-linked-score';
+import ChoiceMenu from '../shared/choice-menu';
 import { toImage } from '../shared/image';
 import ImageToolbar from '../shared/image-toolbar';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
@@ -63,29 +61,15 @@ function StateMenu( { value, onChange } ) {
 	};
 	return (
 		<BlockControls group="block">
-			<ToolbarDropdownMenu
-				icon={ null }
+			<ChoiceMenu
 				text={ states[ value ] }
 				label={ __( 'Change state', 'gaffr' ) }
-			>
-				{ ( { onClose } ) => (
-					<MenuGroup>
-						<MenuItemsChoice
-							choices={ Object.entries( states ).map(
-								( [ state, label ] ) => ( {
-									value: state,
-									label,
-								} )
-							) }
-							value={ value }
-							onSelect={ ( state ) => {
-								onClose();
-								onChange( state );
-							} }
-						/>
-					</MenuGroup>
+				value={ value }
+				choices={ Object.entries( states ).map(
+					( [ state, label ] ) => ( { value: state, label } )
 				) }
-			</ToolbarDropdownMenu>
+				onChange={ onChange }
+			/>
 		</BlockControls>
 	);
 }
@@ -375,6 +359,7 @@ export default function Edit( {
 				<ImageToolbar
 					value={ attributes[ activeCell ] }
 					onChange={ set( activeCell ) }
+					addLabel={ __( 'Add crest', 'gaffr' ) }
 				/>
 			) }
 			<SettingsPanel

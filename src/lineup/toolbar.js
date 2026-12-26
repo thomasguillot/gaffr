@@ -1,16 +1,18 @@
 import { speak } from '@wordpress/a11y';
 import { BlockControls } from '@wordpress/block-editor';
 import {
+	MenuGroup,
+	MenuItem,
 	Popover,
 	TextControl,
 	ToolbarButton,
-	ToolbarDropdownMenu,
 	ToolbarGroup,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import {
+	check,
 	chevronLeft,
 	chevronRight,
 	comment,
@@ -19,6 +21,7 @@ import {
 } from '@wordpress/icons';
 
 import { FORMATIONS } from './formation';
+import ChoiceMenu from '../shared/choice-menu';
 
 function FieldPopover( { anchor, onClose, variant, ...props } ) {
 	return (
@@ -53,31 +56,37 @@ function FieldPopover( { anchor, onClose, variant, ...props } ) {
 export function FormationMenu( { value, onChange } ) {
 	const [ anchor, setAnchor ] = useState( null );
 	const [ custom, setCustom ] = useState( null );
+	const isCustom = ! FORMATIONS.includes( value );
 	return (
 		<>
 			<BlockControls group="block">
-				<ToolbarDropdownMenu
-					ref={ setAnchor }
-					icon={ null }
+				<ChoiceMenu
+					toggleRef={ setAnchor }
 					text={ value }
 					label={ __( 'Change formation', 'gaffr' ) }
-					controls={ [
-						FORMATIONS.map( ( formation ) => ( {
-							title: formation,
-							role: 'menuitemradio',
-							isActive: formation === value,
-							onClick: () => onChange( formation ),
-						} ) ),
-						[
-							{
-								title: __( 'Custom…', 'gaffr' ),
-								role: 'menuitemradio',
-								isActive: ! FORMATIONS.includes( value ),
-								onClick: () => setCustom( value ),
-							},
-						],
-					] }
-				/>
+					value={ value }
+					choices={ FORMATIONS.map( ( formation ) => ( {
+						value: formation,
+						label: formation,
+					} ) ) }
+					onChange={ onChange }
+				>
+					{ ( onClose ) => (
+						<MenuGroup>
+							<MenuItem
+								role="menuitemradio"
+								isSelected={ isCustom }
+								icon={ isCustom ? check : null }
+								onClick={ () => {
+									onClose();
+									setCustom( value );
+								} }
+							>
+								{ __( 'Custom…', 'gaffr' ) }
+							</MenuItem>
+						</MenuGroup>
+					) }
+				</ChoiceMenu>
 			</BlockControls>
 			{ custom !== null && (
 				<FieldPopover
@@ -181,12 +190,12 @@ export function PlayerMenu( {
 						/>
 						<ToolbarButton
 							icon={ trash }
-							label={ __( 'Remove substitute', 'gaffr' ) }
+							label={ __( 'Delete substitute', 'gaffr' ) }
 							disabled={ ! onRemove }
 							accessibleWhenDisabled
 							onClick={ () => {
 								onRemove();
-								speak( __( 'Substitute removed.', 'gaffr' ) );
+								speak( __( 'Substitute deleted.', 'gaffr' ) );
 							} }
 						/>
 					</ToolbarGroup>

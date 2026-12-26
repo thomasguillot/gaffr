@@ -2,10 +2,10 @@ import {
 	BlockControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { ToolbarDropdownMenu } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 
+import ChoiceMenu from './choice-menu';
 import { liveblogIcon } from './icons';
 
 /**
@@ -39,32 +39,27 @@ export default function SourceMenu( { value, onChange } ) {
 	if ( ! ids.length && ! value ) {
 		return null;
 	}
-	const getControl = ( id, title ) => ( {
-		title,
-		role: 'menuitemradio',
-		isActive: id === value,
-		onClick: () => id !== value && onChange( id ),
-	} );
 	return (
 		<BlockControls group="block">
-			<ToolbarDropdownMenu
+			<ChoiceMenu
 				icon={ liveblogIcon }
 				label={ __( 'Change source', 'gaffr' ) }
-				controls={ [
-					getControl( '', __( 'Entered manually', 'gaffr' ) ),
-					...ids.map( ( id, index ) =>
-						getControl(
-							id,
+				value={ value }
+				choices={ [
+					{ value: '', label: __( 'Entered manually', 'gaffr' ) },
+					...ids.map( ( id, index ) => ( {
+						value: id,
+						label:
 							ids.length > 1
 								? sprintf(
 										/* translators: %d: which live blog in the post. */
 										__( 'Live blog %d', 'gaffr' ),
 										index + 1
 									)
-								: __( 'Live blog', 'gaffr' )
-						)
-					),
+								: __( 'Live blog', 'gaffr' ),
+					} ) ),
 				] }
+				onChange={ onChange }
 			/>
 		</BlockControls>
 	);

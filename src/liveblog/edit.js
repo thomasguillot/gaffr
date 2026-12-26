@@ -8,9 +8,7 @@ import {
 } from '@wordpress/block-editor';
 import {
 	Button,
-	MenuGroup,
 	MenuItem,
-	MenuItemsChoice,
 	Modal,
 	Notice,
 	Placeholder,
@@ -18,7 +16,6 @@ import {
 	SelectControl,
 	Spinner,
 	ToggleControl,
-	ToolbarDropdownMenu,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
@@ -40,6 +37,7 @@ import {
 } from './unsent';
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
+import ChoiceMenu from '../shared/choice-menu';
 import { liveblogIcon } from '../shared/icons';
 import { KindChip, getKindLabel } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
@@ -200,35 +198,19 @@ function StatusMenu( { value, onChange, isUnknown } ) {
 	const statuses = getStatuses();
 	return (
 		<BlockControls group="block">
-			<ToolbarDropdownMenu
-				icon={ null }
+			<ChoiceMenu
 				text={ isUnknown ? __( 'Status', 'gaffr' ) : statuses[ value ] }
 				label={ __( 'Change status', 'gaffr' ) }
 				toggleProps={ {
 					disabled: isUnknown,
 					accessibleWhenDisabled: true,
 				} }
-			>
-				{ ( { onClose } ) => (
-					<MenuGroup>
-						<MenuItemsChoice
-							choices={ Object.entries( statuses ).map(
-								( [ status, label ] ) => ( {
-									value: status,
-									label,
-								} )
-							) }
-							value={ value }
-							onSelect={ ( status ) => {
-								onClose();
-								if ( status !== value ) {
-									onChange( status );
-								}
-							} }
-						/>
-					</MenuGroup>
+				value={ value }
+				choices={ Object.entries( statuses ).map(
+					( [ status, label ] ) => ( { value: status, label } )
 				) }
-			</ToolbarDropdownMenu>
+				onChange={ onChange }
+			/>
 		</BlockControls>
 	);
 }
