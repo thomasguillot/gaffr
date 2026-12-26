@@ -9,8 +9,9 @@ const SAME_TICK = 1000;
 /**
  * Get the seconds until the next request.
  *
- * Never longer than the interval without errors. Each page has a pace of its
- * own, so that readers who arrived together do not keep asking together.
+ * Longer than the interval only after an error or a slow answer, which both mean
+ * a busy server. Each page has a pace of its own, so that readers who arrived
+ * together do not keep asking together.
  *
  * @param {Object} options
  * @param {number} options.interval Seconds between requests.
@@ -21,9 +22,9 @@ const SAME_TICK = 1000;
  */
 export function getDelay( { interval, errors, took, pace } ) {
 	const longest = Math.max( MAX_INTERVAL, interval );
-	// A slow answer means a busy server. Limited, because a device that slept
-	// during a request also reports a slow one.
-	const wait = Math.max( interval * 2 ** errors, Math.min( took, 30 ) * 10 );
+	// Three requests of 20 seconds at most. Any longer, and the device slept.
+	const duration = took > 60 ? 0 : took;
+	const wait = Math.max( interval * 2 ** errors, duration * 10 );
 	const spread = errors ? 0.5 : 0.2;
 	return Math.min( wait, longest ) * ( 1 - spread * pace );
 }

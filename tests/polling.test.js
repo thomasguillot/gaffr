@@ -21,7 +21,10 @@ describe( 'getDelay', () => {
 
 	it( 'asks a slow server less often', () => {
 		expect( delay( { took: 12 } ) ).toBe( 120 );
-		expect( delay( { took: 36000 } ) ).toBe( 300 );
+	} );
+
+	it( 'keeps the interval when the device slept during a request', () => {
+		expect( delay( { took: 61 } ) ).toBe( 60 );
 	} );
 
 	it( 'keeps an interval above the limit', () => {
