@@ -5,13 +5,14 @@
 	"version": "1.0.0",
 	"title": "Lineup",
 	"category": "gaffr",
-	"description": "Place a team on the pitch in its formation, with the bench below.",
-	"keywords": [ "formation", "team", "players", "sports" ],
+	"description": "Display a team in its formation, with substitutes.",
+	"keywords": [ "formation", "team", "players", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"teamName": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"formation": {
 			"type": "string",
@@ -32,23 +33,28 @@
 		},
 		"players": {
 			"type": "array",
-			"default": []
+			"default": [],
+			"role": "content"
 		},
 		"bench": {
 			"type": "array",
-			"default": []
+			"default": [],
+			"role": "content"
 		},
 		"benchLabel": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"coach": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"coachLabel": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		}
 	},
 	"supports": {
@@ -59,11 +65,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -72,14 +85,24 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
 		},
+		"shadow": true,
 		"interactivity": {
 			"clientNavigation": true
 		}

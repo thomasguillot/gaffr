@@ -5,13 +5,14 @@
 	"version": "1.0.0",
 	"title": "Form Guide",
 	"category": "gaffr",
-	"description": "Show a team’s latest results as a row of chips.",
-	"keywords": [ "form", "results", "team", "sports" ],
+	"description": "Display a team’s latest results.",
+	"keywords": [ "form", "results", "streak", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"teamName": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"results": {
 			"type": "array",
@@ -30,11 +31,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -43,14 +51,24 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
 		},
+		"shadow": true,
 		"interactivity": {
 			"clientNavigation": true
 		}

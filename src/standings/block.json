@@ -5,21 +5,24 @@
 	"version": "1.0.0",
 	"title": "Standings",
 	"category": "gaffr",
-	"description": "Show a league table with zones for promotion and relegation.",
-	"keywords": [ "league", "table", "ranking", "sports" ],
+	"description": "Display a league table.",
+	"keywords": [ "league", "table", "ranking", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"caption": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"rows": {
 			"type": "array",
-			"default": []
+			"default": [],
+			"role": "content"
 		},
 		"labels": {
 			"type": "object",
-			"default": {}
+			"default": {},
+			"role": "content"
 		},
 		"hiddenColumns": {
 			"type": "array",
@@ -55,11 +58,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -68,14 +78,24 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
 		},
+		"shadow": true,
 		"interactivity": {
 			"clientNavigation": true
 		}

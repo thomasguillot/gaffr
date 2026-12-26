@@ -5,8 +5,8 @@
 	"version": "1.0.0",
 	"title": "Live Blog",
 	"category": "gaffr",
-	"description": "Cover an event as it happens. Publish entries from the block; open pages update by themselves.",
-	"keywords": [ "live", "sports", "match", "coverage", "minute by minute" ],
+	"description": "Publish updates to the page as an event happens.",
+	"keywords": [ "live", "coverage", "minute by minute", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"liveblogId": {
@@ -50,11 +50,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -63,14 +70,25 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
-		}
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
+		},
+		"shadow": true,
+		"contentRole": true
 	},
 	"example": {},
 	"editorScript": "file:./index.js",

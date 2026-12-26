@@ -5,29 +5,34 @@
 	"version": "1.0.0",
 	"title": "Player Card",
 	"category": "gaffr",
-	"description": "Introduce a player with a photo, position and a few numbers.",
-	"keywords": [ "player", "profile", "athlete", "sports" ],
+	"description": "Introduce a player with a photo and stats.",
+	"keywords": [ "player", "profile", "athlete", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"photo": {
 			"type": "object",
-			"default": {}
+			"default": {},
+			"role": "content"
 		},
 		"name": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"number": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"position": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"team": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"stats": {
 			"type": "array",
@@ -42,11 +47,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -55,14 +67,24 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
 		},
+		"shadow": true,
 		"interactivity": {
 			"clientNavigation": true
 		}

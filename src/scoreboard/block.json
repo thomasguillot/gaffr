@@ -5,8 +5,8 @@
 	"version": "1.0.0",
 	"title": "Scoreboard",
 	"category": "gaffr",
-	"description": "Show a match score with teams, status, competition, venue and scorers.",
-	"keywords": [ "score", "match", "result", "sports" ],
+	"description": "Display a match score with teams, status, and scorers.",
+	"keywords": [ "score", "match", "result", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
 		"liveblogId": {
@@ -15,31 +15,38 @@
 		},
 		"homeName": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"awayName": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"homeCrest": {
 			"type": "object",
-			"default": {}
+			"default": {},
+			"role": "content"
 		},
 		"awayCrest": {
 			"type": "object",
-			"default": {}
+			"default": {},
+			"role": "content"
 		},
 		"homeScore": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"awayScore": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"versus": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"state": {
 			"type": "string",
@@ -48,23 +55,28 @@
 		},
 		"status": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"competition": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"venue": {
 			"type": "string",
-			"default": ""
+			"default": "",
+			"role": "content"
 		},
 		"homeScorers": {
 			"type": "array",
-			"default": []
+			"default": [],
+			"role": "content"
 		},
 		"awayScorers": {
 			"type": "array",
-			"default": []
+			"default": [],
+			"role": "content"
 		}
 	},
 	"usesContext": [ "postId", "postType" ],
@@ -76,11 +88,18 @@
 			"background": true,
 			"text": true,
 			"link": true,
-			"gradients": true
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
 		},
 		"spacing": {
 			"margin": true,
-			"padding": true
+			"padding": true,
+			"__experimentalDefaultControls": {
+				"padding": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -89,14 +108,24 @@
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,
 			"__experimentalTextTransform": true,
-			"__experimentalLetterSpacing": true
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
 		},
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"style": true,
+				"width": true
+			}
 		},
+		"shadow": true,
 		"interactivity": {
 			"clientNavigation": true
 		}
