@@ -268,9 +268,15 @@ Match stats, and a timeline with events typed by hand, show the names of the sco
 
 Several lines pasted in a player of a lineup fill the players from there on, and then the substitutes. Each line has a name, with a shirt number before or after it if there is one. "(C)" marks the captain, and what comes after a line "Substitutes" goes there.
 
+### Goals and goal difference
+
+A row of Standings has `for` and `against`. `difference` is saved only when somebody typed one, because leagues correct tables. Without it `gaffr_get_goal_difference()` works it out on the page, and `getGoalDifference()` in the editor, where it shows in the empty cell. **Sort by points** uses it too. A sport that defines `goals` as a column has both numbers in one cell, and its own `difference`.
+
+On a narrow screen the goals go first, then the wins, draws and losses. Played, goal difference and points stay.
+
 ### Pasting a table
 
-Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns, and the editor asks to check them unless the numbers add up. Goals for and against in two columns become one, and a missing goal difference is worked out. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
+Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns, and the editor asks to check them unless the numbers add up. Goals for and against in one column, such as 36:18, become two. A goal difference that says something else than the goals do is kept. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
 
 A Table block with team names in it can be transformed into Standings. The rules are the same.
 

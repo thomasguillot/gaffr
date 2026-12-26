@@ -10,11 +10,11 @@ A league table with zones for promotion and relegation.
 
 1. Add the **Standings** block to a post or page.
 2. Set the number of teams and choose **Create Table**.
-3. Type in the table. Press Tab for the next cell, or Enter for the same column in the next row. Enter in the last row adds a team.
+3. Type in the table. Leave **GD** empty: it follows from **F** and **A**. If your league has corrected it, type the number, and empty the cell to go back. Press Tab for the next cell, or Enter for the same column in the next row. Enter in the last row adds a team.
 
 ### Paste one from a spreadsheet
 
-Copy the cells and paste them into the block. The first column with names becomes the team, and the rest fill the columns in order. With a heading row, the headings decide what goes where. If your spreadsheet has goals for and goals against in separate columns, the block joins them and works out the difference.
+Copy the cells and paste them into the block. The first column with names becomes the team, and the rest fill the columns in order. With a heading row, the headings decide what goes where. Goals for and against can be in two columns or in one, such as 36:18. The difference is worked out if it is missing.
 
 A **Table** block you already have can become Standings too: select it, choose its icon in the toolbar and pick **Standings**.
 
@@ -37,6 +37,8 @@ Each zone has its own pattern as well as a color, and screen readers hear its na
 ## Choose the columns
 
 Turn columns off under **Columns** in the sidebar. To rename one, type in the heading in the table. This also suits sports without draws or goals.
+
+On a phone, a table that is too wide leaves out the goals first, then the wins, draws and losses.
 
 The short headings are read out in full: Pts is read as Points. If you rename a column, set its full name under **Advanced**.
 

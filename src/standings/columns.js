@@ -14,10 +14,11 @@ export const getSoccerColumns = () => [
 	[ 'won', _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ],
 	[ 'drawn', _x( 'D', 'drawn', 'gaffr' ), __( 'Drawn', 'gaffr' ) ],
 	[ 'lost', _x( 'L', 'lost', 'gaffr' ), __( 'Lost', 'gaffr' ) ],
+	[ 'for', _x( 'F', 'goals for', 'gaffr' ), __( 'Goals for', 'gaffr' ) ],
 	[
-		'goals',
-		_x( 'G', 'goals', 'gaffr' ),
-		__( 'Goals for and against', 'gaffr' ),
+		'against',
+		_x( 'A', 'goals against', 'gaffr' ),
+		__( 'Goals against', 'gaffr' ),
 	],
 	[
 		'difference',

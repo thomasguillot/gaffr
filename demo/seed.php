@@ -470,28 +470,28 @@ function gaffr_demo_seed_report() {
  */
 function gaffr_demo_standings_rows() {
 	$teams = array(
-		array( 'Tarrow Bay', 18, 12, 3, 3, '34:15', '+19', 39, 'zone-1' ),
-		array( 'Lantern Falls', 18, 11, 4, 3, '31:16', '+15', 37, 'zone-1' ),
-		array( 'Port Sable', 19, 10, 5, 4, '29:21', '+8', 35, 'zone-2' ),
-		array( 'Vellum Heights', 18, 8, 5, 5, '26:20', '+6', 29, '' ),
-		array( 'Dunmarrow', 19, 7, 5, 7, '27:26', '+1', 26, '' ),
-		array( 'Quillport', 18, 5, 6, 7, '19:25', '−6', 21, '' ),
-		array( 'Copperwick', 18, 3, 5, 10, '15:33', '−18', 14, 'zone-3' ),
-		array( 'Ashmere Vale', 18, 1, 5, 12, '11:36', '−25', 8, 'zone-3' ),
+		array( 'Tarrow Bay', 18, 12, 3, 3, 34, 15, 39, 'zone-1' ),
+		array( 'Lantern Falls', 18, 11, 4, 3, 31, 16, 37, 'zone-1' ),
+		array( 'Port Sable', 19, 10, 5, 4, 29, 21, 35, 'zone-2' ),
+		array( 'Vellum Heights', 18, 8, 5, 5, 26, 20, 29, '' ),
+		array( 'Dunmarrow', 19, 7, 5, 7, 27, 26, 26, '' ),
+		array( 'Quillport', 18, 5, 6, 7, 19, 25, 21, '' ),
+		array( 'Copperwick', 18, 3, 5, 10, 15, 33, 14, 'zone-3' ),
+		array( 'Ashmere Vale', 18, 1, 5, 12, 11, 36, 8, 'zone-3' ),
 	);
 	return array_map(
 		static function ( $team ) {
 			return array(
-				'team'       => $team[0],
-				'crest'      => gaffr_demo_image( sanitize_title( $team[0] ) ),
-				'played'     => (string) $team[1],
-				'won'        => (string) $team[2],
-				'drawn'      => (string) $team[3],
-				'lost'       => (string) $team[4],
-				'goals'      => $team[5],
-				'difference' => $team[6],
-				'points'     => (string) $team[7],
-				'zone'       => $team[8],
+				'team'    => $team[0],
+				'crest'   => gaffr_demo_image( sanitize_title( $team[0] ) ),
+				'played'  => (string) $team[1],
+				'won'     => (string) $team[2],
+				'drawn'   => (string) $team[3],
+				'lost'    => (string) $team[4],
+				'for'     => (string) $team[5],
+				'against' => (string) $team[6],
+				'points'  => (string) $team[7],
+				'zone'    => $team[8],
 			);
 		},
 		$teams
@@ -571,7 +571,7 @@ function gaffr_demo_seed_pages( $live_id ) {
 			)
 			. gaffr_demo_text( '<a href="' . esc_url( get_permalink( $live_id ) ) . '">Follow the match live</a>' )
 			. gaffr_demo_heading( 'The table' )
-			. gaffr_demo_block( 'standings', array_merge( $standings, array( 'hiddenColumns' => array( 'won', 'drawn', 'lost', 'goals' ) ) ) ),
+			. gaffr_demo_block( 'standings', array_merge( $standings, array( 'hiddenColumns' => array( 'won', 'drawn', 'lost', 'for', 'against' ) ) ) ),
 		),
 		'table'  => array(
 			'Table',

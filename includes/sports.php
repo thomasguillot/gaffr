@@ -37,7 +37,8 @@ function gaffr_get_sports() {
 	 * @param array[] $sports Arrays keyed by slug, with any of these keys. "columns"
 	 *                        are those of a table after the team, in order: arrays keyed
 	 *                        by slug, with a "short" heading and a "label" for the full
-	 *                        name. "goals", "difference" and "points" have a meaning when
+	 *                        name. "for", "against", "goals" for both in one
+	 *                        column, "difference" and "points" have a meaning when
 	 *                        a table is pasted or sorted, and "team", "crest", "zone" and
 	 *                        "highlight" are not free. "formations" are arrays with a "label" and
 	 *                        "places", keyed by numbers with hyphens that add up to the

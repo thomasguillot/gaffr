@@ -136,6 +136,22 @@
 	}
 }
 
+$editor: ".block-editor-block-list__block";
+
+@container (width < 21.5em) {
+
+	.wp-block-gaffr-standings:not(#{$editor}) .gaffr-standings__table:has(th:nth-child(9)) :is(.gaffr-standings__for, .gaffr-standings__against, .gaffr-standings__goals) {
+		display: none;
+	}
+}
+
+@container (width < 16.5em) {
+
+	.wp-block-gaffr-standings:not(#{$editor}) .gaffr-standings__table:has(th:nth-child(8)) :is(.gaffr-standings__won, .gaffr-standings__drawn, .gaffr-standings__lost) {
+		display: none;
+	}
+}
+
 @container (width < 480px) {
 
 	.wp-block-gaffr-standings {

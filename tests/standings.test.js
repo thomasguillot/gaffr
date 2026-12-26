@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import getDeprecated from '../src/standings/deprecated';
 import { fillRows, hasTeams, readTeams } from '../src/standings/paste';
 import { deleteRow, insertRow, moveRow } from '../src/standings/rows';
 import { sortRows } from '../src/standings/sort';
@@ -79,6 +80,44 @@ describe( 'standings', () => {
 		] );
 	} );
 
+	it( 'sorts by the goal difference that follows from the goals, unless one is typed', () => {
+		const rows = [
+			{ team: 'A', points: '10', for: '9', against: '9' },
+			{ team: 'B', points: '10', for: '9', against: '7' },
+			{
+				team: 'C',
+				points: '10',
+				for: '9',
+				against: '1',
+				difference: '-8',
+			},
+		];
+		expect( getTeams( sortRows( rows ) ) ).toEqual( [ 'B', 'A', 'C' ] );
+	} );
+
+	it( 'opens a table that had its goals in one column', () => {
+		const [ { isEligible, migrate } ] = getDeprecated( {} );
+		const saved = {
+			sport: 'soccer',
+			hiddenColumns: [ 'won', 'goals' ],
+			rows: [
+				{ team: 'A', goals: '31:14', difference: '+17' },
+				{ team: 'B', goals: '9:9', difference: '−2' },
+				{ team: 'C' },
+			],
+		};
+		const next = migrate( saved );
+		expect( isEligible( saved ) ).toBe( true );
+		expect( isEligible( next ) ).toBe( false );
+		expect( isEligible( { ...saved, sport: 'rugby' } ) ).toBe( false );
+		expect( next.hiddenColumns ).toEqual( [ 'won', 'for', 'against' ] );
+		expect( next.rows ).toEqual( [
+			{ team: 'A', for: '31', against: '14' },
+			{ team: 'B', for: '9', against: '9', difference: '−2' },
+			{ team: 'C' },
+		] );
+	} );
+
 	it( 'inserts, moves and deletes a team without touching the others', () => {
 		expect( getTeams( insertRow( ROWS, 1 ) ) ).toEqual( [
 			'A',
@@ -110,7 +149,7 @@ beforeAll( () =>
 );
 
 describe( 'a table pasted in the standings', () => {
-	it( 'skips headings and positions, and joins goals for and against', () => {
+	it( 'skips headings and positions', () => {
 		const rows = fillRows(
 			[],
 			[
@@ -125,8 +164,9 @@ describe( 'a table pasted in the standings', () => {
 				won: '2',
 				drawn: '1',
 				lost: '0',
-				goals: '7:2',
-				difference: '+5',
+				for: '7',
+				against: '2',
+				difference: '',
 				points: '7',
 			},
 		] );
@@ -139,8 +179,9 @@ describe( 'a table pasted in the standings', () => {
 		won: '12',
 		drawn: '4',
 		lost: '2',
-		goals: '38:15',
-		difference: '+23',
+		for: '38',
+		against: '15',
+		difference: '',
 		points: '40',
 	};
 	it.each( [
@@ -171,8 +212,23 @@ describe( 'a table pasted in the standings', () => {
 			[ [ '1', 'Alder', '18', '12', '4', '2', '38', '15', '40' ] ],
 		],
 		[
+			'headings and goals in one column',
+			[
+				[ 'Team', 'P', 'W', 'D', 'L', 'Goals', 'GD', 'Pts' ],
+				[ 'Alder', '18', '12', '4', '2', '38-15', '+23', '40' ],
+			],
+		],
+		[
 			'no headings, with goals in one column',
 			[ [ 'Alder', '18', '12', '4', '2', '38:15', '+23', '40' ] ],
+		],
+		[
+			'no headings, with goals in one column and no difference',
+			[ [ 'Alder', '18', '12', '4', '2', '38-15', '40' ] ],
+		],
+		[
+			'no headings and every column',
+			[ [ 'Alder', '18', '12', '4', '2', '38', '15', '+23', '40' ] ],
 		],
 	] )( 'puts each number in its column with %s', ( name, cells ) => {
 		expect( readTeams( cells ) ).toEqual( {
@@ -181,15 +237,30 @@ describe( 'a table pasted in the standings', () => {
 		} );
 	} );
 
-	it( 'works out a goal difference below and at zero', () => {
+	it( 'keeps a goal difference that a league has corrected', () => {
 		const { teams } = readTeams( [
-			HEAD,
-			[ '1', 'Alder', '2', '0', '1', '1', '2', '5', '1' ],
-			[ '2', 'Birch', '2', '1', '0', '1', '3', '3', '3' ],
+			[ 'Team', 'P', 'GF', 'GA', 'GD' ],
+			[ 'Alder', '2', '2', '5', '-3' ],
+			[ 'Birch', '2', '3', '3', '−2' ],
 		] );
 		expect( teams.map( ( { difference } ) => difference ) ).toEqual( [
-			'−3',
-			'0',
+			'',
+			'−2',
+		] );
+	} );
+
+	it( 'joins goals for a sport that has them in one column, with the difference', () => {
+		const allColumns = [ 'played', 'goals', 'difference' ].map( ( key ) => [
+			key,
+			key,
+			key,
+		] );
+		const cells = [
+			[ 'Team', 'P', 'F', 'A' ],
+			[ 'Alder', '2', '40', '51' ],
+		];
+		expect( readTeams( cells, { allColumns } ).teams ).toEqual( [
+			{ team: 'Alder', played: '2', goals: '40:51', difference: '−11' },
 		] );
 	} );
 
@@ -210,7 +281,7 @@ describe( 'a table pasted in the standings', () => {
 	} );
 
 	it( 'fills only the columns that show when it has no more than those', () => {
-		const hiddenColumns = [ 'won', 'drawn', 'lost', 'goals' ];
+		const hiddenColumns = [ 'won', 'drawn', 'lost', 'for', 'against' ];
 		expect(
 			fillRows( [], [ [ 'Alder', '3', '+5', '7' ] ], { hiddenColumns } )
 		).toEqual( [
@@ -239,8 +310,25 @@ describe( 'a table pasted in the standings', () => {
 			start: 1,
 			column: 'lost',
 		} );
-		expect( filled[ 1 ] ).toEqual( { team: 'B', lost: '4', goals: '2' } );
+		expect( filled[ 1 ] ).toEqual( { team: 'B', lost: '4', for: '2' } );
 		expect( filled[ 0 ] ).toBe( ROWS[ 0 ] );
+	} );
+
+	it( 'splits goals that share a cell among the numbers', () => {
+		const [ row ] = fillRows(
+			[ { team: 'A' } ],
+			[ [ '4', '38:15', '+9' ] ],
+			{
+				column: 'lost',
+			}
+		);
+		expect( row ).toEqual( {
+			team: 'A',
+			lost: '4',
+			for: '38',
+			against: '15',
+			difference: '+9',
+		} );
 	} );
 
 	it( 'needs names to become standings', () => {

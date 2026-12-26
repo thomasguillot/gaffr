@@ -7,6 +7,7 @@ import { select } from '@wordpress/data';
 import { escapeHTML } from '@wordpress/escape-html';
 
 import metadata from './block.json';
+import getDeprecated from './deprecated';
 import Edit from './edit';
 import { fillRows, hasTeams, htmlToText } from './paste';
 import { getNamedZones } from './zones';
@@ -23,6 +24,7 @@ registerBlockType( metadata.name, {
 	icon,
 	edit: Edit,
 	save: () => null,
+	deprecated: getDeprecated( metadata ),
 	transforms: {
 		from: [
 			{

@@ -14,6 +14,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
 import { getColumns } from './columns';
+import { getGoalDifference } from './difference';
 import { fillRows, hasTeams, readTable, readTeams } from './paste';
 import { createRows, insertRow } from './rows';
 import Settings from './settings';
@@ -120,16 +121,20 @@ function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
 					</span>
 				) }
 			</th>
-			{ columns.map( ( [ key, , full ] ) => (
-				<td key={ key } className={ 'gaffr-standings__' + key }>
-					<Text
-						{ ...getProps( key ) }
-						value={ row[ key ] || ( isPreview ? '–' : '' ) }
-						label={ full }
-						placeholder="–"
-					/>
-				</td>
-			) ) }
+			{ columns.map( ( [ key, , full ] ) => {
+				const empty =
+					( key === 'difference' && getGoalDifference( row ) ) || '–';
+				return (
+					<td key={ key } className={ 'gaffr-standings__' + key }>
+						<Text
+							{ ...getProps( key ) }
+							value={ row[ key ] || ( isPreview ? empty : '' ) }
+							label={ full }
+							placeholder={ empty }
+						/>
+					</td>
+				);
+			} ) }
 		</tr>
 	);
 }

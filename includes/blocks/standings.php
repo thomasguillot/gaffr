@@ -23,10 +23,32 @@ function gaffr_get_standings_columns( $sport ) {
 		'won'        => array( _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ),
 		'drawn'      => array( _x( 'D', 'drawn', 'gaffr' ), __( 'Drawn', 'gaffr' ) ),
 		'lost'       => array( _x( 'L', 'lost', 'gaffr' ), __( 'Lost', 'gaffr' ) ),
-		'goals'      => array( _x( 'G', 'goals', 'gaffr' ), __( 'Goals for and against', 'gaffr' ) ),
+		'for'        => array( _x( 'F', 'goals for', 'gaffr' ), __( 'Goals for', 'gaffr' ) ),
+		'against'    => array( _x( 'A', 'goals against', 'gaffr' ), __( 'Goals against', 'gaffr' ) ),
 		'difference' => array( _x( 'GD', 'goal difference', 'gaffr' ), __( 'Goal difference', 'gaffr' ) ),
 		'points'     => array( _x( 'Pts', 'points', 'gaffr' ), __( 'Points', 'gaffr' ) ),
 	);
+}
+
+/**
+ * Work out the goal difference of a team from its goals for and against.
+ *
+ * Mirrored in src/standings/difference.js.
+ *
+ * @param array $row Row of the table.
+ * @return string Such as "+17", or an empty string without both numbers.
+ */
+function gaffr_get_goal_difference( $row ) {
+	$goals = array();
+	foreach ( array( 'for', 'against' ) as $key ) {
+		$number = gaffr_ascii_digits( gaffr_field( $row, $key ) );
+		if ( ! preg_match( '/^\d+$/', $number ) ) {
+			return '';
+		}
+		$goals[] = (int) $number;
+	}
+	$difference = $goals[0] - $goals[1];
+	return $difference < 0 ? '−' . -$difference : ( $difference ? '+' : '' ) . $difference;
 }
 
 /**
@@ -77,7 +99,11 @@ function gaffr_render_standings( $attributes ) {
 		if ( $zone ) {
 			$used[ $row['zone'] ] = $zone;
 		}
+		$row  += array( 'difference' => '' );
 		$cells = '';
+		if ( '' === gaffr_field( $row, 'difference' ) ) {
+			$row['difference'] = gaffr_get_goal_difference( $row );
+		}
 		foreach ( array_keys( $columns ) as $key ) {
 			$cells .= sprintf( '<td class="gaffr-standings__%1$s">%2$s</td>', esc_attr( $key ), esc_html( gaffr_field( $row, $key, '–' ) ) );
 		}

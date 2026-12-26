@@ -480,8 +480,8 @@ async function checkTyping( context, { post } ) {
 	await settle();
 	const row = await table.locator( 'tbody tr' ).first().innerText();
 	check(
-		'A pasted table has its goals in one column, with the difference',
-		/38:15\s+\+23\s+40/.test( row ),
+		'A pasted table has its goals in two columns',
+		/38\s+15\s+40/.test( row ),
 		row.replace( /\s+/g, ' ' )
 	);
 	await paste(

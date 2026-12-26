@@ -1,6 +1,7 @@
 import { escapeHTML } from '@wordpress/escape-html';
 
 import { getSoccerColumns } from './columns';
+import { getGoalDifference, splitGoals, toNumber } from './difference';
 
 const getKeys = ( columns ) => columns.map( ( [ key ] ) => key );
 
@@ -129,19 +130,6 @@ function readHeadings( headings, labels, columns ) {
 	return Object.keys( numbers ).length > 1 ? found : null;
 }
 
-const toNumber = ( text ) => {
-	const plain = ( text ?? '' ).replace( '−', '-' );
-	return /^[+-]?\d+$/.test( plain ) ? Number( plain ) : null;
-};
-
-function getDifference( scored, conceded ) {
-	const difference = toNumber( scored ) - toNumber( conceded );
-	if ( difference < 0 ) {
-		return '−' + -difference;
-	}
-	return ( difference ? '+' : '' ) + difference;
-}
-
 /**
  * Work out the columns of a table without headings, from how many there are.
  *
@@ -154,25 +142,34 @@ function getDifference( scored, conceded ) {
 function guessColumns( table, hiddenColumns, keys ) {
 	const soccerKeys = getKeys( getSoccerColumns() );
 	const isSoccer = String( keys ) === String( soccerKeys );
-	const [ played, won, drawn, lost ] = soccerKeys;
-	const separate = [ played, won, drawn, lost, 'for', 'against' ];
 	const size = Math.max( ...table.map( ( row ) => row.length ) ) - 1;
 	const isEvery = ( isTrue ) =>
-		table.every( ( [ , ...row ] ) => isTrue( row.map( toNumber ) ) );
-	const isSum = isEvery( ( [ all, a, b, c ] ) => all === a + b + c );
+		table.every( ( [ , ...row ] ) => isTrue( row ) );
+	const isSum = isEvery( ( row ) => {
+		const [ all, ...results ] = row.slice( 0, 4 ).map( toNumber );
+		return all === results.reduce( ( sum, count ) => sum + count, 0 );
+	} );
+	const results = soccerKeys.slice( 0, 4 );
 
-	if ( isSoccer && size === keys.length + 1 ) {
+	if ( isSoccer && isEvery( ( row ) => splitGoals( row[ 4 ] ) ) ) {
+		const joined = [ ...results, 'goals', 'difference', 'points' ];
 		return {
-			columns: [ ...separate, 'difference', 'points' ],
+			columns: joined.filter(
+				( key ) => size > 6 || key !== 'difference'
+			),
 			isSure: isSum,
 		};
 	}
 	if ( isSoccer && size === keys.length ) {
-		const isSeparate = isEvery(
-			( row ) => row[ 4 ] !== null && row[ 5 ] !== null
-		);
+		return { columns: keys, isSure: isSum };
+	}
+	if (
+		isSoccer &&
+		size === keys.length - 1 &&
+		isEvery( ( row ) => row.every( ( cell ) => toNumber( cell ) !== null ) )
+	) {
 		return {
-			columns: isSeparate ? [ ...separate, 'points' ] : keys,
+			columns: [ ...results, 'for', 'against', 'points' ],
 			isSure: isSum,
 		};
 	}
@@ -187,8 +184,9 @@ function guessColumns( table, hiddenColumns, keys ) {
  * Read teams from a table.
  *
  * The headings say what each column is. Without any that are known it goes by the
- * number of columns. Goals for and against in two columns become one, and the goal
- * difference is worked out when it is missing.
+ * number of columns. Goals for and against in one column become two, or one for a sport
+ * that has them so. A goal difference is kept only when it is not the one that the
+ * table works out itself.
  *
  * @param {string[][]} cells                 Text of the cells.
  * @param {Object}     options
@@ -228,27 +226,49 @@ export function readTeams(
 			] )
 		);
 	}
-	const { team = teamColumn, for: scored, against, ...columns } = found;
+	const {
+		team = teamColumn,
+		for: scored,
+		against,
+		goals,
+		...columns
+	} = found;
+	const keys = getKeys( allColumns );
 
 	const teams = table.map( ( row ) => {
 		const values = { team: row[ team ] ?? '' };
-		for ( const key of getKeys( allColumns ) ) {
+		const pair = splitGoals( row[ goals ] ) ?? [
+			row[ scored ],
+			row[ against ],
+		];
+		const both = pair.filter( Boolean );
+		if ( keys.includes( 'goals' ) && ( row[ goals ] || both.length ) ) {
+			values.goals = row[ goals ] || both.join( ':' );
+		}
+		[ 'for', 'against' ].forEach( ( key, index ) => {
+			if ( keys.includes( key ) && pair[ index ] !== undefined ) {
+				values[ key ] = pair[ index ];
+			}
+		} );
+		for ( const key of keys ) {
 			if ( key in columns && row[ columns[ key ] ] !== undefined ) {
 				values[ key ] = row[ columns[ key ] ];
 			}
 		}
-		const goals =
-			values.goals?.match( /^(\d+)\D+(\d+)$/ )?.slice( 1 ) ??
-			[ row[ scored ], row[ against ] ].filter( Boolean );
-		if ( goals.length && ! ( 'goals' in columns ) ) {
-			values.goals = goals.join( ':' );
-		}
-		if (
-			! ( 'difference' in columns ) &&
-			goals.length === 2 &&
-			goals.every( ( goal ) => toNumber( goal ) !== null )
-		) {
-			values.difference = getDifference( ...goals );
+		const difference = getGoalDifference( {
+			for: pair[ 0 ],
+			against: pair[ 1 ],
+		} );
+		if ( difference && keys.includes( 'difference' ) ) {
+			if ( ! keys.includes( 'for' ) ) {
+				values.difference ??= difference;
+			} else if (
+				! values.difference ||
+				toNumber( values.difference ) === toNumber( difference )
+			) {
+				// An earlier one that was typed would win over the new goals.
+				values.difference = '';
+			}
 		}
 		return values;
 	} );
@@ -305,14 +325,21 @@ export function fillRows(
 		...getKeys( options.allColumns ?? getSoccerColumns() ),
 	].filter( ( key ) => ! hiddenColumns.includes( key ) );
 	const from = keys.indexOf( column );
+	const split = ( values ) =>
+		values.flatMap( ( value, index ) =>
+			keys[ from + index ] === 'for'
+				? ( splitGoals( value ) ?? value )
+				: value
+		);
 	withoutHeadings( cells ).forEach( ( values, offset ) =>
 		fill(
 			offset,
 			rows[ start + offset ],
 			Object.fromEntries(
 				keys
-					.slice( from, from + values.length )
-					.map( ( key, index ) => [ key, values[ index ] ] )
+					.slice( from )
+					.map( ( key, index ) => [ key, split( values )[ index ] ] )
+					.filter( ( [ , value ] ) => value !== undefined )
 			)
 		)
 	);

@@ -120,7 +120,8 @@
 			"won",
 			"drawn",
 			"lost",
-			"goals",
+			"for",
+			"against",
 			"difference",
 			"points",
 			"<column>"
@@ -207,9 +208,9 @@
 		"gaffr/standings": {
 			"caption": "Title of the table.",
 			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter, with its own columns.",
-			"rows": "Teams: team, crest, played, won, drawn, lost, goals, difference, points and other columns of the sport, zone (a slug) and highlight.",
+			"rows": "Teams: team, crest, played, won, drawn, lost, for, against, difference (only one that was typed), points and other columns of the sport, zone (a slug) and highlight.",
 			"labels": "Headings, when they are renamed, keyed by column.",
-			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, goals, difference, points or another column of the sport.",
+			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, for, against, difference, points or another column of the sport.",
 			"zones": "Up to four zones, each with a slug and a label."
 		},
 		"gaffr/timeline": {
