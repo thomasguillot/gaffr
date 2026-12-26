@@ -1,6 +1,6 @@
 import { speak } from '@wordpress/a11y';
 import { TextControl } from '@wordpress/components';
-import { useDebounce, useInstanceId } from '@wordpress/compose';
+import { useDebounce, useInstanceId, useRefEffect } from '@wordpress/compose';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -44,10 +44,20 @@ export default function PlayerField( { label, value, onChange, suggestions } ) {
 		speak( __( 'Item selected.', 'gaffr' ), 'assertive' );
 	};
 
+	// The block editor goes to another block with these keys, unless it finds them
+	// handled. It hears them before React does.
+	const ref = useRefEffect( ( element ) => {
+		const keepInField = ( event ) => {
+			if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
+				event.preventDefault();
+			}
+		};
+		element.addEventListener( 'keydown', keepInField );
+		return () => element.removeEventListener( 'keydown', keepInField );
+	}, [] );
+
 	const onKeyDown = ( event ) => {
-		// The block editor would go to another block.
 		if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
-			event.preventDefault();
 			event.stopPropagation();
 			const step = event.key === 'ArrowDown' ? 1 : -1;
 			setIsOpen( true );
@@ -73,7 +83,7 @@ export default function PlayerField( { label, value, onChange, suggestions } ) {
 	};
 
 	return (
-		<div className="gaffr-entry-form__player">
+		<div className="gaffr-entry-form__player" ref={ ref }>
 			<TextControl
 				__next40pxDefaultSize
 				label={ label }
