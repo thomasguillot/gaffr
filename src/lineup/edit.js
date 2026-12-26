@@ -7,8 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
-import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
@@ -25,6 +24,7 @@ import variations from './variations';
 import { lineupIcon } from '../shared/icons';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
+import useFocusAfterRender from '../shared/use-focus-after-render';
 import useTabWithin from '../shared/use-tab-within';
 
 // Mirrors gaffr_minute() in includes/helpers.php.
@@ -91,9 +91,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const canEditBench = useBlockEditingMode() === 'default';
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
-	const [ fieldToFocus, setFieldToFocus ] = useState( null );
 	const [ anchor, setAnchor ] = useState( null );
-	const wrapperRef = useRef();
+	const [ wrapperRef, focusAfterRender ] = useFocusAfterRender();
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 
 	const size = getLines( formation, hasKeeper ).reduce(
@@ -106,18 +105,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
 	const swappable = showBench ? [ ...players, ...attributes.bench ] : players;
 
-	useEffect( () => {
-		if ( ! fieldToFocus ) {
-			return;
-		}
-		const field = wrapperRef.current.querySelector( fieldToFocus );
-		if ( field ) {
-			placeCaretAtHorizontalEdge( field, true );
-		}
-		setFieldToFocus( null );
-	}, [ fieldToFocus ] );
 	const focusPlayer = ( place, field ) =>
-		setFieldToFocus(
+		focusAfterRender(
 			`[data-gaffr-player="${ place }"][data-gaffr-field="${ field }"]`
 		);
 
@@ -192,7 +181,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 								formation: DEFAULT_FORMATION,
 							}
 						);
-						setFieldToFocus( '.gaffr-lineup__team' );
+						focusAfterRender( '.gaffr-lineup__team' );
 					} }
 				/>
 			</div>

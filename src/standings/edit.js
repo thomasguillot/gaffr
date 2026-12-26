@@ -9,7 +9,7 @@ import { Button, Placeholder, TextControl } from '@wordpress/components';
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { getColumns } from './columns';
@@ -22,6 +22,7 @@ import { standingsIcon } from '../shared/icons';
 import ImageToolbar from '../shared/image-toolbar';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
+import useFocusAfterRender from '../shared/use-focus-after-render';
 import useTabWithin from '../shared/use-tab-within';
 
 const HEADINGS = -1;
@@ -143,9 +144,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
 	const activeRow = rows[ activeCell ];
-	const [ cellToFocus, setCellToFocus ] = useState( null );
 	const [ zoneColors, setZoneColors ] = useState( [] );
-	const wrapperRef = useRef();
+	const [ wrapperRef, focusAfterRender ] = useFocusAfterRender();
 	const columns = getColumns().filter(
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
@@ -171,20 +171,9 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		.map( getZone )
 		.filter( Boolean );
 
-	useEffect( () => {
-		if ( ! cellToFocus ) {
-			return;
-		}
-		const cell = wrapperRef.current.querySelector(
-			`[data-gaffr-cell="${ cellToFocus }"]`
-		);
-		if ( cell ) {
-			placeCaretAtHorizontalEdge( cell, true );
-		} else {
-			wrapperRef.current.querySelector( 'input' )?.focus();
-		}
-		setCellToFocus( null );
-	}, [ cellToFocus ] );
+	// The field for the number of teams is there once the last team is deleted.
+	const focusCell = ( cell ) =>
+		focusAfterRender( `[data-gaffr-cell="${ cell }"], input` );
 
 	useEffect( () => {
 		if ( isSelected ) {
@@ -198,7 +187,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				)
 			);
 		}
-	}, [ isSelected ] );
+	}, [ isSelected, wrapperRef ] );
 
 	const onBeforeInput = useEvent( ( event ) => {
 		const cell = readCell( event.target );
@@ -214,7 +203,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			}
 			setRows( insertRow( rows, next ) );
 		}
-		setCellToFocus( `${ next }.${ cell.column }` );
+		focusCell( `${ next }.${ cell.column }` );
 	} );
 
 	const onPaste = useEvent( ( event ) => {
@@ -235,7 +224,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
 		} else {
 			setAttributes( { rows: filled, zones: getDefaultZones() } );
-			setCellToFocus( '0.team' );
+			focusCell( '0.team' );
 		}
 		speak(
 			sprintf(
@@ -274,7 +263,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 							rows: createRows( count ),
 							zones: getDefaultZones(),
 						} );
-						setCellToFocus( '0.team' );
+						focusCell( '0.team' );
 					} }
 				/>
 			</div>
@@ -304,9 +293,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					rows={ rows }
 					index={ activeRow ? activeCell : null }
 					onChange={ setRows }
-					onFocusRow={ ( index ) =>
-						setCellToFocus( index + '.team' )
-					}
+					onFocusRow={ ( index ) => focusCell( index + '.team' ) }
 					onSelectRow={ setActiveCell }
 				/>
 			) }
