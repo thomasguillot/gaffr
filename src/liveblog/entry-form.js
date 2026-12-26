@@ -6,6 +6,7 @@ import {
 import {
 	Button,
 	TextControl,
+	VisuallyHidden,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
@@ -150,6 +151,10 @@ export default function EntryForm( {
 					!! team ),
 		} );
 
+	const minuteHelp = __(
+		'A number is a minute. Any other text, such as Lap 34, is shown as typed.',
+		'gaffr'
+	);
 	const isSubstitution = value.kind === 'substitution';
 	const suggestions = getSuggestions( value, teams, lineups );
 
@@ -208,6 +213,8 @@ export default function EntryForm( {
 					label={ __( 'Minute or time', 'gaffr' ) }
 					hideLabelFromVision
 					placeholder={ __( 'Minute', 'gaffr' ) }
+					title={ minuteHelp }
+					help={ <VisuallyHidden>{ minuteHelp }</VisuallyHidden> }
 					maxLength={ 20 }
 					value={ value.minute }
 					onChange={ ( minute ) => onChange( { minute } ) }

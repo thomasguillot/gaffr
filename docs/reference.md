@@ -104,7 +104,7 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 
 Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`, `.gaffr-icon__red`.
 
-Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `play`, `pause`, `stop`, `star`.
+Kinds: . Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `play`, `pause`, `stop`, `star`.
 
 ## Filters
 
@@ -124,7 +124,7 @@ Filters the kinds offered for live blog entries and timeline events.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. They are saved with the entry, so a change is for new entries. Start the slugs of your own kinds with the name of your plugin, such as "rugby-try", and never remove or replace those of Gaffr, which other matches on the site use. |
 
 In `includes/helpers.php`.
 
@@ -291,7 +291,7 @@ In `includes/cache.php`.
 | `perPage` | number | `10` | Entries shown before "Load more". 0 shows all. |
 | `showKinds` | boolean | `true` | Whether to print the kind chips. |
 | `showKeyEvents` | boolean | `true` | Whether to print the list of pinned entries. |
-| `timeFormat` | `label` or `clock` | `label` | The minute as typed, or the time of publishing. |
+| `timeFormat` | `label` or `clock` | `label` | The minute of the entry, or the time of publishing. The minute is free text: a number gets its prime and sets the order in a timeline, and other text, such as Lap 34, prints as typed and keeps the order of publishing. |
 | `interval` | `30` or `60` or `120` | `60` | Seconds between checks for updates. |
 
 ### Match Stats
@@ -399,7 +399,7 @@ In `includes/cache.php`.
 
 | Attribute | Type | Default | What it is |
 | --- | --- | --- | --- |
-| `minute` | string | Empty | Minute. |
+| `minute` | string | Empty | Free text. A number, such as 13 or 45+2, is a minute and gets its prime. Other text, such as Lap 34, prints as typed. |
 | `kind` | string | Empty | Slug of the kind. |
 | `side` | `home` or `away` | Empty | Side of the event. |
 | `text` | string | Empty | Text. |

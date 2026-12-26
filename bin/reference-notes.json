@@ -169,7 +169,7 @@
 			"perPage": "Entries shown before \"Load more\". 0 shows all.",
 			"showKinds": "Whether to print the kind chips.",
 			"showKeyEvents": "Whether to print the list of pinned entries.",
-			"timeFormat": "The minute as typed, or the time of publishing.",
+			"timeFormat": "The minute of the entry, or the time of publishing. The minute is free text: a number gets its prime and sets the order in a timeline, and other text, such as Lap 34, prints as typed and keeps the order of publishing.",
 			"interval": "Seconds between checks for updates."
 		},
 		"gaffr/match-stats": {
@@ -227,7 +227,7 @@
 			"labels": "Kind labels, when they are renamed, keyed by kind."
 		},
 		"gaffr/timeline-event": {
-			"minute": "Minute.",
+			"minute": "Free text. A number, such as 13 or 45+2, is a minute and gets its prime. Other text, such as Lap 34, prints as typed.",
 			"kind": "Slug of the kind.",
 			"side": "Side of the event.",
 			"text": "Text."

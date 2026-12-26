@@ -680,7 +680,7 @@ function LiveBlog( {
 						__next40pxDefaultSize
 						label={ __( 'Time', 'gaffr' ) }
 						help={ __(
-							'An entry without a minute shows the time it was published.',
+							'A number is a minute. Any other text, such as Lap 34, is shown as typed. An entry without either shows the time it was published.',
 							'gaffr'
 						) }
 						value={ timeFormat }
