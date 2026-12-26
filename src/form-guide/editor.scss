@@ -2,4 +2,27 @@
 
 .wp-block-gaffr-form-guide {
 	@include ui;
+
+	[contenteditable]:focus-visible {
+		outline: none;
+	}
+
+	.gaffr-form-guide__results > .block-list-appender {
+		align-self: center;
+		inline-size: 24px;
+		margin-inline-end: calc(-24px - var(--_block-gap, 0.375em));
+		position: static;
+	}
+}
+
+.gaffr-form-guide__popover {
+
+	.components-popover__content {
+		inline-size: min(320px, 100vw - 32px);
+		padding: 16px;
+	}
+
+	.gaffr-form-guide__score {
+		inline-size: 88px;
+	}
 }

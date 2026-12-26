@@ -1,4 +1,5 @@
 import { registerBlockType } from '@wordpress/blocks';
+import { decodeEntities } from '@wordpress/html-entities';
 
 import metadata from './block.json';
 import Edit from './edit';
@@ -10,7 +11,9 @@ registerBlockType( metadata.name, {
 	edit: Edit,
 	save: () => null,
 	__experimentalLabel: ( { result, opponent, score } ) =>
-		[ getResults()[ result ]?.[ 1 ], opponent, score ]
-			.filter( Boolean )
-			.join( ' ' ),
+		decodeEntities(
+			[ getResults()[ result ]?.[ 1 ], opponent, score ]
+				.filter( Boolean )
+				.join( ' ' )
+		),
 } );
