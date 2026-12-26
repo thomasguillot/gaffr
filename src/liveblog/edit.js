@@ -282,9 +282,10 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 		const sent = {
 			id: String( Date.now() ),
 			entry: draft,
-			after: isLoading
-				? null
-				: Math.max( 0, ...entries.map( ( { id } ) => id ) ),
+			after:
+				isLoading || error
+					? null
+					: Math.max( 0, ...entries.map( ( { id } ) => id ) ),
 		};
 		keepUnsent( draftKey, { ...sent, isSending: true } );
 		setFormError( '' );
@@ -307,9 +308,11 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 				if ( isUnused ) {
 					fillComposer(
 						sent.entry,
-						contentRef.current?.contains(
-							contentRef.current.ownerDocument.activeElement
-						)
+						contentRef.current
+							?.closest( '.gaffr-entry-form' )
+							?.contains(
+								contentRef.current.ownerDocument.activeElement
+							)
 					);
 				}
 				dropUnsent( draftKey, sent.id );
