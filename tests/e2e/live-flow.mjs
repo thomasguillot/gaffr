@@ -1674,8 +1674,8 @@ await run( async () => {
 				activeElement.tagName
 			);
 		} );
-	const checkFocus = async ( label, change, expected ) => {
-		change();
+	const checkFocus = async ( label, update, expected ) => {
+		update();
 		await nextPoll( keyboard );
 		const focused = await getFocus();
 		check( label, focused.includes( expected ), focused );
