@@ -185,7 +185,7 @@
 		min-inline-size: 0;
 	}
 
-	.gaffr-liveblog__pin + .gaffr-liveblog__content {
+	.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) + .gaffr-liveblog__content {
 		padding-inline-end: 1.75em;
 	}
 
