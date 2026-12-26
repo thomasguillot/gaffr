@@ -22,6 +22,7 @@ import {
 } from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
+import PlayerField from './player-field';
 import PublishTime from './publish-time';
 import { hasTeam } from '../shared/kinds';
 import { TypeDropdown } from '../shared/type-menu';
@@ -72,7 +73,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * The fields of an entry, for the composer and for editing in place.
  *
  * @param {Object}   props
- * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt, pinned, team and player.
+ * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt, pinned, team, player, playerOff and date.
  * @param {Function} props.onChange    Called with the changed fields.
  * @param {Function} props.onSubmit    Called to publish or save.
  * @param {Function} props.onCancel    Called on Escape. Optional.
@@ -137,6 +138,9 @@ export default function EntryForm( {
 		onChange( { kind, pinned } );
 	};
 
+	const isSubstitution = value.kind === 'substitution';
+	const suggestions = getSuggestions( value, teams, lineups );
+
 	const onSubmit = () => {
 		history.current = { past: [], future: [], time: 0 };
 		onFormSubmit();
@@ -150,6 +154,13 @@ export default function EntryForm( {
 		// Until something is entered, undo is for what came before, such as adding
 		// the block.
 		if ( ! wasUsed.current && event.key.toLowerCase() === 'z' ) {
+			return;
+		}
+		// Escape closes the suggestions first.
+		if (
+			event.key === 'Escape' &&
+			event.target.getAttribute( 'aria-expanded' ) === 'true'
+		) {
 			return;
 		}
 		if ( isKeyboardEvent.primary( event, 'Enter' ) ) {
@@ -238,29 +249,26 @@ export default function EntryForm( {
 								label={ teams?.away ?? __( 'Away', 'gaffr' ) }
 							/>
 						</ToggleGroupControl>
-						<TextControl
-							__next40pxDefaultSize
-							className="gaffr-entry-form__player"
-							label={ __( 'Player', 'gaffr' ) }
-							hideLabelFromVision
-							placeholder={ __( 'Player', 'gaffr' ) }
-							maxLength={ 80 }
-							list={ id + '-players' }
-							autoComplete="off"
+						<PlayerField
+							label={
+								isSubstitution
+									? __( 'Player on', 'gaffr' )
+									: __( 'Player', 'gaffr' )
+							}
 							value={ value.player }
 							onChange={ ( player ) => onChange( { player } ) }
+							suggestions={ suggestions }
 						/>
-						<datalist id={ id + '-players' }>
-							{ getSuggestions( value, teams, lineups ).map(
-								( player ) => (
-									<option
-										key={ player.value }
-										value={ player.value }
-										label={ player.label }
-									/>
-								)
-							) }
-						</datalist>
+						{ isSubstitution && (
+							<PlayerField
+								label={ __( 'Player off', 'gaffr' ) }
+								value={ value.playerOff ?? '' }
+								onChange={ ( playerOff ) =>
+									onChange( { playerOff } )
+								}
+								suggestions={ suggestions }
+							/>
+						) }
 					</>
 				) }
 				<MediaUploadCheck>

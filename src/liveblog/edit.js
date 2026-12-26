@@ -55,6 +55,7 @@ const EMPTY = {
 	pinned: false,
 	team: '',
 	player: '',
+	playerOff: '',
 };
 
 const getStatuses = () => ( {
@@ -178,6 +179,7 @@ function UnsentEntry( { item, labels, onRestore } ) {
 		getKindLabel( entry.kind, labels ),
 		getText( entry.content ) ||
 			entry.player ||
+			entry.playerOff ||
 			entry.imageAlt ||
 			( entry.image ? __( 'Image', 'gaffr' ) : '' ),
 	]
@@ -417,17 +419,8 @@ function LiveBlog( {
 		setDraft( EMPTY );
 		contentRef.current?.focus();
 		try {
-			const { minute, kind, content, image, pinned, team, player } =
-				sent.entry;
-			await saveEntry( {
-				minute,
-				kind,
-				content,
-				image,
-				pinned,
-				team,
-				player,
-			} );
+			const { imageUrl, imageAlt, ...data } = sent.entry;
+			await saveEntry( data );
 			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
 		} catch ( failure ) {
