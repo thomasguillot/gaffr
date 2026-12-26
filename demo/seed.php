@@ -169,19 +169,20 @@ function gaffr_demo_upsert( $data ) {
 /**
  * Turn "number name" lines into players.
  *
- * @param string[] $lines Lines. A note can follow a "|".
+ * @param string[] $lines   Lines. A note can follow a "|".
+ * @param string   $captain Name of the captain, if any.
  * @return array[]
  */
-function gaffr_demo_players( $lines ) {
+function gaffr_demo_players( $lines, $captain = '' ) {
 	return array_map(
-		static function ( $line ) {
+		static function ( $line ) use ( $captain ) {
 			list( $player, $note ) = array_pad( explode( '|', $line ), 2, '' );
 			list( $number, $name ) = explode( ' ', $player, 2 );
 			return array(
 				'number' => $number,
 				'name'   => $name,
 				'note'   => $note,
-			);
+			) + ( $name === $captain ? array( 'captain' => true ) : array() );
 		},
 		$lines
 	);
@@ -233,14 +234,14 @@ function gaffr_demo_seed_live_match() {
 	$home = array(
 		'teamName'  => 'Tarrow Bay',
 		'formation' => '4-3-3',
-		'players'   => gaffr_demo_players( array( '1 Brisgrove', '2 Marrowby', '5 Fairlark|C', '4 Underhay', '3 Ambleside', '8 Sorrelund|52\'', '6 Castellow', '10 Ferndale', '7 Pellwick', '9 Rushmere', '11 Lindqvale' ) ),
+		'players'   => gaffr_demo_players( array( '1 Brisgrove', '2 Marrowby', '5 Fairlark', '4 Underhay', '3 Ambleside', '8 Sorrelund|52\'', '6 Castellow', '10 Ferndale', '7 Pellwick', '9 Rushmere', '11 Lindqvale' ), 'Fairlark' ),
 		'bench'     => gaffr_demo_players( array( '13 Holloway-Reed', '14 Kestrelby|52\'', '16 Stannick', '18 Appledown' ) ),
 		'coach'     => 'Marta Greyling',
 	);
 	$away = array(
 		'teamName'  => 'Lantern Falls',
 		'formation' => '4-4-2',
-		'players'   => gaffr_demo_players( array( '1 Tidewell', '2 Corrander', '4 Thornquay|C', '5 Maplesden', '3 Ironbrook', '7 Duskwell|64\'', '8 Hollowmere', '6 Pennywhistle', '11 Quenby|64\'', '9 Vintner', '10 Sable-Hart' ) ),
+		'players'   => gaffr_demo_players( array( '1 Tidewell', '2 Corrander', '4 Thornquay', '5 Maplesden', '3 Ironbrook', '7 Duskwell|64\'', '8 Hollowmere', '6 Pennywhistle', '11 Quenby|64\'', '9 Vintner', '10 Sable-Hart' ), 'Thornquay' ),
 		'bench'     => gaffr_demo_players( array( '12 Oakensley', '15 Wrenfield|64\'', '17 Osterby|64\'' ) ),
 		'coach'     => 'Ellis Vandermoor',
 	);
