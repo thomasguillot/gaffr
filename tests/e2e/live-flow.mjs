@@ -765,7 +765,10 @@ await run( async () => {
 	await lateBoard
 		.locator( '.gaffr-scoreboard__digits', { hasText: '1' } )
 		.waitFor();
-	await lateBoard.getByRole( 'button', { name: 'Update Score' } ).click();
+	// By keyboard, because the block toolbar can be over the button.
+	await lateBoard
+		.getByRole( 'button', { name: 'Update Score' } )
+		.press( 'Enter' );
 	await late.page
 		.locator( '.components-snackbar', { hasText: 'Score updated.' } )
 		.waitFor();
