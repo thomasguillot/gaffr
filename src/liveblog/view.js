@@ -117,26 +117,68 @@ function setUp( root ) {
 		feed.insertBefore( element, next || null );
 	}
 
-	function replace( existing, entry ) {
-		const element = toElement( entry );
-		if ( Number( existing.dataset.date ) === entry.date ) {
-			existing.replaceWith( element );
-			return;
+	/**
+	 * Replace or remove elements without losing the place of someone who uses the
+	 * keyboard.
+	 *
+	 * @param {Element}  container What changes.
+	 * @param {Function} change    Makes the change. Returns the elements that can take
+	 *                             the focus, the best one first.
+	 */
+	function keepFocus( container, change ) {
+		const focused = root.ownerDocument.activeElement;
+		const hadFocus = container.contains( focused );
+		const targets = change();
+		const isLost = ! focused?.isConnected || container.hidden;
+		if ( hadFocus && isLost ) {
+			moveFocus( targets, focused.href );
 		}
-		existing.remove();
-		insertInOrder( element, entry );
+	}
+
+	function moveFocus( targets, href ) {
+		const target = targets.find(
+			( element ) => element && ! element.hidden
+		);
+		const link = Array.from( target.querySelectorAll( 'a' ) ).find(
+			( element ) => element.href === href
+		);
+		if ( ! link ) {
+			target.tabIndex = -1;
+		}
+		( link ?? target ).focus( { preventScroll: true } );
+	}
+
+	function replaceEntry( existing, entry ) {
+		const element = toElement( entry );
+		keepFocus( existing, () => {
+			if ( Number( existing.dataset.date ) === entry.date ) {
+				existing.replaceWith( element );
+			} else {
+				existing.remove();
+				insertInOrder( element, entry );
+			}
+			return [ element ];
+		} );
+	}
+
+	function removeEntry( existing ) {
+		keepFocus( existing, () => {
+			const { nextElementSibling, previousElementSibling } = existing;
+			existing.remove();
+			return [ nextElementSibling, previousElementSibling, root ];
+		} );
 	}
 
 	function insertPending() {
 		const wasComplete = feed.children.length <= shown;
 		const inserted = [];
 		for ( const entry of pending.values() ) {
-			const element = toElement( entry );
 			const existing = find( entry.id );
 			if ( existing ) {
-				existing.replaceWith( element );
+				replaceEntry( existing, entry );
 				continue;
 			}
+			const element = toElement( entry );
 			insertInOrder( element, entry );
 			inserted.push( element );
 		}
@@ -268,7 +310,7 @@ function setUp( root ) {
 				}
 				pending.set( entry.id, entry );
 			} else if ( existing.dataset.version !== entry.version ) {
-				changes.push( () => replace( existing, entry ) );
+				changes.push( () => replaceEntry( existing, entry ) );
 			}
 		}
 		for ( const id of findGone( data ) ) {
@@ -282,7 +324,7 @@ function setUp( root ) {
 							shown - 1
 						);
 					}
-					existing.remove();
+					removeEntry( existing );
 				} );
 			}
 		}
@@ -298,10 +340,13 @@ function setUp( root ) {
 		}
 
 		if ( keyEvents && typeof data.keyEvents === 'string' ) {
-			keepPosition( () => {
-				setHTML( keyEvents.querySelector( 'ol' ), data.keyEvents );
-				keyEvents.hidden = data.keyEvents === '';
-			} );
+			keepPosition( () =>
+				keepFocus( keyEvents, () => {
+					setHTML( keyEvents.querySelector( 'ol' ), data.keyEvents );
+					keyEvents.hidden = data.keyEvents === '';
+					return [ keyEvents, root ];
+				} )
+			);
 		}
 
 		if ( data.updated ) {

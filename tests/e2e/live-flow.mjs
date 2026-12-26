@@ -49,6 +49,11 @@ const setup = () =>
 	$make( 'goals', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-goals-0001' ) . $follow( 'timeline', array() ) );
 	gaffr_update_state( $r['posts']['goals'], 'e2e-goals-0001', array( 'status' => 'live' ) );
 	$make( 'start', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-start-0001' ) . $follow( 'timeline', array() ) );
+	$make( 'focus', $block( 'e2e-focus-0001' ) );
+	foreach ( array( 'First', 'Second' ) as $i => $name ) {
+		$r['focus'][] = gaffr_save_entry( $r['posts']['focus'], 'e2e-focus-0001', array( 'content' => $name . ' <a href="https://example.org/' . $i . '">link</a>', 'pinned' => true, 'date' => time() - 600 + $i ) )['id'];
+	}
+	gaffr_update_state( $r['posts']['focus'], 'e2e-focus-0001', array( 'status' => 'live' ) );
 	$make( 'two', $block( 'e2e-first-0001' ) . $block( 'e2e-second-0001' ) );
 	$make( 'draft', $block( 'e2e-draft-0001' ), array( 'post_status' => 'draft' ) );
 	$make( 'private', $block( 'e2e-private-0001' ), array( 'post_status' => 'private' ) );
@@ -164,7 +169,7 @@ const feedTexts = ( page ) =>
 		.allInnerTexts();
 
 await run( async () => {
-	const { posts, urls, users } = setup();
+	const { posts, urls, users, focus } = setup();
 	const live = posts.live + '/e2e-live-0001';
 
 	console.log( '\nLive flow, in real time' );
@@ -1654,6 +1659,71 @@ await run( async () => {
 		start.page.problems.join( ' | ' )
 	);
 	await start.page.close();
+
+	console.log( '\nFocus on an open page' );
+	const keyboard = await openReader( urls.focus );
+	await keyboard.firstPoll;
+	await settle();
+	const getFocus = () =>
+		keyboard.evaluate( () => {
+			const { activeElement } = document;
+			return (
+				activeElement.getAttribute( 'href' ) ||
+				activeElement.id ||
+				activeElement.className ||
+				activeElement.tagName
+			);
+		} );
+	const checkFocus = async ( label, change, expected ) => {
+		change();
+		await nextPoll( keyboard );
+		const focused = await getFocus();
+		check( label, focused.includes( expected ), focused );
+	};
+	const [ firstEntry, secondEntry ] = focus;
+	const edit = ( id, text ) => () =>
+		save( posts.focus, 'e2e-focus-0001', { content: text }, id );
+	const firstItem = keyboard.locator( '#gaffr-entry-' + firstEntry );
+	await firstItem.locator( 'a' ).focus();
+	await checkFocus(
+		'An edit keeps the focus on the same link',
+		edit(
+			firstEntry,
+			'New words <a href="https://example.org/0">link</a>'
+		),
+		'https://example.org/0'
+	);
+	await checkFocus(
+		'Without the link, the focus goes to its entry',
+		edit( firstEntry, 'No link' ),
+		'gaffr-entry-' + firstEntry
+	);
+	await keyboard.locator( '.gaffr-liveblog__key-event a' ).first().focus();
+	await checkFocus(
+		'New key events keep the focus on the same one',
+		edit( secondEntry, 'Another text' ),
+		'#gaffr-entry-' + firstEntry
+	);
+	await firstItem.evaluate( ( element ) => element.focus() );
+	const remove = ( id ) => () =>
+		returns(
+			'$r = gaffr_set_entry_deleted( ' +
+				posts.focus +
+				', "e2e-focus-0001", ' +
+				id +
+				', true );'
+		);
+	await checkFocus(
+		'When its entry is deleted, the focus goes to the next one',
+		remove( firstEntry ),
+		'gaffr-entry-' + secondEntry
+	);
+	await checkFocus(
+		'After the last one, it stays in the live blog',
+		remove( secondEntry ),
+		'wp-block-gaffr-liveblog'
+	);
+	await keyboard.context().close();
 
 	console.log( '\nTwo live blogs and copies' );
 	const second = await openEditor( authorContext, posts.two );
