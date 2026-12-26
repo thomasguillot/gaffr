@@ -56,8 +56,6 @@ jobs:
           cp .github/scripts/release-wporg.sh "$RUNNER_TEMP/wporg/"
           if [ -d .wordpress-org ]; then
             cp -R .wordpress-org "$RUNNER_TEMP/wporg/assets"
-          else
-            mkdir "$RUNNER_TEMP/wporg/assets"
           fi
 
       - name: Check out the latest stable release

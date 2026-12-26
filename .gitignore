@@ -3,6 +3,7 @@ Thumbs.db
 .*/
 !.github/
 !.well-known/
+!.wordpress-org/
 build/
 node_modules/
 release/

@@ -8,7 +8,8 @@
 #     rewrites a published version.
 #   - the listing images: .wordpress-org/ mirrors to the SVN assets/ directory.
 #     This runs on every deploy, so a banner or screenshot change reaches the
-#     plugin page even when the version is already published.
+#     plugin page even when the version is already published. Without any
+#     images to mirror, assets/ is left as it is.
 #
 # Run from the repository root, after `npm run release:archive`.
 #
@@ -87,8 +88,10 @@ if [ "$publish_plugin" = "true" ]; then
   cp -R "$BUILD_DIR" "$SVN_DIR/tags/$VERSION"
 fi
 
-if [ -d "$ASSETS_DIR" ]; then
+if [ -d "$ASSETS_DIR" ] && [ -n "$( find "$ASSETS_DIR" -type f ! -name '.DS_Store' )" ]; then
   rsync -rc --delete --exclude='.DS_Store' "$ASSETS_DIR/" "$SVN_DIR/assets/"
+else
+  echo "::notice::No listing images in $ASSETS_DIR. Leaving the SVN assets/ directory as it is."
 fi
 
 cd "$SVN_DIR"
