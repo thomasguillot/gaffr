@@ -56,9 +56,55 @@
 		color: var(--gaffr-player-color, inherit);
 	}
 
+	.gaffr-lineup__captain {
+		padding-inline-end: 1.7em;
+		unicode-bidi: isolate;
+	}
+
+	.gaffr-lineup__armband {
+		align-items: center;
+		block-size: 1.2em;
+		border: 1px solid currentcolor;
+		border-radius: 0.2em;
+		display: inline-flex;
+		inline-size: 1.35em;
+		inset-block-start: -0.08em;
+		justify-content: center;
+		line-height: 1;
+		margin-inline-start: -1.35em;
+		position: relative;
+		unicode-bidi: isolate;
+		vertical-align: middle;
+
+		@supports (color: lab(from red l a b)) {
+			background: currentcolor;
+		}
+
+		> [aria-hidden] {
+			color: lab(from currentcolor clamp(0, (49 - l) * 1000000, 100) 0 0);
+			font-size: 0.85em;
+			font-weight: 800;
+		}
+
+		@media (forced-colors: active) {
+			background: canvastext;
+			border-color: canvastext;
+			forced-color-adjust: none;
+
+			> [aria-hidden] {
+				color: canvas;
+			}
+		}
+	}
+
 	.gaffr-lineup__note {
 		color: var(--_muted);
 		font-size: var(--_small);
+
+		.gaffr-lineup__armband + & {
+			margin-inline-start: 0.1em;
+			unicode-bidi: isolate;
+		}
 	}
 
 	.gaffr-lineup__bench {
@@ -124,6 +170,20 @@
 			position: absolute;
 			text-align: center;
 			transform: translateY(-50%);
+
+			.gaffr-lineup__number + .gaffr-lineup__name {
+
+				.gaffr-lineup__captain {
+					padding-inline-end: 0;
+				}
+
+				.gaffr-lineup__armband {
+					inset-block-start: 0.4em;
+					inset-inline-start: calc(50% + 1.2em);
+					margin: 0;
+					position: absolute;
+				}
+			}
 		}
 	}
 }

@@ -8,15 +8,17 @@ import {
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 
 import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
 import {
 	fitBench,
 	fitPlayers,
+	getCaptain,
 	insertSubstitute,
 	isEmptyPlayer,
 	swapPlayers,
+	toggleCaptain,
 } from './players';
 import Settings from './settings';
 import { FormationMenu, PlayerMenu } from './toolbar';
@@ -33,6 +35,7 @@ const withPrime = ( note ) => note.replace( /(\d)['’](?!\p{L})/gu, '$1′' );
 function PlayerFields( {
 	player,
 	place,
+	isCaptain,
 	labels,
 	placeholder,
 	update,
@@ -57,8 +60,25 @@ function PlayerFields( {
 			<span className="gaffr-lineup__name">
 				<Text
 					{ ...getProps( 'name' ) }
+					className={
+						isCaptain ? 'gaffr-lineup__captain' : undefined
+					}
 					placeholder={ __( 'Name', 'gaffr' ) }
 				/>
+				{ isCaptain && (
+					<span className="gaffr-lineup__armband">
+						<span aria-hidden="true">
+							{ _x(
+								'C',
+								'captain, one letter in a badge',
+								'gaffr'
+							) }
+						</span>
+						<span className="gaffr-visually-hidden">
+							{ __( 'Captain', 'gaffr' ) }
+						</span>
+					</span>
+				) }
 				{ player.note && (
 					<span className="gaffr-lineup__note">
 						{ ' ' + withPrime( player.note ) }
@@ -103,6 +123,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const bench = fitBench( attributes.bench );
 	const places = getPlaces( formation, hasKeeper, players.length );
 	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
+	const captain = getCaptain( everyone );
 	const swappable = showBench ? [ ...players, ...attributes.bench ] : players;
 
 	const focusPlayer = ( place, field ) =>
@@ -206,6 +227,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			{ activePlayer && canEditBench && (
 				<PlayerMenu
 					player={ activePlayer }
+					isCaptain={ activeCell === captain }
 					previous={
 						swappable[ activeCell ] && swappable[ activeCell - 1 ]
 					}
@@ -220,6 +242,15 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						setAttributes( swapped );
 						setActiveCell( activeCell + offset );
 					} }
+					onCaptain={ () =>
+						setAttributes(
+							toggleCaptain(
+								players,
+								isSubstitute ? bench : attributes.bench,
+								activeCell
+							)
+						)
+					}
 					onNote={ ( note ) => updatePlayer( activeCell, { note } ) }
 					onAdd={
 						isSubstitute ? () => addSubstitute( activeCell ) : null
@@ -286,6 +317,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 								<PlayerFields
 									player={ player }
 									place={ index }
+									isCaptain={ index === captain }
 									labels={ {
 										number: sprintf(
 											/* translators: %d: place in the lineup. */
@@ -338,6 +370,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 										<PlayerFields
 											player={ player }
 											place={ place }
+											isCaptain={ place === captain }
 											labels={ {
 												number: sprintf(
 													/* translators: %d: place on the bench. */

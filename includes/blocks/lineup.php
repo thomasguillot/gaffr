@@ -29,7 +29,7 @@ function gaffr_place_players( $formation, $keeper, $players ) {
 	// Empty places left over from a larger formation.
 	$total = array_sum( $lines );
 	for ( $last = count( $players ) - 1; $last >= $total; $last-- ) {
-		if ( '' !== gaffr_field( $players[ $last ], 'number' ) . gaffr_field( $players[ $last ], 'name' ) . gaffr_field( $players[ $last ], 'note' ) ) {
+		if ( gaffr_is_captain( $players[ $last ] ) || '' !== gaffr_field( $players[ $last ], 'number' ) . gaffr_field( $players[ $last ], 'name' ) . gaffr_field( $players[ $last ], 'note' ) ) {
 			break;
 		}
 		unset( $players[ $last ] );
@@ -53,14 +53,34 @@ function gaffr_place_players( $formation, $keeper, $players ) {
 }
 
 /**
- * Render a player's number, name and note.
+ * Whether a player is marked as the captain.
  *
  * @param array $player Player.
+ * @return bool
+ */
+function gaffr_is_captain( $player ) {
+	return isset( $player['captain'] ) && true === $player['captain'];
+}
+
+/**
+ * Render a player's number, name and note.
+ *
+ * @param array $player     Player.
+ * @param bool  $is_captain Whether to show the player as the captain.
  * @return string
  */
-function gaffr_render_lineup_player( $player ) {
+function gaffr_render_lineup_player( $player, $is_captain ) {
+	$name = esc_html( gaffr_field( $player, 'name' ) );
+	if ( $is_captain ) {
+		$name = sprintf(
+			'<span class="gaffr-lineup__captain">%1$s</span><span class="gaffr-lineup__armband"> <span aria-hidden="true">%2$s</span> <span class="gaffr-visually-hidden">%3$s</span></span>',
+			$name,
+			esc_html_x( 'C', 'captain, one letter in a badge', 'gaffr' ),
+			esc_html__( 'Captain', 'gaffr' )
+		);
+	}
 	return gaffr_element( 'span', 'gaffr-lineup__number', gaffr_field( $player, 'number' ) )
-		. ' <span class="gaffr-lineup__name">' . esc_html( gaffr_field( $player, 'name' ) )
+		. ' <span class="gaffr-lineup__name">' . $name
 		. ( '' === gaffr_field( $player, 'note' ) ? '' : ' <span class="gaffr-lineup__note">' . gaffr_minute( gaffr_field( $player, 'note' ) ) . '</span>' )
 		. '</span>';
 }
@@ -85,18 +105,25 @@ function gaffr_render_lineup( $attributes ) {
 		return '';
 	}
 
+	$has_captain   = false;
+	$render_player = static function ( $player ) use ( &$has_captain ) {
+		$is_captain  = ! $has_captain && gaffr_is_captain( $player );
+		$has_captain = $has_captain || $is_captain;
+		return gaffr_render_lineup_player( $player, $is_captain );
+	};
+
 	$starters = '';
 	foreach ( $players as $player ) {
 		$starters .= sprintf(
 			'<li class="gaffr-lineup__player" style="--gaffr-x:%1$s%%;--gaffr-y:%2$s%%">%3$s</li>',
 			esc_attr( number_format( $player['x'], 2, '.', '' ) ),
 			esc_attr( number_format( $player['y'], 2, '.', '' ) ),
-			gaffr_render_lineup_player( $player )
+			$render_player( $player )
 		);
 	}
 	$substitutes = '';
 	foreach ( $bench as $player ) {
-		$substitutes .= '<li class="gaffr-lineup__substitute">' . gaffr_render_lineup_player( $player ) . '</li>';
+		$substitutes .= '<li class="gaffr-lineup__substitute">' . $render_player( $player ) . '</li>';
 	}
 
 	$markings = 'soccer' === $attributes['pitch']

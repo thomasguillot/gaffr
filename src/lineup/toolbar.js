@@ -21,6 +21,7 @@ import {
 } from '@wordpress/icons';
 
 import { FORMATIONS } from './formation';
+import { captainIcon } from './icons';
 import ChoiceMenu from '../shared/choice-menu';
 
 function FieldPopover( { anchor, onClose, variant, ...props } ) {
@@ -119,20 +120,24 @@ export function FormationMenu( { value, onChange } ) {
  * Acts on the player that has focus.
  *
  * @param {Object}        props
- * @param {Object}        props.player   Player.
- * @param {Object|null}   props.previous Player to swap with, if any.
- * @param {Object|null}   props.next     Player to swap with, if any.
- * @param {Function}      props.onSwap   Called with -1 or 1.
- * @param {Function}      props.onNote   Called with the new note.
- * @param {Function|null} props.onAdd    Adds a substitute after this one.
- * @param {Function|null} props.onRemove Removes this substitute.
- * @param {Element}       props.anchor   Element of the player.
+ * @param {Object}        props.player    Player.
+ * @param {boolean}       props.isCaptain Whether the player is the captain.
+ * @param {Object|null}   props.previous  Player to swap with, if any.
+ * @param {Object|null}   props.next      Player to swap with, if any.
+ * @param {Function}      props.onSwap    Called with -1 or 1.
+ * @param {Function}      props.onCaptain Gives or takes the captaincy.
+ * @param {Function}      props.onNote    Called with the new note.
+ * @param {Function|null} props.onAdd     Adds a substitute after this one.
+ * @param {Function|null} props.onRemove  Removes this substitute.
+ * @param {Element}       props.anchor    Element of the player.
  */
 export function PlayerMenu( {
 	player,
+	isCaptain,
 	previous,
 	next,
 	onSwap,
+	onCaptain,
 	onNote,
 	onAdd,
 	onRemove,
@@ -149,6 +154,22 @@ export function PlayerMenu( {
 						decodeEntities( other.name )
 					)
 				: __( 'Player moved.', 'gaffr' )
+		);
+	};
+	const toggleCaptain = () => {
+		onCaptain();
+		if ( isCaptain ) {
+			speak( __( 'Captain removed.', 'gaffr' ) );
+			return;
+		}
+		speak(
+			player.name
+				? sprintf(
+						/* translators: %s: player name. */
+						__( '%s is now the captain.', 'gaffr' ),
+						decodeEntities( player.name )
+					)
+				: __( 'Captain selected.', 'gaffr' )
 		);
 	};
 	return (
@@ -168,6 +189,12 @@ export function PlayerMenu( {
 						disabled={ ! next }
 						accessibleWhenDisabled
 						onClick={ () => swap( 1, next ) }
+					/>
+					<ToolbarButton
+						icon={ captainIcon }
+						label={ __( 'Captain', 'gaffr' ) }
+						isPressed={ isCaptain }
+						onClick={ toggleCaptain }
 					/>
 					<ToolbarButton
 						icon={ comment }
@@ -207,7 +234,7 @@ export function PlayerMenu( {
 					onClose={ () => setIsNoteOpen( false ) }
 					label={ __( 'Note', 'gaffr' ) }
 					help={ __(
-						'Such as C for captain, or the minute of a substitution.',
+						'Such as the minute of a substitution.',
 						'gaffr'
 					) }
 					value={ player.note ?? '' }

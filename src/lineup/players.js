@@ -1,7 +1,10 @@
 const EMPTY = { number: '', name: '', note: '' };
 
 export const isEmptyPlayer = ( player ) =>
-	! player.number && ! player.name && ! player.note;
+	! player.number &&
+	! player.name &&
+	! player.note &&
+	player.captain !== true;
 
 /**
  * Get a player for each place, and any more that have been filled in.
@@ -29,11 +32,35 @@ export function fitPlayers( players, size ) {
  */
 export const fitBench = ( bench ) => ( bench.length ? bench : [ EMPTY ] );
 
+export const getCaptain = ( everyone ) =>
+	everyone.findIndex( ( player ) => player.captain === true );
+
 export const insertSubstitute = ( bench, index ) => [
 	...bench.slice( 0, index ),
 	EMPTY,
 	...bench.slice( index ),
 ];
+
+/**
+ * Make a player the captain, or take the armband back from the captain. A team
+ * has one captain, on the pitch or on the bench.
+ *
+ * @param {Object[]} players Starting lineup.
+ * @param {Object[]} bench   Substitutes.
+ * @param {number}   place   Place of the player, substitutes last.
+ * @return {Object} New `players` and `bench`.
+ */
+export function toggleCaptain( players, bench, place ) {
+	const all = [ ...players, ...bench ];
+	const isCaptain = getCaptain( all ) === place;
+	const next = all.map( ( { captain, ...player }, index ) =>
+		index === place && ! isCaptain ? { ...player, captain: true } : player
+	);
+	return {
+		players: next.slice( 0, players.length ),
+		bench: next.slice( players.length ),
+	};
+}
 
 /**
  * Swap two players. The substitutes come after the starting lineup, so that the

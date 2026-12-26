@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { getLines, getPlaces } from '../src/lineup/formation';
-import { fitPlayers, swapPlayers } from '../src/lineup/players';
+import {
+	fitPlayers,
+	getCaptain,
+	swapPlayers,
+	toggleCaptain,
+} from '../src/lineup/players';
 
 describe( 'lineup', () => {
 	it( 'puts a goalkeeper behind the formation', () => {
@@ -42,5 +47,36 @@ describe( 'lineup', () => {
 			players: [ { name: 'A' }, { name: 'C' } ],
 			bench: [ { name: 'B' } ],
 		} );
+	} );
+
+	it( 'moves the armband between the pitch and the bench', () => {
+		const players = [ { name: 'A' }, { name: 'B', captain: true } ];
+		const bench = [ { name: 'C', note: '52' } ];
+		expect( toggleCaptain( players, bench, 2 ) ).toEqual( {
+			players: [ { name: 'A' }, { name: 'B' } ],
+			bench: [ { name: 'C', note: '52', captain: true } ],
+		} );
+	} );
+
+	it( 'takes the armband back from the captain', () => {
+		expect(
+			toggleCaptain( [ { name: 'A', captain: true } ], [], 0 )
+		).toEqual( { players: [ { name: 'A' } ], bench: [] } );
+	} );
+
+	it( 'keeps the armband on the player in a swap', () => {
+		const { players, bench } = swapPlayers(
+			[ { name: 'A' }, { name: 'B', captain: true } ],
+			[ { name: 'C' } ],
+			1,
+			2
+		);
+		expect( getCaptain( [ ...players, ...bench ] ) ).toBe( 2 );
+	} );
+
+	it( 'has no captain when the value is not true', () => {
+		expect( getCaptain( [ { captain: 'no' }, { captain: 1 }, {} ] ) ).toBe(
+			-1
+		);
 	} );
 } );

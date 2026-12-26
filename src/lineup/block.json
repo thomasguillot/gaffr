@@ -130,7 +130,8 @@
 				},
 				{
 					"number": "3",
-					"name": "Player 3"
+					"name": "Player 3",
+					"captain": true
 				},
 				{
 					"number": "4",
