@@ -34,6 +34,9 @@ jobs:
 
       - run: npm run lint:css
 
+      - name: Compare docs/reference.md with the source
+        run: npm run docs:check
+
       - run: npm test
 
       - run: npm run build

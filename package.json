@@ -19,6 +19,8 @@
 		"test": "wp-scripts test-unit-js",
 		"test:php": "vendor/bin/phpunit",
 		"test:e2e": "node tests/e2e/live-flow.mjs",
+		"docs:reference": "node bin/build-reference.js",
+		"docs:check": "node bin/build-reference.js --check",
 		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",
 		"lint:js": "wp-scripts lint-js src tests bin",
 		"lint:css": "wp-scripts lint-style 'src/**/*.scss'",

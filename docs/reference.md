@@ -1,0 +1,368 @@
+# Reference
+
+<!-- Written by bin/build-reference.js. Do not edit. -->
+
+Everything on this page is public and follows the rules in [the contract](theming.md#the-contract). Anything else can change at any time.
+
+- [Blocks in theme.json](#blocks-in-themejson)
+- [Custom properties](#custom-properties)
+- [Class names](#class-names)
+- [Filters](#filters)
+- [Actions](#actions)
+- [Block attributes](#block-attributes)
+
+## Blocks in theme.json
+
+Style a block under `styles.blocks`, with its name as the key. The same names work in `blockTypes` of a block style.
+
+Every block below that is not inside another one takes these keys: `color.background`, `color.gradient`, `color.text`, `elements.link.color.text`, `typography.fontSize`, `typography.lineHeight`, `typography.fontFamily`, `typography.fontWeight`, `typography.fontStyle`, `typography.textTransform`, `typography.letterSpacing`, `spacing.margin`, `spacing.padding`, `border.color`, `border.radius`, `border.style`, `border.width`, `shadow`, `css`.
+
+| Block | Name | Selector | Keys |
+| --- | --- | --- | --- |
+| Form Guide | `gaffr/form-guide` | `.wp-block-gaffr-form-guide` | Shared, `spacing.blockGap` |
+| Lineup | `gaffr/lineup` | `.wp-block-gaffr-lineup` | Shared |
+| Live Blog | `gaffr/liveblog` | `.wp-block-gaffr-liveblog` | Shared |
+| Match Stats | `gaffr/match-stats` | `.wp-block-gaffr-match-stats` | Shared, `spacing.blockGap` |
+| Player Card | `gaffr/player-card` | `.wp-block-gaffr-player-card` | Shared, `spacing.blockGap` |
+| Scoreboard | `gaffr/scoreboard` | `.wp-block-gaffr-scoreboard` | Shared |
+| Standings | `gaffr/standings` | `.wp-block-gaffr-standings` | Shared |
+| Match Timeline | `gaffr/timeline` | `.wp-block-gaffr-timeline` | Shared, `spacing.blockGap` |
+| Result | `gaffr/form-result` | `.gaffr-form-guide__result` | `css` |
+| Stat | `gaffr/match-stat` | `.gaffr-match-stats__row` | `color.background`, `color.text`, `typography.fontSize`, `css` |
+| Player Stat | `gaffr/player-stat` | `.gaffr-player-card__stat` | `color.background`, `color.text`, `typography.fontSize`, `css` |
+| Event | `gaffr/timeline-event` | `.gaffr-timeline__event` | `color.background`, `color.text`, `typography.fontSize`, `css` |
+
+Every block except the child blocks can be wide or full width.
+
+## Custom properties
+
+Set them on `:root`, on a block or on anything around it. Set them in your stylesheet, or in `css` in theme.json. A property set on an element inside a block has no effect, except the chip properties, which also work on `.gaffr-chip`.
+
+| Property | Default | Blocks | What it changes |
+| --- | --- | --- | --- |
+| `--gaffr-ink` | `currentColor` | All | Text. Better left alone: set the text color of the block or the group instead. |
+| `--gaffr-positive` | `#17733e` or `oklch(from currentColor clamp(0.36, (l - 0.6) * 1000, 0.88) 0.12 155 / 1)` | Form Guide, Standings | Wins and zone 1. |
+| `--gaffr-on-positive` | `#fff` | Form Guide | The letter on a win. |
+| `--gaffr-negative` | `#b8252f` or `oklch(from currentColor clamp(0.4, (l - 0.6) * 1000, 0.87) 0.17 25 / 1)` | Form Guide, Standings | Losses and zone 3. |
+| `--gaffr-on-negative` | `#fff` | Form Guide | The letter on a loss. |
+| `--gaffr-radius` | `6px` | Form Guide, Lineup, Live Blog, Player Card, Match Timeline | Corners. |
+| `--gaffr-font-display` | `var(--wp--preset--font-family--heading, inherit)` | All | Team names and titles. The default is a font family with the slug heading, if the theme has one. |
+| `--gaffr-font-numeric` | `inherit` | All | Scores, minutes, shirt numbers and tables. |
+| `--gaffr-font-weight-display` | `700` | All | Team names and titles. |
+| `--gaffr-font-weight-numeric` | `700` or `800` | Form Guide, Lineup, Live Blog, Match Stats, Player Card, Scoreboard, Match Timeline | Scores, minutes and shirt numbers. |
+| `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Match Timeline | Corners of kind chips and of form guide results. |
+| `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide, Live Blog | The "new updates" button, and the match shown for a form guide result. Set it together with the button color. |
+| `--gaffr-button-color` | `inherit` | Form Guide, Live Blog | Text on the same two parts. |
+| `--gaffr-muted` | `currentColor` | Lineup, Live Blog, Player Card, Scoreboard, Standings | Secondary text, such as the venue, notes and table headings. |
+| `--gaffr-surface` | `color-mix(in oklab, currentColor 2.5%, transparent)` | Lineup, Live Blog, Standings | Key events, pinned entries, the pitch and highlighted rows. Keep it see-through, so that it works on every background. |
+| `--gaffr-line` | `color-mix(in oklab, currentColor 18%, transparent)` | Lineup, Live Blog, Player Card, Scoreboard, Standings, Match Timeline | Rules and borders. |
+| `--gaffr-font-size-small` | `max(0.875em, 0.75rem)` | Lineup, Live Blog, Player Card, Scoreboard, Standings, Match Timeline | Secondary text and chips. Never below 12 pixels by default. |
+| `--gaffr-number-radius` | `50%` | Lineup | Shirt numbers. 0 makes them square. |
+| `--gaffr-player-background` | `transparent` | Lineup | Circles of the starting players. |
+| `--gaffr-player-color` | `inherit` | Lineup | Shirt numbers of the starting players. |
+| `--gaffr-pitch` | `--gaffr-surface` | Lineup | The pitch. |
+| `--gaffr-pitch-color` | `inherit` | Lineup | Names on the pitch. Set it together with the pitch. |
+| `--gaffr-pitch-line` | `--gaffr-line` | Lineup | Markings on the pitch. |
+| `--gaffr-accent` | `currentColor` | Live Blog, Match Stats, Player Card, Standings | The edge and star of pinned entries, the player number, the home side in match stats and zone 2 in the standings. |
+| `--gaffr-live` | `#e0203a` | Live Blog, Scoreboard | The dot next to a live status. It has a ring in the text color. |
+| `--gaffr-gap` | `var(--wp--style--block-gap, 1rem)` | Live Blog | Space between the parts of the live blog. |
+| `--gaffr-yellow-card` | `#f5c400` | Live Blog, Match Timeline | The yellow card icon. |
+| `--gaffr-red-card` | `#c8102e` | Live Blog, Match Timeline | The red card icon. |
+| `--gaffr-chip-background` | `transparent` | Live Blog, Match Timeline | Kind chips. |
+| `--gaffr-chip-border` | `--gaffr-line` | Live Blog, Match Timeline | Kind chips. |
+| `--gaffr-chip-color` | `inherit` | Live Blog, Match Timeline | Text and icons of kind chips. |
+| `--gaffr-chip-font` | `inherit` | Live Blog, Match Timeline | Font family of kind chips. |
+| `--gaffr-minute-color` | `inherit` | Live Blog, Match Timeline | Minutes in the live blog and the timeline. |
+| `--gaffr-font-size-minute` | `inherit` | Live Blog, Match Timeline | Minutes in the live blog and the timeline. |
+| `--gaffr-sticky-offset` | `calc(var(--wp-admin--admin-bar--height, 0px) + 1rem)` | Live Blog | How far from the top the "new updates" button sticks, and where a linked entry stops. Raise it under a sticky header. |
+| `--gaffr-button-radius` | `--gaffr-radius` | Live Blog | Corners of the live blog buttons. |
+| `--gaffr-button-font` | `inherit` | Live Blog | Font family of the live blog buttons. |
+| `--gaffr-home` | `--gaffr-accent` | Match Stats | The home side in match stats. |
+| `--gaffr-away` | `color-mix(in oklab, currentColor 72%, transparent)` | Match Stats | The away side in match stats. |
+| `--gaffr-bar-radius` | `99px` | Match Stats | Ends of the bars. |
+| `--gaffr-number-color` | `--gaffr-accent` | Player Card | The shirt number in the player card. |
+| `--gaffr-font-size-team` | `clamp(0.8em, 5cqi, 1.125em)` | Scoreboard | Team names in the scoreboard. |
+| `--gaffr-font-size-score` | `clamp(2.25rem, 12cqi, 4rem)` | Scoreboard | The score. |
+| `--gaffr-zone-1` | `--gaffr-positive` | Standings | Marker of the first zone. |
+| `--gaffr-zone-2` | `--gaffr-accent` | Standings | Marker of the second zone. |
+| `--gaffr-zone-3` | `--gaffr-negative` | Standings | Marker of the third zone. |
+| `--gaffr-zone-4` | `currentColor` | Standings | Marker of the fourth zone. |
+
+The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those alone, and everything that starts with `--_`.
+
+## Class names
+
+| Block | Wrapper and states | Parts |
+| --- | --- | --- |
+| Form Guide | `.wp-block-gaffr-form-guide` | `.gaffr-form-guide__chip`, `.gaffr-form-guide__chip--draw`, `.gaffr-form-guide__chip--loss`, `.gaffr-form-guide__chip--win`, `.gaffr-form-guide__detail`, `.gaffr-form-guide__result`, `.gaffr-form-guide__results`, `.gaffr-form-guide__team` |
+| Lineup | `.wp-block-gaffr-lineup`, `.has-pitch-soccer`, `.has-pitch-plain`, `.has-pitch-none` | `.gaffr-lineup__bench`, `.gaffr-lineup__bench-title`, `.gaffr-lineup__coach`, `.gaffr-lineup__coach-label`, `.gaffr-lineup__formation`, `.gaffr-lineup__header`, `.gaffr-lineup__markings`, `.gaffr-lineup__name`, `.gaffr-lineup__note`, `.gaffr-lineup__number`, `.gaffr-lineup__pitch`, `.gaffr-lineup__player`, `.gaffr-lineup__players`, `.gaffr-lineup__substitute`, `.gaffr-lineup__substitutes`, `.gaffr-lineup__team` |
+| Live Blog | `.wp-block-gaffr-liveblog`, `.is-not-started`, `.is-live`, `.is-paused`, `.is-ended` | `.gaffr-liveblog__announcer`, `.gaffr-liveblog__content`, `.gaffr-liveblog__dot`, `.gaffr-liveblog__empty`, `.gaffr-liveblog__entry` with `.is-pinned`, `.is-new`, `.is-beyond`, `.gaffr-liveblog__entry--<kind>`, `.gaffr-liveblog__feed`, `.gaffr-liveblog__header`, `.gaffr-liveblog__image`, `.gaffr-liveblog__key-event`, `.gaffr-liveblog__key-events`, `.gaffr-liveblog__key-events-list`, `.gaffr-liveblog__key-events-title`, `.gaffr-liveblog__meta`, `.gaffr-liveblog__minute`, `.gaffr-liveblog__more`, `.gaffr-liveblog__more-wrap`, `.gaffr-liveblog__new`, `.gaffr-liveblog__new-wrap`, `.gaffr-liveblog__pin`, `.gaffr-liveblog__status`, `.gaffr-liveblog__status-label`, `.gaffr-liveblog__text`, `.gaffr-liveblog__updated` |
+| Match Stats | `.wp-block-gaffr-match-stats` | `.gaffr-match-stats__bar`, `.gaffr-match-stats__label`, `.gaffr-match-stats__row`, `.gaffr-match-stats__rows`, `.gaffr-match-stats__side`, `.gaffr-match-stats__side--away`, `.gaffr-match-stats__side--home`, `.gaffr-match-stats__sides`, `.gaffr-match-stats__value`, `.gaffr-match-stats__values` |
+| Player Card | `.wp-block-gaffr-player-card` | `.gaffr-player-card__body`, `.gaffr-player-card__heading`, `.gaffr-player-card__name`, `.gaffr-player-card__number`, `.gaffr-player-card__photo`, `.gaffr-player-card__position`, `.gaffr-player-card__stat`, `.gaffr-player-card__stats` |
+| Scoreboard | `.wp-block-gaffr-scoreboard`, `.is-scheduled`, `.is-live`, `.is-ended` | `.gaffr-scoreboard__board`, `.gaffr-scoreboard__competition`, `.gaffr-scoreboard__crest`, `.gaffr-scoreboard__details`, `.gaffr-scoreboard__digits`, `.gaffr-scoreboard__dot`, `.gaffr-scoreboard__live`, `.gaffr-scoreboard__middle`, `.gaffr-scoreboard__name`, `.gaffr-scoreboard__score`, `.gaffr-scoreboard__scorers`, `.gaffr-scoreboard__scorers--away`, `.gaffr-scoreboard__scorers--home`, `.gaffr-scoreboard__sentence`, `.gaffr-scoreboard__separator`, `.gaffr-scoreboard__side`, `.gaffr-scoreboard__side--away`, `.gaffr-scoreboard__side--home`, `.gaffr-scoreboard__status`, `.gaffr-scoreboard__status-text`, `.gaffr-scoreboard__venue`, `.gaffr-scoreboard__versus` |
+| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__caption`, `.gaffr-standings__caption-text`, `.gaffr-standings__crest`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__goals`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
+| Match Timeline | `.wp-block-gaffr-timeline`, `.has-sides`, `.has-no-sides` | `.gaffr-timeline__body`, `.gaffr-timeline__event`, `.gaffr-timeline__event--away`, `.gaffr-timeline__event--home`, `.gaffr-timeline__event--none`, `.gaffr-timeline__events`, `.gaffr-timeline__minute`, `.gaffr-timeline__side`, `.gaffr-timeline__sides`, `.gaffr-timeline__team`, `.gaffr-timeline__text` |
+
+Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`.
+
+Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `play`, `pause`, `stop`, `star`.
+
+## Filters
+
+### `gaffr_kinds`
+
+Filters the kinds offered for live blog entries and timeline events.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. |
+
+In `includes/helpers.php`.
+
+### `gaffr_liveblog_interval`
+
+Filters how often open pages check for updates.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$seconds` | `int` | Seconds between checks. |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+
+In `includes/liveblog.php`.
+
+### `gaffr_liveblog_is_public`
+
+Filters whether anyone may read a live blog's entries. Return true only when every visitor can open the page itself.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$public` | `bool` | Whether the entries are public. |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+
+In `includes/entries.php`.
+
+### `gaffr_liveblog_schema`
+
+Filters a live blog's structured data. Return an empty array to print none.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$schema` | `array` | LiveBlogPosting data. |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+
+In `includes/schema.php`.
+
+### `gaffr_updates_max_age`
+
+Filters how many seconds browsers and caches may keep a response to a reader's poll. Keep it well below the poll interval.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$seconds` | `int` | Seconds. |
+
+In `includes/rest.php`.
+
+## Actions
+
+### `gaffr_entry_deleted`
+
+Fires after a live blog entry is deleted.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$entry` | `array` | The entry. See gaffr_prepare_entry(). |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+
+In `includes/entries.php`.
+
+### `gaffr_entry_saved`
+
+Fires after a live blog entry is published or edited.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$entry` | `array` | The entry. See gaffr_prepare_entry(). |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+| `$is_new` | `bool` | Whether the entry was just created. |
+
+In `includes/entries.php`.
+
+### `gaffr_liveblog_status_changed`
+
+Fires after a live blog's status changes.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+| `$status` | `string` | New status. |
+| `$previous` | `string` | Previous status. |
+
+In `includes/entries.php`.
+
+### `gaffr_score_saved`
+
+Fires after the score kept with a live blog is saved.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$clean` | `array` | The score. See gaffr_get_score(). |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+
+In `includes/entries.php`.
+
+## Block attributes
+
+### Form Guide
+
+`gaffr/form-guide`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `teamName` | string | Empty | Team. |
+| `labels` | object | `{}` | Letters and names of the results, when they are renamed: win, winName, draw, drawName, loss, lossName. |
+
+### Lineup
+
+`gaffr/lineup`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `teamName` | string | Empty | Team. |
+| `formation` | string | Empty | Numbers separated by hyphens, such as 4-3-3. |
+| `hasKeeper` | boolean | `true` | Whether the first player stands alone at the back. |
+| `showFormation` | boolean | `true` | Whether to print the formation. |
+| `showBench` | boolean | `true` | Whether to print the bench. |
+| `showCoach` | boolean | `true` | Whether to print the coach. |
+| `pitch` | `soccer` or `plain` or `none` | `soccer` | Markings on the pitch, or none for a list. |
+| `players` | array | `[]` | Players, from the back line to the front: number, name and note. |
+| `bench` | array | `[]` | Substitutes: number, name and note. |
+| `benchLabel` | string | Empty | Replaces "Bench". |
+| `coach` | string | Empty | Coach. |
+| `coachLabel` | string | Empty | Replaces "Coach". |
+
+### Live Blog
+
+`gaffr/liveblog`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `liveblogId` | string | Empty | ID of the live blog. The editor creates it. Never set it in a pattern. |
+| `order` | `desc` or `asc` | `desc` | Newest or oldest entry first. |
+| `perPage` | number | `10` | Entries shown before "Load more". 0 shows all. |
+| `showKinds` | boolean | `true` | Whether to print the kind chips. |
+| `showKeyEvents` | boolean | `true` | Whether to print the list of pinned entries. |
+| `timeFormat` | `label` or `clock` | `label` | The minute as typed, or the time of publishing. |
+| `interval` | `30` or `60` or `120` | `60` | Seconds between checks for updates. |
+
+### Match Stats
+
+`gaffr/match-stats`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `homeName` | string | Empty | Home team. |
+| `awayName` | string | Empty | Away team. |
+
+### Player Card
+
+`gaffr/player-card`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `photo` | object | `{}` | Image: id, url and alt. |
+| `name` | string | Empty | Name. |
+| `number` | string | Empty | Shirt number. |
+| `position` | string | Empty | Position. |
+| `team` | string | Empty | Team. |
+
+### Scoreboard
+
+`gaffr/scoreboard`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `liveblogId` | string | Empty | ID of the live blog to follow. Empty for a score typed in the block. |
+| `homeName` | string | Empty | Home team. |
+| `awayName` | string | Empty | Away team. |
+| `homeCrest` | object | `{}` | Image: id and url. |
+| `awayCrest` | object | `{}` | Image: id and url. |
+| `homeScore` | string | Empty | Home score. |
+| `awayScore` | string | Empty | Away score. |
+| `versus` | string | Empty | Replaces "v", shown until there is a score. |
+| `state` | `scheduled` or `live` or `ended` | `ended` | State of the match. |
+| `status` | string | Empty | Status or minute, such as FT. |
+| `competition` | string | Empty | Competition. |
+| `venue` | string | Empty | Venue. |
+| `homeScorers` | array | `[]` | Scorers, each with a text. |
+| `awayScorers` | array | `[]` | Scorers, each with a text. |
+
+### Standings
+
+`gaffr/standings`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `caption` | string | Empty | Title of the table. |
+| `rows` | array | `[]` | Teams: team, crest, played, won, drawn, lost, goals, difference, points, zone (a slug) and highlight. |
+| `labels` | object | `{}` | Headings, when they are renamed, keyed by column. |
+| `hiddenColumns` | array | `[]` | Columns to leave out: played, won, drawn, lost, goals, difference or points. |
+| `zones` | array | `[{"slug":"zone-1","label":""},{"slug":"zone-2","label":""},{"slug":"zone-3","label":""},{"slug":"zone-4","label":""}]` | Up to four zones, each with a slug and a label. |
+
+### Match Timeline
+
+`gaffr/timeline`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `source` | `manual` or `liveblog` | `manual` | Typed in the block, or the key events of a live blog. |
+| `liveblogId` | string | Empty | ID of the live blog to follow. |
+| `homeName` | string | Empty | Home team. |
+| `awayName` | string | Empty | Away team. |
+| `labels` | object | `{}` | Kind labels, when they are renamed, keyed by kind. |
+
+### Result
+
+`gaffr/form-result`, inside `gaffr/form-guide`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `result` | `win` or `draw` or `loss` | Empty | Result. |
+| `opponent` | string | Empty | Opponent. |
+| `score` | string | Empty | Score. |
+
+### Stat
+
+`gaffr/match-stat`, inside `gaffr/match-stats`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `label` | string | Empty | Name of the stat. |
+| `home` | string | Empty | Value for the home team. |
+| `away` | string | Empty | Value for the away team. |
+
+### Player Stat
+
+`gaffr/player-stat`, inside `gaffr/player-card`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `label` | string | Empty | Name of the stat. |
+| `value` | string | Empty | Value. |
+
+### Event
+
+`gaffr/timeline-event`, inside `gaffr/timeline`
+
+| Attribute | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `minute` | string | Empty | Minute. |
+| `kind` | string | Empty | Slug of the kind. |
+| `side` | `home` or `away` | Empty | Side of the event. |
+| `text` | string | Empty | Text. |
