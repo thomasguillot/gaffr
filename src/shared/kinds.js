@@ -28,6 +28,15 @@ export const getOfferedKinds = ( labels = {}, current = '' ) =>
 export const hasTeam = ( slug ) =>
 	!! getKinds().find( ( kind ) => kind.slug === slug )?.team;
 
+/**
+ * Whether play starts with an entry of a kind, such as a kick-off.
+ *
+ * @param {string} slug Kind slug.
+ * @return {boolean} Whether it does.
+ */
+export const startsPlay = ( slug ) =>
+	getKinds().find( ( kind ) => kind.slug === slug )?.period === 'start';
+
 export function getKindLabel( slug, labels = {} ) {
 	return (
 		labels[ slug ] ||

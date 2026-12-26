@@ -8,7 +8,10 @@ import {
 } from '@wordpress/block-editor';
 import {
 	Button,
+	DropdownMenu,
+	MenuGroup,
 	MenuItem,
+	MenuItemsChoice,
 	Modal,
 	Notice,
 	Placeholder,
@@ -23,6 +26,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { chevronDownSmall } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 
 import Entry from './entry';
@@ -40,7 +44,7 @@ import useLiveblogId from './use-liveblog-id';
 import ChoiceMenu from '../shared/choice-menu';
 import { useLineups, useTeams } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
-import { KindChip, getKindLabel } from '../shared/kinds';
+import { KindChip, getKindLabel, startsPlay } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 import useTabWithin from '../shared/use-tab-within';
@@ -200,6 +204,49 @@ function UnsentEntry( { item, labels, onRestore } ) {
 	);
 }
 
+function getStatusChoices() {
+	return Object.entries( getStatuses() ).map( ( [ value, label ] ) => ( {
+		value,
+		label,
+	} ) );
+}
+
+/**
+ * The status in the block, which opens the same choice as the one in the toolbar.
+ *
+ * @param {Object}   props
+ * @param {string}   props.value    Status.
+ * @param {Function} props.onChange Called with the new status.
+ */
+function StatusLabel( { value, onChange } ) {
+	return (
+		<DropdownMenu
+			icon={ chevronDownSmall }
+			text={ getStatuses()[ value ] }
+			label={ __( 'Change status', 'gaffr' ) }
+			popoverProps={ { placement: 'bottom-start' } }
+			toggleProps={ {
+				className: 'gaffr-liveblog__status-button',
+				iconPosition: 'right',
+				showTooltip: false,
+			} }
+		>
+			{ ( { onClose } ) => (
+				<MenuGroup>
+					<MenuItemsChoice
+						choices={ getStatusChoices() }
+						value={ value }
+						onSelect={ ( status ) => {
+							onClose();
+							onChange( status );
+						} }
+					/>
+				</MenuGroup>
+			) }
+		</DropdownMenu>
+	);
+}
+
 function StatusMenu( { value, onChange, isUnknown } ) {
 	const statuses = getStatuses();
 	return (
@@ -333,6 +380,7 @@ function LiveBlog( {
 	const [ formKey, setFormKey ] = useState( 0 );
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
+	const [ isReminded, setIsReminded ] = useState( false );
 	const [ edited, setEdited ] = useState( [] );
 	// Entries that are open for editing, which stay when someone else deletes them.
 	const [ open, setOpen ] = useState( {} );
@@ -423,6 +471,11 @@ function LiveBlog( {
 			await saveEntry( data );
 			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
+			if ( status === 'not-started' && startsPlay( data.kind ) ) {
+				changeStatus( 'live' );
+			} else {
+				setIsReminded( status === 'not-started' );
+			}
 		} catch ( failure ) {
 			// Closing the page also fails the request, and it may have reached the
 			// server. The page is gone before this wait ends, and the entry
@@ -691,7 +744,14 @@ function LiveBlog( {
 						{ ! isUnknown && (
 							<span className="gaffr-liveblog__dot" />
 						) }
-						{ isUnknown ? '\xA0' : getStatuses()[ status ] }
+						{ isUnknown ? (
+							'\xA0'
+						) : (
+							<StatusLabel
+								value={ status }
+								onChange={ changeStatus }
+							/>
+						) }
 					</span>
 				</div>
 
@@ -703,6 +763,26 @@ function LiveBlog( {
 				{ error && (
 					<Notice status="error" isDismissible={ false }>
 						{ error.message }
+					</Notice>
+				) }
+				{ isReminded && status === 'not-started' && (
+					<Notice
+						status="warning"
+						onRemove={ () => setIsReminded( false ) }
+						actions={ [
+							{
+								label: __( 'Set to Live', 'gaffr' ),
+								onClick: () => {
+									contentRef.current?.focus();
+									changeStatus( 'live' );
+								},
+							},
+						] }
+					>
+						{ __(
+							'The live blog has not started. Until it is live, open pages check for entries only every 5 minutes.',
+							'gaffr'
+						) }
 					</Notice>
 				) }
 

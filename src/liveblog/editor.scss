@@ -146,6 +146,30 @@
 		}
 	}
 
+	.gaffr-liveblog__status-button.components-button {
+		block-size: auto;
+		color: inherit;
+		font: inherit;
+		gap: 0;
+		margin-inline-start: -4px;
+		min-inline-size: 0;
+		padding: 0;
+		padding-inline-start: 4px;
+
+		&:hover {
+			background: color-mix(in oklab, currentcolor 12%, transparent);
+		}
+
+		&:focus-visible {
+			outline-color: currentcolor;
+		}
+
+		svg {
+			block-size: 1.25em;
+			inline-size: 1.25em;
+		}
+	}
+
 	.gaffr-liveblog__hint {
 		color: var(--_muted);
 		font-size: 13px;

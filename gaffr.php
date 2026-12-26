@@ -86,6 +86,7 @@ function gaffr_editor_data() {
 			'icon'     => gaffr_icon( $kind['icon'] ),
 			'optional' => $kind['optional'],
 			'team'     => $kind['team'],
+			'period'   => $kind['period'],
 		);
 	}
 	$data = array(
