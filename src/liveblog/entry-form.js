@@ -70,6 +70,10 @@ export default function EntryForm( {
 	};
 
 	const onKeyDown = ( event ) => {
+		// React also sends keys pressed in popovers, such as the link one.
+		if ( ! event.currentTarget.contains( event.target ) ) {
+			return;
+		}
 		if ( isKeyboardEvent.primary( event, 'Enter' ) ) {
 			event.preventDefault();
 			event.stopPropagation();

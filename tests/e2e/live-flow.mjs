@@ -949,6 +949,24 @@ try {
 	await editor.keyboard.press( 'ControlOrMeta+a' );
 	await editor.keyboard.press( 'Backspace' );
 
+	await sentRow.getByRole( 'button', { name: 'Edit entry' } ).click();
+	const editForm = canvas.getByRole( 'group', { name: 'Edit entry' } );
+	await editForm.waitFor();
+	await editor.keyboard.press( 'ControlOrMeta+a' );
+	await editor.keyboard.press( 'ControlOrMeta+k' );
+	const linkField = editor.locator( '.block-editor-link-control input' );
+	await linkField.first().waitFor();
+	await linkField.first().press( 'Escape' );
+	await linkField.first().waitFor( { state: 'detached' } );
+	check(
+		'Escape in the link popover keeps the edit form open',
+		await editForm.isVisible()
+	);
+	await editForm
+		.getByRole( 'textbox', { name: 'Entry text' } )
+		.press( 'Escape' );
+	await editForm.waitFor( { state: 'detached' } );
+
 	console.log( '\nTwo live blogs and copies' );
 	const second = await openEditor( authorContext, posts.two );
 	const composers = second.canvas.locator( '.gaffr-liveblog__composer' );
