@@ -123,7 +123,7 @@ Filters the kinds offered for live blog entries and timeline events.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from gaffr_get_icons() or SVG markup. An optional kind is offered only once it is renamed or used. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. |
 
 In `includes/helpers.php`.
 
@@ -215,11 +215,11 @@ In `includes/entries.php`.
 
 ### `gaffr_score_saved`
 
-Fires after the score kept with a live blog is saved.
+Fires after values are set by hand for the scoreboards that follow a live blog, not when a goal changes the count.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$clean` | `array` | The score. See gaffr_get_score(). |
+| `$clean` | `array` | The values. See gaffr_get_score(). |
 | `$post_id` | `int` | ID of the post that contains the block. |
 | `$liveblog_id` | `string` | Live blog ID. |
 
@@ -307,7 +307,8 @@ In `includes/cache.php`.
 
 | Attribute | Type | Default | What it is |
 | --- | --- | --- | --- |
-| `liveblogId` | string | Empty | ID of the live blog to follow. Empty for a score typed in the block. |
+| `source` | `manual` | Empty | Set to manual to follow no live blog. Empty follows the one in the post. |
+| `liveblogId` | string | Empty | ID of the live blog to follow. Empty for the first one in the post. |
 | `homeName` | string | Empty | Home team. |
 | `awayName` | string | Empty | Away team. |
 | `homeCrest` | object | `{}` | Image: id and url. |
@@ -343,8 +344,8 @@ In `includes/cache.php`.
 
 | Attribute | Type | Default | What it is |
 | --- | --- | --- | --- |
-| `source` | `manual` or `liveblog` | `manual` | Typed in the block, or the key events of a live blog. |
-| `liveblogId` | string | Empty | ID of the live blog to follow. |
+| `source` | `manual` or `liveblog` | Empty | Events typed in the block, or the key events of a live blog. Empty follows the live blog in the post until the block has events of its own. |
+| `liveblogId` | string | Empty | ID of the live blog to follow. Empty for the first one in the post. |
 | `homeName` | string | Empty | Home team. |
 | `awayName` | string | Empty | Away team. |
 | `labels` | object | `{}` | Kind labels, when they are renamed, keyed by kind. |

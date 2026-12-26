@@ -182,7 +182,8 @@
 			"value": "Value."
 		},
 		"gaffr/scoreboard": {
-			"liveblogId": "ID of the live blog to follow. Empty for a score typed in the block.",
+			"source": "Set to manual to follow no live blog. Empty follows the one in the post.",
+			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
 			"homeName": "Home team.",
 			"awayName": "Away team.",
 			"homeCrest": "Image: id and url.",
@@ -208,8 +209,8 @@
 			"zones": "Up to four zones, each with a slug and a label."
 		},
 		"gaffr/timeline": {
-			"source": "Typed in the block, or the key events of a live blog.",
-			"liveblogId": "ID of the live blog to follow.",
+			"source": "Events typed in the block, or the key events of a live blog. Empty follows the live blog in the post until the block has events of its own.",
+			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
 			"homeName": "Home team.",
 			"awayName": "Away team.",
 			"labels": "Kind labels, when they are renamed, keyed by kind."

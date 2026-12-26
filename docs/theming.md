@@ -59,9 +59,8 @@ Add a pattern in `patterns/live-match.php`:
 Create a post, open the inserter, and pick **Live match** under Patterns > Posts. Then:
 
 1. Type the names of the starting players in the lineup.
-2. Select the scoreboard. Under **Score and status**, choose the live blog, so that both change together.
-3. Publish the post.
-4. Set the live blog to **Live** and publish a few entries. Pin one of them.
+2. Publish the post.
+3. Set the live blog to **Live** and publish a few entries. Give one the type Goal and choose its team: the scoreboard in the post counts it by itself.
 
 Leave `liveblogId` out of your patterns. The editor gives each new live blog its own ID.
 
