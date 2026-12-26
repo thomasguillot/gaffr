@@ -85,11 +85,11 @@ function gaffr_get_schema( $post_id, $liveblog_id, $state, $entries, $options ) 
 		'coverageStartTime' => gmdate( 'c', $state['started'] ? min( $state['started'], $first ) : $first ),
 		'author'            => array(
 			'@type' => 'Person',
-			'name'  => get_the_author_meta( 'display_name', (int) $post->post_author ),
+			'name'  => html_entity_decode( get_the_author_meta( 'display_name', (int) $post->post_author ), ENT_QUOTES, 'UTF-8' ),
 		),
 		'publisher'         => array(
 			'@type' => 'Organization',
-			'name'  => get_bloginfo( 'name', 'raw' ),
+			'name'  => html_entity_decode( get_bloginfo( 'name', 'raw' ), ENT_QUOTES, 'UTF-8' ),
 			'url'   => home_url( '/' ),
 		),
 		'liveBlogUpdate'    => $updates,
