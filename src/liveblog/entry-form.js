@@ -214,7 +214,11 @@ export default function EntryForm( {
 					hideLabelFromVision
 					placeholder={ __( 'Minute', 'gaffr' ) }
 					title={ minuteHelp }
-					help={ <VisuallyHidden>{ minuteHelp }</VisuallyHidden> }
+					help={
+						<VisuallyHidden as="span">
+							{ minuteHelp }
+						</VisuallyHidden>
+					}
 					maxLength={ 20 }
 					value={ value.minute }
 					onChange={ ( minute ) => onChange( { minute } ) }
