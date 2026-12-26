@@ -71,6 +71,10 @@
 
 	.gaffr-entry-form__minute .components-text-control__input {
 		block-size: 38px;
+
+		&::placeholder {
+			@include placeholder;
+		}
 	}
 
 	.gaffr-entry-form__text {
