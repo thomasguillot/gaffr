@@ -375,11 +375,17 @@ function gaffr_rest_update_liveblog( $request ) {
 /**
  * Read an entry's fields from a request.
  *
- * @param WP_REST_Request $request Request.
+ * @param WP_REST_Request $request       Request.
+ * @param int             $current_image Image the entry already has. Sending it again
+ *                                       needs no access to it, or a deleted image
+ *                                       would block every edit.
  * @return array|WP_Error
  */
-function gaffr_rest_entry_data( $request ) {
+function gaffr_rest_entry_data( $request, $current_image = 0 ) {
 	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned' ) ) );
+	if ( isset( $data['image'] ) && (int) $data['image'] === $current_image ) {
+		unset( $data['image'] );
+	}
 	if ( ! empty( $data['image'] ) && ! current_user_can( 'read_post', $data['image'] ) ) {
 		return new WP_Error( 'gaffr_forbidden_image', __( 'You are not allowed to use this image.', 'gaffr' ), array( 'status' => 403 ) );
 	}
@@ -430,7 +436,7 @@ function gaffr_rest_update_entry( $request ) {
 		);
 	}
 
-	$data = gaffr_rest_entry_data( $request );
+	$data = gaffr_rest_entry_data( $request, $current['image'] );
 	if ( is_wp_error( $data ) ) {
 		return $data;
 	}

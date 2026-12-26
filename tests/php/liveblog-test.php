@@ -278,6 +278,56 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A deleted image does not block an edit, and a new image needs read access.
+	 */
+	public function test_image_access() {
+		wp_set_current_user( $this->author );
+		$image = self::factory()->attachment->create_object( 'gone.jpg', 0, array( 'post_mime_type' => 'image/jpeg' ) );
+		$entry = gaffr_save_entry(
+			$this->post_id,
+			self::ID,
+			array(
+				'content' => 'First',
+				'image'   => $image,
+			)
+		);
+		$this->assertSame( $image, $entry['image'] );
+		wp_delete_attachment( $image, true );
+
+		$edit     = function ( $image ) use ( $entry ) {
+			return $this->send(
+				'PUT',
+				'/entries/' . $entry['id'],
+				array(
+					'content' => 'Second',
+					'image'   => $image,
+				)
+			);
+		};
+		$response = $edit( $image );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Second', $response->get_data()['content'] );
+		$this->assertSame( 0, $response->get_data()['image'] );
+
+		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$parent = $this->make_post(
+			array(
+				'post_author' => $editor,
+				'post_status' => 'private',
+			)
+		);
+		$hidden = self::factory()->attachment->create_object(
+			'hidden.jpg',
+			$parent,
+			array(
+				'post_mime_type' => 'image/jpeg',
+				'post_author'    => $editor,
+			)
+		);
+		$this->assertSame( 403, $edit( $hidden )->get_status() );
+	}
+
+	/**
 	 * Entries go with their post, and other posts keep theirs.
 	 */
 	public function test_delete_with_parent() {
