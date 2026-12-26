@@ -238,12 +238,12 @@ Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light an
 
 ## Releasing
 
-Pushing `main` never releases anything. It only runs CI, which lints, tests and builds.
+Pushing `main` never releases anything. It only runs CI.
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Pull requests, and pushes to `main`, `release` and `alpha` | Lints, tests and builds. Publishes nothing. |
-| `release.yml` | Pushes to `release` and `alpha`, or by hand | Publishes a GitHub release: stable from `release`, a pre-release from `alpha`. Run by hand on any other branch, it publishes nothing. |
+| `ci.yml` | Pull requests, pushes to `main`, and every run of `release.yml` | Lints, builds, and runs the JavaScript and PHP tests, the latter on a single site and on multisite. Publishes nothing. |
+| `release.yml` | Pushes to `release` and `alpha`, or by hand | Runs `ci.yml`, then publishes a GitHub release if it passes: stable from `release`, a pre-release from `alpha`. Run by hand on any other branch, it publishes nothing. |
 | `release-wporg.yml` | After a stable release, or by hand | Deploys to WordPress.org. Only after a release when the repository variable `WP_ORG_DEPLOY` is `true`, and never without the `WP_ORG_USERNAME` and `WP_ORG_PASSWORD` secrets. |
 
 So the first release happens when someone creates the `release` branch and pushes it. Do not push all branches at once if a local `release` or `alpha` branch exists.
