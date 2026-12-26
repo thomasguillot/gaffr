@@ -130,6 +130,26 @@ function useVisibilityMessage( liveblogId ) {
 	return null;
 }
 
+/**
+ * Whether the block is in a synced pattern in a post. WordPress lets nobody use
+ * anything in there, so no entries can be published.
+ *
+ * @param {string} clientId Client ID of the block.
+ * @return {boolean} Whether it is.
+ */
+const useIsInPattern = ( clientId ) =>
+	useSelect(
+		( select ) => {
+			const { getBlockEditingMode, getBlockParentsByBlockName } =
+				select( blockEditorStore );
+			return (
+				getBlockEditingMode( clientId ) === 'disabled' &&
+				getBlockParentsByBlockName( clientId, 'core/block' ).length > 0
+			);
+		},
+		[ clientId ]
+	);
+
 function KindLabels( { labels, onSave } ) {
 	// Only what is being typed: the rest may be renamed by someone else meanwhile.
 	const [ edits, setEdits ] = useState( {} );
@@ -399,6 +419,7 @@ function LiveBlog( {
 	const isUnknown = ! hasLoaded.current;
 	const isKept = useRemovalNotice( postId, liveblogId, entries.length );
 	const visibility = useVisibilityMessage( liveblogId );
+	const isInPattern = useIsInPattern( clientId );
 	const teams = useTeams( liveblogId );
 	const lineups = useLineups( liveblogId );
 	const { createNotice } = useDispatch( noticesStore );
@@ -430,8 +451,9 @@ function LiveBlog( {
 	// A block without an ID, or a copy, is mounted again once it has its own, and
 	// the focus it had is gone.
 	useEffect( () => {
-		const { ownerDocument } = contentRef.current;
+		const { ownerDocument } = contentRef.current ?? {};
 		if (
+			ownerDocument &&
 			isSelected &&
 			ownerDocument.hasFocus() &&
 			ownerDocument.activeElement === ownerDocument.body
@@ -790,47 +812,57 @@ function LiveBlog( {
 					</Notice>
 				) }
 
-				<div className="gaffr-liveblog__composer">
-					{ formError && (
-						<Notice
-							status="error"
-							onRemove={ () => setFormError( '' ) }
-						>
-							{ formError }
-						</Notice>
-					) }
-					{ unsent
-						.filter(
-							( { isSending, reason } ) =>
-								! isSending && ( reason || ! isLoading )
-						)
-						.map( ( item ) => (
-							<UnsentEntry
-								key={ item.id }
-								item={ item }
-								labels={ labels }
-								onRestore={ () => restore( item ) }
-							/>
-						) ) }
-					<EntryForm
-						key={ formKey }
-						value={ draft }
-						onChange={ ( changes ) =>
-							setDraft( ( current ) => ( {
-								...current,
-								...changes,
-							} ) )
-						}
-						onSubmit={ publish }
-						label={ __( 'New entry', 'gaffr' ) }
-						submitLabel={ __( 'Publish Entry', 'gaffr' ) }
-						isBusy={ isPublishing }
-						labels={ labels }
-						teams={ teams }
-						lineups={ lineups }
-						contentRef={ contentRef }
-					/>
-				</div>
+				{ isInPattern && (
+					<Notice status="info" isDismissible={ false }>
+						{ __(
+							'This live blog is in a synced pattern. To publish entries, select the pattern and choose Detach in its Options menu.',
+							'gaffr'
+						) }
+					</Notice>
+				) }
+				{ ! isInPattern && (
+					<div className="gaffr-liveblog__composer">
+						{ formError && (
+							<Notice
+								status="error"
+								onRemove={ () => setFormError( '' ) }
+							>
+								{ formError }
+							</Notice>
+						) }
+						{ unsent
+							.filter(
+								( { isSending, reason } ) =>
+									! isSending && ( reason || ! isLoading )
+							)
+							.map( ( item ) => (
+								<UnsentEntry
+									key={ item.id }
+									item={ item }
+									labels={ labels }
+									onRestore={ () => restore( item ) }
+								/>
+							) ) }
+						<EntryForm
+							key={ formKey }
+							value={ draft }
+							onChange={ ( changes ) =>
+								setDraft( ( current ) => ( {
+									...current,
+									...changes,
+								} ) )
+							}
+							onSubmit={ publish }
+							label={ __( 'New entry', 'gaffr' ) }
+							submitLabel={ __( 'Publish Entry', 'gaffr' ) }
+							isBusy={ isPublishing }
+							labels={ labels }
+							teams={ teams }
+							lineups={ lineups }
+							contentRef={ contentRef }
+						/>
+					</div>
+				) }
 
 				{ isLoading && <Spinner /> }
 				{ ! isLoading && ! entries.length && ! error && (
@@ -989,6 +1021,14 @@ export default function Edit( {
 		( select ) => !! select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
 	);
+	const isPattern = useSelect( ( select ) => {
+		const editor = select( 'core/editor' );
+		return (
+			editor?.getCurrentPostType?.() === 'wp_block' &&
+			editor.getEditedPostAttribute( 'wp_pattern_sync_status' ) !==
+				'unsynced'
+		);
+	}, [] );
 	useLiveblogId( clientId, liveblogId, isPreview );
 	const blockProps = useBlockProps( { ref: useTabWithin() } );
 
@@ -1023,10 +1063,17 @@ export default function Edit( {
 				<Placeholder
 					icon={ liveblogIcon }
 					label={ __( 'Live Blog', 'gaffr' ) }
-					instructions={ __(
-						'Entries belong to a post or page. Open one in the editor to publish entries.',
-						'gaffr'
-					) }
+					instructions={
+						isPattern
+							? __(
+									'Entries belong to a post or page. In one that uses this synced pattern, detach the pattern to publish entries.',
+									'gaffr'
+								)
+							: __(
+									'Entries belong to a post or page. Open one in the editor to publish entries.',
+									'gaffr'
+								)
+					}
 				/>
 			) }
 		</div>

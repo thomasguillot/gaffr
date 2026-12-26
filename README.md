@@ -71,7 +71,7 @@ The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any re
 
 A deleted entry goes to the trash. That is how open pages learn that it is gone, and how **Recently Deleted** in the block can bring it back. WordPress empties the trash after 30 days. Deleting the post for good deletes its entries.
 
-A live blog in a synced pattern has separate entries on each page that shows the pattern.
+A live blog in a synced pattern has separate entries on each page that shows the pattern, but nobody can publish any: WordPress locks what is inside a synced pattern. The block says so in the editor. Detach the pattern in the post first. The entries it had there stay.
 
 ### Blocks that follow
 
