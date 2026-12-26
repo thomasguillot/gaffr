@@ -173,6 +173,16 @@ Filters how many seconds a shared cache may keep an answer to readers' pages. Ne
 
 In `includes/rest.php`.
 
+### `gaffr_updates_stale_if_error`
+
+Filters how many seconds longer a shared cache may use an answer while the site fails. A post that was unpublished just before stays readable as long.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$seconds` | `int` | Seconds. |
+
+In `includes/rest.php`.
+
 ## Actions
 
 ### `gaffr_entry_deleted`
@@ -227,7 +237,7 @@ In `includes/entries.php`.
 
 ### `gaffr_updates_changed`
 
-Fires when the answers of the updates route have changed, or when the post was published, unpublished or given a password. For hosts that purge a CDN.
+Fires when the answers of the updates route have changed, and when a post with a live blog was unpublished, given a password, edited or deleted. For hosts that purge a CDN.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
