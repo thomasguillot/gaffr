@@ -78,10 +78,11 @@
 	}
 
 	.gaffr-icon {
-		block-size: 1.25em;
+		block-size: 1.5em;
 		fill: currentcolor;
 		flex: none;
-		inline-size: 1.25em;
+		inline-size: 1.5em;
+		margin: -0.125em;
 	}
 
 	:focus-visible {
