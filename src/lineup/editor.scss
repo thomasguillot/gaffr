@@ -1,5 +1,19 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-lineup {
-	@include fields;
+	@include ui;
+
+	.gaffr-lineup__bench-title,
+	.gaffr-lineup__coach-label {
+
+		[data-rich-text-placeholder]::after {
+			opacity: 1;
+		}
+	}
+}
+
+.gaffr-lineup-popover form {
+	box-sizing: border-box;
+	inline-size: 280px;
+	padding: 16px;
 }

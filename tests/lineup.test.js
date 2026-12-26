@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getLines, getPlaces } from '../src/lineup/formation';
+import { fitPlayers, swapPlayers } from '../src/lineup/players';
 
 describe( 'lineup', () => {
 	it( 'puts a goalkeeper behind the formation', () => {
@@ -17,5 +18,29 @@ describe( 'lineup', () => {
 
 	it( 'finds room for more players than the formation has', () => {
 		expect( getPlaces( '1-1', false, 5 ) ).toHaveLength( 5 );
+	} );
+
+	it( 'drops empty places but no players when a formation gets smaller', () => {
+		const empty = { number: '', name: '', note: '' };
+		const players = [ { name: 'A' }, empty, { name: 'C' }, empty ];
+		expect( fitPlayers( players, 2 ) ).toEqual( players.slice( 0, 3 ) );
+		expect( fitPlayers( [ { name: 'A' } ], 2 ) ).toEqual( [
+			{ name: 'A' },
+			empty,
+		] );
+	} );
+
+	it( 'swaps the last player on the pitch with the first substitute', () => {
+		expect(
+			swapPlayers(
+				[ { name: 'A' }, { name: 'B' } ],
+				[ { name: 'C' } ],
+				1,
+				2
+			)
+		).toEqual( {
+			players: [ { name: 'A' }, { name: 'C' } ],
+			bench: [ { name: 'B' } ],
+		} );
 	} );
 } );

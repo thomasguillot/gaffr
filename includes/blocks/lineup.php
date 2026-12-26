@@ -26,14 +26,23 @@ function gaffr_place_players( $formation, $keeper, $players ) {
 	}
 	$lines = $lines ? $lines : array( max( 1, count( $players ) ) );
 
+	// Empty places left over from a larger formation.
+	$total = array_sum( $lines );
+	for ( $last = count( $players ) - 1; $last >= $total; $last-- ) {
+		if ( '' !== gaffr_field( $players[ $last ], 'number' ) . gaffr_field( $players[ $last ], 'name' ) . gaffr_field( $players[ $last ], 'note' ) ) {
+			break;
+		}
+		unset( $players[ $last ] );
+	}
+
 	// More players than places: the rest join the front line.
-	$lines[ count( $lines ) - 1 ] += max( 0, count( $players ) - array_sum( $lines ) );
+	$lines[ count( $lines ) - 1 ] += max( 0, count( $players ) - $total );
 
 	$placed = array();
-	$total  = count( $players );
+	$count  = count( $players );
 	$next   = 0;
 	foreach ( $lines as $line => $size ) {
-		for ( $place = 0; $place < $size && $next < $total; $place++ ) {
+		for ( $place = 0; $place < $size && $next < $count; $place++ ) {
 			$player      = $players[ $next++ ];
 			$player['x'] = round( 100 * ( $place + 0.5 ) / $size, 2 );
 			$player['y'] = count( $lines ) > 1 ? round( 90 - 80 * $line / ( count( $lines ) - 1 ), 2 ) : 50;
@@ -63,14 +72,15 @@ function gaffr_render_lineup_player( $player ) {
  * @return string
  */
 function gaffr_render_lineup( $attributes ) {
-	$has_name = static function ( $player ) {
+	$has_name  = static function ( $player ) {
 		return '' !== gaffr_field( $player, 'name' );
 	};
-	$team     = gaffr_field( $attributes, 'teamName' );
-	$players  = gaffr_place_players( $attributes['formation'], $attributes['hasKeeper'], gaffr_rows( $attributes, 'players' ) );
-	$players  = array_filter( $players, $has_name );
-	$bench    = array_filter( gaffr_rows( $attributes, 'bench' ), $has_name );
-	$coach    = gaffr_field( $attributes, 'coach' );
+	$team      = gaffr_field( $attributes, 'teamName' );
+	$formation = $attributes['formation'];
+	$players   = gaffr_place_players( $formation, $attributes['hasKeeper'], gaffr_rows( $attributes, 'players' ) );
+	$players   = array_filter( $players, $has_name );
+	$bench     = $attributes['showBench'] ? array_filter( gaffr_rows( $attributes, 'bench' ), $has_name ) : array();
+	$coach     = $attributes['showCoach'] ? gaffr_field( $attributes, 'coach' ) : '';
 	if ( ! $players && ! $bench ) {
 		return '';
 	}
@@ -97,7 +107,7 @@ function gaffr_render_lineup( $attributes ) {
 		'<div %1$s><div class="gaffr-lineup__header">%2$s%3$s</div>%4$s%5$s%6$s</div>',
 		get_block_wrapper_attributes( array( 'class' => 'has-pitch-' . sanitize_html_class( $attributes['pitch'] ) ) ),
 		gaffr_element( 'p', 'gaffr-lineup__team', $team ),
-		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $attributes['formation'] ) : '',
+		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $formation ) : '',
 		'' === $starters ? '' : sprintf(
 			'<div class="gaffr-lineup__pitch">%1$s<ol class="gaffr-lineup__players" role="list" aria-label="%2$s">%3$s</ol></div>',
 			$markings,

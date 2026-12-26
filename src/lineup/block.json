@@ -26,6 +26,14 @@
 			"type": "boolean",
 			"default": true
 		},
+		"showBench": {
+			"type": "boolean",
+			"default": true
+		},
+		"showCoach": {
+			"type": "boolean",
+			"default": true
+		},
 		"pitch": {
 			"type": "string",
 			"enum": [ "soccer", "plain", "none" ],

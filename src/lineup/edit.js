@@ -1,65 +1,67 @@
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
-	PanelBody,
-	SelectControl,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
-import { useEffect, useState } from '@wordpress/element';
-import { decodeEntities } from '@wordpress/html-entities';
+	store as blockEditorStore,
+	useBlockEditingMode,
+	useBlockProps,
+} from '@wordpress/block-editor';
+import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
+import { useSelect } from '@wordpress/data';
+import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { FORMATIONS, getLines, getPlaces } from './formation';
-import { Rows, Text } from '../shared/fields';
+import { getLines, getPlaces } from './formation';
+import {
+	fitBench,
+	fitPlayers,
+	insertSubstitute,
+	isEmptyPlayer,
+	swapPlayers,
+} from './players';
+import Settings from './settings';
+import { FormationMenu, PlayerMenu } from './toolbar';
+import { Text } from '../shared/text';
+import useActiveCell from '../shared/use-active-cell';
 import useTabWithin from '../shared/use-tab-within';
 
-const EMPTY = { number: '', name: '', note: '' };
+// Mirrors gaffr_minute() in includes/helpers.php.
+const withPrime = ( note ) => note.replace( /(\d)['’](?!\p{L})/gu, '$1′' );
 
-function PlayerFields( { player, update } ) {
+function PlayerFields( {
+	player,
+	place,
+	labels,
+	placeholder,
+	update,
+	onRemove,
+} ) {
+	const getProps = ( key ) => ( {
+		identifier: `player.${ place }.${ key }`,
+		'data-gaffr-player': place,
+		'data-gaffr-field': key,
+		label: labels[ key ],
+		value: player[ key ],
+		onChange: ( value ) => update( { [ key ]: value } ),
+		onRemove,
+	} );
 	return (
 		<>
 			<Text
+				{ ...getProps( 'number' ) }
 				className="gaffr-lineup__number"
-				label={ __( 'Number', 'gaffr' ) }
-				placeholder="0"
-				value={ player.number }
-				onChange={ ( number ) => update( { number } ) }
+				placeholder={ placeholder }
 			/>
 			<span className="gaffr-lineup__name">
 				<Text
-					label={ __( 'Name', 'gaffr' ) }
-					value={ player.name }
-					onChange={ ( name ) => update( { name } ) }
+					{ ...getProps( 'name' ) }
+					placeholder={ __( 'Name', 'gaffr' ) }
 				/>
 				{ player.note && (
 					<span className="gaffr-lineup__note">
-						{ ' ' + player.note }
+						{ ' ' + withPrime( player.note ) }
 					</span>
 				) }
 			</span>
 		</>
-	);
-}
-
-function Notes( { rows, onChange } ) {
-	return rows.map(
-		( player, index ) =>
-			player.name && (
-				<TextControl
-					__next40pxDefaultSize
-					key={ index }
-					label={ decodeEntities( player.name ) }
-					placeholder={ __( 'C, 65’', 'gaffr' ) }
-					value={ player.note ?? '' }
-					onChange={ ( note ) =>
-						onChange(
-							rows.map( ( row, current ) =>
-								current === index ? { ...row, note } : row
-							)
-						)
-					}
-				/>
-			)
 	);
 }
 
@@ -70,236 +72,321 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		hasKeeper,
 		showFormation,
 		pitch,
-		players,
-		bench,
 		benchLabel,
 		coach,
 		coachLabel,
 	} = attributes;
-	const [ isCustom, setIsCustom ] = useState(
-		! FORMATIONS.includes( formation )
+	// Previews leave out placeholders, so they show what the page prints.
+	const isPreview = useSelect(
+		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
+		[]
 	);
-	const [ custom, setCustom ] = useState( formation );
-	useEffect( () => setCustom( formation ), [ formation ] );
+	const showBench =
+		attributes.showBench && ( ! isPreview || attributes.bench.length > 0 );
+	const showCoach = attributes.showCoach && ( ! isPreview || !! coach );
+	const canEditBench = useBlockEditingMode() === 'default';
+	const { activeCell, setActiveCell, getCellProps } =
+		useActiveCell( isSelected );
+	const [ fieldToFocus, setFieldToFocus ] = useState( null );
+	const [ anchor, setAnchor ] = useState( null );
+	const wrapperRef = useRef();
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 
 	const size = getLines( formation, hasKeeper ).reduce(
 		( sum, count ) => sum + count,
 		0
 	);
-	const shown = [ ...players ];
-	while ( shown.length < Math.min( size, 30 ) ) {
-		shown.push( EMPTY );
-	}
-	const places = getPlaces( formation, hasKeeper, shown.length );
+	const players = fitPlayers( attributes.players, size );
+	const bench = fitBench( attributes.bench );
+	const places = getPlaces( formation, hasKeeper, players.length );
+	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
+	const swappable = showBench ? [ ...players, ...attributes.bench ] : players;
 
-	const setPlayer = ( index, changes ) =>
-		setAttributes( {
-			players: shown.map( ( player, current ) =>
+	useEffect( () => {
+		if ( ! fieldToFocus ) {
+			return;
+		}
+		const field = wrapperRef.current.querySelector( fieldToFocus );
+		if ( field ) {
+			placeCaretAtHorizontalEdge( field, true );
+		}
+		setFieldToFocus( null );
+	}, [ fieldToFocus ] );
+	const focusPlayer = ( place, field ) =>
+		setFieldToFocus(
+			`[data-gaffr-player="${ place }"][data-gaffr-field="${ field }"]`
+		);
+
+	const updatePlayer = ( place, changes ) => {
+		const update = ( list, index ) =>
+			list.map( ( player, current ) =>
 				current === index ? { ...player, ...changes } : player
+			);
+		setAttributes(
+			place < players.length
+				? { players: update( players, place ) }
+				: { bench: update( bench, place - players.length ) }
+		);
+	};
+	const addSubstitute = ( place ) => {
+		setAttributes( {
+			bench: insertSubstitute( bench, place - players.length + 1 ),
+		} );
+		focusPlayer( place + 1, 'number' );
+	};
+	const removeSubstitute = ( place ) => {
+		setAttributes( {
+			bench: bench.filter(
+				( player, index ) => index !== place - players.length
 			),
 		} );
+		focusPlayer( Math.max( players.length, place - 1 ), 'name' );
+	};
+
+	const onBeforeInput = useEvent( ( event ) => {
+		const { gaffrPlayer } = event.target.dataset ?? {};
+		if ( ! gaffrPlayer || event.inputType !== 'insertParagraph' ) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const place = Number( gaffrPlayer );
+		if ( place >= players.length && canEditBench ) {
+			addSubstitute( place );
+		} else if ( place + 1 < everyone.length ) {
+			focusPlayer( place + 1, 'number' );
+		}
+	} );
+
+	const ref = useMergeRefs( [
+		wrapperRef,
+		useTabWithin(),
+		useRefEffect( ( node ) => {
+			node.addEventListener( 'beforeinput', onBeforeInput, true );
+			return () =>
+				node.removeEventListener( 'beforeinput', onBeforeInput, true );
+		}, [] ),
+	] );
+	const blockProps = useBlockProps( {
+		ref,
+		className: 'has-pitch-' + pitch,
+	} );
+
+	const activePlayer = everyone[ activeCell ];
+	const isSubstitute = activeCell >= players.length;
+	const getItemProps = ( place ) => ( {
+		...getCellProps( place ),
+		ref: place === activeCell ? setAnchor : undefined,
+	} );
 
 	return (
-		<div
-			{ ...useBlockProps( {
-				ref: useTabWithin(),
-				className: 'has-pitch-' + pitch,
-			} ) }
-		>
-			<InspectorControls>
-				<PanelBody title={ __( 'Formation', 'gaffr' ) }>
-					<SelectControl
-						__next40pxDefaultSize
-						label={ __( 'Formation', 'gaffr' ) }
-						value={ isCustom ? 'custom' : formation }
-						options={ [
-							...FORMATIONS.map( ( value ) => ( {
-								value,
-								label: value,
-							} ) ),
-							{
-								value: 'custom',
-								label: __( 'Custom', 'gaffr' ),
-							},
-						] }
-						onChange={ ( value ) => {
-							setIsCustom( value === 'custom' );
-							if ( value !== 'custom' ) {
-								setAttributes( { formation: value } );
-							}
-						} }
-					/>
-					{ isCustom && (
-						<TextControl
-							__next40pxDefaultSize
-							label={ __( 'Players per line', 'gaffr' ) }
-							help={ sprintf(
-								/* translators: %s: example formation. */
-								__(
-									'From the back to the front, separated by hyphens: %s.',
-									'gaffr'
-								),
-								'2-1-2'
-							) }
-							value={ custom }
-							onChange={ ( value ) => {
-								setCustom( value );
-								if (
-									/^\d{1,2}(-\d{1,2}){0,6}$/.test( value )
-								) {
-									setAttributes( { formation: value } );
-								}
-							} }
-						/>
-					) }
-					<ToggleControl
-						label={ __( 'First player stands alone', 'gaffr' ) }
-						help={ __(
-							'For a goalkeeper, who is not part of the formation numbers.',
-							'gaffr'
-						) }
-						checked={ hasKeeper }
-						onChange={ set( 'hasKeeper' ) }
-					/>
-					<ToggleControl
-						label={ __( 'Show the formation', 'gaffr' ) }
-						checked={ showFormation }
-						onChange={ set( 'showFormation' ) }
-					/>
-					<SelectControl
-						__next40pxDefaultSize
-						label={ __( 'Pitch', 'gaffr' ) }
-						help={ __(
-							'On small screens the players are always a list.',
-							'gaffr'
-						) }
-						value={ pitch }
-						options={ [
-							{
-								value: 'soccer',
-								label: __( 'Soccer markings', 'gaffr' ),
-							},
-							{
-								value: 'plain',
-								label: __( 'No markings', 'gaffr' ),
-							},
-							{
-								value: 'none',
-								label: __( 'Plain list', 'gaffr' ),
-							},
-						] }
-						onChange={ set( 'pitch' ) }
-					/>
-				</PanelBody>
-				<PanelBody
-					title={ __( 'Player notes', 'gaffr' ) }
-					initialOpen={ false }
-				>
-					<p>
-						{ __(
-							'A short note after the name, such as C for the captain or the minute of a substitution.',
-							'gaffr'
-						) }
-					</p>
-					<Notes rows={ players } onChange={ set( 'players' ) } />
-					<Notes rows={ bench } onChange={ set( 'bench' ) } />
-				</PanelBody>
-			</InspectorControls>
-
-			<div className="gaffr-lineup__header">
-				<Text
-					tagName="p"
-					className="gaffr-lineup__team"
-					label={ __( 'Team', 'gaffr' ) }
-					value={ teamName }
-					onChange={ set( 'teamName' ) }
+		<>
+			{ canEditBench && (
+				<FormationMenu
+					value={ formation }
+					onChange={ set( 'formation' ) }
 				/>
-				{ showFormation && (
-					<p className="gaffr-lineup__formation">{ formation }</p>
-				) }
-			</div>
-			<div className="gaffr-lineup__pitch">
-				{ pitch === 'soccer' && (
-					<svg
-						className="gaffr-lineup__markings"
-						viewBox="0 0 300 380"
-						preserveAspectRatio="none"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.5"
-						aria-hidden="true"
-						focusable="false"
-					>
-						<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0" />
-						<circle cx="150" cy="190" r="38" />
-					</svg>
-				) }
-				<ol
-					className="gaffr-lineup__players"
-					aria-label={ __( 'Starting lineup', 'gaffr' ) }
+			) }
+			{ activePlayer && canEditBench && (
+				<PlayerMenu
+					player={ activePlayer }
+					previous={
+						swappable[ activeCell ] && swappable[ activeCell - 1 ]
+					}
+					next={ swappable[ activeCell + 1 ] }
+					onSwap={ ( offset ) => {
+						const swapped = swapPlayers(
+							players,
+							attributes.bench,
+							activeCell,
+							activeCell + offset
+						);
+						setAttributes( swapped );
+						setActiveCell( activeCell + offset );
+					} }
+					onNote={ ( note ) => updatePlayer( activeCell, { note } ) }
+					onAdd={
+						isSubstitute ? () => addSubstitute( activeCell ) : null
+					}
+					onRemove={
+						isSubstitute && attributes.bench.length
+							? () => removeSubstitute( activeCell )
+							: null
+					}
+					anchor={ anchor }
+				/>
+			) }
+			<Settings
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+			/>
+			<div { ...blockProps }>
+				<div
+					className="gaffr-lineup__header"
+					{ ...getCellProps( 'header' ) }
 				>
-					{ shown.map( ( player, index ) => (
-						<li
-							key={ index }
-							className="gaffr-lineup__player"
-							style={ {
-								'--gaffr-x': places[ index ].x + '%',
-								'--gaffr-y': places[ index ].y + '%',
-							} }
-						>
-							<PlayerFields
-								player={ player }
-								update={ ( changes ) =>
-									setPlayer( index, changes )
-								}
-							/>
-						</li>
-					) ) }
-				</ol>
-			</div>
-			{ ( isSelected || bench.length > 0 ) && (
-				<div className="gaffr-lineup__bench">
 					<Text
+						identifier="teamName"
 						tagName="p"
-						className="gaffr-lineup__bench-title"
-						label={ __( 'Bench', 'gaffr' ) }
-						value={ benchLabel }
-						onChange={ set( 'benchLabel' ) }
+						className="gaffr-lineup__team"
+						label={ __( 'Team', 'gaffr' ) }
+						value={ teamName }
+						onChange={ set( 'teamName' ) }
 					/>
-					<Rows
-						className="gaffr-lineup__substitutes"
-						rows={ bench }
-						onChange={ set( 'bench' ) }
-						newRow={ EMPTY }
-						addLabel={ __( 'Add Substitute', 'gaffr' ) }
-						isActive={ isSelected }
-						itemProps={ () => ( {
-							className: 'gaffr-lineup__substitute',
-						} ) }
-					>
-						{ ( player, update ) => (
-							<PlayerFields player={ player } update={ update } />
-						) }
-					</Rows>
+					{ showFormation && (
+						<p className="gaffr-lineup__formation">{ formation }</p>
+					) }
 				</div>
-			) }
-			{ ( isSelected || coach ) && (
-				<p className="gaffr-lineup__coach">
-					<Text
-						className="gaffr-lineup__coach-label"
-						label={ __( 'Label for the coach', 'gaffr' ) }
-						placeholder={ __( 'Coach', 'gaffr' ) }
-						value={ coachLabel }
-						onChange={ set( 'coachLabel' ) }
-					/>{ ' ' }
-					<Text
-						label={ __( 'Coach’s name', 'gaffr' ) }
-						value={ coach }
-						onChange={ set( 'coach' ) }
-					/>
-				</p>
-			) }
-		</div>
+				<div className="gaffr-lineup__pitch">
+					{ pitch === 'soccer' && (
+						<svg
+							className="gaffr-lineup__markings"
+							viewBox="0 0 300 380"
+							preserveAspectRatio="none"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.5"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0" />
+							<circle cx="150" cy="190" r="38" />
+						</svg>
+					) }
+					<ol
+						className="gaffr-lineup__players"
+						aria-label={ __( 'Starting lineup', 'gaffr' ) }
+					>
+						{ players.map( ( player, index ) => (
+							<li
+								key={ index }
+								className="gaffr-lineup__player"
+								style={ {
+									'--gaffr-x': places[ index ].x + '%',
+									'--gaffr-y': places[ index ].y + '%',
+								} }
+								{ ...getItemProps( index ) }
+							>
+								<PlayerFields
+									player={ player }
+									place={ index }
+									labels={ {
+										number: sprintf(
+											/* translators: %d: place in the lineup. */
+											__( 'Player %d: number', 'gaffr' ),
+											index + 1
+										),
+										name: sprintf(
+											/* translators: %d: place in the lineup. */
+											__( 'Player %d: name', 'gaffr' ),
+											index + 1
+										),
+									} }
+									placeholder={ String( index + 1 ) }
+									update={ ( changes ) =>
+										updatePlayer( index, changes )
+									}
+								/>
+							</li>
+						) ) }
+					</ol>
+				</div>
+				{ showBench && (
+					<div className="gaffr-lineup__bench">
+						<div { ...getCellProps( 'bench' ) }>
+							<Text
+								identifier="benchLabel"
+								tagName="p"
+								className="gaffr-lineup__bench-title"
+								label={ __(
+									'Heading for substitutes',
+									'gaffr'
+								) }
+								placeholder={ __( 'Bench', 'gaffr' ) }
+								value={
+									benchLabel ||
+									( isPreview ? __( 'Bench', 'gaffr' ) : '' )
+								}
+								onChange={ set( 'benchLabel' ) }
+							/>
+						</div>
+						<ul className="gaffr-lineup__substitutes">
+							{ bench.map( ( player, index ) => {
+								const place = players.length + index;
+								return (
+									<li
+										key={ index }
+										className="gaffr-lineup__substitute"
+										{ ...getItemProps( place ) }
+									>
+										<PlayerFields
+											player={ player }
+											place={ place }
+											labels={ {
+												number: sprintf(
+													/* translators: %d: place on the bench. */
+													__(
+														'Substitute %d: number',
+														'gaffr'
+													),
+													index + 1
+												),
+												name: sprintf(
+													/* translators: %d: place on the bench. */
+													__(
+														'Substitute %d: name',
+														'gaffr'
+													),
+													index + 1
+												),
+											} }
+											placeholder={ String( place + 1 ) }
+											update={ ( changes ) =>
+												updatePlayer( place, changes )
+											}
+											onRemove={
+												canEditBench &&
+												bench.length > 1 &&
+												isEmptyPlayer( player )
+													? () =>
+															removeSubstitute(
+																place
+															)
+													: undefined
+											}
+										/>
+									</li>
+								);
+							} ) }
+						</ul>
+					</div>
+				) }
+				{ showCoach && (
+					<p
+						className="gaffr-lineup__coach"
+						{ ...getCellProps( 'coach' ) }
+					>
+						<Text
+							identifier="coachLabel"
+							className="gaffr-lineup__coach-label"
+							label={ __( 'Label for the coach', 'gaffr' ) }
+							placeholder={ __( 'Coach', 'gaffr' ) }
+							value={
+								coachLabel ||
+								( isPreview ? __( 'Coach', 'gaffr' ) : '' )
+							}
+							onChange={ set( 'coachLabel' ) }
+						/>{ ' ' }
+						<Text
+							identifier="coach"
+							label={ __( 'Coach’s name', 'gaffr' ) }
+							placeholder={ __( 'Name', 'gaffr' ) }
+							value={ coach }
+							onChange={ set( 'coach' ) }
+						/>
+					</p>
+				) }
+			</div>
+		</>
 	);
 }

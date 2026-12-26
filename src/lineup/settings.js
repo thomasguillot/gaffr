@@ -1,0 +1,63 @@
+import { SelectControl, ToggleControl } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+
+import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+
+export default function Settings( { attributes, setAttributes } ) {
+	const toggles = [
+		[
+			'hasKeeper',
+			__( 'Goalkeeper stands alone', 'gaffr' ),
+			__(
+				'The first player is not part of the formation numbers.',
+				'gaffr'
+			),
+		],
+		[ 'showFormation', __( 'Show formation', 'gaffr' ) ],
+		[ 'showBench', __( 'Show substitutes', 'gaffr' ) ],
+		[ 'showCoach', __( 'Show coach', 'gaffr' ) ],
+	];
+	return (
+		<SettingsPanel
+			attributes={ attributes }
+			setAttributes={ setAttributes }
+		>
+			{ toggles.map( ( [ attribute, label, help ] ) => (
+				<SettingsItem
+					key={ attribute }
+					attribute={ attribute }
+					label={ label }
+				>
+					<ToggleControl
+						label={ label }
+						help={ help }
+						checked={ attributes[ attribute ] }
+						onChange={ ( value ) =>
+							setAttributes( { [ attribute ]: value } )
+						}
+					/>
+				</SettingsItem>
+			) ) }
+			<SettingsItem attribute="pitch" label={ __( 'Pitch', 'gaffr' ) }>
+				<SelectControl
+					__next40pxDefaultSize
+					label={ __( 'Pitch', 'gaffr' ) }
+					help={ __(
+						'On small screens the players are always a list.',
+						'gaffr'
+					) }
+					value={ attributes.pitch }
+					options={ [
+						{
+							value: 'soccer',
+							label: __( 'Soccer markings', 'gaffr' ),
+						},
+						{ value: 'plain', label: __( 'No markings', 'gaffr' ) },
+						{ value: 'none', label: __( 'Plain list', 'gaffr' ) },
+					] }
+					onChange={ ( pitch ) => setAttributes( { pitch } ) }
+				/>
+			</SettingsItem>
+		</SettingsPanel>
+	);
+}
