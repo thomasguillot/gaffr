@@ -49,8 +49,8 @@ const setup = () =>
 	$make( 'goals', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-goals-0001' ) . $follow( 'timeline', array() ) );
 	gaffr_update_state( $r['posts']['goals'], 'e2e-goals-0001', array( 'status' => 'live' ) );
 	$make( 'start', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-start-0001' ) . $follow( 'timeline', array() ) );
-	$make( 'focus', $block( 'e2e-focus-0001' ) );
-	foreach ( array( 'First', 'Second' ) as $i => $name ) {
+	$make( 'focus', $block( 'e2e-focus-0001', array( 'perPage' => 2 ) ) );
+	foreach ( array( 1 => 'First', 2 => 'Second', 0 => 'Oldest' ) as $i => $name ) {
 		$r['focus'][] = gaffr_save_entry( $r['posts']['focus'], 'e2e-focus-0001', array( 'content' => $name . ' <a href="https://example.org/' . $i . '">link</a>', 'pinned' => true, 'date' => time() - 600 + $i ) )['id'];
 	}
 	gaffr_update_state( $r['posts']['focus'], 'e2e-focus-0001', array( 'status' => 'live' ) );
@@ -1680,7 +1680,7 @@ await run( async () => {
 		const focused = await getFocus();
 		check( label, focused.includes( expected ), focused );
 	};
-	const [ firstEntry, secondEntry ] = focus;
+	const [ firstEntry, secondEntry, hiddenEntry ] = focus;
 	const edit = ( id, text ) => () =>
 		save( posts.focus, 'e2e-focus-0001', { content: text }, id );
 	const firstItem = keyboard.locator( '#gaffr-entry-' + firstEntry );
@@ -1689,16 +1689,16 @@ await run( async () => {
 		'An edit keeps the focus on the same link',
 		edit(
 			firstEntry,
-			'New words <a href="https://example.org/0">link</a>'
+			'New words <a href="https://example.org/1">link</a>'
 		),
-		'https://example.org/0'
+		'https://example.org/1'
 	);
 	await checkFocus(
 		'Without the link, the focus goes to its entry',
 		edit( firstEntry, 'No link' ),
 		'gaffr-entry-' + firstEntry
 	);
-	await keyboard.locator( '.gaffr-liveblog__key-event a' ).first().focus();
+	await keyboard.locator( '.gaffr-liveblog__key-event a' ).nth( 1 ).focus();
 	await checkFocus(
 		'New key events keep the focus on the same one',
 		edit( secondEntry, 'Another text' ),
@@ -1714,8 +1714,13 @@ await run( async () => {
 				', true );'
 		);
 	await checkFocus(
-		'When its entry is deleted, the focus goes to the next one',
+		'When the last entry in view is deleted, the focus goes to the one that takes its place',
 		remove( firstEntry ),
+		'gaffr-entry-' + hiddenEntry
+	);
+	await checkFocus(
+		'Without a next one, it goes to the one before',
+		remove( hiddenEntry ),
 		'gaffr-entry-' + secondEntry
 	);
 	await checkFocus(

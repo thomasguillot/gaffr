@@ -131,13 +131,18 @@ function setUp( root ) {
 		const targets = change();
 		const isLost = ! focused?.isConnected || container.hidden;
 		if ( hadFocus && isLost ) {
+			// An entry that takes the place of a deleted one can still be hidden.
+			updateVisibility();
 			moveFocus( targets, focused.href );
 		}
 	}
 
 	function moveFocus( targets, href ) {
 		const target = targets.find(
-			( element ) => element && ! element.hidden
+			( element ) =>
+				element &&
+				! element.hidden &&
+				! element.classList.contains( 'is-beyond' )
 		);
 		const link = Array.from( target.querySelectorAll( 'a' ) ).find(
 			( element ) => element.href === href
@@ -157,7 +162,7 @@ function setUp( root ) {
 				existing.remove();
 				insertInOrder( element, entry );
 			}
-			return [ element ];
+			return [ element, root ];
 		} );
 	}
 
