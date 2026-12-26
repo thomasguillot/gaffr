@@ -20,6 +20,25 @@ describe( 'standings', () => {
 		expect( getNamedZones( unnamed )[ 0 ].label ).toBe( 'Promotion' );
 	} );
 
+	it( 'keeps a column that is not in the paste with its team, and a zone with its position', () => {
+		const rows = [
+			{ team: 'Reds', points: '9', 'rugby-bonus': '5', zone: 'zone-1' },
+			{ team: 'Blues', points: '8', 'rugby-bonus': '2' },
+		];
+		const cells = [
+			[ 'Team', 'P', 'Pts' ],
+			[ 'Blues', '3', '12' ],
+			[ 'Greens', '3', '9' ],
+		];
+		const [ first, second ] = fillRows( rows, cells );
+		expect( first ).toMatchObject( {
+			team: 'Blues',
+			'rugby-bonus': '2',
+			zone: 'zone-1',
+		} );
+		expect( second[ 'rugby-bonus' ] ).toBeUndefined();
+	} );
+
 	it( 'pastes a table of another sport by its headings, or in the order of its columns', () => {
 		const allColumns = [
 			[ 'played', 'P', 'Played' ],

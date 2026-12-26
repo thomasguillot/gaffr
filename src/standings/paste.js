@@ -293,8 +293,9 @@ export function fillRows(
 			const row = rows[ start + offset ] ?? {};
 			const team = escapeHTML( values.team );
 			const known = rows.find( ( item ) => item.team === team );
-			const { crest, highlight } = known ?? ( row.team ? {} : row );
-			fill( offset, { ...row, crest, highlight }, values );
+			// The zone belongs to the position, and all else to the team.
+			const own = known ?? ( row.team ? {} : row );
+			fill( offset, { ...own, zone: row.zone }, values );
 		} );
 		return next;
 	}
