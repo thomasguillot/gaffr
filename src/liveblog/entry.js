@@ -278,8 +278,7 @@ export default function Entry( {
 	}
 
 	const hint = getHint( entry, teams, lineups );
-	const time =
-		timeFormat === 'clock' || ! entry.minute ? entry.clock : entry.minute;
+	const time = timeFormat === 'clock' ? entry.clock : entry.label;
 
 	return (
 		<li

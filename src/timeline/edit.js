@@ -235,7 +235,7 @@ function KeyEvents( {
 							}
 						>
 							<span className="gaffr-timeline__minute">
-								{ toPrime( event.minute || event.clock ) }
+								{ toPrime( event.label ) }
 							</span>
 							<div className="gaffr-timeline__body">
 								<KindChip
@@ -298,7 +298,7 @@ export default function Edit( props ) {
 	useKeepWhenRemoved( followedId, ids, () => {
 		const events = ( keyEvents.events ?? [] ).map( ( event ) =>
 			createBlock( EVENT, {
-				minute: escapeHTML( event.minute || event.clock ),
+				minute: escapeHTML( event.label ),
 				kind: event.kind,
 				side: event.team,
 				text: escapeHTML( toText( event.content ) || event.player ),

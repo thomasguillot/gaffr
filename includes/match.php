@@ -55,6 +55,20 @@ function gaffr_match_minute( $minute ) {
 }
 
 /**
+ * Get the minute of an entry to show, or the time it was published.
+ *
+ * @param array  $entry Entry. See gaffr_prepare_entry().
+ * @param string $time  "label" for the minute, "clock" for the time.
+ * @return string Unescaped text.
+ */
+function gaffr_get_time_label( $entry, $time = 'label' ) {
+	if ( 'clock' === $time || '' === $entry['minute'] ) {
+		return wp_date( get_option( 'time_format' ), $entry['date'] );
+	}
+	return gaffr_parse_minute( $entry['minute'] ) ? gaffr_match_minute( $entry['minute'] ) : $entry['minute'];
+}
+
+/**
  * Put entries in the order of play, which is not always the order they were
  * published in.
  *

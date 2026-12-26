@@ -388,6 +388,17 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A minute typed without its prime has one everywhere on the page.
+	 */
+	public function test_minute_has_a_prime_everywhere() {
+		$this->goal();
+		$poll = $this->poll();
+		foreach ( array( $poll['entries'][0]['html'], $poll['keyEvents'], $poll['timeline'] ) as $html ) {
+			$this->assertStringContainsString( '>13&#8242;<', $html );
+		}
+	}
+
+	/**
 	 * A value set by hand replaces the counted one for that field, until it is
 	 * emptied. Another field is not touched.
 	 */

@@ -34,8 +34,7 @@ function gaffr_render_entry( $entry, $options ) {
 		$classes[] = 'is-pinned';
 	}
 
-	$clock  = wp_date( get_option( 'time_format' ), $entry['date'] );
-	$label  = 'clock' === $options['time'] || '' === $entry['minute'] ? $clock : $entry['minute'];
+	$label  = gaffr_get_time_label( $entry, $options['time'] );
 	$chip   = $options['kinds'] ? gaffr_render_chip( $entry['kind'], $options['labels'] ) : '';
 	$pinned = $entry['pinned'] ? '<span class="gaffr-liveblog__pin">' . gaffr_icon( 'star' ) . '<span class="gaffr-visually-hidden">' . esc_html__( 'Key event', 'gaffr' ) . '</span></span>' : '';
 	$image  = $entry['image'] ? wp_get_attachment_image( $entry['image'], 'large', false, array( 'class' => 'gaffr-liveblog__image' ) ) : '';
@@ -83,7 +82,7 @@ function gaffr_render_key_events( $post_id, $liveblog_id, $options ) {
 		)
 	);
 	foreach ( $entries as $entry ) {
-		$label  = 'clock' === $options['time'] || '' === $entry['minute'] ? wp_date( get_option( 'time_format' ), $entry['date'] ) : $entry['minute'];
+		$label  = gaffr_get_time_label( $entry, $options['time'] );
 		$text   = trim( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ) );
 		$text   = '' === $text ? gaffr_kind_label( $entry['kind'], $options['labels'] ) : wp_trim_words( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ), 10 );
 		$items .= sprintf(

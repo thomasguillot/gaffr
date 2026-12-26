@@ -493,7 +493,8 @@ function gaffr_rest_get_liveblog( $request ) {
  */
 function gaffr_rest_editor_entry( $entry ) {
 	$entry['content']  = gaffr_kses_entry( $entry['content'] );
-	$entry['clock']    = wp_date( get_option( 'time_format' ), $entry['date'] );
+	$entry['label']    = gaffr_get_time_label( $entry );
+	$entry['clock']    = gaffr_get_time_label( $entry, 'clock' );
 	$entry['mark']     = gaffr_get_player_event( $entry );
 	$entry['marks']    = gaffr_get_entry_player_events( $entry );
 	$entry['summary']  = '' === $entry['content'] ? gaffr_describe_players( $entry ) : '';

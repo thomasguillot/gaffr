@@ -7,7 +7,7 @@ import { getKindLabel } from '../shared/kinds';
 const textOf = ( entry ) => entry.content || escapeHTML( entry.player );
 
 const timeOf = ( entry, timeFormat ) =>
-	timeFormat === 'clock' || ! entry.minute ? entry.clock : entry.minute;
+	timeFormat === 'clock' ? entry.clock : entry.label;
 
 /**
  * Turn entries into core blocks: a heading and a list for the key events, then

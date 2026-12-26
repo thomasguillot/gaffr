@@ -20,7 +20,7 @@ function gaffr_get_timeline_events( $post_id, $liveblog_id ) {
 	$events = array();
 	foreach ( gaffr_get_key_entries( $post_id, $liveblog_id ) as $entry ) {
 		$events[] = array(
-			'minute' => '' === $entry['minute'] ? wp_date( get_option( 'time_format' ), $entry['date'] ) : $entry['minute'],
+			'minute' => gaffr_get_time_label( $entry ),
 			'kind'   => $entry['kind'],
 			'text'   => str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ),
 			'side'   => $entry['team'],
@@ -42,6 +42,7 @@ function gaffr_get_timeline_events( $post_id, $liveblog_id ) {
  */
 function gaffr_render_timeline_event( $event, $labels, $home = '', $away = '', $is_block = false ) {
 	$minute = gaffr_field( $event, 'minute' );
+	$minute = gaffr_parse_minute( $minute ) ? gaffr_match_minute( $minute ) : $minute;
 	$text   = gaffr_field( $event, 'text' );
 	$side   = isset( $event['side'] ) && in_array( $event['side'], array( 'home', 'away' ), true ) ? $event['side'] : 'none';
 	$chip   = gaffr_render_chip( isset( $event['kind'] ) ? $event['kind'] : '', $labels );
