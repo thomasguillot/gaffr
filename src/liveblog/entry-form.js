@@ -134,9 +134,21 @@ export default function EntryForm( {
 		const pinned =
 			isNew && ( isGoal || value.kind === 'goal' )
 				? isGoal
-				: value.pinned;
+				: value.pinned || ( isGoal && !! value.team );
 		onChange( { kind, pinned } );
 	};
+
+	const changeTeam = ( team = '' ) =>
+		onChange( {
+			team,
+			// A goal that did not count until now belongs there as well.
+			pinned:
+				value.pinned ||
+				( !! onCancel &&
+					value.kind === 'goal' &&
+					! value.team &&
+					!! team ),
+		} );
 
 	const isSubstitution = value.kind === 'substitution';
 	const suggestions = getSuggestions( value, teams, lineups );
@@ -236,9 +248,7 @@ export default function EntryForm( {
 							hideLabelFromVision
 							label={ __( 'Team', 'gaffr' ) }
 							value={ value.team || undefined }
-							onChange={ ( team ) =>
-								onChange( { team: team ?? '' } )
-							}
+							onChange={ changeTeam }
 						>
 							<ToggleGroupControlOption
 								value="home"
