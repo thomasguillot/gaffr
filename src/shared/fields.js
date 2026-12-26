@@ -114,6 +114,8 @@ export function ImageField( { value, onChange, className, label, isActive } ) {
  * @param {string}   props.className    Class of the list.
  * @param {Object}   props.itemProps    Function that returns props for a row.
  * @param {boolean}  props.hasAddButton Whether to show the button that adds a row.
+ * @param {Object}   props.fallbackRef  Ref to focus when no row is left and there
+ *                                      is no such button. Optional.
  */
 export function Rows( {
 	rows,
@@ -128,6 +130,7 @@ export function Rows( {
 	className,
 	itemProps = () => ( {} ),
 	hasAddButton = true,
+	fallbackRef,
 } ) {
 	const listRef = useRef();
 	const addRef = useRef();
@@ -138,10 +141,13 @@ export function Rows( {
 			return;
 		}
 		const row = listRef.current?.children[ focus.index ];
-		const target = row?.querySelector( focus.selector ) ?? addRef.current;
+		const target =
+			row?.querySelector( focus.selector ) ??
+			addRef.current ??
+			fallbackRef?.current;
 		target?.focus();
 		setFocus( null );
-	}, [ focus ] );
+	}, [ focus, fallbackRef ] );
 
 	const update = ( index, changes ) =>
 		onChange(

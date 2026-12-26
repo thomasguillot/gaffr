@@ -6,6 +6,7 @@ import {
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
+import { useRef } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 
 import { sortRows } from './sort';
@@ -33,6 +34,7 @@ const getColumns = () => [
 
 export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const { caption, rows, labels, hiddenColumns, zones } = attributes;
+	const addRef = useRef();
 	const allColumns = getColumns();
 	const columns = allColumns.filter(
 		( [ key ] ) => ! hiddenColumns.includes( key )
@@ -168,6 +170,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						itemAs="tr"
 						actionsAs="td"
 						hasAddButton={ false }
+						fallbackRef={ addRef }
 						rows={ rows }
 						onChange={ ( value ) =>
 							setAttributes( { rows: value } )
@@ -201,6 +204,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			{ isSelected && (
 				<div className="gaffr-standings__tools">
 					<Button
+						ref={ addRef }
 						size="compact"
 						variant="secondary"
 						onClick={ ( event ) => {
