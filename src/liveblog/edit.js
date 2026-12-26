@@ -380,7 +380,10 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 						onSave={ ( value ) =>
 							updateState( { labels: value } ).then(
 								() => true,
-								fail
+								( failure ) => {
+									fail( failure );
+									return false;
+								}
 							)
 						}
 					/>
