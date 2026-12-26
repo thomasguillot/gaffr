@@ -175,7 +175,7 @@ For everything inside a block, set custom properties. The plugin reads these and
 
 | Variable | Default | Used for |
 | --- | --- | --- |
-| `--gaffr-accent` | Preset `accent`, `accent-1`, `primary`, then the text color | Pinned entries, home bars, player number. |
+| `--gaffr-accent` | Preset `accent`, `accent-1`, `primary`, then the text color | Home bars. Also pinned entries and the player number, but only when set: their default is the text color. |
 | `--gaffr-ink` | The text color | Text. |
 | `--gaffr-muted` | Text color at 88% | Secondary text. |
 | `--gaffr-surface` | Text color at 5% | Panels, chips, the pitch, highlighted rows. |
