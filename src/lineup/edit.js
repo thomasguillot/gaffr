@@ -6,11 +6,13 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useMemo, useRef, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 
 import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
+import { readTypedMarks, setMarks, typeMarks } from './marks';
+import PlayerMarks from './player-marks';
 import {
 	fitBench,
 	fitPlayers,
@@ -21,13 +23,127 @@ import {
 	toggleCaptain,
 } from './players';
 import Settings from './settings';
-import { FormationMenu, PlayerMenu } from './toolbar';
+import { FormationMenu, PlayerMenu, SideMenu } from './toolbar';
 import variations from './variations';
+import {
+	getLineupFollowedId,
+	useKeepWhenRemoved,
+	useLineups,
+	useTeams,
+} from '../shared/follow';
 import { lineupIcon } from '../shared/icons';
+import {
+	countMarks,
+	getPlayers,
+	getTypedMarks,
+	toText,
+} from '../shared/lineups';
+import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
 import useFocusAfterRender from '../shared/use-focus-after-render';
+import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
+
+const NO_MARKS = getTypedMarks();
+// Only what is counted is needed, not the entries.
+const getArgs = () => ( {
+	since: Math.floor( Date.now() / 1000 ),
+	counted: 1,
+} );
+
+/**
+ * Get the goals and cards of a lineup, entered by hand or from the live blog.
+ *
+ * @param {Object}   props               Props of the block.
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Changes them.
+ * @param {string}   props.clientId      Client ID of the block.
+ * @param {Object}   props.context       Block context.
+ */
+function useMarks( { attributes, setAttributes, clientId, context } ) {
+	const ids = useLiveblogIds();
+	const followedId = context.postId
+		? getLineupFollowedId( attributes, ids )
+		: '';
+	const { data } = useLiveblogData( context.postId, followedId, getArgs );
+	const side =
+		useLineups( followedId ).find(
+			( lineup ) => lineup.clientId === clientId
+		)?.side ?? attributes.side;
+	const teams = useTeams( followedId );
+	const marks = useMemo(
+		() =>
+			followedId
+				? countMarks(
+						data?.players ?? [],
+						side,
+						getPlayers( attributes ).map( ( player ) =>
+							toText( player?.name )
+						)
+					)
+				: readTypedMarks( attributes ),
+		[ followedId, data, side, attributes ]
+	);
+
+	const latestAttributes = useRef();
+	latestAttributes.current = attributes;
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+	useKeepWhenRemoved( followedId, ids, ( left ) => {
+		const change = ( changes ) => {
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( changes );
+		};
+		const typed = data
+			? {
+					...typeMarks( attributes, marks ),
+					source: left.length ? 'manual' : '',
+					liveblogId: '',
+				}
+			: { liveblogId: followedId };
+		change( typed );
+		return () => {
+			const keys = Object.keys( typed );
+			if (
+				keys.every(
+					( key ) => latestAttributes.current[ key ] === typed[ key ]
+				)
+			) {
+				change(
+					Object.fromEntries(
+						keys.map( ( key ) => [ key, attributes[ key ] ] )
+					)
+				);
+			}
+		};
+	} );
+
+	return {
+		ids,
+		followedId,
+		isLinked: ids.includes( followedId ),
+		side,
+		teams,
+		marks,
+		setSource: ( id ) =>
+			setAttributes(
+				id
+					? {
+							...typeMarks( attributes, {} ),
+							source: '',
+							// The first one needs no link, and stays the choice when the
+							// live blog is replaced by another.
+							liveblogId: id === ids[ 0 ] ? '' : id,
+						}
+					: {
+							...typeMarks( attributes, marks ),
+							source: 'manual',
+							liveblogId: '',
+						}
+			),
+	};
+}
 
 // Mirrors gaffr_minute() in includes/helpers.php.
 const withPrime = ( note ) => note.replace( /(\d)['’](?!\p{L})/gu, '$1′' );
@@ -36,6 +152,7 @@ function PlayerFields( {
 	player,
 	place,
 	isCaptain,
+	marks,
 	labels,
 	placeholder,
 	update,
@@ -85,11 +202,13 @@ function PlayerFields( {
 					</span>
 				) }
 			</span>
+			<PlayerMarks marks={ marks } />
 		</>
 	);
 }
 
-export default function Edit( { attributes, setAttributes, isSelected } ) {
+export default function Edit( props ) {
+	const { attributes, setAttributes, isSelected } = props;
 	const {
 		teamName,
 		hasKeeper,
@@ -109,6 +228,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const showCoach = attributes.showCoach && ( ! isPreview || !! coach );
 	const formation = attributes.formation || DEFAULT_FORMATION;
 	const canEditBench = useBlockEditingMode() === 'default';
+	const { ids, followedId, isLinked, side, teams, marks, setSource } =
+		useMarks( props );
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
 	const [ anchor, setAnchor ] = useState( null );
@@ -124,6 +245,12 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const places = getPlaces( formation, hasKeeper, players.length );
 	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
 	const captain = getCaptain( everyone );
+	const getMarks = ( place ) =>
+		marks[
+			place < players.length
+				? place
+				: place - players.length + attributes.players.length
+		] ?? NO_MARKS;
 	const swappable = showBench ? [ ...players, ...attributes.bench ] : players;
 
 	const focusPlayer = ( place, field ) =>
@@ -131,10 +258,10 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			`[data-gaffr-player="${ place }"][data-gaffr-field="${ field }"]`
 		);
 
-	const updatePlayer = ( place, changes ) => {
+	const changePlayer = ( place, change ) => {
 		const update = ( list, index ) =>
 			list.map( ( player, current ) =>
-				current === index ? { ...player, ...changes } : player
+				current === index ? change( player ) : player
 			);
 		setAttributes(
 			place < players.length
@@ -142,6 +269,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				: { bench: update( bench, place - players.length ) }
 		);
 	};
+	const updatePlayer = ( place, changes ) =>
+		changePlayer( place, ( player ) => ( { ...player, ...changes } ) );
 	const addSubstitute = ( place ) => {
 		setAttributes( {
 			bench: insertSubstitute( bench, place - players.length + 1 ),
@@ -224,6 +353,19 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					onChange={ set( 'formation' ) }
 				/>
 			) }
+			{ canEditBench && (
+				<SourceMenu
+					value={ isLinked ? followedId : '' }
+					onChange={ setSource }
+				/>
+			) }
+			{ canEditBench && isLinked && (
+				<SideMenu
+					value={ side }
+					teams={ teams }
+					onChange={ set( 'side' ) }
+				/>
+			) }
 			{ activePlayer && canEditBench && (
 				<PlayerMenu
 					player={ activePlayer }
@@ -252,6 +394,18 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						)
 					}
 					onNote={ ( note ) => updatePlayer( activeCell, { note } ) }
+					marks={ getMarks( activeCell ) }
+					onMarks={ ( next ) =>
+						changePlayer( activeCell, ( player ) =>
+							setMarks( player, next )
+						)
+					}
+					isFollowing={ !! followedId }
+					onSource={
+						ids.length
+							? () => setSource( followedId ? '' : ids[ 0 ] )
+							: null
+					}
 					onAdd={
 						isSubstitute ? () => addSubstitute( activeCell ) : null
 					}
@@ -284,6 +438,14 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						<p className="gaffr-lineup__formation">{ formation }</p>
 					) }
 				</div>
+				{ isLinked && ! side && ! isPreview && (
+					<p className="gaffr-lineup__hint">
+						{ __(
+							'To show the goals and cards of the live blog, choose Home or Away in the toolbar.',
+							'gaffr'
+						) }
+					</p>
+				) }
 				<div className="gaffr-lineup__pitch">
 					{ pitch === 'soccer' && (
 						<svg
@@ -318,6 +480,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									player={ player }
 									place={ index }
 									isCaptain={ index === captain }
+									marks={ getMarks( index ) }
 									labels={ {
 										number: sprintf(
 											/* translators: %d: place in the lineup. */
@@ -371,6 +534,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 											player={ player }
 											place={ place }
 											isCaptain={ place === captain }
+											marks={ getMarks( place ) }
 											labels={ {
 												number: sprintf(
 													/* translators: %d: place on the bench. */

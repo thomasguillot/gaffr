@@ -1,12 +1,20 @@
 import { speak } from '@wordpress/a11y';
 import { BlockControls } from '@wordpress/block-editor';
 import {
+	Button,
+	Flex,
+	FlexBlock,
 	MenuGroup,
 	MenuItem,
 	Popover,
+	SelectControl,
 	TextControl,
 	ToolbarButton,
 	ToolbarGroup,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalNumberControl as NumberControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -22,18 +30,20 @@ import {
 
 import { FORMATIONS } from './formation';
 import { captainIcon } from './icons';
+import { describeMarks } from './marks';
 import ChoiceMenu from '../shared/choice-menu';
+import { getKindIcon } from '../shared/kinds';
+import { hasMarks } from '../shared/lineups';
 
-function FieldPopover( { anchor, onClose, variant, ...props } ) {
+function FormPopover( { offset = 12, onClose, children, ...props } ) {
 	return (
 		<Popover
 			className="gaffr-lineup-popover"
 			placement="bottom"
-			anchor={ anchor }
-			offset={ 12 }
-			variant={ variant }
+			offset={ offset }
 			onClose={ onClose }
 			shift
+			{ ...props }
 		>
 			<form
 				onSubmit={ ( event ) => {
@@ -41,9 +51,187 @@ function FieldPopover( { anchor, onClose, variant, ...props } ) {
 					onClose();
 				} }
 			>
-				<TextControl __next40pxDefaultSize { ...props } />
+				{ children }
 			</form>
 		</Popover>
+	);
+}
+
+function FieldPopover( { anchor, onClose, variant, ...props } ) {
+	return (
+		<FormPopover anchor={ anchor } onClose={ onClose } variant={ variant }>
+			<TextControl __next40pxDefaultSize { ...props } />
+		</FormPopover>
+	);
+}
+
+/**
+ * Enters the goals and card of a player, or shows those of the live blog.
+ *
+ * @param {Object}        props
+ * @param {Element}       props.anchor      Element of the player.
+ * @param {Function}      props.onClose     Closes the popover.
+ * @param {Object}        props.marks       Goals, own goals and card.
+ * @param {Function}      props.onChange    Called with the new marks.
+ * @param {boolean}       props.isFollowing Whether they come from the live blog.
+ * @param {Function|null} props.onSource    Changes between the two. Null without a
+ *                                          live blog in the post.
+ */
+function MarksPopover( {
+	anchor,
+	onClose,
+	marks,
+	onChange,
+	isFollowing,
+	onSource,
+} ) {
+	const getNumber = ( key, label ) => (
+		<FlexBlock>
+			<NumberControl
+				__next40pxDefaultSize
+				label={ label }
+				min={ 0 }
+				max={ 99 }
+				spinControls="custom"
+				value={ marks[ key ] }
+				onChange={ ( value ) =>
+					onChange( {
+						...marks,
+						[ key ]: Math.min( 99, parseInt( value, 10 ) || 0 ),
+					} )
+				}
+			/>
+		</FlexBlock>
+	);
+	return (
+		// Below the goals and cards on the pitch, which change with it.
+		<FormPopover anchor={ anchor } onClose={ onClose } offset={ 32 }>
+			<VStack spacing={ 4 } alignment="stretch">
+				{ isFollowing ? (
+					<div>
+						<p>
+							{ hasMarks( marks )
+								? sprintf(
+										/* translators: %s: such as "2 goals, yellow card". */
+										__(
+											'From the live blog: %s.',
+											'gaffr'
+										),
+										describeMarks( marks )
+									)
+								: __(
+										'No goals or cards in the live blog.',
+										'gaffr'
+									) }
+						</p>
+						<p className="gaffr-lineup-popover__help">
+							{ __(
+								'If you enter them manually, this lineup no longer follows the live blog.',
+								'gaffr'
+							) }
+						</p>
+					</div>
+				) : (
+					<>
+						<Flex gap={ 3 }>
+							{ getNumber( 'goals', __( 'Goals', 'gaffr' ) ) }
+							{ getNumber(
+								'ownGoals',
+								__( 'Own goals', 'gaffr' )
+							) }
+						</Flex>
+						<SelectControl
+							__next40pxDefaultSize
+							label={ __( 'Card', 'gaffr' ) }
+							value={ marks.card }
+							options={ [
+								{ value: '', label: __( 'None', 'gaffr' ) },
+								{
+									value: 'yellow',
+									label: __( 'Yellow card', 'gaffr' ),
+								},
+								{
+									value: 'second-yellow',
+									label: __( 'Second yellow card', 'gaffr' ),
+								},
+								{
+									value: 'red',
+									label: __( 'Red card', 'gaffr' ),
+								},
+								{
+									value: 'yellow-red',
+									label: __(
+										'Yellow card and red card',
+										'gaffr'
+									),
+								},
+							] }
+							onChange={ ( card ) =>
+								onChange( { ...marks, card } )
+							}
+						/>
+					</>
+				) }
+				{ onSource && (
+					<div>
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							onClick={ () => {
+								onSource();
+								speak(
+									isFollowing
+										? __( 'Entered manually.', 'gaffr' )
+										: __(
+												'The lineup follows the live blog.',
+												'gaffr'
+											)
+								);
+							} }
+						>
+							{ isFollowing
+								? __( 'Enter Manually', 'gaffr' )
+								: __( 'Use Live Blog', 'gaffr' ) }
+						</Button>
+					</div>
+				) }
+			</VStack>
+		</FormPopover>
+	);
+}
+
+/**
+ * Corrects which team of the live blog a lineup is.
+ *
+ * @param {Object}   props
+ * @param {string}   props.value    "home", "away", or an empty string.
+ * @param {?Object}  props.teams    Names for home and away.
+ * @param {Function} props.onChange Called with the new side.
+ */
+export function SideMenu( { value, teams, onChange } ) {
+	const labels = {
+		home: __( 'Home', 'gaffr' ),
+		away: __( 'Away', 'gaffr' ),
+	};
+	return (
+		<BlockControls group="block">
+			<ChoiceMenu
+				text={ labels[ value ] ?? __( 'Side', 'gaffr' ) }
+				label={ __( 'Change side', 'gaffr' ) }
+				value={ value }
+				choices={ Object.entries( labels ).map(
+					( [ side, label ] ) => ( {
+						value: side,
+						label,
+						info:
+							teams?.[ side ] === label
+								? undefined
+								: teams?.[ side ],
+					} )
+				) }
+				onChange={ onChange }
+			/>
+		</BlockControls>
 	);
 }
 
@@ -120,16 +308,20 @@ export function FormationMenu( { value, onChange } ) {
  * Acts on the player that has focus.
  *
  * @param {Object}        props
- * @param {Object}        props.player    Player.
- * @param {boolean}       props.isCaptain Whether the player is the captain.
- * @param {Object|null}   props.previous  Player to swap with, if any.
- * @param {Object|null}   props.next      Player to swap with, if any.
- * @param {Function}      props.onSwap    Called with -1 or 1.
- * @param {Function}      props.onCaptain Gives or takes the captaincy.
- * @param {Function}      props.onNote    Called with the new note.
- * @param {Function|null} props.onAdd     Adds a substitute after this one.
- * @param {Function|null} props.onRemove  Removes this substitute.
- * @param {Element}       props.anchor    Element of the player.
+ * @param {Object}        props.player      Player.
+ * @param {boolean}       props.isCaptain   Whether the player is the captain.
+ * @param {Object|null}   props.previous    Player to swap with, if any.
+ * @param {Object|null}   props.next        Player to swap with, if any.
+ * @param {Function}      props.onSwap      Called with -1 or 1.
+ * @param {Function}      props.onCaptain   Gives or takes the captaincy.
+ * @param {Function}      props.onNote      Called with the new note.
+ * @param {Object}        props.marks       Goals, own goals and card.
+ * @param {Function}      props.onMarks     Called with the new ones.
+ * @param {boolean}       props.isFollowing Whether they come from the live blog.
+ * @param {Function|null} props.onSource    See MarksPopover().
+ * @param {Function|null} props.onAdd       Adds a substitute after this one.
+ * @param {Function|null} props.onRemove    Removes this substitute.
+ * @param {Element}       props.anchor      Element of the player.
  */
 export function PlayerMenu( {
 	player,
@@ -139,11 +331,21 @@ export function PlayerMenu( {
 	onSwap,
 	onCaptain,
 	onNote,
+	marks,
+	onMarks,
+	isFollowing,
+	onSource,
 	onAdd,
 	onRemove,
 	anchor,
 } ) {
-	const [ isNoteOpen, setIsNoteOpen ] = useState( false );
+	const [ openPopover, setOpenPopover ] = useState( '' );
+	const closePopover = () => setOpenPopover( '' );
+	const getToggleProps = ( name ) => ( {
+		'aria-haspopup': 'dialog',
+		'aria-expanded': openPopover === name,
+		onClick: () => setOpenPopover( openPopover === name ? '' : name ),
+	} );
 	const swap = ( offset, other ) => {
 		onSwap( offset );
 		speak(
@@ -197,15 +399,18 @@ export function PlayerMenu( {
 						onClick={ toggleCaptain }
 					/>
 					<ToolbarButton
+						icon={ getKindIcon( 'goal' ) }
+						label={ __( 'Goals and cards', 'gaffr' ) }
+						{ ...getToggleProps( 'marks' ) }
+					/>
+					<ToolbarButton
 						icon={ comment }
 						label={
 							player.note
 								? __( 'Edit note', 'gaffr' )
 								: __( 'Add note', 'gaffr' )
 						}
-						aria-haspopup="dialog"
-						aria-expanded={ isNoteOpen }
-						onClick={ () => setIsNoteOpen( ! isNoteOpen ) }
+						{ ...getToggleProps( 'note' ) }
 					/>
 				</ToolbarGroup>
 				{ onAdd && (
@@ -228,10 +433,20 @@ export function PlayerMenu( {
 					</ToolbarGroup>
 				) }
 			</BlockControls>
-			{ isNoteOpen && (
+			{ openPopover === 'marks' && (
+				<MarksPopover
+					anchor={ anchor }
+					onClose={ closePopover }
+					marks={ marks }
+					onChange={ onMarks }
+					isFollowing={ isFollowing }
+					onSource={ onSource }
+				/>
+			) }
+			{ openPopover === 'note' && (
 				<FieldPopover
 					anchor={ anchor }
-					onClose={ () => setIsNoteOpen( false ) }
+					onClose={ closePopover }
 					label={ __( 'Note', 'gaffr' ) }
 					help={ __(
 						'Such as the minute of a substitution.',

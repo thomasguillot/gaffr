@@ -10,10 +10,30 @@
 			color: inherit;
 		}
 	}
+
+	.gaffr-lineup__mark-icon {
+		display: contents;
+	}
+
+	.gaffr-lineup__hint {
+		color: var(--_muted);
+		font-size: 13px;
+		margin-block-start: 4px;
+	}
 }
 
 .gaffr-lineup-popover form {
 	box-sizing: border-box;
 	inline-size: 280px;
 	padding: 16px;
+
+	p {
+		margin: 0;
+	}
+
+	.gaffr-lineup-popover__help {
+		color: #757575;
+		font-size: 12px;
+		margin-block-start: 8px;
+	}
 }

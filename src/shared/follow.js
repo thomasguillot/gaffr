@@ -1,8 +1,9 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
-import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
+
+import { getLineupSides, getPlayers, hasTypedMarks, toText } from './lineups';
 
 /**
  * Sent on the window after a change to a live blog, so that what follows it does
@@ -19,23 +20,26 @@ export const CHANGE_EVENT = 'gaffr-liveblog-changed';
  * @return {string[]} Live blog IDs.
  */
 export function getLiveblogIds( select ) {
-	const { getBlocksByName, getBlockAttributes, getBlockParentsByBlockName } =
-		select( blockEditorStore );
-	const hasTemplate = getBlocksByName( 'core/post-content' ).length > 0;
-	return getBlocksByName( 'gaffr/liveblog' )
-		.filter(
-			( clientId ) =>
-				! hasTemplate ||
-				getBlockParentsByBlockName( clientId, 'core/post-content' )
-					.length
-		)
+	const { getBlockAttributes } = select( blockEditorStore );
+	return getBlocksInPost( select, 'gaffr/liveblog' )
 		.map( ( clientId ) => getBlockAttributes( clientId )?.liveblogId )
 		.filter( Boolean );
 }
 
+function getBlocksInPost( select, name ) {
+	const { getBlocksByName, getBlockParentsByBlockName } =
+		select( blockEditorStore );
+	const hasTemplate = getBlocksByName( 'core/post-content' ).length > 0;
+	return getBlocksByName( name ).filter(
+		( clientId ) =>
+			! hasTemplate ||
+			getBlockParentsByBlockName( clientId, 'core/post-content' ).length
+	);
+}
+
 /**
- * Get the live blog that a scoreboard or timeline follows. Without a choice that
- * is the first one in the post.
+ * Get the live blog that a scoreboard, timeline or lineup follows. Without a
+ * choice that is the first one in the post.
  *
  * Mirrors gaffr_get_followed_id() in PHP.
  *
@@ -49,51 +53,116 @@ export const getFollowedId = ( attributes, ids ) =>
 		: attributes.liveblogId || ids[ 0 ] || '';
 
 /**
+ * Get the live blog that a lineup follows. Goals and cards entered by hand stay
+ * until the live blog is chosen over them.
+ *
+ * Mirrors gaffr_get_lineup_followed_id() in PHP.
+ *
+ * @param {Object}   attributes Block attributes.
+ * @param {string[]} ids        Live blogs in the post.
+ * @return {string} Live blog ID, or an empty string.
+ */
+export const getLineupFollowedId = ( attributes, ids ) =>
+	hasTypedMarks( attributes ) ? '' : getFollowedId( attributes, ids );
+
+function getBoardNames( select, liveblogId ) {
+	const { getBlocksByName, getBlockAttributes, getBlockCount } =
+		select( blockEditorStore );
+	const ids = getLiveblogIds( select );
+	const follows = ( clientId ) =>
+		getFollowedId( getBlockAttributes( clientId ), ids ) === liveblogId;
+	const board =
+		getBlocksByName( 'gaffr/scoreboard' ).find( follows ) ??
+		getBlocksByName( 'gaffr/timeline' ).find(
+			( clientId ) =>
+				follows( clientId ) &&
+				( getBlockAttributes( clientId ).source === 'liveblog' ||
+					! getBlockCount( clientId ) )
+		);
+	if ( ! board ) {
+		return null;
+	}
+	const { homeName, awayName } = getBlockAttributes( board );
+	return [ toText( homeName ), toText( awayName ) ];
+}
+
+function getLineups( select, liveblogId ) {
+	const { getBlockAttributes } = select( blockEditorStore );
+	const ids = getLiveblogIds( select );
+	const lineups = getBlocksInPost( select, 'gaffr/lineup' )
+		.map( ( clientId ) => {
+			const attributes = getBlockAttributes( clientId );
+			const followedId = getLineupFollowedId( attributes, ids );
+			return { clientId, attributes, followedId };
+		} )
+		.filter( ( { followedId } ) =>
+			[ '', liveblogId ].includes( followedId )
+		);
+	const sides = getLineupSides(
+		lineups.map( ( { attributes } ) => attributes ),
+		getBoardNames( select, liveblogId ) ?? [ '', '' ]
+	);
+	return lineups.map( ( { clientId, attributes, followedId }, index ) => ( {
+		clientId,
+		side: sides[ index ],
+		team: toText( attributes.teamName ),
+		names: getPlayers( attributes ).map( ( player ) =>
+			toText( player?.name )
+		),
+		isFollowing: followedId !== '',
+	} ) );
+}
+
+/**
+ * Get the lineups in the post, without those that follow another live blog.
+ *
+ * Mirrors gaffr_get_lineups() in PHP.
+ *
+ * @param {string} liveblogId Live blog ID.
+ * @return {Object[]} Lineups: clientId, side, team, names and isFollowing.
+ */
+export function useLineups( liveblogId ) {
+	// As text, which stays the same between renders.
+	const lineups = useSelect(
+		( select ) =>
+			liveblogId
+				? JSON.stringify( getLineups( select, liveblogId ) )
+				: '[]',
+		[ liveblogId ]
+	);
+	return useMemo( () => JSON.parse( lineups ), [ lineups ] );
+}
+
+/**
  * Get the team names for a live blog, from the scoreboard that follows it, or
- * else the timeline.
+ * else the timeline, and what they leave empty from the lineups.
  *
  * @param {string} liveblogId Live blog ID.
  * @return {?{home: string, away: string}} Names, or null when nothing follows it.
  */
 export function useTeams( liveblogId ) {
-	// As text, which stays the same between renders.
+	const lineups = useLineups( liveblogId );
 	const names = useSelect(
-		( select ) => {
-			const { getBlocksByName, getBlockAttributes, getBlockCount } =
-				select( blockEditorStore );
-			const ids = getLiveblogIds( select );
-			const follows = ( clientId ) =>
-				getFollowedId( getBlockAttributes( clientId ), ids ) ===
-				liveblogId;
-			const follower =
-				getBlocksByName( 'gaffr/scoreboard' ).find( follows ) ??
-				getBlocksByName( 'gaffr/timeline' ).find(
-					( clientId ) =>
-						follows( clientId ) &&
-						( getBlockAttributes( clientId ).source ===
-							'liveblog' ||
-							! getBlockCount( clientId ) )
-				);
-			if ( ! liveblogId || ! follower ) {
-				return '';
-			}
-			const { homeName, awayName } = getBlockAttributes( follower );
-			return JSON.stringify( [ homeName, awayName ] );
-		},
+		( select ) =>
+			liveblogId
+				? JSON.stringify( getBoardNames( select, liveblogId ) )
+				: 'null',
 		[ liveblogId ]
 	);
 	return useMemo( () => {
-		if ( ! names ) {
+		const board = JSON.parse( names );
+		const following = lineups.filter( ( { isFollowing } ) => isFollowing );
+		if ( ! board && ! following.length ) {
 			return null;
 		}
-		const [ home, away ] = JSON.parse( names ).map( ( name ) =>
-			decodeEntities( name ).trim()
-		);
+		const [ home, away ] = board ?? [];
+		const findTeam = ( key ) =>
+			following.find( ( { side, team } ) => side === key && team )?.team;
 		return {
-			home: home || __( 'Home', 'gaffr' ),
-			away: away || __( 'Away', 'gaffr' ),
+			home: home || findTeam( 'home' ) || __( 'Home', 'gaffr' ),
+			away: away || findTeam( 'away' ) || __( 'Away', 'gaffr' ),
 		};
-	}, [ names ] );
+	}, [ names, lineups ] );
 }
 
 /**
