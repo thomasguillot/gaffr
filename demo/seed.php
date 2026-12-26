@@ -191,7 +191,7 @@ function gaffr_demo_players( $lines, $captain = '' ) {
 /**
  * Get the entries of the live match.
  *
- * @return array[] Minute, kind, text, whether it is pinned, minutes before now, team and player.
+ * @return array[] Minute, kind, text, whether it is pinned, minutes before now, team, player and the player who goes off.
  */
 function gaffr_demo_entries() {
 	return array(
@@ -212,12 +212,13 @@ function gaffr_demo_entries() {
 		array( '', 'update', 'Half-time numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
 		array( "46'", 'kick-off', 'Back under way. No changes.', false, 21 ),
 		array( "49'", '', 'Marrowby drives forward from the back and draws a foul. The home crowd wakes up.', false, 18 ),
-		array( "52'", 'substitution', 'Tarrow Bay change first: Kestrelby on, Sorrelund off.', false, 15, 'home', 'Kestrelby' ),
+		array( "52'", 'substitution', 'Tarrow Bay change first: Kestrelby on, Sorrelund off.', false, 15, 'home', 'Kestrelby', 'Sorrelund' ),
 		array( "55'", '', 'Kestrelby is straight into it, crossing low for Pellwick. Inches away.', false, 12 ),
 		array( "58'", 'goal', '<strong>Tarrow Bay 2–1 Lantern Falls.</strong> Kestrelby, six minutes after coming on. She picks up a loose ball, takes one touch and buries it.', true, 9, 'home', 'Kestrelby' ),
 		array( "60'", '', 'Lantern Falls push both fullbacks up. This is wide open now.', false, 7 ),
 		array( "62'", 'yellow-card', 'Thornquay stops a break and knows it.', false, 5, 'away', 'Thornquay' ),
-		array( "64'", 'substitution', 'Double change for the visitors: Wrenfield and Osterby on, Duskwell and Quenby off.', false, 3, 'away' ),
+		array( "64'", 'substitution', 'The first of a double change for the visitors.', false, 4, 'away', 'Wrenfield', 'Duskwell' ),
+		array( "64'", 'substitution', '', false, 3, 'away', 'Osterby', 'Quenby' ),
 		array( "65'", '', 'Brisgrove saves with his legs. Wrenfield had a clear sight of goal.', false, 2 ),
 		array( "67'", '', 'Tarrow Bay slow it down and take the ball to the corner. Early for that, but the crowd approves.', false, 1 ),
 	);
@@ -326,19 +327,20 @@ function gaffr_demo_seed_live_match() {
 
 	$now = time();
 	foreach ( gaffr_demo_entries() as $row ) {
-		list( $minute, $kind, $text, $pinned, $ago, $team, $player ) = array_pad( $row, 7, '' );
+		list( $minute, $kind, $text, $pinned, $ago, $team, $player, $off ) = array_pad( $row, 8, '' );
 
 		$entry = gaffr_save_entry(
 			$post_id,
 			$liveblog_id,
 			array(
-				'minute'  => $minute,
-				'kind'    => $kind,
-				'content' => $text,
-				'pinned'  => $pinned,
-				'team'    => $team,
-				'player'  => $player,
-				'date'    => $now - $ago * MINUTE_IN_SECONDS,
+				'minute'    => $minute,
+				'kind'      => $kind,
+				'content'   => $text,
+				'pinned'    => $pinned,
+				'team'      => $team,
+				'player'    => $player,
+				'playerOff' => $off,
+				'date'      => $now - $ago * MINUTE_IN_SECONDS,
 			)
 		);
 		if ( is_wp_error( $entry ) ) {

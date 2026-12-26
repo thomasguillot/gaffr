@@ -16,7 +16,7 @@ In a Docker environment, replace `<container>` with the container name:
 docker exec <container> sh -c "cd /var/www/html && wp plugin activate gaffr --allow-root && wp eval-file wp-content/plugins/gaffr/demo/seed.php --allow-root"
 ```
 
-It is safe to run again. Pages and posts are matched by slug and updated, and the live blog goes back to its 25 entries, with times counted back from now.
+It is safe to run again. Pages and posts are matched by slug and updated, and the live blog goes back to its 26 entries, with times counted back from now.
 
 ## Watch it update
 
@@ -43,7 +43,7 @@ npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mou
 | Page | URL | Shows |
 | --- | --- | --- |
 | Home | `/` | Tonight's scoreboard and a short table. |
-| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 25 entries, a scoreboard, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
+| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 26 entries, a scoreboard, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
 | Report | `/port-sable-dunmarrow-report/` | A finished match, with a timeline typed by hand. |
 | Table | `/table/` | The full standings and two form guides. |
 | Player | `/player/` | A player card. |
