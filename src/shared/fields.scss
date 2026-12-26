@@ -3,14 +3,6 @@
 @mixin fields {
 	@include ui;
 
-	.gaffr-chip__icon {
-		display: contents;
-	}
-
-	[contenteditable] {
-		min-inline-size: 1ch;
-	}
-
 	.gaffr-rows__actions {
 		display: inline-flex;
 		flex: none;

@@ -13,6 +13,14 @@
 
 @mixin ui {
 
+	.gaffr-chip__icon {
+		display: contents;
+	}
+
+	[contenteditable] {
+		min-inline-size: 1ch;
+	}
+
 	.gaffr-ui,
 	.components-notice,
 	.components-placeholder {

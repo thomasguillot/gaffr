@@ -1,36 +1,10 @@
-import {
-	MediaUpload,
-	MediaUploadCheck,
-	RichText,
-} from '@wordpress/block-editor';
+import { MediaUpload, MediaUploadCheck } from '@wordpress/block-editor';
 import { Button } from '@wordpress/components';
-import { useInstanceId } from '@wordpress/compose';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronUp, closeSmall, plus } from '@wordpress/icons';
 
-/**
- * A plain-text field edited where it is shown.
- *
- * @param {Object} props
- * @param {string} props.label       Accessible name.
- * @param {string} props.placeholder Placeholder. The label by default.
- */
-export function Text( { label, placeholder = label, ...props } ) {
-	const id = useInstanceId( Text, 'gaffr-text' );
-	return (
-		<RichText
-			identifier={ id }
-			tagName="span"
-			allowedFormats={ [] }
-			withoutInteractiveFormatting
-			disableLineBreaks
-			aria-label={ label }
-			placeholder={ placeholder }
-			{ ...props }
-		/>
-	);
-}
+export { Text } from './text';
 
 /**
  * An image picked from the media library.

@@ -1,24 +1,9 @@
-import { store as blockEditorStore } from '@wordpress/block-editor';
 import { SelectControl } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 
-/**
- * Get the IDs of the live blogs in the post.
- *
- * @return {string[]} Live blog IDs.
- */
-export function useLiveblogIds() {
-	const ids = useSelect( ( select ) => {
-		const { getBlocksByName, getBlockAttributes } =
-			select( blockEditorStore );
-		return getBlocksByName( 'gaffr/liveblog' )
-			.map( ( id ) => getBlockAttributes( id )?.liveblogId )
-			.filter( Boolean )
-			.join();
-	}, [] );
-	return ids ? ids.split( ',' ) : [];
-}
+import { useLiveblogIds } from './source-menu';
+
+export { useLiveblogIds };
 
 /**
  * Picks a live blog for a block to follow.

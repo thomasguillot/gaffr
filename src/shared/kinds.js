@@ -1,3 +1,6 @@
+import { tag } from '@wordpress/icons';
+import { G, SVG } from '@wordpress/primitives';
+
 /**
  * Entry kinds, printed by gaffr_editor_data() in PHP.
  */
@@ -39,5 +42,28 @@ export function KindChip( { slug, labels } ) {
 				{ getKindLabel( slug, labels ) }
 			</span>
 		</span>
+	);
+}
+
+/**
+ * Get a kind's icon for a toolbar button or a menu.
+ *
+ * @param {string} slug Kind slug.
+ * @return {Element} The icon, or a tag for no kind or an unknown one.
+ */
+export function getKindIcon( slug ) {
+	const kind = getKinds().find( ( item ) => item.slug === slug );
+	if ( ! kind?.icon ) {
+		return tag;
+	}
+	return (
+		<SVG viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+			<G
+				dangerouslySetInnerHTML={ {
+					// The class would size the icon with the text around it.
+					__html: kind.icon.replace( / class="[^"]*"/, '' ),
+				} }
+			/>
+		</SVG>
 	);
 }
