@@ -10,8 +10,17 @@ registerBlockType( metadata.name, {
 	icon,
 	edit: Edit,
 	save: () => null,
-	__experimentalLabel: ( { minute, kind, text } ) =>
-		decodeEntities(
-			[ minute, getKindLabel( kind ), text ].filter( Boolean ).join( ' ' )
-		),
+	__experimentalLabel: ( { metadata: meta, ...event }, { context } ) => {
+		if ( context === 'visual' ) {
+			return undefined;
+		}
+		return (
+			( context !== 'accessibility' && meta?.name ) ||
+			decodeEntities(
+				[ event.minute, getKindLabel( event.kind ), event.text ]
+					.filter( Boolean )
+					.join( ' ' )
+			)
+		);
+	},
 } );

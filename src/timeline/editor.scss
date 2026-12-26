@@ -2,4 +2,46 @@
 
 .wp-block-gaffr-timeline {
 	@include ui;
+
+	.rich-text:focus-visible {
+		outline: none;
+	}
+
+	&.has-no-sides > div + .gaffr-timeline__events:not(:empty) {
+		margin-block-start: 1em;
+	}
+
+	.block-list-appender {
+		inset-block: 100% auto;
+	}
+
+	.gaffr-timeline__event--none .gaffr-chip + .gaffr-timeline__text:has([data-rich-text-placeholder]) {
+		flex: 1 1 0;
+		margin-block: -0.5em;
+		overflow: hidden;
+		text-align: start;
+		text-overflow: ellipsis;
+		white-space: nowrap !important;
+	}
+}
+
+@container (width >= 480px) {
+
+	.wp-block-gaffr-timeline.has-sides .gaffr-timeline__event--none .gaffr-chip + .gaffr-timeline__text:has([data-rich-text-placeholder]) {
+		flex: none;
+		inline-size: 8em;
+		margin-inline-end: -8.5em;
+	}
+}
+
+@container (width < 480px) {
+
+	.wp-block-gaffr-timeline.has-sides .gaffr-timeline__sides {
+		display: grid;
+		gap: 1em;
+	}
+
+	.wp-block-gaffr-timeline .gaffr-timeline__side:first-child {
+		text-align: start;
+	}
 }

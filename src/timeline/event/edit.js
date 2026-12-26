@@ -1,6 +1,7 @@
 import { BlockControls, useBlockProps } from '@wordpress/block-editor';
 import { ToolbarDropdownMenu } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
+import { __, isRTL } from '@wordpress/i18n';
 import { justifyCenter, justifyLeft, justifyRight } from '@wordpress/icons';
 
 import { KindChip } from '../../shared/kinds';
@@ -8,9 +9,17 @@ import { Text, useRemoveWhenEmpty } from '../../shared/text';
 import { TypeMenu } from '../../shared/type-menu';
 
 const getSides = () => [
-	{ value: 'home', title: __( 'Home team', 'gaffr' ), icon: justifyLeft },
+	{
+		value: 'home',
+		title: __( 'Home team', 'gaffr' ),
+		icon: isRTL() ? justifyRight : justifyLeft,
+	},
 	{ value: '', title: __( 'Both teams', 'gaffr' ), icon: justifyCenter },
-	{ value: 'away', title: __( 'Away team', 'gaffr' ), icon: justifyRight },
+	{
+		value: 'away',
+		title: __( 'Away team', 'gaffr' ),
+		icon: isRTL() ? justifyLeft : justifyRight,
+	},
 ];
 
 export default function Edit( {
@@ -18,9 +27,14 @@ export default function Edit( {
 	setAttributes,
 	clientId,
 	context,
+	isSelected,
 } ) {
 	const { minute, kind, side, text } = attributes;
 	const labels = context[ 'gaffr/kindLabels' ];
+	const team =
+		side === 'home'
+			? context[ 'gaffr/homeName' ] || __( 'Home', 'gaffr' )
+			: context[ 'gaffr/awayName' ] || __( 'Away', 'gaffr' );
 	const sides = getSides();
 	const onRemove = useRemoveWhenEmpty( clientId, [ minute, kind, text ] );
 
@@ -59,15 +73,24 @@ export default function Edit( {
 				onRemove={ onRemove }
 			/>
 			<div className="gaffr-timeline__body">
+				{ side && (
+					<span className="gaffr-timeline__team gaffr-visually-hidden">
+						{ decodeEntities( team ) + ': ' }
+					</span>
+				) }
 				<KindChip slug={ kind } labels={ labels } />
-				<Text
-					identifier="text"
-					className="gaffr-timeline__text"
-					label={ __( 'What happened', 'gaffr' ) }
-					value={ text }
-					onChange={ ( value ) => setAttributes( { text: value } ) }
-					onRemove={ onRemove }
-				/>
+				{ ( text || side || ! kind || isSelected ) && (
+					<Text
+						identifier="text"
+						className="gaffr-timeline__text"
+						label={ __( 'What happened', 'gaffr' ) }
+						value={ text }
+						onChange={ ( value ) =>
+							setAttributes( { text: value } )
+						}
+						onRemove={ onRemove }
+					/>
+				) }
 			</div>
 		</li>
 	);
