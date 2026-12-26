@@ -83,8 +83,7 @@
 			inline-size: 40%;
 		}
 
-		.gaffr-player-card__photo + .gaffr-player-card__body,
-		.gaffr-player-card__media:has(img) + .gaffr-player-card__body {
+		.gaffr-player-card__photo + .gaffr-player-card__body {
 			margin-inline-start: 40%;
 		}
 	}

@@ -3,7 +3,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 
 import metadata from './block.json';
 import Edit from './edit';
-import { playerIcon as icon } from '../../shared/icons';
+import { statsIcon as icon } from '../../shared/icons';
 
 registerBlockType( metadata.name, {
 	icon,

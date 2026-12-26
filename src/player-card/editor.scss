@@ -2,4 +2,53 @@
 
 .wp-block-gaffr-player-card {
 	@include ui;
+	display: flex;
+	flex-wrap: wrap;
+
+	[contenteditable]:focus-visible {
+		outline: none;
+	}
+
+	.gaffr-player-card__media,
+	.gaffr-player-card__body {
+		inline-size: 100%;
+	}
+
+	.gaffr-player-card__media {
+		position: relative;
+
+		.components-placeholder {
+			block-size: 100%;
+		}
+
+		.components-spinner {
+			inset-block-start: 50%;
+			inset-inline-start: 50%;
+			margin: -8px;
+			position: absolute;
+		}
+
+		&:has(.components-spinner) .gaffr-player-card__photo {
+			opacity: 0.3;
+		}
+	}
+}
+
+@container (width >= 480px) {
+
+	.wp-block-gaffr-player-card {
+
+		.gaffr-player-card__media {
+			inline-size: 40%;
+		}
+
+		.gaffr-player-card__body {
+			inline-size: 60%;
+		}
+
+		.gaffr-player-card__media .gaffr-player-card__photo {
+			float: none;
+			inline-size: 100%;
+		}
+	}
 }

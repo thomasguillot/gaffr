@@ -30,6 +30,23 @@ function gaffr_render_player_stat( $attributes ) {
 }
 
 /**
+ * Get the photo, with the alternative text set in the block instead of the one
+ * in the media library.
+ *
+ * @param mixed $photo Photo attribute.
+ * @return string
+ */
+function gaffr_player_photo( $photo ) {
+	$image = gaffr_image( $photo, 'gaffr-player-card__photo', 'medium_large' );
+	$tags  = new WP_HTML_Tag_Processor( $image );
+	if ( ! isset( $photo['alt'] ) || ! $tags->next_tag( 'img' ) ) {
+		return $image;
+	}
+	$tags->set_attribute( 'alt', gaffr_text( $photo['alt'] ) );
+	return $tags->get_updated_html();
+}
+
+/**
  * Render the player card block.
  *
  * @param array  $attributes Block attributes.
@@ -48,7 +65,7 @@ function gaffr_render_player_card( $attributes, $content ) {
 	return sprintf(
 		'<div %1$s>%2$s<div class="gaffr-player-card__body"><p class="gaffr-player-card__heading">%3$s%4$s</p>%5$s%6$s</div></div>',
 		get_block_wrapper_attributes( gaffr_gap_style( $attributes ) ),
-		gaffr_image( $attributes['photo'], 'gaffr-player-card__photo', 'medium_large' ),
+		gaffr_player_photo( $attributes['photo'] ),
 		/* translators: read before a player's shirt number. */
 		'' === $number ? '' : sprintf( '<span class="gaffr-player-card__number"><span class="gaffr-visually-hidden">%s </span>', esc_html__( 'Number', 'gaffr' ) ) . esc_html( $number ) . '</span> ',
 		gaffr_element( 'span', 'gaffr-player-card__name', $name ),
