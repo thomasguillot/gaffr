@@ -86,10 +86,19 @@ function gaffr_raise_revision( $post_id ) {
 		add_post_meta( $post_id, GAFFR_REVISION_KEY, time(), true );
 	}
 	wp_cache_set( $post_id, gaffr_read_revision( $post_id ), 'gaffr_revisions', GAFFR_REVISION_LIFETIME );
+	gaffr_announce_updates( $post_id );
+}
 
+/**
+ * Tell hosts that what a cache has for a post's live blogs is out of date.
+ *
+ * @param int $post_id ID of the post that contains the block.
+ */
+function gaffr_announce_updates( $post_id ) {
 	/**
-	 * Fires when the answers of the updates route have changed, or when the post
-	 * was published, unpublished or given a password. For hosts that purge a CDN.
+	 * Fires when the answers of the updates route have changed, and when a post
+	 * with a live blog was unpublished, given a password, edited or deleted. For
+	 * hosts that purge a CDN.
 	 *
 	 * @param int    $post_id ID of the post that contains the block.
 	 * @param string $url     Address that the updates URLs of the post start with.
@@ -127,9 +136,10 @@ add_action( 'added_post_meta', 'gaffr_raise_revision_for_meta', 10, 3 );
 add_action( 'updated_post_meta', 'gaffr_raise_revision_for_meta', 10, 3 );
 
 /**
- * Raise the revision when the post opens or closes to the public.
+ * Raise the revision when the post opens or closes to the public, or when its
+ * content changes, because the block may be gone.
  *
- * The updates route checks that itself on every request. This is for caches in
+ * The updates route checks both itself on every request. This is for caches in
  * front of the site.
  *
  * @param int     $post_id Post ID.
@@ -137,14 +147,36 @@ add_action( 'updated_post_meta', 'gaffr_raise_revision_for_meta', 10, 3 );
  * @param WP_Post $before  Post before the change.
  */
 function gaffr_raise_revision_for_visibility( $post_id, $after, $before ) {
-	if (
-		( $after->post_status !== $before->post_status || $after->post_password !== $before->post_password )
-		&& metadata_exists( 'post', $post_id, GAFFR_REVISION_KEY )
-	) {
-		gaffr_raise_revision( $post_id );
+	$fields = array( 'post_status', 'post_password', 'post_content' );
+	foreach ( $fields as $field ) {
+		if ( $after->$field !== $before->$field && metadata_exists( 'post', $post_id, GAFFR_REVISION_KEY ) ) {
+			gaffr_raise_revision( $post_id );
+			return;
+		}
 	}
 }
 add_action( 'post_updated', 'gaffr_raise_revision_for_visibility', 10, 3 );
+
+/**
+ * Tell hosts once when a post with a live blog has been deleted for good.
+ *
+ * Not before it is gone, or a cache could fetch the answer again in between.
+ *
+ * @param int $post_id Post ID.
+ */
+function gaffr_announce_deletion( $post_id ) {
+	if ( ! metadata_exists( 'post', $post_id, GAFFR_REVISION_KEY ) ) {
+		return;
+	}
+	$announce = static function ( $deleted_id ) use ( &$announce, $post_id ) {
+		if ( (int) $deleted_id === (int) $post_id ) {
+			remove_action( 'after_delete_post', $announce );
+			gaffr_announce_updates( (int) $post_id );
+		}
+	};
+	add_action( 'after_delete_post', $announce );
+}
+add_action( 'before_delete_post', 'gaffr_announce_deletion' );
 
 /**
  * Run a function that reads live blogs from the database, not from the caches.
