@@ -14,17 +14,6 @@ const icon = ( d, children ) => (
 	</SVG>
 );
 
-const dot = ( cx, cy ) => (
-	<Circle
-		key={ cx + ' ' + cy }
-		cx={ cx }
-		cy={ cy }
-		r="1.25"
-		fill="currentColor"
-		stroke="none"
-	/>
-);
-
 export const liveblogIcon = icon(
 	'M11 7h9M4 12.5h16M4 17.5h10',
 	<Circle cx="6.5" cy="7" r="1.75" fill="currentColor" />
@@ -37,13 +26,9 @@ export const timelineIcon = icon( 'M12 4v16M12 7H5M12 12h7M12 17H7' );
 export const statsIcon = icon(
 	'M10.5 7H4M13.5 7H17M10.5 12H7M13.5 12H20M10.5 17H5.5M13.5 17H18'
 );
-export const lineupIcon = icon( '', [
-	<Rect key="pitch" x="5.75" y="4.75" width="12.5" height="14.5" rx="1.25" />,
-	dot( 12, 8.25 ),
-	dot( 9, 12 ),
-	dot( 15, 12 ),
-	dot( 12, 15.75 ),
-] );
+export const lineupIcon = icon(
+	'M9.25 4.75c.4 1.35 1.45 2 2.75 2s2.35-.65 2.75-2l4.5 2.15L18 10.75l-1.75-.5v9h-8.5v-9l-1.75.5L4.75 6.9z'
+);
 export const formIcon = icon( 'M10.5 10.5h3v3h-3z', [
 	<Path key="first" d="M4.75 10.5h3v3h-3z" fill="currentColor" />,
 	<Path key="last" d="M16.25 10.5h3v3h-3z" fill="currentColor" />,
