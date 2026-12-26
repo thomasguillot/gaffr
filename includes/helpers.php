@@ -16,17 +16,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_get_icons() {
 	$icons = array(
-		'update'             => '<path d="M5 6h14v1.5H5zM5 11.25h14v1.5H5zM5 16.5h9V18H5z"/>',
+		'update'             => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M4 7h16M4 12h16M4 17h9"/>',
 		'goal'               => '<path fill-rule="evenodd" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM14.17 5.87A6.5 6.5 0 0 1 17.16 8.04L17.04 10.36L18.5 12.17A6.5 6.5 0 0 1 17.36 15.68L15.12 16.29L13.85 18.23A6.5 6.5 0 0 1 10.15 18.23L8.88 16.29L6.64 15.68A6.5 6.5 0 0 1 5.5 12.17L6.96 10.36L6.84 8.04A6.5 6.5 0 0 1 9.83 5.87L12 6.7Z"/><path d="M12 8.9L14.95 11.04L13.82 14.51L10.18 14.51L9.05 11.04Z"/>',
-		'yellow-card'        => '<rect class="gaffr-icon__fill" x="6" y="3" width="12" height="18" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/>',
-		'second-yellow-card' => '<rect class="gaffr-icon__fill" x="3" y="2" width="11" height="16" rx="1.5" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/><rect class="gaffr-icon__red" x="9" y="6" width="12" height="16" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m12.4 11.4 5.2 5.2m0-5.2-5.2 5.2"/>',
-		'red-card'           => '<rect class="gaffr-icon__red" x="6" y="3" width="12" height="18" rx="1.5" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path stroke="#fff" stroke-width="1.9" stroke-linecap="round" d="m9.4 9.4 5.2 5.2m0-5.2-5.2 5.2"/>',
-		'card'               => '<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4Z"/>',
-		'substitution'       => '<path d="M8 4.5 4 8.5l1.06 1.06L7.25 7.37V17h1.5V7.37l2.19 2.19L12 8.5zM16 19.5l4-4-1.06-1.06-2.19 2.19V7h-1.5v9.63l-2.19-2.19L12 15.5z"/>',
-		'play'               => '<path d="M8 5.5v13l10.5-6.5z"/>',
-		'pause'              => '<path d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z"/>',
-		'stop'               => '<path d="M7 7h10v10H7z"/>',
-		'star'               => '<path d="m12 4 2.35 5.1 5.65.65-4.2 3.8 1.15 5.5L12 16.3l-4.95 2.75 1.15-5.5L4 9.75l5.65-.65z"/>',
+		'yellow-card'        => '<rect class="gaffr-icon__fill" x="6.75" y="4.75" width="10.5" height="14.5" rx="1.25" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/>',
+		'second-yellow-card' => '<rect class="gaffr-icon__fill" x="4.75" y="4.75" width="9" height="12" rx="1.25" fill="#f5c400" stroke="currentColor" stroke-width="1.5"/><rect class="gaffr-icon__red" x="9.75" y="7.25" width="9.5" height="12" rx="1.25" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="#fff" stroke-width="1.5" d="m12.5 11.25 4 4m0-4-4 4"/>',
+		'red-card'           => '<rect class="gaffr-icon__red" x="6.75" y="4.75" width="10.5" height="14.5" rx="1.25" fill="#c8102e" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="#fff" stroke-width="1.5" d="m10 10 4 4m0-4-4 4"/>',
+		'card'               => '<rect x="6.75" y="4.75" width="10.5" height="14.5" rx="1.25" stroke="currentColor" stroke-width="1.5"/>',
+		'substitution'       => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M8 19V5.5M4.5 9 8 5.5 11.5 9M16 5v13.5m3.5-3.5L16 18.5 12.5 15"/>',
+		'sub-on'             => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 20V5m5 5-5-5-5 5"/>',
+		'sub-off'            => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 4v15m-5-5 5 5 5-5"/>',
+		'play'               => '<path stroke="currentColor" stroke-width="1.5" d="M8.25 16.75 15.25 12l-7-4.75z"/>',
+		'pause'              => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.25v9.5h1.5v-9.5zm7 0v9.5h1.5v-9.5z"/>',
+		'stop'               => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.75h8.5v8.5h-8.5z"/>',
+		'star'               => '<path stroke="currentColor" stroke-width="1.5" d="M12 5.71L13.61 8.97C13.75 9.27 14.03 9.47 14.36 9.52L17.96 10.04L15.35 12.58C15.12 12.81 15.01 13.15 15.07 13.47L15.68 17.06L12.46 15.36C12.17 15.21 11.82 15.21 11.53 15.36L8.31 17.06L8.92 13.47C8.98 13.15 8.87 12.81 8.64 12.58L6.03 10.04L9.63 9.52C9.96 9.47 10.24 9.27 10.38 8.97L12 5.71Z"/>',
 	);
 
 	/**
