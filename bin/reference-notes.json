@@ -76,7 +76,8 @@
 		"zone-3": "Marker of the third zone.",
 		"zone-4": "Marker of the fourth zone.",
 		"up": "Mark of a team that has gone up in the standings.",
-		"down": "Mark of a team that has gone down."
+		"down": "Mark of a team that has gone down.",
+		"unchanged": "Mark of a team that has not moved. Quieter than the other two."
 	},
 	"states": {
 		"gaffr/liveblog": [

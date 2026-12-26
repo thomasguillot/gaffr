@@ -286,7 +286,7 @@ Off in a new table, with the same HTML as without it. The movement is worked out
 
 `was` has the places before the last two rounds, and `rounds` the highest `played` that belongs to each. When the highest number falls to one of those or below, that round is dropped: after a typing error the round before is back, and in a new season nothing is left. While someone types in a cell, the number that was there at the start counts, so the 1 of 18 is not a new season.
 
-`gaffr_get_movements()` in PHP and `getMovements()` in the editor compare the order of the teams that have a `was`. Others have no mark and do not move anybody. `movement` on a row, such as "+2", "-1" or "0", wins until the next round. A sign alone is a direction without a number.
+`gaffr_get_movements()` in PHP and `getMovements()` in the editor compare the order of the teams that have a `was`. Others have no mark and do not move anybody. The mark of a team that has not moved is the text color, partly see-through; `--gaffr-up`, `--gaffr-down` and `--gaffr-unchanged` change the colors. `movement` on a row, such as "+2", "-1" or "0", wins until the next round. A sign alone is a direction without a number.
 
 ### Pasting a table
 

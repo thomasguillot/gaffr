@@ -88,6 +88,7 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-zone-2` | `--gaffr-accent` | Standings | Marker of the second zone. |
 | `--gaffr-zone-3` | `--gaffr-negative` | Standings | Marker of the third zone. |
 | `--gaffr-zone-4` | `currentColor` | Standings | Marker of the fourth zone. |
+| `--gaffr-unchanged` | `color-mix(in oklab, currentcolor 72%, transparent)` | Standings | Mark of a team that has not moved. Quieter than the other two. |
 | `--gaffr-up` | `oklch(from currentColor clamp(0.36, (l - 0.6) * 1000, 0.88) 0.12 155 / 1)` | Standings | Mark of a team that has gone up in the standings. |
 | `--gaffr-down` | `oklch(from currentColor clamp(0.4, (l - 0.6) * 1000, 0.87) 0.17 25 / 1)` | Standings | Mark of a team that has gone down. |
 

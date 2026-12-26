@@ -26,7 +26,7 @@ Readers see the colored letters of the [Form Guide](form-guide.md), and screen r
 
 ### Show who went up or down
 
-Turn on **Movement** under **Columns**. Next to the position, a mark says whether a team is higher, lower or in the same place as before the round. You do not have to type anything: when the highest number in **P** goes up, a new round starts, and the block remembers the order from before. Matches on other days and corrections do not start one. Put the table in the new order as usual, with **Sort by points**.
+Turn on **Movement** under **Columns**. Next to the position, a mark says whether a team is higher, lower or, in gray, in the same place as before the round. You do not have to type anything: when a team gets a higher number in **P** than any team had, a new round starts, and the block remembers the order from before. The first number of a team does not start one, and neither do matches on other days and corrections. Put the table in the new order as usual, with **Sort by points**.
 
 A table that has seen no round yet has no marks. It remembers the order also while **Movement** is off, so you can turn it on later. A team that joins gets its mark in the next round, and a new season starts without any.
 

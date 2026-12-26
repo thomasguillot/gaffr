@@ -209,6 +209,22 @@ await run( async () => {
 			Math.abs( plain.height - typing.height ) < 1,
 		plain.height + ' and ' + typing.height
 	);
+	const getColor = ( direction ) =>
+		block
+			.locator( '.gaffr-standings__movement--' + direction )
+			.first()
+			.evaluate( ( mark ) => ( {
+				mark: window.getComputedStyle( mark ).color,
+				text: window.getComputedStyle( mark.parentElement ).color,
+			} ) );
+	await typeOver( movement.first(), '0' );
+	const same = await getColor( 'same' );
+	check(
+		'The mark of a team that has not moved is quieter than the text',
+		same.mark !== same.text && /\/ 0\.\d+\)$/.test( same.mark ),
+		same.mark + ' on ' + same.text
+	);
+	await movement.first().focus();
 	await page.keyboard.press( 'ControlOrMeta+a' );
 	await page.keyboard.press( 'Backspace' );
 	await settle();
