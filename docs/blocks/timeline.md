@@ -35,7 +35,7 @@ On a narrow screen the events are in one column. Screen readers hear the minute,
 
 ## See it in Gunnr
 
-Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#timeline).
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#match-timeline).
 
 ## Style it
 

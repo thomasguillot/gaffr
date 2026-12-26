@@ -77,7 +77,7 @@ I have tested this with a keyboard and with automated checks, not with a screen 
 
 ## See it in Gunnr
 
-Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#liveblog).
+Gunnr is a theme made to go with Gaffr. The block does not need it. [See it on a match day page in Gunnr](https://gunnr.space.fast/match-day/#live-blog).
 
 ## Style it
 
