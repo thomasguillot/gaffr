@@ -1,11 +1,4 @@
-/**
- * External dependencies
- */
 import { describe, expect, it } from 'vitest';
-
-/**
- * Internal dependencies
- */
 import { changelogSection, notesToReadmeLines } from '../bin/set-version';
 
 const changelog = `# Changelog
