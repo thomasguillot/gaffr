@@ -116,6 +116,7 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			'full-time'                        => array( array( array( '90+4', 'full-time' ), array( '', 'update' ) ), 'live', 'Full-time', 'ended' ),
 			'full-time, then ended'            => array( array( array( '90+4', 'full-time' ) ), 'ended', 'Full-time', 'ended' ),
 			'extra time'                       => array( array( array( '90+4', 'full-time' ), array( '91' ) ), 'live', '91&#039;', 'live' ),
+			'full-time after a late entry'     => array( array( array( '88' ), array( '13', 'goal' ), array( '', 'full-time' ) ), 'live', 'Full-time', 'ended' ),
 			'ended without a full-time'        => array( $first_half, 'ended', 'Ended', 'ended' ),
 			'ended at half-time'               => array( array( array( '', 'half-time' ) ), 'ended', 'Ended', 'ended' ),
 			'periods of another sport'         => array( array( array( 'Q1 8 left' ), array( 'Q1 2 left' ) ), 'live', 'Q1 2 left', 'live' ),
