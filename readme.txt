@@ -29,7 +29,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Scoreboard**: teams, crests, score, status, competition, venue and scorers. It can follow a live blog, so the score updates on open pages without saving the post.
 * **Match Timeline**: events by minute, entered by hand or read from a live blog's key events.
 * **Match Stats**: two teams compared with paired bars.
-* **Lineup**: a formation on the pitch, with substitutes and the coach. A plain list on small screens.
+* **Lineup**: a formation on the pitch, with the captain, substitutes and the coach. A plain list on small screens.
 * **Form Guide**: a row of W, D and L chips.
 * **Player Card**: a photo, a position and a few numbers.
 * **Standings**: a league table with zones for promotion and relegation. Paste one from a spreadsheet, or transform a Table block.

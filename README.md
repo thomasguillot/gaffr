@@ -170,6 +170,8 @@ They are saved with the post, except for a scoreboard that follows a live blog. 
 
 Turning one off keeps what was entered.
 
+In a lineup, `captain` is `true` on the player who wears the armband, in `players` or `bench`. If several have it, the page shows the first.
+
 ### Pasting a table
 
 Standings takes cells copied from a spreadsheet or a web page. In an empty block, the first column with names is the team and the rest fill the columns in order. A heading row and a column of positions before the names are left out, and goals for and against in two columns become one. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
