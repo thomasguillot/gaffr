@@ -3,10 +3,6 @@
 .wp-block-gaffr-timeline {
 	@include ui;
 
-	.rich-text:focus-visible {
-		outline: none;
-	}
-
 	&.has-no-sides > div + .gaffr-timeline__events:not(:empty) {
 		margin-block-start: 1em;
 	}

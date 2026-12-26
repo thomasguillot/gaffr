@@ -11,7 +11,25 @@
 	word-spacing: normal;
 }
 
+@mixin placeholder {
+	color: color-mix(in oklab, currentcolor 95%, transparent);
+	color: oklab(from currentcolor l a b / clamp(0.75 * alpha, (0.39 + 0.6 * l) * alpha, 0.95 * alpha));
+	opacity: 1;
+}
+
 @mixin ui {
+
+	.rich-text:focus-visible {
+		outline: none;
+	}
+
+	.rich-text:has(> [data-rich-text-placeholder]) {
+		color: inherit;
+	}
+
+	[data-rich-text-placeholder]::after {
+		@include placeholder;
+	}
 
 	.gaffr-chip__icon {
 		display: contents;

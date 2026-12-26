@@ -3,20 +3,9 @@
 .wp-block-gaffr-scoreboard {
 	@include ui;
 
-	[contenteditable]:focus-visible {
-		outline: none;
-	}
-
-	[contenteditable]:has(> [data-rich-text-placeholder]) {
-		color: inherit;
-	}
-
-	[data-rich-text-placeholder]::after,
 	.gaffr-scoreboard__placeholder,
 	.gaffr-scoreboard__crest--empty {
-		color: color-mix(in oklab, currentcolor 95%, transparent);
-		color: oklab(from currentcolor l a b / clamp(0.75 * alpha, (0.39 + 0.6 * l) * alpha, 0.95 * alpha));
-		opacity: 1;
+		@include placeholder;
 	}
 
 	.gaffr-scoreboard__crest-button.components-button {

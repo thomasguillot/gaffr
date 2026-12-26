@@ -5,10 +5,6 @@
 	display: flex;
 	flex-wrap: wrap;
 
-	[contenteditable]:focus-visible {
-		outline: none;
-	}
-
 	.gaffr-player-card__media,
 	.gaffr-player-card__body {
 		inline-size: 100%;
