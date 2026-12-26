@@ -1,12 +1,6 @@
 @use "../shared/tokens" as *;
 @include padded-background("standings");
 
-@property --_frozen {
-	syntax: "<length>";
-	inherits: true;
-	initial-value: 0;
-}
-
 .wp-block-gaffr-standings {
 	@include tokens;
 
@@ -146,9 +140,14 @@
 
 	.wp-block-gaffr-standings {
 
+		.gaffr-standings__table {
+			--_position: 2.75rem;
+		}
+
 		th,
 		td {
 			padding-inline: 0.4em;
+			vertical-align: bottom;
 		}
 
 		.gaffr-standings__caption-text {
@@ -158,75 +157,43 @@
 			position: sticky;
 		}
 
-		.gaffr-standings__position {
-			inline-size: 2.75rem;
-			max-inline-size: 2.75rem;
-			min-inline-size: 2.75rem;
-		}
-
+		.gaffr-standings__position,
 		.gaffr-standings__team {
-			min-inline-size: 9em;
-			overflow-wrap: anywhere;
+			inset-inline-start: 0;
+			position: sticky;
+			vertical-align: top;
 		}
 
-		.gaffr-standings__table {
-			--_frozen: calc(2.75rem + 9em);
-		}
+		.gaffr-standings__position {
+			inline-size: var(--_position);
+			max-inline-size: var(--_position);
+			min-inline-size: var(--_position);
+			padding-inline-start: 0.9em;
 
-		@supports (animation-timeline: view(inline)) {
-
-			@media (prefers-reduced-motion: no-preference) {
-
-				&:dir(ltr) :is(.gaffr-standings__position, .gaffr-standings__team) {
-					inset-inline-start: 0;
-					position: sticky;
-				}
-
-				&:dir(ltr) .gaffr-standings__team {
-					inset-inline-start: 2.75rem;
-				}
-
-				&:dir(ltr) :is(th, td):not(.gaffr-standings__position, .gaffr-standings__team) {
-					animation: gaffr-slide-under linear both;
-					animation-range: exit 0% exit 100%;
-					animation-timeline: view(inline var(--_frozen) 0);
-				}
+			&::before {
+				block-size: 2em;
+				inset-block-end: auto;
 			}
 		}
-	}
-}
-
-@container (width < 320px) {
-
-	.wp-block-gaffr-standings {
-
-		.gaffr-standings__crest {
-			display: none;
-		}
-
-		.gaffr-standings__position {
-			inline-size: 2.25rem;
-			max-inline-size: 2.25rem;
-			min-inline-size: 2.25rem;
-		}
 
 		.gaffr-standings__team {
-			min-inline-size: 7em;
+			inline-size: 0;
+			inset-inline-start: var(--_position);
+			max-inline-size: 0;
+			min-inline-size: 0;
+			padding: 0.5em 0 2.25em;
 		}
 
-		.gaffr-standings__table {
-			--_frozen: calc(2.25rem + 7em);
+		thead .gaffr-standings__team {
+			white-space: nowrap;
+
+			> :first-child {
+				display: block;
+			}
 		}
 
-		&:dir(ltr) .gaffr-standings__team {
-			inset-inline-start: 2.25rem;
+		.gaffr-standings__team > :first-child {
+			inline-size: calc(100cqi - var(--_position));
 		}
-	}
-}
-
-@keyframes gaffr-slide-under {
-
-	to {
-		clip-path: inset(0 0 0 100%);
 	}
 }

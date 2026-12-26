@@ -256,7 +256,7 @@ Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light an
 - New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates".
 - Kinds, results and table zones have a label, letter or pattern as well as a color.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
-- The standings are not sortable for readers. On narrow screens the numbers scroll sideways, also with the keyboard. The position and team stay in view, except right to left, with reduced motion, and in browsers without scroll-driven animations. In blocks narrower than 320 pixels the crests are left out, to make room for the numbers.
+- The standings are not sortable for readers. In blocks narrower than 480 pixels each team is above its numbers. When the numbers do not fit, they scroll sideways, also with the keyboard, while the position and team stay in view.
 
 ## Releasing
 
