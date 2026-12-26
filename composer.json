@@ -1,6 +1,6 @@
 {
 	"name": "thomasguillot/gaffr",
-	"description": "Sports and live-coverage blocks for WordPress",
+	"description": "A live blog and match blocks for soccer (football).",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require-dev": {

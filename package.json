@@ -2,7 +2,7 @@
 	"name": "gaffr",
 	"version": "1.0.0",
 	"private": true,
-	"description": "Sports and live-coverage blocks for magazines and blogs, built around a live blog block.",
+	"description": "A live blog and match blocks for soccer (football).",
 	"author": "Thomas Guillot",
 	"license": "GPL-2.0-or-later",
 	"homepage": "https://github.com/thomasguillot/gaffr",

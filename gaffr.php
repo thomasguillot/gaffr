@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Gaffr
  * Plugin URI:        https://github.com/thomasguillot/gaffr
- * Description:       Sports and live-coverage blocks for magazines and blogs, built around a live blog block.
+ * Description:       A live blog and match blocks for soccer (football).
  * Version:           1.0.0
  * Requires at least: 7.2
  * Requires PHP:      8.3

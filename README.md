@@ -1,6 +1,6 @@
 # Gaffr
 
-Soccer (football) and live-coverage blocks for WordPress, built around a live blog. The live blog also works for other events.
+A live blog and match blocks for soccer (football). The live blog also works for other events.
 
 Add the Live Blog block to a post and publish entries from it. Each one goes live at once, without saving the post, and pages that readers have open update by themselves. Seven more blocks cover the rest of a match page: scoreboard, timeline, stats, lineup, form guide, player card and standings.
 
