@@ -368,7 +368,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 
 		$GLOBALS['wp_locale']->text_direction = 'ltr';
 		$this->assertStringContainsString( '--gaffr-x:19.50%;--gaffr-y:60.00%', $right_to_left );
-		$this->assertMatchesRegularExpression( '#rugby-bonus gaffr-standings__room--2">.*BP.*Bonus points.*rugby-bonus gaffr-standings__room--2">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
+		$this->assertMatchesRegularExpression( '#rugby-bonus gaffr-standings__room--13">.*BP.*Bonus points.*rugby-bonus gaffr-standings__room--13">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
 	}
 
 	/**

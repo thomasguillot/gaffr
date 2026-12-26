@@ -223,6 +223,72 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Number of columns, what else takes room, and the narrowest block in em. The same as
+	 * in tests/room.test.js.
+	 *
+	 * @return array[]
+	 */
+	public function data_width() {
+		return array(
+			array( 3, array(), 14 ),
+			array( 3, array( 'movement' => true ), 15 ),
+			array( 3, array( 'crests' => true ), 17 ),
+			array(
+				3,
+				array(
+					'movement' => true,
+					'crests'   => true,
+				),
+				18,
+			),
+			array(
+				6,
+				array(
+					'movement' => true,
+					'crests'   => true,
+				),
+				30,
+			),
+			array(
+				8,
+				array(
+					'movement' => true,
+					'form'     => true,
+				),
+				40,
+			),
+			array( 40, array(), 60 ),
+		);
+	}
+
+	/**
+	 * Marks, crests and the last results take room from the columns.
+	 *
+	 * @dataProvider data_width
+	 * @param int   $count    Number of columns.
+	 * @param array $with     What else takes room.
+	 * @param int   $expected Width.
+	 */
+	public function test_width( $count, $with, $expected ) {
+		$this->assertSame( $expected, gaffr_get_standings_width( $count, $with ) );
+	}
+
+	/**
+	 * One crest or mark in a table is enough to leave room for it.
+	 */
+	public function test_crest_and_movement_take_room() {
+		$this->assertStringContainsString( 'gaffr-standings__played gaffr-standings__room--14', self::render( array( 'was' => array( 1 ) ) ) );
+		$html = self::render(
+			array(
+				'was'   => array( 1 ),
+				'crest' => array( 'url' => 'https://example.org/crest.svg' ),
+			),
+			array( 'showMovement' => true )
+		);
+		$this->assertStringContainsString( 'gaffr-standings__played gaffr-standings__room--18', $html );
+	}
+
+	/**
 	 * A heading and its cell hide together, and the last results are a column at every width.
 	 */
 	public function test_heading_and_cell_hide_together() {
@@ -236,11 +302,11 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 		preg_match_all( '/<th scope="col" class="([^"]*)"( role="columnheader")?/', $html, $headings );
 		preg_match_all( '/<t[dh](?: scope="row")? class="([^"]*)"( role="cell")?/', strstr( $html, '<tbody>' ), $cells );
 		$this->assertSame( $headings[1], $cells[1] );
-		$this->assertContains( 'gaffr-standings__won gaffr-standings__room--6', $cells[1] );
+		$this->assertContains( 'gaffr-standings__won gaffr-standings__room--28', $cells[1] );
 		$this->assertContains( 'gaffr-standings__points', $cells[1] );
 		$this->assertSame( ' role="columnheader"', end( $headings[2] ) );
 		$this->assertSame( ' role="cell"', end( $cells[2] ) );
-		$this->assertStringContainsString( '<table class="gaffr-standings__table gaffr-standings__table--form-10">', $html );
+		$this->assertStringContainsString( '<table class="gaffr-standings__table gaffr-standings__table--form-36">', $html );
 	}
 
 	/**

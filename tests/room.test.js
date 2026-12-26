@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { getSoccerColumns } from '../src/standings/columns';
-import { getRoom } from '../src/standings/room';
+import { getRoomClasses, getWidth } from '../src/standings/room';
 
 const read = ( columns ) =>
 	Object.fromEntries(
-		Object.entries( getRoom( columns ).classes ).map( ( [ key, name ] ) => [
-			key,
-			Number( name.split( '--' )[ 1 ] ?? 1 ),
-		] )
+		Object.entries( getRoomClasses( columns ).columns ).map(
+			( [ key, name ] ) => [ key, Number( name.split( '--' )[ 1 ] ?? 0 ) ]
+		)
 	);
 const without = ( ...keys ) =>
 	getSoccerColumns().filter( ( [ key ] ) => ! keys.includes( key ) );
@@ -17,32 +16,34 @@ const without = ( ...keys ) =>
 describe( 'room for the columns of a table', () => {
 	it( 'is there for the points first, and for the goals last', () => {
 		expect( read( getSoccerColumns() ) ).toEqual( {
-			played: 3,
-			won: 6,
-			drawn: 6,
-			lost: 6,
-			for: 8,
-			against: 8,
-			difference: 2,
-			points: 1,
+			played: 14,
+			won: 28,
+			drawn: 28,
+			lost: 28,
+			for: 32,
+			against: 32,
+			difference: 13,
+			points: 0,
 		} );
-		expect( getRoom( getSoccerColumns() ).room ).toBe( 8 );
+		expect( getRoomClasses( getSoccerColumns() ).form ).toBe(
+			' gaffr-standings__table--form-38'
+		);
 	} );
 
 	it( 'goes to the next columns when some are off', () => {
 		expect( read( without( 'difference' ) ) ).toEqual( {
-			played: 2,
-			won: 5,
-			drawn: 5,
-			lost: 5,
-			for: 7,
-			against: 7,
-			points: 1,
+			played: 13,
+			won: 24,
+			drawn: 24,
+			lost: 24,
+			for: 30,
+			against: 30,
+			points: 0,
 		} );
 		expect( read( without( 'points', 'won', 'for' ) ).difference ).toBe(
-			1
+			0
 		);
-		expect( getRoom( [] ) ).toEqual( { classes: {}, room: 0 } );
+		expect( getRoomClasses( [] ).columns ).toEqual( {} );
 	} );
 
 	it( 'follows the priority of a column of another sport', () => {
@@ -55,12 +56,27 @@ describe( 'room for the columns of a table', () => {
 			[ 'points', 'Pts', 'Points', 5 ],
 		];
 		expect( read( columns ) ).toEqual( {
-			played: 3,
-			goals: 7,
-			'sport-bonus': 4,
-			'sport-extra': 5,
-			'sport-first': 2,
-			points: 1,
+			played: 14,
+			goals: 30,
+			'sport-bonus': 21,
+			'sport-extra': 24,
+			'sport-first': 13,
+			points: 0,
 		} );
 	} );
+
+	it.each( [
+		[ 3, {}, 14 ],
+		[ 3, { movement: true }, 15 ],
+		[ 3, { crests: true }, 17 ],
+		[ 3, { movement: true, crests: true }, 18 ],
+		[ 6, { movement: true, crests: true }, 30 ],
+		[ 8, { movement: true, form: true }, 40 ],
+		[ 40, {}, 60 ],
+	] )(
+		'takes what is next to %d columns into account: %o',
+		( count, extras, width ) => {
+			expect( getWidth( count, extras ) ).toBe( width );
+		}
+	);
 } );

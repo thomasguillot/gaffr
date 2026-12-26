@@ -24,7 +24,7 @@ import {
 	readMovement,
 	toMovementText,
 } from './movement';
-import { getRoom } from './room';
+import { getRoomClasses } from './room';
 import { createRows, insertRow } from './rows';
 import {
 	getForm,
@@ -384,8 +384,12 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
 
-	const { classes, room } = getRoom(
-		columns.filter( ( [ key ] ) => ! ( showForm && key === 'form' ) )
+	const { columns: classes, form: formClass } = getRoomClasses(
+		columns.filter( ( [ key ] ) => ! ( showForm && key === 'form' ) ),
+		{
+			movement: showMovement,
+			crests: rows.some( ( { crest } ) => crest?.url ),
+		}
 	);
 
 	const playedCell = useRef( {} );
@@ -644,10 +648,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					<table
 						className={
 							'gaffr-standings__table' +
-							( showForm
-								? ' gaffr-standings__table--form-' +
-									Math.min( 16, room + 3 )
-								: '' )
+							( showForm ? formClass : '' )
 						}
 					>
 						<thead { ...getCellProps( 'headings' ) }>

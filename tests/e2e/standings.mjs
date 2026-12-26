@@ -47,13 +47,61 @@ const TABLE = {
 	],
 };
 
+// Every table that a site can make of these, sized in the page.
+const NAMES = [ 'Wolverstonham Wanderers', 'Brackenholt', 'Castlemere', 'Ash' ];
+const COLUMNS = [
+	[],
+	[ 'difference' ],
+	[ 'played', 'difference' ],
+	[ 'played', 'won', 'drawn', 'lost' ],
+	[ 'played', 'won', 'drawn', 'lost', 'for', 'against', 'difference' ],
+];
+const CREST =
+	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E";
+const SWITCHES = [ false, true ];
+const VARIANTS = COLUMNS.flatMap( ( shown ) =>
+	SWITCHES.flatMap( ( showMovement ) =>
+		SWITCHES.flatMap( ( showForm ) =>
+			SWITCHES.map( ( hasCrests ) => ( {
+				showMovement,
+				showForm,
+				rounds: [ 37 ],
+				hiddenColumns: COLUMNS.at( -1 ).filter(
+					( key ) => ! shown.includes( key )
+				),
+				rows: NAMES.map( ( name, index ) => ( {
+					...team(
+						name,
+						'38',
+						'32',
+						'10',
+						'18',
+						'102',
+						'101',
+						'102'
+					),
+					was: [ index + 1 ],
+					...( hasCrests && { crest: { url: CREST } } ),
+				} ) ),
+			} ) )
+		)
+	)
+);
+
 await run( async () => {
-	const { post, url, user } = returns( `
+	const { post, url, user, variants } = returns( `
 		$user = wp_insert_user( array( 'user_login' => 'gaffr-e2e-table', 'user_pass' => wp_generate_password(), 'role' => 'author' ) );
 		$post = wp_insert_post( array( 'post_title' => 'E2E Table', 'post_status' => 'publish', 'post_author' => $user, 'post_content' => wp_slash( '<!-- wp:gaffr/standings ${ JSON.stringify(
 			TABLE
 		) } /-->' ) ) );
-		$r = array( 'post' => $post, 'url' => get_permalink( $post ), 'user' => $user );
+		$all = '';
+		foreach ( json_decode( base64_decode( '${ Buffer.from(
+			JSON.stringify( VARIANTS )
+		).toString( 'base64' ) }' ), true ) as $attributes ) {
+			$all .= get_comment_delimited_block_content( 'gaffr/standings', $attributes, '' );
+		}
+		$variants = wp_insert_post( array( 'post_title' => 'E2E Tables', 'post_status' => 'publish', 'post_author' => $user, 'post_content' => wp_slash( $all ) ) );
+		$r = array( 'post' => $post, 'url' => get_permalink( $post ), 'user' => $user, 'variants' => get_permalink( $variants ) );
 	` );
 
 	const readerContext = await newContext();
@@ -62,12 +110,16 @@ await run( async () => {
 	const WIDTHS = {
 		320: NARROW,
 		390: NARROW,
-		600: 'played won drawn lost difference points form',
+		540: 'played won drawn lost difference points form',
 		1280: 'played won drawn lost for against difference points form',
 	};
 	for ( const [ width, expected ] of Object.entries( WIDTHS ) ) {
 		await reader.setViewportSize( { width: Number( width ), height: 800 } );
 		await reader.goto( url );
+		// What fits follows from the size of the text, which a theme chooses.
+		await reader.addStyleTag( {
+			content: '.wp-block-gaffr-standings { font-size: 16px !important }',
+		} );
 		const table = await reader
 			.locator( '.gaffr-standings__scroll' )
 			.evaluate( ( element ) => {
@@ -128,10 +180,88 @@ await run( async () => {
 		);
 		check(
 			'Headings, numbers and results line up at ' + width + ' pixels',
-			table.isAligned && table.isUnderName && table.isCentered,
+			table.isAligned &&
+				table.isUnderName === ( width !== '1280' ) &&
+				table.isCentered,
 			JSON.stringify( table )
 		);
 	}
+
+	await reader.goto( variants );
+	const { broken, cut, covered, count } = await reader.evaluate( async () => {
+		await document.fonts.ready;
+		const found = { broken: [], cut: [], covered: [], count: 0 };
+		const tables = document.querySelectorAll( '.wp-block-gaffr-standings' );
+		const setSize = ( table, width, fontSize ) => {
+			table.style.cssText = `width: ${ width }px !important; max-width: none !important; ${ fontSize }`;
+		};
+		tables.forEach( ( table, index ) => {
+			const scroll = table.querySelector( '.gaffr-standings__scroll' );
+			const words = Array.from(
+				table.querySelectorAll( '.gaffr-standings__team-inner > span' )
+			).flatMap( ( { firstChild } ) =>
+				Array.from( firstChild.data.matchAll( /\S+/g ), ( match ) => {
+					const range = document.createRange();
+					range.setStart( firstChild, match.index );
+					range.setEnd( firstChild, match.index + match[ 0 ].length );
+					return range;
+				} )
+			);
+			const columns = table.querySelectorAll(
+				'thead [class*="__room--"]'
+			);
+			for ( let width = 280; width <= 1000; width += 20 ) {
+				setSize( table, width, '' );
+				found.count++;
+				const canLose = Array.from( columns ).some(
+					( { offsetWidth } ) => offsetWidth
+				);
+				if (
+					canLose &&
+					words.some( ( word ) => word.getClientRects().length > 1 )
+				) {
+					found.broken.push( index + ' at ' + width );
+				}
+				if ( scroll.scrollWidth > scroll.clientWidth ) {
+					found.cut.push( index + ' at ' + width );
+				}
+			}
+			const results = table.querySelectorAll(
+				'.gaffr-standings__results'
+			);
+			for ( const width of results.length ? [ 272, 342 ] : [] ) {
+				setSize( table, width, 'font-size: 2.25rem !important' );
+				results.forEach( ( node ) => {
+					const range = document.createRange();
+					range.selectNodeContents(
+						node
+							.closest( 'tr' )
+							.querySelector( '.gaffr-standings__points' )
+					);
+					const points = range.getBoundingClientRect();
+					const box = node.getBoundingClientRect();
+					if (
+						box.right > points.left &&
+						box.top < points.bottom - 4
+					) {
+						found.covered.push( index + ' at ' + width );
+					}
+				} );
+			}
+		} );
+		return found;
+	} );
+	check(
+		'A word in a name stays in one piece while a column can go',
+		count === VARIANTS.length * 37 && ! broken.length,
+		broken.slice( 0, 5 ).join() || count + ' tables'
+	);
+	check( 'No table is too wide', ! cut.length, cut.slice( 0, 5 ).join() );
+	check(
+		'Text twice as large keeps the results off the points',
+		! covered.length,
+		covered.slice( 0, 5 ).join()
+	);
 
 	const page = await openEditor( await logIn( user ), post );
 	const block = page

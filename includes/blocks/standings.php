@@ -32,11 +32,10 @@ function gaffr_get_standings_columns( $sport ) {
 }
 
 /**
- * Get for how many columns a table needs room before each of its columns shows.
+ * Count for how many columns a table needs room before each of its columns shows.
  *
  * The points always show. The others come back as the table gets wider, those with the
- * highest priority first, and those with the same one together. The stylesheet has a
- * width for each number.
+ * highest priority first, and those with the same one together.
  *
  * Mirrored in src/standings/room.js.
  *
@@ -69,6 +68,42 @@ function gaffr_get_standings_room( $columns ) {
 		}
 	}
 	return $room;
+}
+
+/**
+ * Get the narrowest block, in em, in which a number of columns fits next to the teams.
+ *
+ * A word of up to 13 letters in a name stays in one piece. The stylesheet has a container
+ * query for each width that this can return, and the size of the text.
+ *
+ * Mirrored in src/standings/room.js.
+ *
+ * @param int   $count Number of columns.
+ * @param array $with  Whether there is "movement", are "crests", and has "form" a column.
+ * @return int
+ */
+function gaffr_get_standings_width( $count, $with ) {
+	$form = empty( $with['form'] ) ? 0 : 1;
+	// In em of the text: the position with the longest word, and the numbers.
+	$size = 9.5 + 1.55 * $count + 6 * $form;
+	if ( ! empty( $with['movement'] ) ) {
+		$size += 1.15;
+	}
+	if ( ! empty( $with['crests'] ) ) {
+		$size += 2;
+	}
+	// Three numbers are worth a name on two lines. More of them are not.
+	if ( $count > 3 || $form ) {
+		$size += 2.5;
+	}
+	for ( $width = 11; $width < 60; $width += $width < 24 ? 1 : 2 ) {
+		$text = max( 0.8125, min( 1, 0.55 + 0.018 * $width ) );
+		$gap  = max( 0.45, min( 0.7, 0.03 * $width ) );
+		if ( $size * $text + 1.1 + ( $count + $form ) * $gap <= $width ) {
+			break;
+		}
+	}
+	return $width;
 }
 
 /**
@@ -266,17 +301,22 @@ function gaffr_render_standings( $attributes ) {
 		}
 	}
 
-	$head  = sprintf(
+	$head      = sprintf(
 		'<th scope="col" class="gaffr-standings__position"><span class="gaffr-visually-hidden">%1$s</span></th><th scope="col" class="gaffr-standings__team">%2$s</th>',
 		esc_html__( 'Position', 'gaffr' ),
 		esc_html( gaffr_field( $labels, 'team', __( 'Team', 'gaffr' ) ) )
 	);
+	$movements = $attributes['showMovement'] ? gaffr_get_movements( array_values( $rows ) ) : array();
+
+	$with  = array(
+		'movement' => (bool) $movements,
+		'crests'   => (bool) array_filter( $rows, static fn( $row ) => ! empty( $row['crest']['url'] ) ),
+	);
 	$room  = gaffr_get_standings_room( $columns );
 	$table = 'gaffr-standings__table';
 	if ( $attributes['showForm'] ) {
-		$form = _x( 'Form', 'last results', 'gaffr' );
-		// The results are as wide as two and a half numbers.
-		$table .= ' gaffr-standings__table--form-' . min( 16, ( $room ? max( $room ) : 0 ) + 3 );
+		$form   = _x( 'Form', 'last results', 'gaffr' );
+		$table .= ' gaffr-standings__table--form-' . gaffr_get_standings_width( $room ? max( $room ) : 0, $with + array( 'form' => true ) );
 		unset( $room['form'] );
 
 		$columns['form'] = array( $form, $form );
@@ -288,7 +328,7 @@ function gaffr_render_standings( $attributes ) {
 	foreach ( $columns as $key => list( $short, $full ) ) {
 		$classes[ $key ] = 'gaffr-standings__' . $key;
 		if ( isset( $room[ $key ] ) && $room[ $key ] > 1 ) {
-			$classes[ $key ] .= ' gaffr-standings__room--' . min( 16, $room[ $key ] );
+			$classes[ $key ] .= ' gaffr-standings__room--' . gaffr_get_standings_width( $room[ $key ], $with );
 		}
 		$head .= sprintf(
 			'<th scope="col" class="%1$s"%4$s><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
@@ -299,10 +339,9 @@ function gaffr_render_standings( $attributes ) {
 		);
 	}
 
-	$body      = '';
-	$used      = array();
-	$rows      = array_values( $rows );
-	$movements = $attributes['showMovement'] ? gaffr_get_movements( $rows ) : array();
+	$body = '';
+	$used = array();
+	$rows = array_values( $rows );
 	foreach ( $rows as $index => $row ) {
 		$zone = isset( $row['zone'] ) && is_string( $row['zone'] ) && isset( $zones[ $row['zone'] ] ) ? $zones[ $row['zone'] ] : null;
 		if ( $zone ) {
