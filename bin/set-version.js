@@ -112,10 +112,15 @@ function main() {
 	}
 
 	update( 'gaffr.php', /^( \* Version:\s+).+$/m, `$1${ version }` );
-	for ( const block of fs.readdirSync( path.join( root, 'src' ) ) ) {
-		const file = path.join( 'src', block, 'block.json' );
-		if ( fs.existsSync( path.join( root, file ) ) ) {
-			update( file, /^(\t"version": ")[^"]+(")/m, `$1${ version }$2` );
+	for ( const file of fs.readdirSync( path.join( root, 'src' ), {
+		recursive: true,
+	} ) ) {
+		if ( path.basename( file ) === 'block.json' ) {
+			update(
+				path.join( 'src', file ),
+				/^(\t"version": ")[^"]+(")/m,
+				`$1${ version }$2`
+			);
 		}
 	}
 	update( 'package.json', /^(\t"version": ")[^"]+(")/m, `$1${ version }$2` );
