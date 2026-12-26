@@ -81,6 +81,7 @@ A scoreboard in a post with a live blog follows it from the start, whichever was
 | --- | --- |
 | Neither `source` nor `liveblogId` | The first live blog in the post. |
 | `liveblogId` | That one. |
+| `"source": "liveblog"`, timeline only | The one in `liveblogId`, or else the first, also when the timeline has events of its own. |
 | `"source": "manual"` | None, also when there is a live blog. |
 
 A block in a template or a synced pattern follows the live blog of the post it is shown in. A lineup in a template does too, but open pages do not update it.
