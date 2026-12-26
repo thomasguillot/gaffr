@@ -181,6 +181,7 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 	const [ isPublishing, setIsPublishing ] = useState( false );
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
+	const [ edited, setEdited ] = useState( [] );
 	const [ isExporting, setIsExporting ] = useState( false );
 	const contentRef = useRef();
 	const feedRef = useRef();
@@ -542,21 +543,29 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 				aria-label={ __( 'Entries, newest first', 'gaffr' ) }
 				ref={ feedRef }
 			>
-				{ entries.slice( 0, visible ).map( ( entry ) => (
-					<Entry
-						key={ entry.id }
-						entry={ entry }
-						labels={ labels }
-						showKinds={ showKinds }
-						timeFormat={ timeFormat }
-						onSave={ async ( data ) => {
-							const saved = await saveEntry( data, entry.id );
-							speak( __( 'Entry saved.', 'gaffr' ) );
-							return saved;
-						} }
-						onDelete={ () => remove( entry ) }
-					/>
-				) ) }
+				{ entries
+					.filter(
+						( { id }, index ) =>
+							index < visible || edited.includes( id )
+					)
+					.map( ( entry ) => (
+						<Entry
+							key={ entry.id }
+							entry={ entry }
+							labels={ labels }
+							showKinds={ showKinds }
+							timeFormat={ timeFormat }
+							onEdit={ () =>
+								setEdited( ( ids ) => [ ...ids, entry.id ] )
+							}
+							onSave={ async ( data ) => {
+								const saved = await saveEntry( data, entry.id );
+								speak( __( 'Entry saved.', 'gaffr' ) );
+								return saved;
+							} }
+							onDelete={ () => remove( entry ) }
+						/>
+					) ) }
 			</ol>
 			{ entries.length > visible && (
 				<Button

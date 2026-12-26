@@ -27,6 +27,7 @@ const pick = ( entry ) =>
  * @param {Object}   props.labels     Replacement kind labels.
  * @param {boolean}  props.showKinds  Whether to show the chip.
  * @param {string}   props.timeFormat "label" or "clock".
+ * @param {Function} props.onEdit     Called when editing starts.
  * @param {Function} props.onSave     Saves changed fields and resolves to the saved entry.
  * @param {Function} props.onDelete   Deletes the entry.
  */
@@ -35,6 +36,7 @@ export default function Entry( {
 	labels,
 	showKinds,
 	timeFormat,
+	onEdit,
 	onSave,
 	onDelete,
 } ) {
@@ -195,7 +197,10 @@ export default function Entry( {
 					label={ __( 'Edit entry', 'gaffr' ) }
 					aria-describedby={ id }
 					className="gaffr-liveblog__edit"
-					onClick={ () => setDraft( pick( entry ) ) }
+					onClick={ () => {
+						onEdit();
+						setDraft( pick( entry ) );
+					} }
 				/>
 				<Button
 					size="small"
