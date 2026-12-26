@@ -60,7 +60,7 @@ Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or RE
 | `post_modified_gmt` | When it last changed. Sets the cursor. |
 | `_gaffr_liveblog` | The block's `liveblogId` attribute. |
 | `_gaffr_minute`, `_gaffr_kind`, `_gaffr_image`, `_gaffr_pinned` | The rest of the entry. |
-| `_gaffr_team`, `_gaffr_player`, `_gaffr_player_off` | Team (`home` or `away`) and player, for goals, cards and substitutions. |
+| `_gaffr_team`, `_gaffr_player`, `_gaffr_player_off` | Team (`home` or `away`) and player, for goals, cards and substitutions. In a substitution they are the player who comes on and the one who goes off. |
 
 A live blog is identified by its post **and** its ID. Two blocks in a post have different IDs, and the same block pasted into another post has a different parent, so neither shares entries by accident. Duplicating a block in the editor gives the copy a new ID.
 
@@ -68,7 +68,7 @@ Entries are posts because that brings dates, authors, caching, import and export
 
 The status and its times are in the parent's `_gaffr_liveblog_<id>` meta, any renamed kinds in `_gaffr_liveblog_labels_<id>`, and values set by hand for scoreboards that follow the live blog in `_gaffr_liveblog_score_<id>`, so they also change without saving the post. The score itself is not stored: it is counted from the entries. Order, length and other display settings are block attributes, saved with the post.
 
-A deleted entry goes to the trash. That is how open pages learn that it is gone, and how the editor can undo. WordPress empties the trash after 30 days. Deleting the post for good deletes its entries.
+A deleted entry goes to the trash. That is how open pages learn that it is gone, and how **Recently Deleted** in the block can bring it back. WordPress empties the trash after 30 days. Deleting the post for good deletes its entries.
 
 A live blog in a synced pattern has separate entries on each page that shows the pattern.
 
@@ -87,7 +87,7 @@ A block in a template or a synced pattern follows the live blog of the post it i
 `gaffr_count_match()` in `includes/match.php` makes the score, scorers and minute from the entries:
 
 - **Score.** The number of Goal entries with a team. Goals without one never count, and the editor says so at the entry. Before the first minute, kick-off or goal there is no score.
-- **Scorers.** Listed by team, each player once: "Pellwick 13', 60' (pen)". Anything in parentheses after the name goes after the minute, so an own goal is a goal for the team it counts for, with the player as "Vintner (og)".
+- **Scorers.** Listed by team, each player once: "Pellwick 13', 60' (pen)". Anything in parentheses after the name goes after the minute, so an own goal is a goal for the team it counts for, with the player as "Vintner (og)". It is stored that way in any language and shown in that of the site.
 - **Minute.** That of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kick-off, Half-time and Full-time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full-time" if there was such an entry, or else "Ended".
 
 An edited, deleted or restored entry corrects all of it, on open pages too.
@@ -111,6 +111,25 @@ A lineup in a post with a live blog follows it too. `includes/players.php` gives
 
 Goals and cards entered in a lineup are `goals`, `ownGoals` and `card` on the player. A lineup that has any of them follows nothing until someone chooses the live blog, which clears them. **Entered manually** copies the current ones and stops following.
 
+### Several people
+
+The live blog is made for more than one person: entries are saved one by one, each editor shows the others' within 10 seconds, and nobody overwrites an entry unseen. WordPress is not. It locks a post while somebody has it open, and a second person can only leave or take over, which locks out the first. Without a change, these work:
+
+- One person with the post open in several windows or devices.
+- Several people who take turns.
+- Several people who use the routes below, for example from an app of their own. The lock does not apply to them.
+
+For several people in the editor at once, a site has to turn the lock off for its live posts. The `show_post_locked_dialog` filter alone is not enough: it lets the second person in, and the next heartbeat locks one of the two out. This does both, and was tested with two people in WordPress 7.2:
+
+```php
+add_filter( 'show_post_locked_dialog', '__return_false' );
+add_action( 'admin_init', function () {
+	remove_filter( 'heartbeat_received', 'wp_refresh_post_lock', 10 );
+} );
+```
+
+It applies to every post, and then nothing protects the post itself: who saves it last wins, with all blocks as they have them. Entries, the status, kind labels and values of a scoreboard that follows are safe, because they are not saved with the post. So let one person save the post, and the others only publish entries.
+
 ### Routes
 
 All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
@@ -120,7 +139,8 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 | `/updates` | GET | Everyone | What changed since a cursor. |
 | `/` | GET, PUT | Editors of the post | Read everything, or only the key events with `pinned`; change the status, the kind labels or the values set by hand. With `counted`, the count is included, and the goals and cards of players. |
 | `/entries` | POST | Editors of the post | Publish an entry. |
-| `/entries/<id>` | PUT, DELETE | Editors of the post | Edit, pin or delete an entry. |
+| `/entries?deleted=1` | GET | Editors of the post | The 20 entries that were deleted last. |
+| `/entries/<id>` | PUT, DELETE | Editors of the post | Edit, pin, move or delete an entry. `date` sets when it was published, and with it its place. |
 | `/entries/<id>/restore` | POST | Editors of the post | Undo a deletion. |
 
 "Editors of the post" means anyone with the `edit_post` capability for it, checked with the usual REST cookie and nonce or an application password.

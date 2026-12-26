@@ -69,7 +69,7 @@ Without a live blog, select a player and choose Goals and cards in the toolbar.
 
 = Can several people post at once? =
 
-Yes. Everyone who can edit the post can publish entries, and each editor shows the others' within 10 seconds. If two people edit the same entry, the second one is asked which version to keep.
+The live blog can: each editor shows the entries of the others within 10 seconds, and if two people edit the same entry, the second one is asked which version to keep. But WordPress lets only one person at a time have a post open. A second one has to take over, which locks out the first. You can use several windows or devices with your own account, or take turns. The README on GitHub has a snippet for a site that wants several people in the same post, and says what to look out for.
 
 = Who can see entries on a draft? =
 
