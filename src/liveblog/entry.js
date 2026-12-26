@@ -1,8 +1,21 @@
-import { Button, Notice } from '@wordpress/components';
+import {
+	DropdownMenu,
+	Icon,
+	MenuGroup,
+	MenuItem,
+	Notice,
+	VisuallyHidden,
+} from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { pencil, starEmpty, starFilled, trash } from '@wordpress/icons';
+import {
+	moreVertical,
+	pencil,
+	starEmpty,
+	starFilled,
+	trash,
+} from '@wordpress/icons';
 
 import EntryForm from './entry-form';
 import { KindChip } from '../shared/kinds';
@@ -46,7 +59,7 @@ export default function Entry( {
 	const [ conflict, setConflict ] = useState( null );
 	const [ error, setError ] = useState( '' );
 	const [ isBusy, setIsBusy ] = useState( false );
-	const editButton = useRef();
+	const optionsButton = useRef();
 	const contentRef = useRef();
 	const wasEditing = useRef( false );
 	const isEditing = draft !== null;
@@ -55,7 +68,7 @@ export default function Entry( {
 		if ( isEditing && ! wasEditing.current ) {
 			contentRef.current?.focus();
 		} else if ( ! isEditing && wasEditing.current ) {
-			editButton.current?.focus();
+			optionsButton.current?.focus();
 		}
 		wasEditing.current = isEditing;
 	}, [ isEditing ] );
@@ -168,6 +181,14 @@ export default function Entry( {
 				{ showKinds && (
 					<KindChip slug={ entry.kind } labels={ labels } />
 				) }
+				{ entry.pinned && (
+					<span className="gaffr-liveblog__pin">
+						<Icon icon={ starFilled } className="gaffr-icon" />
+						<VisuallyHidden>
+							{ __( 'Key event', 'gaffr' ) }
+						</VisuallyHidden>
+					</span>
+				) }
 			</div>
 			<div className="gaffr-liveblog__content" id={ id }>
 				{ entry.content && (
@@ -188,39 +209,63 @@ export default function Entry( {
 					/>
 				) }
 			</div>
-			<div className="gaffr-liveblog__actions">
-				<Button
-					ref={ editButton }
-					size="small"
-					icon={ pencil }
-					label={ __( 'Edit entry', 'gaffr' ) }
-					aria-describedby={ id }
-					className="gaffr-liveblog__edit"
-					onClick={ () => {
-						onEdit();
-						setDraft( pick( entry ) );
-					} }
-				/>
-				<Button
-					size="small"
-					icon={ entry.pinned ? starFilled : starEmpty }
-					label={ __( 'Mark as key event', 'gaffr' ) }
-					aria-pressed={ entry.pinned }
-					aria-describedby={ id }
-					onClick={ () =>
-						onSave( { pinned: ! entry.pinned } ).catch(
-							( failure ) => setError( failure.message )
-						)
-					}
-				/>
-				<Button
-					size="small"
-					icon={ trash }
-					label={ __( 'Delete entry', 'gaffr' ) }
-					aria-describedby={ id }
-					onClick={ onDelete }
-				/>
-			</div>
+			<DropdownMenu
+				className="gaffr-liveblog__options"
+				icon={ moreVertical }
+				label={ __( 'Options', 'gaffr' ) }
+				popoverProps={ { placement: 'bottom-end' } }
+				toggleProps={ {
+					ref: optionsButton,
+					size: 'small',
+					'aria-describedby': id,
+				} }
+			>
+				{ ( { onClose } ) => (
+					<>
+						<MenuGroup>
+							<MenuItem
+								icon={ pencil }
+								iconPosition="left"
+								onClick={ () => {
+									onClose();
+									onEdit();
+									setDraft( pick( entry ) );
+								} }
+							>
+								{ __( 'Edit', 'gaffr' ) }
+							</MenuItem>
+							<MenuItem
+								icon={ entry.pinned ? starEmpty : starFilled }
+								iconPosition="left"
+								onClick={ () => {
+									onClose();
+									onSave( { pinned: ! entry.pinned } ).catch(
+										( failure ) =>
+											setError( failure.message )
+									);
+								} }
+							>
+								{ entry.pinned
+									? __( 'Remove from key events', 'gaffr' )
+									: __( 'Mark as key event', 'gaffr' ) }
+							</MenuItem>
+						</MenuGroup>
+						<MenuGroup>
+							<MenuItem
+								icon={ trash }
+								iconPosition="left"
+								isDestructive
+								onClick={ () => {
+									onClose();
+									onDelete();
+								} }
+							>
+								{ __( 'Delete', 'gaffr' ) }
+							</MenuItem>
+						</MenuGroup>
+					</>
+				) }
+			</DropdownMenu>
 			{ error && (
 				<Notice status="error" onRemove={ () => setError( '' ) }>
 					{ error }

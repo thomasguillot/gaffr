@@ -339,23 +339,23 @@ try {
 	const row = canvas.locator( '.gaffr-liveblog__entry', {
 		hasText: 'Published from the block',
 	} );
-	await row.getByRole( 'button', { name: 'Edit entry' } ).click();
+	await chooseOption( editor, row, 'Options', 'Edit' );
 	await editor.keyboard.press( 'End' );
 	await editor.keyboard.type( ', then edited' );
 	await editor.keyboard.press( 'ControlOrMeta+Enter' );
-	await row.getByRole( 'button', { name: 'Edit entry' } ).waitFor();
+	await row.getByRole( 'button', { name: 'Options' } ).waitFor();
 	await settle();
 	check(
-		'Focus returns to the edit button after saving',
+		'Focus returns to the options button after saving',
 		( await editor.evaluate(
 			( selector ) =>
 				document
 					.querySelector( selector )
 					.contentDocument.activeElement.getAttribute( 'aria-label' ),
 			EDITOR
-		) ) === 'Edit entry'
+		) ) === 'Options'
 	);
-	await row.getByRole( 'button', { name: 'Mark as key event' } ).click();
+	await chooseOption( editor, row, 'Options', 'Mark as key event' );
 	await canvas.locator( '.gaffr-liveblog__entry.is-pinned' ).waitFor();
 	await nextPoll( reader2 );
 	check(
@@ -366,7 +366,7 @@ try {
 		'Pinned entry reaches the key events strip',
 		await reader2.locator( '.gaffr-liveblog__key-events' ).isVisible()
 	);
-	await row.getByRole( 'button', { name: 'Delete entry' } ).click();
+	await chooseOption( editor, row, 'Options', 'Delete' );
 	await row.waitFor( { state: 'detached' } );
 	await nextPoll( reader2 );
 	check(
@@ -1295,7 +1295,7 @@ try {
 	console.log( '\nEditing during a request' );
 	const editForm = canvas.getByRole( 'group', { name: 'Edit entry' } );
 	const saveEntry = await hold( editor, isEntryRequest );
-	await sentRow.getByRole( 'button', { name: 'Edit entry' } ).click();
+	await chooseOption( editor, sentRow, 'Options', 'Edit' );
 	await editForm.waitFor();
 	await editor.keyboard.press( 'End' );
 	await editor.keyboard.type( ', edited' );
@@ -1325,7 +1325,7 @@ try {
 		await editForm.getByRole( 'button', { name: 'Cancel' } ).click();
 	}
 
-	await sentRow.getByRole( 'button', { name: 'Edit entry' } ).click();
+	await chooseOption( editor, sentRow, 'Options', 'Edit' );
 	await editForm.waitFor();
 	await editor.keyboard.press( 'ControlOrMeta+a' );
 	await editor.keyboard.press( 'ControlOrMeta+k' );

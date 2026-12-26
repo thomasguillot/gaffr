@@ -469,7 +469,7 @@ function LiveBlog( {
 		const target =
 			next &&
 			feedRef.current?.querySelector(
-				'[data-entry="' + next.id + '"] .gaffr-liveblog__edit'
+				'[data-entry="' + next.id + '"] .gaffr-liveblog__options button'
 			);
 		( target || contentRef.current )?.focus();
 		createNotice( 'info', __( 'Entry deleted.', 'gaffr' ), {
