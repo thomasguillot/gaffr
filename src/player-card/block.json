@@ -5,6 +5,7 @@
 	"version": "1.0.0",
 	"title": "Player Card",
 	"category": "gaffr",
+	"allowedBlocks": [ "gaffr/player-stat" ],
 	"description": "Introduce a player with a photo and stats.",
 	"keywords": [ "player", "profile", "athlete", "football", "soccer" ],
 	"textdomain": "gaffr",
@@ -33,10 +34,6 @@
 			"type": "string",
 			"default": "",
 			"role": "content"
-		},
-		"stats": {
-			"type": "array",
-			"default": []
 		}
 	},
 	"supports": {
@@ -56,6 +53,7 @@
 		"spacing": {
 			"margin": true,
 			"padding": true,
+			"blockGap": true,
 			"__experimentalDefaultControls": {
 				"padding": true
 			}
@@ -85,6 +83,8 @@
 			}
 		},
 		"shadow": true,
+		"contentRole": true,
+		"listView": true,
 		"interactivity": {
 			"clientNavigation": true
 		}
@@ -94,18 +94,24 @@
 			"name": "Player Name",
 			"number": "10",
 			"position": "Midfielder",
-			"team": "Tarrow Bay",
-			"stats": [
-				{
+			"team": "Tarrow Bay"
+		},
+		"innerBlocks": [
+			{
+				"name": "gaffr/player-stat",
+				"attributes": {
 					"label": "Games",
 					"value": "21"
-				},
-				{
+				}
+			},
+			{
+				"name": "gaffr/player-stat",
+				"attributes": {
 					"label": "Goals",
 					"value": "8"
 				}
-			]
-		}
+			}
+		]
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

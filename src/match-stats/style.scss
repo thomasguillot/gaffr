@@ -39,7 +39,7 @@
 
 	.gaffr-match-stats__rows {
 		display: grid;
-		gap: 0.75em;
+		gap: var(--_block-gap, 0.75em);
 	}
 
 	.gaffr-match-stats__values {

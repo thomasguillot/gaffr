@@ -1,5 +1,5 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-player-card {
-	@include fields;
+	@include ui;
 }

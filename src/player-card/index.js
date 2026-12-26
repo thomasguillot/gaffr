@@ -1,4 +1,6 @@
+import { InnerBlocks } from '@wordpress/block-editor';
 import { registerBlockType } from '@wordpress/blocks';
+import { __ } from '@wordpress/i18n';
 
 import metadata from './block.json';
 import Edit from './edit';
@@ -9,5 +11,10 @@ import './editor.scss';
 registerBlockType( metadata.name, {
 	icon,
 	edit: Edit,
-	save: () => null,
+	save: () => <InnerBlocks.Content />,
+	template: [
+		__( 'Games', 'gaffr' ),
+		__( 'Goals', 'gaffr' ),
+		__( 'Assists', 'gaffr' ),
+	].map( ( label ) => [ 'gaffr/player-stat', { label } ] ),
 } );

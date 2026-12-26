@@ -1,0 +1,42 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/form-result",
+	"version": "1.0.0",
+	"title": "Result",
+	"category": "gaffr",
+	"parent": [ "gaffr/form-guide" ],
+	"description": "The result of one match.",
+	"textdomain": "gaffr",
+	"attributes": {
+		"result": {
+			"type": "string",
+			"enum": [ "", "win", "draw", "loss" ],
+			"default": "",
+			"role": "content"
+		},
+		"opponent": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"score": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		}
+	},
+	"usesContext": [ "gaffr/resultLabels" ],
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"className": false,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"selectors": {
+		"root": ".gaffr-form-guide__result"
+	},
+	"editorScript": "file:./index.js"
+}

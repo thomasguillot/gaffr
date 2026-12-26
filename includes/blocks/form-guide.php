@@ -1,6 +1,6 @@
 <?php
 /**
- * Renders the form guide.
+ * Renders the form guide and its results.
  *
  * @package gaffr
  */
@@ -10,51 +10,62 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render the form guide block.
+ * Render the form result block.
  *
- * @param array $attributes Block attributes.
+ * @param array    $attributes Block attributes.
+ * @param string   $content    Saved content (unused).
+ * @param WP_Block $block      Block instance.
  * @return string
  */
-function gaffr_render_form_guide( $attributes ) {
-	$labels = (array) $attributes['labels'];
-	$letter = array(
-		'win'  => gaffr_field( $labels, 'win', _x( 'W', 'win', 'gaffr' ) ),
-		'draw' => gaffr_field( $labels, 'draw', _x( 'D', 'draw', 'gaffr' ) ),
-		'loss' => gaffr_field( $labels, 'loss', _x( 'L', 'loss', 'gaffr' ) ),
+function gaffr_render_form_result( $attributes, $content, $block ) {
+	$labels  = isset( $block->context['gaffr/resultLabels'] ) ? (array) $block->context['gaffr/resultLabels'] : array();
+	$results = array(
+		'win'  => array( gaffr_field( $labels, 'win', _x( 'W', 'win', 'gaffr' ) ), gaffr_field( $labels, 'winName', __( 'Win', 'gaffr' ) ) ),
+		'draw' => array( gaffr_field( $labels, 'draw', _x( 'D', 'draw', 'gaffr' ) ), gaffr_field( $labels, 'drawName', __( 'Draw', 'gaffr' ) ) ),
+		'loss' => array( gaffr_field( $labels, 'loss', _x( 'L', 'loss', 'gaffr' ) ), gaffr_field( $labels, 'lossName', __( 'Loss', 'gaffr' ) ) ),
 	);
-	$name   = array(
-		'win'  => gaffr_field( $labels, 'winName', __( 'Win', 'gaffr' ) ),
-		'draw' => gaffr_field( $labels, 'drawName', __( 'Draw', 'gaffr' ) ),
-		'loss' => gaffr_field( $labels, 'lossName', __( 'Loss', 'gaffr' ) ),
-	);
+	$result  = $attributes['result'];
+	if ( ! isset( $results[ $result ] ) ) {
+		return '';
+	}
 
-	$items = '';
-	foreach ( gaffr_rows( $attributes, 'results' ) as $row ) {
-		$result = isset( $row['result'] ) && is_string( $row['result'] ) && isset( $letter[ $row['result'] ] ) ? $row['result'] : 'win';
-		$detail = trim( gaffr_field( $row, 'opponent' ) . ' ' . gaffr_field( $row, 'score' ) );
-		$class  = 'gaffr-form-guide__chip gaffr-form-guide__chip--' . $result;
+	list( $letter, $name ) = $results[ $result ];
 
-		if ( '' === $detail ) {
-			$items .= sprintf(
-				'<li class="gaffr-form-guide__result"><span class="%1$s"><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></span></li>',
-				esc_attr( $class ),
-				esc_html( $letter[ $result ] ),
-				esc_html( $name[ $result ] )
-			);
-			continue;
-		}
+	$detail  = trim( gaffr_field( $attributes, 'opponent' ) . ' ' . gaffr_field( $attributes, 'score' ) );
+	$class   = 'gaffr-form-guide__chip gaffr-form-guide__chip--' . $result;
+	$wrapper = get_block_wrapper_attributes( array( 'class' => 'gaffr-form-guide__result' ) );
 
-		$id     = wp_unique_id( 'gaffr-result-' );
-		$items .= sprintf(
-			'<li class="gaffr-form-guide__result"><button type="button" class="%1$s" popovertarget="%2$s"><span aria-hidden="true">%3$s</span><span class="gaffr-visually-hidden">%4$s</span></button><span class="gaffr-form-guide__detail" id="%2$s" popover>%5$s</span></li>',
+	if ( '' === $detail ) {
+		return sprintf(
+			'<li %1$s><span class="%2$s"><span aria-hidden="true">%3$s</span><span class="gaffr-visually-hidden">%4$s</span></span></li>',
+			$wrapper,
 			esc_attr( $class ),
-			esc_attr( $id ),
-			esc_html( $letter[ $result ] ),
-			/* translators: 1: result, such as "Win", 2: opponent and score. */
-			esc_html( sprintf( __( '%1$s, %2$s', 'gaffr' ), $name[ $result ], $detail ) ),
-			esc_html( $detail )
+			esc_html( $letter ),
+			esc_html( $name )
 		);
 	}
+
+	return sprintf(
+		'<li %1$s><button type="button" class="%2$s" popovertarget="%3$s"><span aria-hidden="true">%4$s</span><span class="gaffr-visually-hidden">%5$s</span></button><span class="gaffr-form-guide__detail" id="%3$s" popover>%6$s</span></li>',
+		$wrapper,
+		esc_attr( $class ),
+		esc_attr( wp_unique_id( 'gaffr-result-' ) ),
+		esc_html( $letter ),
+		/* translators: 1: result, such as "Win", 2: opponent and score. */
+		esc_html( sprintf( __( '%1$s, %2$s', 'gaffr' ), $name, $detail ) ),
+		esc_html( $detail )
+	);
+}
+
+/**
+ * Render the form guide block.
+ *
+ * @param array  $attributes Block attributes.
+ * @param string $content    Rendered results.
+ * @return string
+ */
+function gaffr_render_form_guide( $attributes, $content ) {
+	$items = gaffr_join_items( $content, 'li' );
 	if ( '' === $items ) {
 		return '';
 	}
@@ -62,7 +73,7 @@ function gaffr_render_form_guide( $attributes ) {
 	$team = gaffr_field( $attributes, 'teamName' );
 	return sprintf(
 		'<div %1$s>%2$s<ol class="gaffr-form-guide__results" role="list" aria-label="%3$s">%4$s</ol></div>',
-		get_block_wrapper_attributes(),
+		get_block_wrapper_attributes( gaffr_gap_style( $attributes ) ),
 		gaffr_element( 'span', 'gaffr-form-guide__team', $team ),
 		/* translators: %s: team name. */
 		esc_attr( '' === $team ? __( 'Recent results, oldest first', 'gaffr' ) : sprintf( __( 'Recent results for %s, oldest first', 'gaffr' ), $team ) ),

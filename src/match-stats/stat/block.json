@@ -1,0 +1,55 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/match-stat",
+	"version": "1.0.0",
+	"title": "Stat",
+	"category": "gaffr",
+	"parent": [ "gaffr/match-stats" ],
+	"description": "One number for each team.",
+	"textdomain": "gaffr",
+	"attributes": {
+		"label": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"home": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"away": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		}
+	},
+	"usesContext": [ "gaffr/homeName", "gaffr/awayName" ],
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"className": false,
+		"color": {
+			"background": true,
+			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
+		},
+		"typography": {
+			"fontSize": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"selectors": {
+		"root": ".gaffr-match-stats__row"
+	},
+	"editorScript": "file:./index.js"
+}

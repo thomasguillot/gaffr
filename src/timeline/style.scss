@@ -44,6 +44,10 @@
 		padding-block: 0.5em;
 	}
 
+	.gaffr-timeline__event + .gaffr-timeline__event {
+		margin-block-start: var(--_block-gap, 0);
+	}
+
 	.gaffr-timeline__minute {
 		@include numeric;
 		font-weight: 700;

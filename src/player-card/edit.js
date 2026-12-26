@@ -1,15 +1,27 @@
-import { useBlockProps } from '@wordpress/block-editor';
+import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 
-import { ImageField, Rows, Text } from '../shared/fields';
-import useTabWithin from '../shared/use-tab-within';
+import { ImageField } from '../shared/fields';
+import getGapStyle from '../shared/gap';
+import { Text } from '../shared/text';
+
+const DEFAULT_BLOCK = { name: 'gaffr/player-stat' };
 
 export default function Edit( { attributes, setAttributes, isSelected } ) {
-	const { photo, name, number, position, team, stats } = attributes;
+	const { photo, name, number, position, team } = attributes;
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 
+	const innerBlocksProps = useInnerBlocksProps(
+		{ className: 'gaffr-player-card__stats' },
+		{
+			defaultBlock: DEFAULT_BLOCK,
+			directInsert: true,
+			orientation: 'horizontal',
+		}
+	);
+
 	return (
-		<div { ...useBlockProps( { ref: useTabWithin() } ) }>
+		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
 			{ ( isSelected || photo.url ) && (
 				<div className="gaffr-player-card__media">
 					<ImageField
@@ -54,38 +66,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						/>
 					</p>
 				) }
-				<Rows
-					as="div"
-					itemAs="div"
-					className="gaffr-player-card__stats"
-					rows={ stats }
-					onChange={ set( 'stats' ) }
-					newRow={ { label: '', value: '' } }
-					addLabel={ __( 'Add Stat', 'gaffr' ) }
-					isActive={ isSelected }
-					itemProps={ () => ( {
-						className: 'gaffr-player-card__stat',
-					} ) }
-				>
-					{ ( row, update ) => (
-						<>
-							<Text
-								className="gaffr-player-card__stat-label"
-								label={ __( 'Stat', 'gaffr' ) }
-								placeholder={ __( 'Games', 'gaffr' ) }
-								value={ row.label }
-								onChange={ ( label ) => update( { label } ) }
-							/>
-							<Text
-								className="gaffr-player-card__stat-value"
-								label={ __( 'Value', 'gaffr' ) }
-								placeholder="0"
-								value={ row.value }
-								onChange={ ( value ) => update( { value } ) }
-							/>
-						</>
-					) }
-				</Rows>
+				<div { ...innerBlocksProps } />
 			</div>
 		</div>
 	);

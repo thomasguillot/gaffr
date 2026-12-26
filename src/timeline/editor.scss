@@ -1,20 +1,5 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-timeline {
-	@include fields;
-
-	&.is-editing {
-
-		.gaffr-timeline__sides {
-			display: grid;
-		}
-
-		.gaffr-timeline__side:first-child {
-			text-align: start;
-		}
-
-		.gaffr-timeline__event {
-			grid-template-columns: 3.25em minmax(0, 1fr) auto;
-		}
-	}
+	@include ui;
 }

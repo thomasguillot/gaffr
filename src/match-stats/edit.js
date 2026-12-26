@@ -1,17 +1,23 @@
-import { useBlockProps } from '@wordpress/block-editor';
+import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 
-import { getShare } from './share';
-import { Rows, Text } from '../shared/fields';
-import useTabWithin from '../shared/use-tab-within';
+import getGapStyle from '../shared/gap';
+import { Text } from '../shared/text';
 
-export default function Edit( { attributes, setAttributes, isSelected } ) {
-	const { homeName, awayName, rows } = attributes;
+const DEFAULT_BLOCK = { name: 'gaffr/match-stat' };
+
+export default function Edit( { attributes, setAttributes } ) {
+	const { homeName, awayName } = attributes;
+	const innerBlocksProps = useInnerBlocksProps(
+		{ className: 'gaffr-match-stats__rows' },
+		{ defaultBlock: DEFAULT_BLOCK, directInsert: true }
+	);
 
 	return (
-		<div { ...useBlockProps( { ref: useTabWithin() } ) }>
+		<div { ...useBlockProps( { style: getGapStyle( attributes ) } ) }>
 			<div className="gaffr-match-stats__sides">
 				<Text
+					identifier="homeName"
 					className="gaffr-match-stats__side gaffr-match-stats__side--home"
 					label={ __( 'Home team', 'gaffr' ) }
 					value={ homeName }
@@ -20,6 +26,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					}
 				/>
 				<Text
+					identifier="awayName"
 					className="gaffr-match-stats__side gaffr-match-stats__side--away"
 					label={ __( 'Away team', 'gaffr' ) }
 					value={ awayName }
@@ -28,55 +35,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					}
 				/>
 			</div>
-			{ ! isSelected && ! rows.length && (
-				<p className="gaffr-ui">
-					{ __( 'Select this block to add stats.', 'gaffr' ) }
-				</p>
-			) }
-			<Rows
-				className="gaffr-match-stats__rows"
-				rows={ rows }
-				onChange={ ( value ) => setAttributes( { rows: value } ) }
-				newRow={ { label: '', home: '', away: '' } }
-				addLabel={ __( 'Add Stat', 'gaffr' ) }
-				isActive={ isSelected }
-				itemProps={ () => ( { className: 'gaffr-match-stats__row' } ) }
-			>
-				{ ( row, update ) => (
-					<>
-						<div className="gaffr-match-stats__values">
-							<Text
-								className="gaffr-match-stats__value"
-								label={ __( 'Home value', 'gaffr' ) }
-								placeholder="0"
-								value={ row.home }
-								onChange={ ( home ) => update( { home } ) }
-							/>
-							<Text
-								className="gaffr-match-stats__label"
-								label={ __( 'Stat', 'gaffr' ) }
-								placeholder={ __( 'Possession', 'gaffr' ) }
-								value={ row.label }
-								onChange={ ( label ) => update( { label } ) }
-							/>
-							<Text
-								className="gaffr-match-stats__value"
-								label={ __( 'Away value', 'gaffr' ) }
-								placeholder="0"
-								value={ row.away }
-								onChange={ ( away ) => update( { away } ) }
-							/>
-						</div>
-						<div
-							className="gaffr-match-stats__bar"
-							style={ {
-								'--gaffr-share':
-									getShare( row.home, row.away ) + '%',
-							} }
-						/>
-					</>
-				) }
-			</Rows>
+			<ul { ...innerBlocksProps } />
 		</div>
 	);
 }

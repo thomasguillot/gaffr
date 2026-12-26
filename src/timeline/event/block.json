@@ -1,0 +1,61 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gaffr/timeline-event",
+	"version": "1.0.0",
+	"title": "Event",
+	"category": "gaffr",
+	"parent": [ "gaffr/timeline" ],
+	"description": "A key moment in the match.",
+	"textdomain": "gaffr",
+	"attributes": {
+		"minute": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"kind": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"side": {
+			"type": "string",
+			"enum": [ "", "home", "away" ],
+			"default": "",
+			"role": "content"
+		},
+		"text": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		}
+	},
+	"usesContext": [ "gaffr/homeName", "gaffr/awayName", "gaffr/kindLabels" ],
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"className": false,
+		"color": {
+			"background": true,
+			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
+		},
+		"typography": {
+			"fontSize": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"selectors": {
+		"root": ".gaffr-timeline__event"
+	},
+	"editorScript": "file:./index.js"
+}

@@ -5,6 +5,7 @@
 	"version": "1.0.0",
 	"title": "Match Stats",
 	"category": "gaffr",
+	"allowedBlocks": [ "gaffr/match-stat" ],
 	"description": "Compare two teams with paired bars.",
 	"keywords": [ "statistics", "possession", "match", "football", "soccer" ],
 	"textdomain": "gaffr",
@@ -18,11 +19,11 @@
 			"type": "string",
 			"default": "",
 			"role": "content"
-		},
-		"rows": {
-			"type": "array",
-			"default": []
 		}
+	},
+	"providesContext": {
+		"gaffr/homeName": "homeName",
+		"gaffr/awayName": "awayName"
 	},
 	"supports": {
 		"html": false,
@@ -41,6 +42,7 @@
 		"spacing": {
 			"margin": true,
 			"padding": true,
+			"blockGap": true,
 			"__experimentalDefaultControls": {
 				"padding": true
 			}
@@ -70,6 +72,8 @@
 			}
 		},
 		"shadow": true,
+		"contentRole": true,
+		"listView": true,
 		"interactivity": {
 			"clientNavigation": true
 		}
@@ -77,20 +81,26 @@
 	"example": {
 		"attributes": {
 			"homeName": "Tarrow Bay",
-			"awayName": "Lantern Falls",
-			"rows": [
-				{
+			"awayName": "Lantern Falls"
+		},
+		"innerBlocks": [
+			{
+				"name": "gaffr/match-stat",
+				"attributes": {
 					"label": "Possession",
 					"home": "58%",
 					"away": "42%"
-				},
-				{
+				}
+			},
+			{
+				"name": "gaffr/match-stat",
+				"attributes": {
 					"label": "Shots",
 					"home": "14",
 					"away": "9"
 				}
-			]
-		}
+			}
+		]
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

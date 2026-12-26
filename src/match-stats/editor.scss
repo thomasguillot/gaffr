@@ -1,5 +1,5 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-match-stats {
-	@include fields;
+	@include ui;
 }

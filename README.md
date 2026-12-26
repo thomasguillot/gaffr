@@ -22,10 +22,11 @@ npm run lint     # JavaScript, CSS and PHP
 | Path | What it is |
 | --- | --- |
 | `gaffr.php` | Plugin file: registers the blocks. |
-| `includes/` | Storage, REST routes, structured data and rendering. |
-| `src/<block>/` | Editor code and styles, one folder per block. |
+| `includes/` | Storage, REST routes, structured data and the live blog. |
+| `includes/blocks/` | Rendering, one file per block. |
+| `src/<block>/` | Editor code and styles, one folder per block. A block's child block has a folder inside it. |
 | `src/liveblog/view.js` | The only front-end script: keeps open pages up to date, with `followers.js`. |
-| `src/shared/` | Style tokens and editor fields shared by the blocks. |
+| `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
 | `bin/` | Release scripts. |
@@ -159,7 +160,9 @@ Deactivated, the blocks print nothing and the rest of the page is unchanged. Del
 
 ## Theming
 
-Blocks can be styled in `theme.json` by name, such as `gaffr/scoreboard`. They all support text, background, gradient and link colors, typography, margin, padding, border, and wide and full alignment.
+Blocks can be styled in `theme.json` by name, such as `gaffr/scoreboard`. They all support text, background, gradient and link colors, typography, margin, padding, border, shadow, and wide and full alignment.
+
+The events of a timeline (`gaffr/timeline-event`), the stats of a match (`gaffr/match-stat`) and a player (`gaffr/player-stat`), and the results in a form guide (`gaffr/form-result`) are child blocks. They inherit the styles of the block around them, which also supports block spacing.
 
 For everything inside a block, set custom properties. The plugin reads these and never sets them, so they can go on `:root`, on a block or on anything in between. Each block's wrapper picks up the values it inherits; one set deeper inside has no effect.
 

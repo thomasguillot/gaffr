@@ -1,17 +1,5 @@
-@use "../shared/fields" as *;
+@use "../shared/ui" as *;
 
 .wp-block-gaffr-form-guide {
-	@include fields;
-
-	.gaffr-form-guide__results.is-editing {
-		flex-basis: 100%;
-		flex-direction: column;
-	}
-
-	.is-editing .gaffr-form-guide__result {
-		align-items: center;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
+	@include ui;
 }

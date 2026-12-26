@@ -252,6 +252,35 @@ function gaffr_rows( $attributes, $key ) {
 }
 
 /**
+ * Join the items printed by child blocks, without the white space between them
+ * in the saved content.
+ *
+ * @param string $content Rendered child blocks.
+ * @param string $tag     Tag name of an item.
+ * @return string
+ */
+function gaffr_join_items( $content, $tag ) {
+	return trim( preg_replace( '#</' . $tag . '>\s+<' . $tag . '\b#', '</' . $tag . '><' . $tag, $content ) );
+}
+
+/**
+ * Get the wrapper attributes that apply a block's own block spacing.
+ *
+ * Mirrored in src/shared/gap.js.
+ *
+ * @param array $attributes Block attributes.
+ * @return string[] Attributes for get_block_wrapper_attributes().
+ */
+function gaffr_gap_style( $attributes ) {
+	$gap = isset( $attributes['style']['spacing']['blockGap'] ) ? $attributes['style']['spacing']['blockGap'] : '';
+	if ( ! is_string( $gap ) || '' === $gap || preg_match( '%[\\\\(&=};]|/\*%', $gap ) ) {
+		return array();
+	}
+	$gap = preg_replace( '/^var:preset\|spacing\|([\w-]+)$/', 'var(--wp--preset--spacing--$1)', $gap );
+	return array( 'style' => '--_block-gap:' . $gap );
+}
+
+/**
  * Get a match minute as HTML, with a prime in place of a typed apostrophe.
  *
  * @param string $minute Minute or time label.

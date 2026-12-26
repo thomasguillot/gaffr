@@ -68,12 +68,19 @@ function gaffr_demo_image( $name, $alt = '' ) {
 /**
  * Get the markup of a Gaffr block.
  *
- * @param string $name       Block name without the namespace.
- * @param array  $attributes Block attributes.
+ * @param string  $name       Block name without the namespace.
+ * @param array   $attributes Block attributes.
+ * @param array[] $children   Attributes of each child block.
+ * @param string  $child      Name of the child blocks without the namespace.
  * @return string
  */
-function gaffr_demo_block( $name, $attributes ) {
-	return get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' ) . "\n\n";
+function gaffr_demo_block( $name, $attributes, $children = array(), $child = '' ) {
+	$inner = array();
+	foreach ( $children as $child_attributes ) {
+		$inner[] = get_comment_delimited_block_content( 'gaffr/' . $child, array_filter( $child_attributes, 'strlen' ), '' );
+	}
+	$content = $inner ? "\n" . implode( "\n\n", $inner ) . "\n" : '';
+	return get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, $content ) . "\n\n";
 }
 
 /**
@@ -272,34 +279,35 @@ function gaffr_demo_seed_live_match() {
 		array(
 			'homeName' => 'Tarrow Bay',
 			'awayName' => 'Lantern Falls',
-			'rows'     => array(
-				array(
-					'label' => 'Possession',
-					'home'  => '54%',
-					'away'  => '46%',
-				),
-				array(
-					'label' => 'Shots',
-					'home'  => '11',
-					'away'  => '8',
-				),
-				array(
-					'label' => 'On target',
-					'home'  => '5',
-					'away'  => '4',
-				),
-				array(
-					'label' => 'Corners',
-					'home'  => '6',
-					'away'  => '2',
-				),
-				array(
-					'label' => 'Fouls',
-					'home'  => '7',
-					'away'  => '9',
-				),
+		),
+		array(
+			array(
+				'label' => 'Possession',
+				'home'  => '54%',
+				'away'  => '46%',
 			),
-		)
+			array(
+				'label' => 'Shots',
+				'home'  => '11',
+				'away'  => '8',
+			),
+			array(
+				'label' => 'On target',
+				'home'  => '5',
+				'away'  => '4',
+			),
+			array(
+				'label' => 'Corners',
+				'home'  => '6',
+				'away'  => '2',
+			),
+			array(
+				'label' => 'Fouls',
+				'home'  => '7',
+				'away'  => '9',
+			),
+		),
+		'match-stat'
 	)
 	. gaffr_demo_heading( 'Lineups' )
 	. gaffr_demo_columns( gaffr_demo_block( 'lineup', $home ), gaffr_demo_block( 'lineup', $away ) );
@@ -378,8 +386,8 @@ function gaffr_demo_seed_report() {
 		return array(
 			'minute' => $minute,
 			'kind'   => $kind,
-			'text'   => $text,
 			'side'   => $side,
+			'text'   => $text,
 		);
 	};
 
@@ -416,18 +424,19 @@ function gaffr_demo_seed_report() {
 				array(
 					'homeName' => 'Port Sable',
 					'awayName' => 'Dunmarrow',
-					'events'   => array(
-						$goal( "24'", 'Calloway-Finch, 1–0', 'home' ),
-						$goal( '45+1\'', '', '', 'half-time' ),
-						$goal( "61'", 'Grenshaw for Pell', 'away', 'substitution' ),
-						$goal( "74'", 'Yarrowby, 2–0', 'home' ),
-						$goal( "77'", 'Grenshaw, 2–1', 'away' ),
-						$goal( "81'", 'Calloway-Finch, 3–1', 'home' ),
-						$goal( "83'", 'Ottoline, 3–2', 'away' ),
-						$goal( "88'", 'Harrowgate-Lyle', 'home', 'red-card' ),
-						$goal( '90+5\'', '', '', 'full-time' ),
-					),
-				)
+				),
+				array(
+					$goal( "24'", 'Calloway-Finch, 1–0', 'home' ),
+					$goal( '45+1\'', '', '', 'half-time' ),
+					$goal( "61'", 'Grenshaw for Pell', 'away', 'substitution' ),
+					$goal( "74'", 'Yarrowby, 2–0', 'home' ),
+					$goal( "77'", 'Grenshaw, 2–1', 'away' ),
+					$goal( "81'", 'Calloway-Finch, 3–1', 'home' ),
+					$goal( "83'", 'Ottoline, 3–2', 'away' ),
+					$goal( "88'", 'Harrowgate-Lyle', 'home', 'red-card' ),
+					$goal( '90+5\'', '', '', 'full-time' ),
+				),
+				'timeline-event'
 			)
 			. gaffr_demo_heading( 'By the numbers' )
 			. gaffr_demo_block(
@@ -435,34 +444,35 @@ function gaffr_demo_seed_report() {
 				array(
 					'homeName' => 'Port Sable',
 					'awayName' => 'Dunmarrow',
-					'rows'     => array(
-						array(
-							'label' => 'Possession',
-							'home'  => '41%',
-							'away'  => '59%',
-						),
-						array(
-							'label' => 'Shots',
-							'home'  => '9',
-							'away'  => '15',
-						),
-						array(
-							'label' => 'On target',
-							'home'  => '6',
-							'away'  => '5',
-						),
-						array(
-							'label' => 'Passes',
-							'home'  => '312',
-							'away'  => '468',
-						),
-						array(
-							'label' => 'Saves',
-							'home'  => '3',
-							'away'  => '3',
-						),
+				),
+				array(
+					array(
+						'label' => 'Possession',
+						'home'  => '41%',
+						'away'  => '59%',
 					),
-				)
+					array(
+						'label' => 'Shots',
+						'home'  => '9',
+						'away'  => '15',
+					),
+					array(
+						'label' => 'On target',
+						'home'  => '6',
+						'away'  => '5',
+					),
+					array(
+						'label' => 'Passes',
+						'home'  => '312',
+						'away'  => '468',
+					),
+					array(
+						'label' => 'Saves',
+						'home'  => '3',
+						'away'  => '3',
+					),
+				),
+				'match-stat'
 			)
 			. gaffr_demo_text( 'The win keeps Port Sable in the promotion places. Dunmarrow stay fifth, and will wonder how.' ),
 		)
@@ -514,15 +524,14 @@ function gaffr_demo_standings_rows() {
 function gaffr_demo_form( $team, $results ) {
 	return gaffr_demo_block(
 		'form-guide',
-		array(
-			'teamName' => $team,
-			'results'  => array_map(
-				static function ( $result ) {
-					return array_combine( array( 'result', 'opponent', 'score' ), $result );
-				},
-				$results
-			),
-		)
+		array( 'teamName' => $team ),
+		array_map(
+			static function ( $result ) {
+				return array_combine( array( 'result', 'opponent', 'score' ), $result );
+			},
+			$results
+		),
+		'form-result'
 	);
 }
 
@@ -597,21 +606,22 @@ function gaffr_demo_seed_pages( $live_id ) {
 					'number'   => '14',
 					'position' => 'Forward',
 					'team'     => 'Tarrow Bay',
-					'stats'    => array(
-						array(
-							'label' => 'Games',
-							'value' => '17',
-						),
-						array(
-							'label' => 'Goals',
-							'value' => '9',
-						),
-						array(
-							'label' => 'Assists',
-							'value' => '4',
-						),
+				),
+				array(
+					array(
+						'label' => 'Games',
+						'value' => '17',
 					),
-				)
+					array(
+						'label' => 'Goals',
+						'value' => '9',
+					),
+					array(
+						'label' => 'Assists',
+						'value' => '4',
+					),
+				),
+				'player-stat'
 			)
 			. gaffr_demo_text( 'Nine goals, seven of them after coming off the bench. Nobody in the league changes a match faster than Romy Kestrelby, and nobody seems less bothered about starting one.' )
 			. gaffr_demo_form( 'Last five', array( array( 'win', 'Quillport', '2–0' ), array( 'draw', 'Port Sable', '1–1' ), array( 'win', 'Copperwick', '3–1' ), array( 'win', 'Ashmere Vale', '4–0' ), array( 'loss', 'Dunmarrow', '0–1' ) ) ),

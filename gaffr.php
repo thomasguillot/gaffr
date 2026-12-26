@@ -37,14 +37,18 @@ require_once __DIR__ . '/includes/blocks/standings.php';
  */
 function gaffr_register_blocks() {
 	$blocks = array(
-		'liveblog'    => 'gaffr_render_liveblog',
-		'scoreboard'  => 'gaffr_render_scoreboard',
-		'timeline'    => 'gaffr_render_timeline',
-		'match-stats' => 'gaffr_render_match_stats',
-		'lineup'      => 'gaffr_render_lineup',
-		'form-guide'  => 'gaffr_render_form_guide',
-		'player-card' => 'gaffr_render_player_card',
-		'standings'   => 'gaffr_render_standings',
+		'liveblog'          => 'gaffr_render_liveblog',
+		'scoreboard'        => 'gaffr_render_scoreboard',
+		'timeline'          => 'gaffr_render_timeline',
+		'timeline/event'    => 'gaffr_render_timeline_event_block',
+		'match-stats'       => 'gaffr_render_match_stats',
+		'match-stats/stat'  => 'gaffr_render_match_stat',
+		'lineup'            => 'gaffr_render_lineup',
+		'form-guide'        => 'gaffr_render_form_guide',
+		'form-guide/result' => 'gaffr_render_form_result',
+		'player-card'       => 'gaffr_render_player_card',
+		'player-card/stat'  => 'gaffr_render_player_stat',
+		'standings'         => 'gaffr_render_standings',
 	);
 	foreach ( $blocks as $name => $callback ) {
 		register_block_type( __DIR__ . '/build/' . $name, array( 'render_callback' => $callback ) );
@@ -81,7 +85,7 @@ function gaffr_editor_data() {
 		);
 	}
 	$data = 'window.gaffrEditor = ' . wp_json_encode( array( 'kinds' => $kinds ), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
-	foreach ( array( 'liveblog', 'timeline' ) as $block ) {
+	foreach ( array( 'liveblog', 'timeline', 'timeline-event' ) as $block ) {
 		wp_add_inline_script( 'gaffr-' . $block . '-editor-script', $data, 'before' );
 	}
 }

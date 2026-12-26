@@ -5,6 +5,7 @@
 	"version": "1.0.0",
 	"title": "Match Timeline",
 	"category": "gaffr",
+	"allowedBlocks": [ "gaffr/timeline-event" ],
 	"description": "List the key moments of a match, minute by minute.",
 	"keywords": [ "events", "goals", "minute", "football", "soccer" ],
 	"textdomain": "gaffr",
@@ -28,16 +29,17 @@
 			"default": "",
 			"role": "content"
 		},
-		"events": {
-			"type": "array",
-			"default": []
-		},
 		"labels": {
 			"type": "object",
 			"default": {}
 		}
 	},
 	"usesContext": [ "postId", "postType" ],
+	"providesContext": {
+		"gaffr/homeName": "homeName",
+		"gaffr/awayName": "awayName",
+		"gaffr/kindLabels": "labels"
+	},
 	"supports": {
 		"html": false,
 		"anchor": true,
@@ -55,6 +57,7 @@
 		"spacing": {
 			"margin": true,
 			"padding": true,
+			"blockGap": true,
 			"__experimentalDefaultControls": {
 				"padding": true
 			}
@@ -84,6 +87,8 @@
 			}
 		},
 		"shadow": true,
+		"contentRole": true,
+		"listView": true,
 		"interactivity": {
 			"clientNavigation": true
 		}
@@ -91,22 +96,28 @@
 	"example": {
 		"attributes": {
 			"homeName": "Tarrow Bay",
-			"awayName": "Lantern Falls",
-			"events": [
-				{
+			"awayName": "Lantern Falls"
+		},
+		"innerBlocks": [
+			{
+				"name": "gaffr/timeline-event",
+				"attributes": {
 					"minute": "12'",
 					"kind": "goal",
 					"text": "1–0",
 					"side": "home"
-				},
-				{
+				}
+			},
+			{
+				"name": "gaffr/timeline-event",
+				"attributes": {
 					"minute": "58'",
 					"kind": "card",
 					"text": "",
 					"side": "away"
 				}
-			]
-		}
+			}
+		]
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

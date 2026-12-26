@@ -590,14 +590,6 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Attributes of the wrong type do not break the page.
-	 */
-	public function test_malformed_result() {
-		$html = do_blocks( '<!-- wp:gaffr/form-guide {"results":[{"result":["x"]}]} /-->' );
-		$this->assertStringContainsString( 'gaffr-form-guide__chip', $html );
-	}
-
-	/**
 	 * An untouched scoreboard prints nothing, unless a live blog can fill it in.
 	 */
 	public function test_untouched_scoreboard() {

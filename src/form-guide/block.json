@@ -5,6 +5,7 @@
 	"version": "1.0.0",
 	"title": "Form Guide",
 	"category": "gaffr",
+	"allowedBlocks": [ "gaffr/form-result" ],
 	"description": "Display a team’s latest results.",
 	"keywords": [ "form", "results", "streak", "football", "soccer" ],
 	"textdomain": "gaffr",
@@ -14,14 +15,13 @@
 			"default": "",
 			"role": "content"
 		},
-		"results": {
-			"type": "array",
-			"default": []
-		},
 		"labels": {
 			"type": "object",
 			"default": {}
 		}
+	},
+	"providesContext": {
+		"gaffr/resultLabels": "labels"
 	},
 	"supports": {
 		"html": false,
@@ -40,6 +40,7 @@
 		"spacing": {
 			"margin": true,
 			"padding": true,
+			"blockGap": true,
 			"__experimentalDefaultControls": {
 				"padding": true
 			}
@@ -69,31 +70,48 @@
 			}
 		},
 		"shadow": true,
+		"contentRole": true,
+		"listView": true,
 		"interactivity": {
 			"clientNavigation": true
 		}
 	},
 	"example": {
 		"attributes": {
-			"teamName": "Tarrow Bay",
-			"results": [
-				{
-					"result": "win"
-				},
-				{
-					"result": "win"
-				},
-				{
-					"result": "draw"
-				},
-				{
-					"result": "loss"
-				},
-				{
+			"teamName": "Tarrow Bay"
+		},
+		"innerBlocks": [
+			{
+				"name": "gaffr/form-result",
+				"attributes": {
 					"result": "win"
 				}
-			]
-		}
+			},
+			{
+				"name": "gaffr/form-result",
+				"attributes": {
+					"result": "win"
+				}
+			},
+			{
+				"name": "gaffr/form-result",
+				"attributes": {
+					"result": "draw"
+				}
+			},
+			{
+				"name": "gaffr/form-result",
+				"attributes": {
+					"result": "loss"
+				}
+			},
+			{
+				"name": "gaffr/form-result",
+				"attributes": {
+					"result": "win"
+				}
+			}
+		]
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",
