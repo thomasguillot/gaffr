@@ -228,6 +228,26 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Two editors who rename different kinds keep both names, and an empty name
+	 * brings back the default.
+	 */
+	public function test_labels_are_merged() {
+		wp_set_current_user( $this->author );
+		$rename = function ( $labels ) {
+			return (array) $this->send( 'PUT', '', array( 'labels' => $labels ) )->get_data()['labels'];
+		};
+		$rename( array( 'goal' => 'Try' ) );
+		$this->assertEquals(
+			array(
+				'goal' => 'Try',
+				'card' => 'Sin bin',
+			),
+			$rename( array( 'card' => 'Sin bin' ) )
+		);
+		$this->assertSame( array( 'card' => 'Sin bin' ), $rename( array( 'goal' => '' ) ) );
+	}
+
+	/**
 	 * Scripts, handlers and script links are removed.
 	 */
 	public function test_sanitization() {

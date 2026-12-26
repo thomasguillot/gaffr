@@ -118,7 +118,8 @@ function gaffr_get_state( $post_id, $liveblog_id ) {
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @param array  $changes     New values for status and labels. Both are optional.
+ * @param array  $changes     New values for status and labels. Both are optional. Labels
+ *                            that are left out stay, and an empty one is removed.
  * @return array The new state.
  */
 function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
@@ -126,11 +127,12 @@ function gaffr_update_state( $post_id, $liveblog_id, $changes ) {
 	$previous = $state['status'];
 
 	if ( isset( $changes['labels'] ) && is_array( $changes['labels'] ) ) {
-		$state['labels'] = array();
 		foreach ( $changes['labels'] as $kind => $label ) {
+			$kind  = sanitize_key( $kind );
 			$label = is_string( $label ) ? mb_substr( sanitize_text_field( $label ), 0, 40 ) : '';
+			unset( $state['labels'][ $kind ] );
 			if ( '' !== $label ) {
-				$state['labels'][ sanitize_key( $kind ) ] = $label;
+				$state['labels'][ $kind ] = $label;
 			}
 		}
 		update_post_meta( $post_id, '_gaffr_liveblog_labels_' . $liveblog_id, wp_slash( $state['labels'] ) );

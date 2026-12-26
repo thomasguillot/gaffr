@@ -133,7 +133,7 @@ function KindLabels( { labels, onSave } ) {
 		}
 		if (
 			value !== ( labels[ slug ] ?? '' ) &&
-			! ( await onSave( { ...labels, [ slug ]: value } ) )
+			! ( await onSave( { [ slug ]: value } ) )
 		) {
 			return;
 		}
