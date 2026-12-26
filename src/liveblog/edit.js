@@ -38,6 +38,7 @@ import {
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import ChoiceMenu from '../shared/choice-menu';
+import { useTeams } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
 import { KindChip, getKindLabel } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
@@ -52,6 +53,8 @@ const EMPTY = {
 	imageUrl: '',
 	imageAlt: '',
 	pinned: false,
+	team: '',
+	player: '',
 };
 
 const getStatuses = () => ( {
@@ -174,6 +177,7 @@ function UnsentEntry( { item, labels, onRestore } ) {
 		getText( entry.minute ),
 		getKindLabel( entry.kind, labels ),
 		getText( entry.content ) ||
+			entry.player ||
 			entry.imageAlt ||
 			( entry.image ? __( 'Image', 'gaffr' ) : '' ),
 	]
@@ -337,6 +341,7 @@ function LiveBlog( {
 	hasLoaded.current = hasLoaded.current || ( ! isLoading && ! error );
 	const isUnknown = ! hasLoaded.current;
 	const visibility = useVisibilityMessage( liveblogId );
+	const teams = useTeams( liveblogId );
 	const { createNotice } = useDispatch( noticesStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
@@ -406,8 +411,17 @@ function LiveBlog( {
 		setDraft( EMPTY );
 		contentRef.current?.focus();
 		try {
-			const { minute, kind, content, image, pinned } = sent.entry;
-			await saveEntry( { minute, kind, content, image, pinned } );
+			const { minute, kind, content, image, pinned, team, player } =
+				sent.entry;
+			await saveEntry( {
+				minute,
+				kind,
+				content,
+				image,
+				pinned,
+				team,
+				player,
+			} );
 			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
 		} catch ( failure ) {
@@ -729,6 +743,7 @@ function LiveBlog( {
 						submitLabel={ __( 'Publish Entry', 'gaffr' ) }
 						isBusy={ isPublishing }
 						labels={ labels }
+						teams={ teams }
 						contentRef={ contentRef }
 					/>
 				</div>
@@ -754,6 +769,7 @@ function LiveBlog( {
 								key={ entry.id }
 								entry={ entry }
 								labels={ labels }
+								teams={ teams }
 								showKinds={ showKinds }
 								timeFormat={ timeFormat }
 								onEdit={ () =>

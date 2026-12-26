@@ -4,6 +4,8 @@ import { __ } from '@wordpress/i18n';
 
 import { getKindLabel } from '../shared/kinds';
 
+const textOf = ( entry ) => entry.content || escapeHTML( entry.player );
+
 const timeOf = ( entry, timeFormat ) =>
 	timeFormat === 'clock' || ! entry.minute ? entry.clock : entry.minute;
 
@@ -43,7 +45,7 @@ export default function toBlocks( entries, attributes, labels ) {
 					createBlock( 'core/list-item', {
 						content:
 							lead( entry, ! entry.content ) +
-							( entry.content ? ' ' + entry.content : '' ),
+							( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
 					} )
 				)
 			)
@@ -55,7 +57,7 @@ export default function toBlocks( entries, attributes, labels ) {
 			createBlock( 'core/paragraph', {
 				content:
 					lead( entry, showKinds || ! entry.content ) +
-					( entry.content ? ' ' + entry.content : '' ),
+					( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
 			} )
 		);
 		if ( entry.imageUrl ) {

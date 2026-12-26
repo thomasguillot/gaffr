@@ -98,6 +98,21 @@
 		padding: 7px;
 	}
 
+	.gaffr-entry-form__player {
+		flex: 1 1 96px;
+		max-inline-size: 192px;
+
+		.components-base-control__field {
+			margin: 0;
+		}
+	}
+
+	.gaffr-liveblog__hint {
+		color: var(--_muted);
+		font-size: 13px;
+		margin-block-start: 4px;
+	}
+
 	.gaffr-entry-form__submit {
 		display: flex;
 		gap: 8px;

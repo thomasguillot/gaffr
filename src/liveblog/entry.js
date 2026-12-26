@@ -28,6 +28,8 @@ const FIELDS = [
 	'imageUrl',
 	'imageAlt',
 	'pinned',
+	'team',
+	'player',
 	'version',
 ];
 const pick = ( entry ) =>
@@ -39,6 +41,7 @@ const pick = ( entry ) =>
  * @param {Object}   props
  * @param {Object}   props.entry      Entry.
  * @param {Object}   props.labels     Replacement kind labels.
+ * @param {?Object}  props.teams      Names for home and away, if known.
  * @param {boolean}  props.showKinds  Whether to show the chip.
  * @param {string}   props.timeFormat "label" or "clock".
  * @param {Function} props.onEdit     Called when editing starts.
@@ -48,6 +51,7 @@ const pick = ( entry ) =>
 export default function Entry( {
 	entry,
 	labels,
+	teams,
 	showKinds,
 	timeFormat,
 	onEdit,
@@ -86,13 +90,16 @@ export default function Entry( {
 		setIsBusy( true );
 		setError( '' );
 		try {
-			const { minute, kind, content, image, pinned } = draft;
+			const { minute, kind, content, image, pinned, team, player } =
+				draft;
 			const saved = await onSave( {
 				minute,
 				kind,
 				content,
 				image,
 				pinned,
+				team,
+				player,
 				version,
 			} );
 			// What was typed during the request is not saved yet: keep it open.
@@ -160,6 +167,7 @@ export default function Entry( {
 					submitLabel={ __( 'Save', 'gaffr' ) }
 					isBusy={ isBusy }
 					labels={ labels }
+					teams={ teams }
 					contentRef={ contentRef }
 				/>
 			</li>
@@ -200,6 +208,17 @@ export default function Entry( {
 						onClick={ ( event ) => event.preventDefault() }
 						dangerouslySetInnerHTML={ { __html: entry.content } }
 					/>
+				) }
+				{ ! entry.content && entry.player && (
+					<div className="gaffr-liveblog__text">{ entry.player }</div>
+				) }
+				{ teams && entry.kind === 'goal' && ! entry.team && (
+					<div className="gaffr-liveblog__hint">
+						{ __(
+							'Not in the score. Edit the entry to choose a team.',
+							'gaffr'
+						) }
+					</div>
 				) }
 				{ entry.imageUrl && (
 					<img

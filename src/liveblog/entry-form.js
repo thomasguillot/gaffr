@@ -3,7 +3,14 @@ import {
 	MediaUploadCheck,
 	RichText,
 } from '@wordpress/block-editor';
-import { Button, TextControl } from '@wordpress/components';
+import {
+	Button,
+	TextControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
+} from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -15,6 +22,7 @@ import {
 } from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
+import { hasTeam } from '../shared/kinds';
 import { TypeDropdown } from '../shared/type-menu';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
@@ -23,7 +31,7 @@ const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
  * The fields of an entry, for the composer and for editing in place.
  *
  * @param {Object}   props
- * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt and pinned.
+ * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt, pinned, team and player.
  * @param {Function} props.onChange    Called with the changed fields.
  * @param {Function} props.onSubmit    Called to publish or save.
  * @param {Function} props.onCancel    Called on Escape. Optional.
@@ -31,6 +39,7 @@ const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
  * @param {string}   props.label       Accessible name of the form.
  * @param {boolean}  props.isBusy      Whether a request is running.
  * @param {Object}   props.labels      Replacement kind labels.
+ * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object}   props.contentRef  Ref for the text field.
  */
 export default function EntryForm( {
@@ -42,6 +51,7 @@ export default function EntryForm( {
 	label,
 	isBusy,
 	labels,
+	teams,
 	contentRef,
 } ) {
 	const id = useInstanceId( EntryForm, 'gaffr-entry-form' );
@@ -71,6 +81,17 @@ export default function EntryForm( {
 			history.current.time = 0;
 			onValueChange( previous );
 		}
+	};
+
+	const changeKind = ( kind ) => {
+		// A goal belongs in the timeline, which shows the key events.
+		const isNew = ! onCancel;
+		const isGoal = kind === 'goal';
+		const pinned =
+			isNew && ( isGoal || value.kind === 'goal' )
+				? isGoal
+				: value.pinned;
+		onChange( { kind, pinned } );
 	};
 
 	const onSubmit = () => {
@@ -149,9 +170,43 @@ export default function EntryForm( {
 			<div className="gaffr-entry-form__actions">
 				<TypeDropdown
 					value={ value.kind }
-					onChange={ ( kind ) => onChange( { kind } ) }
+					onChange={ changeKind }
 					labels={ labels }
 				/>
+				{ hasTeam( value.kind ) && ( teams || value.team ) && (
+					<>
+						<ToggleGroupControl
+							__next40pxDefaultSize
+							isAdaptiveWidth
+							isDeselectable
+							hideLabelFromVision
+							label={ __( 'Team', 'gaffr' ) }
+							value={ value.team || undefined }
+							onChange={ ( team ) =>
+								onChange( { team: team ?? '' } )
+							}
+						>
+							<ToggleGroupControlOption
+								value="home"
+								label={ teams?.home ?? __( 'Home', 'gaffr' ) }
+							/>
+							<ToggleGroupControlOption
+								value="away"
+								label={ teams?.away ?? __( 'Away', 'gaffr' ) }
+							/>
+						</ToggleGroupControl>
+						<TextControl
+							__next40pxDefaultSize
+							className="gaffr-entry-form__player"
+							label={ __( 'Player', 'gaffr' ) }
+							hideLabelFromVision
+							placeholder={ __( 'Player', 'gaffr' ) }
+							maxLength={ 80 }
+							value={ value.player }
+							onChange={ ( player ) => onChange( { player } ) }
+						/>
+					</>
+				) }
 				<MediaUploadCheck>
 					<MediaUpload
 						allowedTypes={ [ 'image' ] }

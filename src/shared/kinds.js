@@ -19,6 +19,15 @@ export const getOfferedKinds = ( labels = {}, current = '' ) =>
 			! optional || labels[ slug ] || slug === current
 	);
 
+/**
+ * Whether entries of a kind can belong to a team and a player.
+ *
+ * @param {string} slug Kind slug.
+ * @return {boolean} Whether they can.
+ */
+export const hasTeam = ( slug ) =>
+	!! getKinds().find( ( kind ) => kind.slug === slug )?.team;
+
 export function getKindLabel( slug, labels = {} ) {
 	return (
 		labels[ slug ] ||
