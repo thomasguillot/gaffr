@@ -26,7 +26,7 @@ Open `/tarrow-bay-lantern-falls-live/`, then publish an entry every 20 seconds, 
 docker exec <container> sh -c "cd /var/www/html && wp eval-file wp-content/plugins/gaffr/demo/simulate.php 20 10 --allow-root"
 ```
 
-The open page shows them at its next check, within 60 seconds. The scoreboard, the timeline and the lineups follow by themselves: the third entry is a yellow card and the seventh a goal. Run the seed again to clear them.
+The open page shows them at its next check, within 60 seconds. The scoreboard, the timeline and the lineups follow by themselves: the third entry is a yellow card, the fifth a substitution and the seventh a goal. Run the seed again to clear them.
 
 ## Try it locally in Playground
 
