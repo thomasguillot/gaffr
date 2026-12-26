@@ -348,20 +348,18 @@ export default function Edit( props ) {
 					onChange={ set( 'formation' ) }
 				/>
 			) }
-			{ canEditBench && (
-				<SourceMenu
-					value={ isLinked ? followedId : '' }
-					onChange={ setSource }
-				/>
-			) }
-			{ canEditBench && isLinked && (
+			<SourceMenu
+				value={ isLinked ? followedId : '' }
+				onChange={ setSource }
+			/>
+			{ isLinked && (
 				<SideMenu
 					value={ side }
 					teams={ teams }
 					onChange={ set( 'side' ) }
 				/>
 			) }
-			{ activePlayer && canEditBench && (
+			{ activePlayer && (
 				<PlayerMenu
 					player={ activePlayer }
 					isCaptain={ activeCell === captain }
@@ -369,16 +367,20 @@ export default function Edit( props ) {
 						swappable[ activeCell ] && swappable[ activeCell - 1 ]
 					}
 					next={ swappable[ activeCell + 1 ] }
-					onSwap={ ( offset ) => {
-						const swapped = swapPlayers(
-							players,
-							attributes.bench,
-							activeCell,
-							activeCell + offset
-						);
-						setAttributes( swapped );
-						setActiveCell( activeCell + offset );
-					} }
+					onSwap={
+						canEditBench
+							? ( offset ) => {
+									const swapped = swapPlayers(
+										players,
+										attributes.bench,
+										activeCell,
+										activeCell + offset
+									);
+									setAttributes( swapped );
+									setActiveCell( activeCell + offset );
+								}
+							: null
+					}
 					onCaptain={ () =>
 						setAttributes(
 							toggleCaptain(
@@ -402,7 +404,9 @@ export default function Edit( props ) {
 							: null
 					}
 					onAdd={
-						isSubstitute ? () => addSubstitute( activeCell ) : null
+						isSubstitute && canEditBench
+							? () => addSubstitute( activeCell )
+							: null
 					}
 					onRemove={
 						isSubstitute && attributes.bench.length

@@ -312,7 +312,7 @@ export function FormationMenu( { value, onChange } ) {
  * @param {boolean}       props.isCaptain   Whether the player is the captain.
  * @param {Object|null}   props.previous    Player to swap with, if any.
  * @param {Object|null}   props.next        Player to swap with, if any.
- * @param {Function}      props.onSwap      Called with -1 or 1.
+ * @param {Function|null} props.onSwap      Called with -1 or 1. Null when players keep their place.
  * @param {Function}      props.onCaptain   Gives or takes the captaincy.
  * @param {Function}      props.onNote      Called with the new note.
  * @param {Object}        props.marks       Goals, own goals and card.
@@ -378,20 +378,27 @@ export function PlayerMenu( {
 		<>
 			<BlockControls group="other">
 				<ToolbarGroup>
-					<ToolbarButton
-						icon={ isRTL() ? chevronRight : chevronLeft }
-						label={ __( 'Swap with previous player', 'gaffr' ) }
-						disabled={ ! previous }
-						accessibleWhenDisabled
-						onClick={ () => swap( -1, previous ) }
-					/>
-					<ToolbarButton
-						icon={ isRTL() ? chevronLeft : chevronRight }
-						label={ __( 'Swap with next player', 'gaffr' ) }
-						disabled={ ! next }
-						accessibleWhenDisabled
-						onClick={ () => swap( 1, next ) }
-					/>
+					{ onSwap && (
+						<>
+							<ToolbarButton
+								icon={ isRTL() ? chevronRight : chevronLeft }
+								label={ __(
+									'Swap with previous player',
+									'gaffr'
+								) }
+								disabled={ ! previous }
+								accessibleWhenDisabled
+								onClick={ () => swap( -1, previous ) }
+							/>
+							<ToolbarButton
+								icon={ isRTL() ? chevronLeft : chevronRight }
+								label={ __( 'Swap with next player', 'gaffr' ) }
+								disabled={ ! next }
+								accessibleWhenDisabled
+								onClick={ () => swap( 1, next ) }
+							/>
+						</>
+					) }
 					<ToolbarButton
 						icon={ captainIcon }
 						label={ __( 'Captain', 'gaffr' ) }
