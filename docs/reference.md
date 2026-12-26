@@ -49,6 +49,7 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-font-display` | `var(--wp--preset--font-family--heading, inherit)` | All | Team names and titles. The default is a font family with the slug heading, if the theme has one. |
 | `--gaffr-font-numeric` | `inherit` | All | Scores, minutes, shirt numbers and tables. |
 | `--gaffr-font-weight-display` | `700` | All | Team names and titles. |
+| `--gaffr-font-variant-numeric` | `tabular-nums` | All | Shape of the digits, for a font whose digits of equal width look odd, such as a zero with a slash. |
 | `--gaffr-font-weight-numeric` | `700` or `800` | Form Guide, Lineup, Live Blog, Match Stats, Player Card, Scoreboard, Match Timeline | Scores, minutes and shirt numbers. |
 | `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Match Timeline | Corners of kind chips and of form guide results. |
 | `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide | The match shown for a form guide result. Set it together with the button color. |

@@ -226,7 +226,7 @@ Links from the key events to an entry stop at the same height.
 }
 ```
 
-`cqi` is a percentage of the width of the block, so the score also fits in a narrow column. To use a font of your theme, write `var(--wp--preset--font-family--slug)`. Digits get the same width when the font has tabular figures.
+`cqi` is a percentage of the width of the block, so the score also fits in a narrow column. To use a font of your theme, write `var(--wp--preset--font-family--slug)`. Digits get the same width when the font has tabular figures. Some fonts draw those with a slash through the zero. To turn them off, set `--gaffr-font-variant-numeric` to `lining-nums`.
 
 ## Load a stylesheet only when a block is used
 

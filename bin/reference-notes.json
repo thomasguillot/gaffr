@@ -16,6 +16,7 @@
 		"gap": "Space between the parts of the live blog.",
 		"font-display": "Team names and titles. The default is a font family with the slug heading, if the theme has one.",
 		"font-numeric": "Scores, minutes, shirt numbers and tables.",
+		"font-variant-numeric": "Shape of the digits, for a font whose digits of equal width look odd, such as a zero with a slash.",
 		"font-size-small": "Secondary text and chips. Never below 12 pixels by default.",
 		"font-weight-display": "Team names and titles.",
 		"font-weight-numeric": "Scores, minutes and shirt numbers.",
