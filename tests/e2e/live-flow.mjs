@@ -57,7 +57,7 @@ const setup = () =>
 	};
 	$make( 'live', $text . $block( 'e2e-live-0001' ) . $after );
 	$follow = static function ( $name, $attributes ) { return get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' ); };
-	$make( 'match', $follow( 'scoreboard', array( 'liveblogId' => 'e2e-match-0001', 'homeName' => 'Home Side', 'awayName' => 'Away Side', 'homeScore' => '0', 'awayScore' => '0', 'status' => "1'" ) ) . $block( 'e2e-match-0001', array( 'perPage' => 5 ) ) . $follow( 'timeline', array( 'source' => 'liveblog', 'liveblogId' => 'e2e-match-0001' ) ) );
+	$make( 'match', $follow( 'scoreboard', array( 'liveblogId' => 'e2e-match-0001', 'homeName' => 'Home Side', 'awayName' => 'Away Side', 'homeScore' => '0', 'awayScore' => '0', 'status' => "1'", 'homeScorers' => array( array( 'text' => "Early 1'" ) ) ) ) . $block( 'e2e-match-0001', array( 'perPage' => 5 ) ) . $follow( 'timeline', array( 'source' => 'liveblog', 'liveblogId' => 'e2e-match-0001' ) ) );
 	$make( 'match-asc', $block( 'e2e-match-asc-0001', array( 'perPage' => 0, 'order' => 'asc' ) ) );
 	foreach ( array( 'match' => 'e2e-match-0001', 'match-asc' => 'e2e-match-asc-0001' ) as $name => $id ) {
 		for ( $i = 1; $i <= 12; $i++ ) {
@@ -833,12 +833,44 @@ try {
 		scoreSaves === 0,
 		scoreSaves + ' requests'
 	);
+	const addScorer = lateBoard.getByRole( 'button', {
+		name: 'Add Home Scorer',
+	} );
+	const reason = await addScorer.evaluate(
+		( el ) =>
+			el.ownerDocument.getElementById(
+				el.getAttribute( 'aria-describedby' )
+			)?.textContent ?? ''
+	);
+	const hasNoScorerFields =
+		( await lateBoard
+			.getByRole( 'textbox', { name: 'Scorer 1', exact: true } )
+			.count() ) === 0;
+	await addScorer.click( { force: true } );
+	await settle();
+	check(
+		'Scorers cannot be edited before the score has loaded, and the block says why',
+		( await addScorer.getAttribute( 'aria-disabled' ) ) === 'true' &&
+			reason.includes( 'once the score has loaded' ) &&
+			hasNoScorerFields &&
+			( await lateBoard
+				.locator( '.gaffr-scoreboard__scorers--home li' )
+				.count() ) === 1,
+		reason
+	);
 	showScore();
 	await lateBoard
 		.locator( '.gaffr-scoreboard__digits', { hasText: '1' } )
 		.waitFor();
 	await lateBoard.getByRole( 'button', { name: 'Update Score' } ).click();
 	await lateBoard.getByText( 'go live from here' ).waitFor();
+	check(
+		'Scorers can be edited once the score has loaded',
+		( await addScorer.getAttribute( 'aria-disabled' ) ) !== 'true' &&
+			( await lateBoard
+				.getByRole( 'textbox', { name: 'Scorer 2', exact: true } )
+				.count() ) === 1
+	);
 	const merged = returns(
 		'$r = gaffr_get_score( ' + posts.match + ', "e2e-match-0001" );'
 	);
@@ -846,7 +878,8 @@ try {
 		'Updating the score keeps the fields that were not touched',
 		merged.homeScore === '1' &&
 			merged.awayScore === '2' &&
-			merged.homeScorers.length === 1,
+			merged.homeScorers.map( ( { text } ) => text ).join() ===
+				'Early 1&#039;,Scorer 13&#039;',
 		JSON.stringify( merged )
 	);
 	await lateContext.close();
@@ -1069,28 +1102,224 @@ try {
 		typed
 	);
 	await editor.unroute( isEntryRequest );
-	const failEntry = await hold( editor, isEntryRequest, ( route ) =>
+
+	console.log( '\nEntries that are not published' );
+	const readText = async ( field ) =>
+		( await field.innerText() ).replace( /\s+/g, ' ' ).trim();
+	const keptEntry = canvas.locator(
+		'.gaffr-liveblog__composer .components-notice'
+	);
+	const restoreButton = keptEntry.getByRole( 'button', {
+		name: 'Restore Entry',
+	} );
+	const clearComposer = async () => {
+		await composer.click();
+		await editor.keyboard.press( 'ControlOrMeta+a' );
+		await editor.keyboard.press( 'Backspace' );
+	};
+	let failEntry = await hold( editor, isEntryRequest, ( route ) =>
 		route.abort()
 	);
 	await editor.keyboard.press( 'ControlOrMeta+Enter' );
 	await editor.keyboard.type( 'Typed after' );
 	failEntry();
-	await canvas
-		.locator( '.gaffr-liveblog__composer .components-notice' )
-		.waitFor();
-	const restored = await composer.innerText();
+	await keptEntry.waitFor();
+	await editor.keyboard.type( ' the failure' );
+	const afterFailure = await readText( composer );
 	check(
-		'An entry that could not be published comes back before the new text',
-		/Typed meanwhile[^]*Typed after/.test( restored ),
-		JSON.stringify( restored )
+		'A failed entry is kept apart from the next one',
+		afterFailure === 'Typed after the failure' &&
+			( await keptEntry.innerText() ).includes( 'Typed meanwhile' ),
+		afterFailure
+	);
+	await restoreButton.click();
+	await editor.keyboard.type( ', restored' );
+	const swapped = await readText( composer );
+	check(
+		'Restore Entry swaps the two',
+		swapped === 'Typed meanwhile, restored' &&
+			( await keptEntry.count() ) === 1 &&
+			( await keptEntry.innerText() ).includes(
+				'Typed after the failure'
+			),
+		swapped
+	);
+	await restoreButton.click();
+	await restoreButton.click();
+	check(
+		'Neither entry is lost or doubled after more swaps',
+		( await readText( composer ) ) === 'Typed meanwhile, restored' &&
+			( await keptEntry.count() ) === 1
 	);
 	await editor.unroute( isEntryRequest );
-	await composer.click();
-	await editor.keyboard.press( 'ControlOrMeta+a' );
-	await editor.keyboard.press( 'Backspace' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await canvas
+		.locator( '.gaffr-liveblog__entry', {
+			hasText: 'Typed meanwhile, restored',
+		} )
+		.waitFor();
+	await restoreButton.click();
+	await keptEntry.waitFor( { state: 'detached' } );
+
+	failEntry = await hold( editor, isEntryRequest, ( route ) =>
+		route.abort()
+	);
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	failEntry();
+	await keptEntry.waitFor();
+	await editor.keyboard.type( ', continued' );
+	const returned = await readText( composer );
+	check(
+		'A failed entry returns to a composer that is still empty',
+		returned === 'Typed after the failure, continued' &&
+			( await restoreButton.count() ) === 0,
+		returned
+	);
+	await editor.unroute( isEntryRequest );
+	await clearComposer();
+
+	for ( const [ next, label ] of [
+		[ '', 'and an empty composer' ],
+		[ 'Next one', 'and the next one' ],
+	] ) {
+		await hold( editor, isEntryRequest );
+		await composer.click();
+		await editor.keyboard.type( 'Lost on the way' );
+		await editor.keyboard.press( 'ControlOrMeta+Enter' );
+		await editor.keyboard.type( next );
+		await settle();
+		const isStored = await editor.evaluate( () =>
+			Object.values( { ...window.localStorage } ).some( ( value ) =>
+				value.includes( 'Lost on the way' )
+			)
+		);
+		await editor.reload();
+		await composer.waitFor();
+		await editor.unroute( isEntryRequest );
+		await restoreButton.waitFor( { timeout: 5000 } ).catch( () => {} );
+		check(
+			'A reload during a slow publish keeps the entry ' + label,
+			isStored &&
+				( await keptEntry.allInnerTexts() )
+					.join()
+					.includes( 'Lost on the way' ) &&
+				( await readText( composer ) ) === next
+		);
+		while ( await restoreButton.count() ) {
+			await restoreButton.click();
+			await clearComposer();
+		}
+	}
+
+	let arrived;
+	const reached = new Promise( ( resolve ) => {
+		arrived = resolve;
+	} );
+	await editor.route( isEntryRequest, async ( route ) => {
+		await route.fetch();
+		arrived();
+	} );
+	await editor.keyboard.type( 'Published <3 without an answer' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await reached;
+	await editor.reload();
+	await composer.waitFor();
+	await editor.unroute( isEntryRequest );
+	const unanswered = canvas.locator( '.gaffr-liveblog__entry', {
+		hasText: 'without an answer',
+	} );
+	await unanswered.waitFor();
+	await settle();
+	check(
+		'An entry that was published before a reload is not offered again',
+		( await unanswered.count() ) === 1 &&
+			( await keptEntry.count() ) === 0 &&
+			( await readText( composer ) ) === ''
+	);
+
+	const setMode = ( mode ) =>
+		editor.evaluate(
+			( value ) =>
+				window.wp.data
+					.dispatch( 'core/editor' )
+					.switchEditorMode( value ),
+			mode
+		);
+	const publishWhileClosed = async ( text, finish ) => {
+		const answerEntry = await hold( editor, isEntryRequest, finish );
+		await composer.click();
+		await editor.keyboard.type( text );
+		await editor.keyboard.press( 'ControlOrMeta+Enter' );
+		await setMode( 'text' );
+		await composer.waitFor( { state: 'detached' } );
+		const settled = finish
+			? editor.waitForEvent( 'requestfailed' )
+			: editor.waitForResponse( ( response ) =>
+					isEntryRequest( new URL( response.url() ) )
+				);
+		answerEntry();
+		await settled;
+		await settle();
+		await setMode( 'visual' );
+		await composer.waitFor();
+		await settle();
+		await editor.unroute( isEntryRequest );
+	};
+	await publishWhileClosed( 'Closed and published' );
+	await canvas
+		.locator( '.gaffr-liveblog__entry', {
+			hasText: 'Closed and published',
+		} )
+		.waitFor();
+	check(
+		'An entry published while the block was closed is not offered again',
+		( await keptEntry.count() ) === 0 &&
+			( await readText( composer ) ) === ''
+	);
+	await publishWhileClosed( 'Closed and failed', ( route ) => route.abort() );
+	check(
+		'An entry that failed while the block was closed is offered',
+		( await keptEntry.allInnerTexts() )
+			.join()
+			.includes( 'Closed and failed' )
+	);
+	await restoreButton.click();
+	await clearComposer();
+
+	console.log( '\nEditing during a request' );
+	const editForm = canvas.getByRole( 'group', { name: 'Edit entry' } );
+	const saveEntry = await hold( editor, isEntryRequest );
+	await sentRow.getByRole( 'button', { name: 'Edit entry' } ).click();
+	await editForm.waitFor();
+	await editor.keyboard.press( 'End' );
+	await editor.keyboard.type( ', edited' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await editor.keyboard.type( ', and more' );
+	const isSaved = editor.waitForResponse(
+		( response ) =>
+			response.request().method() !== 'GET' &&
+			isEntryRequest( new URL( response.url() ) )
+	);
+	saveEntry();
+	await isSaved;
+	await settle();
+	await editor.unroute( isEntryRequest );
+	await editor.keyboard.press( 'ControlOrMeta+z' );
+	const undone = await readText(
+		editForm.getByRole( 'textbox', { name: 'Entry text' } )
+	);
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await settle();
+	check(
+		'Undo after a save does not cause a conflict',
+		undone === 'Sent first, edited' && ( await editForm.count() ) === 0,
+		undone
+	);
+	if ( await editForm.count() ) {
+		await editForm.getByRole( 'button', { name: 'Cancel' } ).click();
+	}
 
 	await sentRow.getByRole( 'button', { name: 'Edit entry' } ).click();
-	const editForm = canvas.getByRole( 'group', { name: 'Edit entry' } );
 	await editForm.waitFor();
 	await editor.keyboard.press( 'ControlOrMeta+a' );
 	await editor.keyboard.press( 'ControlOrMeta+k' );
