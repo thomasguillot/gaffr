@@ -2,27 +2,22 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 
-const REFRESH_INTERVAL = 10000;
-const EMPTY = {
-	homeScore: '',
-	awayScore: '',
-	status: '',
-	homeScorers: [],
-	awayScorers: [],
-};
+import { EMPTY, mergeScore } from './score';
+import { CHANGE_EVENT } from '../shared/follow';
 
+const REFRESH_INTERVAL = 10000;
 const getInitialState = ( path ) => ( {
 	path,
-	server: null,
+	edited: null,
+	counted: { ...EMPTY, state: 'scheduled' },
 	changes: {},
-	status: 'not-started',
 	isLoaded: false,
 	isSaving: false,
 	error: '',
 } );
 
 /**
- * Loads and saves the score kept with a live blog.
+ * Loads the score counted from a live blog, and saves what is set by hand.
  *
  * Changes stay in the editor until save() is called, so that readers do not see
  * half a name. Meanwhile, changes by others to the same fields are not loaded
@@ -30,14 +25,14 @@ const getInitialState = ( path ) => ( {
  *
  * @param {number} postId     ID of the post that contains the block.
  * @param {string} liveblogId Live blog ID, or an empty string when not linked.
- * @param {Object} fallback   Score to start from when none was saved.
+ * @param {Object} typed      What was typed into the scoreboard.
  */
-export default function useLinkedScore( postId, liveblogId, fallback ) {
+export default function useLinkedScore( postId, liveblogId, typed ) {
 	const path = '/gaffr/v1/liveblogs/' + postId + '/' + liveblogId;
 	const [ stored, setStored ] = useState( () => getInitialState( path ) );
 	const state = stored.path === path ? stored : getInitialState( path );
-	const { server, changes, status, isLoaded, isSaving, error } = state;
-	const score = { ...EMPTY, ...( server ?? fallback ), ...changes };
+	const { edited, counted, changes, isLoaded, isSaving, error } = state;
+	const { score, manual } = mergeScore( { counted, typed, edited, changes } );
 	const isDirty = Object.keys( changes ).length > 0;
 	// Counts the starts and ends of saves, so that a load which overlaps one
 	// does not put the old score back.
@@ -70,12 +65,13 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 					// Only the score is needed, not the entries.
 					path: addQueryArgs( path, {
 						since: Math.floor( Date.now() / 1000 ),
+						counted: 1,
 					} ),
 				} );
 				if ( isCurrent && before === saves.current ) {
 					update( () => ( {
-						server: data.score,
-						status: data.status,
+						edited: data.score,
+						counted: data.counted,
 						isLoaded: true,
 						error: '',
 					} ) );
@@ -92,9 +88,11 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 			() => ! document.hidden && load(),
 			REFRESH_INTERVAL
 		);
+		window.addEventListener( CHANGE_EVENT, load );
 		return () => {
 			isCurrent = false;
 			clearInterval( timer );
+			window.removeEventListener( CHANGE_EVENT, load );
 		};
 	}, [ postId, liveblogId, path, update ] );
 
@@ -111,9 +109,9 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 		loadRef.current?.();
 	};
 
-	// Resolves to whether the changes were saved.
-	const save = async () => {
-		if ( ! isLoaded || ! isDirty || isSaving ) {
+	// Resolves to whether the values were saved.
+	const send = async ( values ) => {
+		if ( ! isLoaded || isSaving ) {
 			return false;
 		}
 		let isSaved = false;
@@ -123,13 +121,14 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 			const saved = await apiFetch( {
 				path,
 				method: 'PUT',
-				data: { score },
+				data: { score: values },
 			} );
 			update( ( current ) => ( {
-				server: saved.score,
+				edited: saved.score,
 				changes: Object.fromEntries(
 					Object.entries( current.changes ).filter(
-						( [ key, value ] ) => value !== changes[ key ]
+						( [ key, value ] ) =>
+							value !== changes[ key ] || ! ( key in values )
 					)
 				),
 			} ) );
@@ -142,11 +141,21 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 		return isSaved;
 	};
 
+	const save = async () => isDirty && send( changes );
+
+	const followAgain = () =>
+		send(
+			Object.fromEntries( manual.map( ( key ) => [ key, EMPTY[ key ] ] ) )
+		);
+
 	return {
 		score,
-		status,
+		manual,
+		counted,
+		hasScore: !! edited || counted.homeScore !== '',
 		change,
 		save,
+		followAgain,
 		reload,
 		isLoaded,
 		isDirty,

@@ -206,6 +206,7 @@ function gaffr_has_score_field( $score, $field ) {
  *     @type string   $state  "scheduled", "live" or "ended".
  *     @type string[] $edited Fields that were set through the live blog.
  *     @type string[] $typed  Fields that come from the scoreboard's attributes.
+ *     @type bool     $has_started Whether the entries have a minute or a goal.
  * }
  */
 function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
@@ -216,6 +217,8 @@ function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
 		'state'  => $counted['state'],
 		'edited' => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
 		'typed'  => array(),
+
+		'has_started' => '' !== $counted['homeScore'],
 	);
 	foreach ( GAFFR_SCORE_FIELDS as $field ) {
 		$is_edited = in_array( $field, $match['edited'], true );

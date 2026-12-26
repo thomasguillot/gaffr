@@ -1,11 +1,9 @@
-import {
-	BlockControls,
-	store as blockEditorStore,
-} from '@wordpress/block-editor';
+import { BlockControls } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 
 import ChoiceMenu from './choice-menu';
+import { getLiveblogIds } from './follow';
 import { liveblogIcon } from './icons';
 
 /**
@@ -14,14 +12,7 @@ import { liveblogIcon } from './icons';
  * @return {string[]} Live blog IDs.
  */
 export function useLiveblogIds() {
-	const ids = useSelect( ( select ) => {
-		const { getBlocksByName, getBlockAttributes } =
-			select( blockEditorStore );
-		return getBlocksByName( 'gaffr/liveblog' )
-			.map( ( id ) => getBlockAttributes( id )?.liveblogId )
-			.filter( Boolean )
-			.join();
-	}, [] );
+	const ids = useSelect( ( select ) => getLiveblogIds( select ).join(), [] );
 	return ids ? ids.split( ',' ) : [];
 }
 

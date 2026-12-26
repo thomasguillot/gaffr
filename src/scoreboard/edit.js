@@ -1,10 +1,8 @@
-import apiFetch from '@wordpress/api-fetch';
 import {
 	BlockControls,
 	MediaUpload,
 	MediaUploadCheck,
 	RichText,
-	Warning,
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
@@ -21,15 +19,17 @@ import {
 import { useInstanceId, useMergeRefs } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useRef } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { image as imageIcon } from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 import { store as noticesStore } from '@wordpress/notices';
-import { addQueryArgs } from '@wordpress/url';
 
+import { EMPTY } from './score';
 import { fromLines, toLines } from './scorers';
 import useLinkedScore from './use-linked-score';
 import ChoiceMenu from '../shared/choice-menu';
+import { getFollowedId, useKeepWhenRemoved } from '../shared/follow';
 import { toImage } from '../shared/image';
 import ImageToolbar from '../shared/image-toolbar';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
@@ -37,13 +37,6 @@ import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
 import useTabWithin from '../shared/use-tab-within';
-
-const STATES = {
-	'not-started': 'scheduled',
-	live: 'live',
-	paused: 'live',
-	ended: 'ended',
-};
 
 const getScore = ( {
 	homeScore,
@@ -117,11 +110,21 @@ function Crest( { value, onChange, onActivate, isActive, labels } ) {
 	);
 }
 
-function Scorers( { side, label, value, onChange, isWaiting } ) {
+function Scorers( {
+	side,
+	label,
+	value,
+	onChange,
+	isWaiting,
+	placeholder = __( 'Scorers', 'gaffr' ),
+	isManual,
+	...props
+} ) {
 	const id = useInstanceId( Scorers, 'gaffr-scorers' );
 	const className =
-		'gaffr-scoreboard__scorers gaffr-scoreboard__scorers--' + side;
-	const placeholder = __( 'Scorers', 'gaffr' );
+		'gaffr-scoreboard__scorers gaffr-scoreboard__scorers--' +
+		side +
+		( isManual ? ' is-manual' : '' );
 	const html = toLines( value );
 
 	if ( isWaiting ) {
@@ -164,6 +167,7 @@ function Scorers( { side, label, value, onChange, isWaiting } ) {
 			placeholder={ placeholder }
 			value={ html }
 			onChange={ ( lines ) => onChange( fromLines( lines ) ) }
+			{ ...props }
 		/>
 	);
 }
@@ -174,21 +178,63 @@ export default function Edit( {
 	isSelected,
 	context,
 } ) {
-	const { liveblogId, showCompetition, showScorers, showVenue } = attributes;
+	const { showCompetition, showScorers, showVenue } = attributes;
 	const { postId } = context;
 	const ids = useLiveblogIds();
-	const isLinked = !! ( postId && liveblogId );
-	const linked = useLinkedScore(
-		postId,
-		isLinked ? liveblogId : '',
-		getScore( attributes )
-	);
-	const values = isLinked ? linked.score : attributes;
+	const followedId = postId ? getFollowedId( attributes, ids ) : '';
+	const isLinked = ids.includes( followedId );
+	const linked = useLinkedScore( postId, followedId, getScore( attributes ) );
+	// Without its live blog, a scoreboard still shows what it had.
+	const isKept = ! isLinked && !! followedId && linked.hasScore;
+	const values = isLinked || isKept ? linked.score : attributes;
 	const { homeScore, awayScore } = values;
-	const state = isLinked ? STATES[ linked.status ] : attributes.state;
+	const { state } = isLinked || isKept ? linked.counted : attributes;
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
-	const setValue = ( key ) => ( value ) =>
-		( isLinked ? linked.change : setAttributes )( { [ key ]: value } );
+	const getTyped = () => ( { ...getScore( values ), state, liveblogId: '' } );
+	// Nothing would end the match on a scoreboard without its live blog.
+	const getLast = () => ( {
+		...getTyped(),
+		state: state === 'live' ? 'ended' : state,
+	} );
+	const setValue = ( key ) => ( value ) => {
+		if ( isLinked ) {
+			linked.change( { [ key ]: value } );
+		} else {
+			setAttributes( {
+				...( isKept ? getLast() : {} ),
+				[ key ]: value,
+			} );
+		}
+	};
+	const latestAttributes = useRef();
+	latestAttributes.current = attributes;
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+	useKeepWhenRemoved( followedId, ids, ( left ) => {
+		const change = ( changes ) => {
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( changes );
+		};
+		const typed = linked.isLoaded
+			? { ...getLast(), source: left.length ? 'manual' : '' }
+			: { liveblogId: followedId };
+		change( typed );
+		return () => {
+			const isUntouched = Object.keys( typed ).every(
+				( key ) => latestAttributes.current[ key ] === typed[ key ]
+			);
+			if ( isUntouched ) {
+				change(
+					Object.fromEntries(
+						Object.keys( typed ).map( ( key ) => [
+							key,
+							attributes[ key ],
+						] )
+					)
+				);
+			}
+		};
+	} );
 	const { createNotice } = useDispatch( noticesStore );
 	const hasScore = homeScore !== '' || awayScore !== '';
 	const { activeCell, setActiveCell } = useActiveCell( isSelected );
@@ -202,37 +248,42 @@ export default function Edit( {
 		className: 'is-' + state,
 	} );
 
-	const setLiveblog = async ( id ) => {
-		if ( ! id ) {
-			setAttributes( { ...getScore( values ), liveblogId: '' } );
-			return;
-		}
-		const path = '/gaffr/v1/liveblogs/' + postId + '/' + id;
-		try {
-			const { score } = await apiFetch( {
-				// Only the score is needed, not the entries.
-				path: addQueryArgs( path, {
-					since: Math.floor( Date.now() / 1000 ),
-				} ),
-			} );
-			if ( ! score ) {
-				await apiFetch( {
-					path,
-					method: 'PUT',
-					data: { score: getScore( values ) },
-				} );
-			}
-			setAttributes( { liveblogId: id } );
-		} catch ( failure ) {
-			createNotice( 'error', failure.message, { type: 'snackbar' } );
-		}
-	};
+	const setLiveblog = ( id ) =>
+		setAttributes(
+			id
+				? {
+						...EMPTY,
+						source: '',
+						// The first one needs no link, and stays the choice when the
+						// live blog is replaced by another.
+						liveblogId: id === ids[ 0 ] ? '' : id,
+					}
+				: { ...getTyped(), source: 'manual' }
+		);
 
 	const save = async () => {
 		if ( await linked.save() ) {
 			createNotice( 'info', __( 'Score updated.', 'gaffr' ), {
 				type: 'snackbar',
 			} );
+		}
+	};
+
+	const followAgain = async () => {
+		// The button goes away, and focus would go with it.
+		blockRef.current.focus();
+		if ( await linked.followAgain() ) {
+			if ( linked.manual.some( ( key ) => attributes[ key ].length ) ) {
+				setAttributes( EMPTY );
+			}
+			createNotice(
+				'info',
+				__(
+					'The scoreboard shows the values of the live blog.',
+					'gaffr'
+				),
+				{ type: 'snackbar' }
+			);
 		}
 	};
 
@@ -244,7 +295,26 @@ export default function Edit( {
 		}
 	};
 
-	const isMissing = isLinked && ! ids.includes( liveblogId );
+	const getManualProps = ( key ) => {
+		if ( ! isLinked ) {
+			return {};
+		}
+		const counted = linked.counted[ key ];
+		const isManual = linked.manual.includes( key );
+		return {
+			isManual,
+			placeholder:
+				( Array.isArray( counted )
+					? counted.map( ( { text } ) => text ).join( ', ' )
+					: counted ) || undefined,
+			title: isManual
+				? __(
+						'Entered manually. Empty the field to use the live blog.',
+						'gaffr'
+					)
+				: undefined,
+		};
+	};
 
 	const sides = {
 		home: {
@@ -288,15 +358,28 @@ export default function Edit( {
 		</div>
 	);
 
-	const getDigits = ( key ) => (
-		<Text
-			className="gaffr-scoreboard__digits"
-			label={ sides[ key ].score }
-			placeholder="0"
-			value={ values[ key + 'Score' ] }
-			onChange={ setValue( key + 'Score' ) }
-		/>
-	);
+	const getValue = ( key, { className = '', ...props } ) => {
+		const { isManual, placeholder, title } = getManualProps( key );
+		return (
+			<Text
+				className={ className + ( isManual ? ' is-manual' : '' ) }
+				value={ values[ key ] }
+				onChange={ setValue( key ) }
+				title={ title }
+				{ ...props }
+				placeholder={ decodeEntities(
+					placeholder ?? props.placeholder ?? props.label
+				) }
+			/>
+		);
+	};
+
+	const getDigits = ( key ) =>
+		getValue( key + 'Score', {
+			className: 'gaffr-scoreboard__digits',
+			label: sides[ key ].score,
+			placeholder: '0',
+		} );
 
 	const getScorers = ( key ) => (
 		<Scorers
@@ -304,6 +387,7 @@ export default function Edit( {
 			label={ sides[ key ].scorers }
 			value={ values[ key + 'Scorers' ] }
 			onChange={ setValue( key + 'Scorers' ) }
+			{ ...getManualProps( key + 'Scorers' ) }
 			// A change to one scorer sends the whole list, so it has to be the
 			// saved one.
 			isWaiting={ isLinked && ! linked.isLoaded }
@@ -352,6 +436,17 @@ export default function Edit( {
 						>
 							{ __( 'Update Score', 'gaffr' ) }
 						</ToolbarButton>
+						{ linked.manual.length > 0 && (
+							<ToolbarButton
+								disabled={
+									! linked.isLoaded || linked.isSaving
+								}
+								accessibleWhenDisabled
+								onClick={ followAgain }
+							>
+								{ __( 'Use Live Blog', 'gaffr' ) }
+							</ToolbarButton>
+						) }
 					</ToolbarGroup>
 				</BlockControls>
 			) }
@@ -418,31 +513,6 @@ export default function Edit( {
 		</>
 	);
 
-	const warning = (
-		<Warning
-			actions={ [
-				<Button
-					key="manual"
-					__next40pxDefaultSize
-					variant="primary"
-					disabled={ ! linked.isLoaded && ! linked.error }
-					accessibleWhenDisabled
-					onClick={ () => {
-						setLiveblog( '' );
-						blockRef.current.focus();
-					} }
-				>
-					{ __( 'Enter Score Manually', 'gaffr' ) }
-				</Button>,
-			] }
-		>
-			{ __(
-				'The live blog for this scoreboard is no longer in the post.',
-				'gaffr'
-			) }
-		</Warning>
-	);
-
 	const board = (
 		<>
 			{ showCompetition && (
@@ -467,11 +537,9 @@ export default function Edit( {
 						{ state === 'live' && (
 							<span className="gaffr-scoreboard__dot" />
 						) }
-						<Text
-							label={ __( 'Status', 'gaffr' ) }
-							value={ values.status }
-							onChange={ setValue( 'status' ) }
-						/>
+						{ getValue( 'status', {
+							label: __( 'Status', 'gaffr' ),
+						} ) }
 					</span>
 				</div>
 				{ getSide( 'away' ) }
@@ -514,14 +582,17 @@ export default function Edit( {
 
 	return (
 		<>
-			<SourceMenu value={ liveblogId } onChange={ setLiveblog } />
-			{ ! isMissing && controls }
+			<SourceMenu
+				value={ isLinked ? followedId : '' }
+				onChange={ setLiveblog }
+			/>
+			{ controls }
 			<div
 				{ ...blockProps }
 				onKeyDownCapture={ onKeyDown }
 				onFocusCapture={ () => setActiveCell( null ) }
 			>
-				{ isMissing ? warning : board }
+				{ board }
 			</div>
 		</>
 	);

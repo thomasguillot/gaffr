@@ -2,6 +2,8 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 
+import { CHANGE_EVENT } from '../shared/follow';
+
 const REFRESH_INTERVAL = 10000;
 
 const byNewest = ( a, b ) => b.date - a.date || b.id - a.id;
@@ -97,7 +99,13 @@ export default function useLiveblog( postId, liveblogId ) {
 		async ( method, suffix, data ) => {
 			changes.current++;
 			try {
-				return await apiFetch( { path: path + suffix, method, data } );
+				const saved = await apiFetch( {
+					path: path + suffix,
+					method,
+					data,
+				} );
+				window.dispatchEvent( new window.CustomEvent( CHANGE_EVENT ) );
+				return saved;
 			} finally {
 				changes.current++;
 			}

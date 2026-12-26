@@ -89,7 +89,7 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		$match = gaffr_get_match( $post_id, $liveblog_id, $attributes );
 		if ( in_array( $liveblog_id, $ids, true ) ) {
 			$score = gaffr_prepare_score( $match['score'], $match['state'] );
-		} elseif ( gaffr_get_entry_ids( $post_id, $liveblog_id ) || $match['edited'] ) {
+		} elseif ( $match['edited'] || $match['has_started'] ) {
 			// The live blog was removed. The scoreboard keeps what it had.
 			$score = gaffr_prepare_score( $match['score'], 'live' === $match['state'] ? 'ended' : $match['state'] );
 		}

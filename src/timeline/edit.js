@@ -7,12 +7,19 @@ import {
 } from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
 import { Button, Notice, Placeholder, Spinner } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 
+import {
+	CHANGE_EVENT,
+	getFollowedId,
+	useKeepWhenRemoved,
+	useTeams,
+} from '../shared/follow';
 import getGapStyle from '../shared/gap';
 import { timelineIcon } from '../shared/icons';
 import { KindChip } from '../shared/kinds';
@@ -42,9 +49,7 @@ function useKeyEvents( postId, liveblogId ) {
 				.then( ( { entries, labels } ) => {
 					if ( isCurrent ) {
 						setData( {
-							events: entries
-								.filter( ( entry ) => entry.pinned )
-								.reverse(),
+							events: entries,
 							labels,
 							error: '',
 						} );
@@ -60,8 +65,10 @@ function useKeyEvents( postId, liveblogId ) {
 				} );
 		load();
 		const timer = setInterval( () => ! document.hidden && load(), 10000 );
+		window.addEventListener( CHANGE_EVENT, load );
 		return () => {
 			clearInterval( timer );
+			window.removeEventListener( CHANGE_EVENT, load );
 			isCurrent = false;
 		};
 	}, [ postId, liveblogId ] );
@@ -131,6 +138,25 @@ function Empty( { clientId, liveblogId, onLink } ) {
 	);
 }
 
+function Sides( { attributes, setAttributes, teams } ) {
+	const getName = ( key, side, label ) => (
+		<Text
+			identifier={ key }
+			className="gaffr-timeline__side"
+			label={ label }
+			placeholder={ teams?.[ side ] ?? label }
+			value={ attributes[ key ] }
+			onChange={ ( value ) => setAttributes( { [ key ]: value } ) }
+		/>
+	);
+	return (
+		<div className="gaffr-timeline__sides">
+			{ getName( 'homeName', 'home', __( 'Home team', 'gaffr' ) ) }
+			{ getName( 'awayName', 'away', __( 'Away team', 'gaffr' ) ) }
+		</div>
+	);
+}
+
 function Events( {
 	attributes,
 	setAttributes,
@@ -138,7 +164,6 @@ function Events( {
 	hasEvents,
 	hasSides,
 } ) {
-	const { homeName, awayName } = attributes;
 	const side = useSelect(
 		( select ) => {
 			const { getBlocks, getSelectedBlockClientId } =
@@ -168,35 +193,26 @@ function Events( {
 	return (
 		<>
 			{ hasSides && (
-				<div className="gaffr-timeline__sides">
-					<Text
-						identifier="homeName"
-						className="gaffr-timeline__side"
-						label={ __( 'Home team', 'gaffr' ) }
-						value={ homeName }
-						onChange={ ( value ) =>
-							setAttributes( { homeName: value } )
-						}
-					/>
-					<Text
-						identifier="awayName"
-						className="gaffr-timeline__side"
-						label={ __( 'Away team', 'gaffr' ) }
-						value={ awayName }
-						onChange={ ( value ) =>
-							setAttributes( { awayName: value } )
-						}
-					/>
-				</div>
+				<Sides
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+				/>
 			) }
 			<ol { ...innerBlocksProps } />
 		</>
 	);
 }
 
-function KeyEvents( { clientId, postId, liveblogId, onUnlink } ) {
-	const isMissing = ! useLiveblogIds().includes( liveblogId );
-	const { events, labels, error } = useKeyEvents( postId, liveblogId );
+function KeyEvents( {
+	attributes,
+	setAttributes,
+	clientId,
+	teams,
+	isMissing,
+	keyEvents,
+	onUnlink,
+} ) {
+	const { events, labels, error } = keyEvents;
 	const ownEvents = useSelect(
 		( select ) => select( blockEditorStore ).getBlockOrder( clientId ),
 		[ clientId ]
@@ -252,12 +268,22 @@ function KeyEvents( { clientId, postId, liveblogId, onUnlink } ) {
 					) }
 				</Placeholder>
 			) }
+			{ events?.some( ( { team } ) => team ) && (
+				<Sides
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+					teams={ teams }
+				/>
+			) }
 			{ events?.length > 0 && (
 				<ol className="gaffr-timeline__events">
 					{ events.map( ( event ) => (
 						<li
 							key={ event.id }
-							className="gaffr-timeline__event gaffr-timeline__event--none"
+							className={
+								'gaffr-timeline__event gaffr-timeline__event--' +
+								( event.team || 'none' )
+							}
 						>
 							<span className="gaffr-timeline__minute">
 								{ toPrime( event.minute || event.clock ) }
@@ -268,7 +294,9 @@ function KeyEvents( { clientId, postId, liveblogId, onUnlink } ) {
 									labels={ labels }
 								/>
 								<span className="gaffr-timeline__text">
-									{ toPrime( toText( event.content ) ) }
+									{ toPrime(
+										toText( event.content ) || event.player
+									) }
 								</span>
 							</div>
 						</li>
@@ -281,9 +309,8 @@ function KeyEvents( { clientId, postId, liveblogId, onUnlink } ) {
 
 export default function Edit( props ) {
 	const { attributes, setAttributes, clientId, context } = props;
-	const { source, liveblogId, labels } = attributes;
-	const isLinked = source === 'liveblog';
-	const [ firstLiveblogId ] = useLiveblogIds();
+	const { source, labels } = attributes;
+	const ids = useLiveblogIds();
 	const { hasEvents, hasSides } = useSelect(
 		( select ) => {
 			const events = select( blockEditorStore ).getBlocks( clientId );
@@ -294,6 +321,55 @@ export default function Edit( props ) {
 		},
 		[ clientId ]
 	);
+	// Events typed by hand stay until the live blog is chosen over them.
+	const followedId =
+		context.postId && ( source === 'liveblog' || ! hasEvents )
+			? getFollowedId( attributes, ids )
+			: '';
+	const isLinked = !! followedId;
+	const keyEvents = useKeyEvents( context.postId, followedId );
+	const teams = useTeams( followedId );
+	const isSided = isLinked
+		? keyEvents.events?.some( ( { team } ) => team )
+		: hasSides;
+	const registry = useRegistry();
+	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+	const { getBlocks } = registry.select( blockEditorStore );
+	const ownEvents = getBlocks( clientId );
+	useKeepWhenRemoved( followedId, ids, () => {
+		const events = ( keyEvents.events ?? [] ).map( ( event ) =>
+			createBlock( EVENT, {
+				minute: escapeHTML( event.minute || event.clock ),
+				kind: event.kind,
+				side: event.team,
+				text: escapeHTML( toText( event.content ) || event.player ),
+			} )
+		);
+		if ( ! events.length ) {
+			return () => {};
+		}
+		const change = ( blocks, changes ) =>
+			registry.batch( () => {
+				__unstableMarkNextChangeAsNotPersistent();
+				replaceInnerBlocks( clientId, blocks );
+				__unstableMarkNextChangeAsNotPersistent();
+				setAttributes( changes );
+			} );
+		change( events, {
+			source: '',
+			liveblogId: '',
+			labels: { ...labels, ...keyEvents.labels },
+			homeName: attributes.homeName || escapeHTML( teams?.home ?? '' ),
+			awayName: attributes.awayName || escapeHTML( teams?.away ?? '' ),
+		} );
+		const after = getBlocks( clientId );
+		return () => {
+			if ( getBlocks( clientId ) === after ) {
+				change( ownEvents, attributes );
+			}
+		};
+	} );
 	const ref = useRef();
 	const setSource = ( id ) =>
 		setAttributes(
@@ -308,15 +384,11 @@ export default function Edit( props ) {
 		<div
 			{ ...useBlockProps( {
 				ref,
-				className:
-					! isLinked && hasSides ? 'has-sides' : 'has-no-sides',
+				className: isSided ? 'has-sides' : 'has-no-sides',
 				style: getGapStyle( attributes ),
 			} ) }
 		>
-			<SourceMenu
-				value={ isLinked ? liveblogId : '' }
-				onChange={ setSource }
-			/>
+			<SourceMenu value={ followedId } onChange={ setSource } />
 			{ ! isLinked && (
 				<TypeLabelSettings
 					labels={ labels }
@@ -329,16 +401,19 @@ export default function Edit( props ) {
 			) }
 			{ isLinked && (
 				<KeyEvents
+					attributes={ attributes }
+					setAttributes={ setAttributes }
 					clientId={ clientId }
-					postId={ context.postId }
-					liveblogId={ liveblogId }
+					teams={ teams }
+					isMissing={ ! ids.includes( followedId ) }
+					keyEvents={ keyEvents }
 					onUnlink={ () => setSourceInPlace( '' ) }
 				/>
 			) }
 			{ ! isLinked && ! hasEvents && (
 				<Empty
 					clientId={ clientId }
-					liveblogId={ firstLiveblogId }
+					liveblogId={ ids[ 0 ] }
 					onLink={ setSourceInPlace }
 				/>
 			) }

@@ -39,6 +39,38 @@
 		}
 	}
 
+	.is-manual {
+		--_tint: color-mix(in oklab, currentcolor 12%, transparent);
+
+		background: var(--_tint);
+		border-radius: 2px;
+		box-shadow: 0 0 0 2px var(--_tint);
+		position: relative;
+
+		&::before {
+			background: currentcolor;
+			block-size: 16px;
+			content: "";
+			inline-size: 16px;
+			inset-block-start: 0;
+			inset-inline-start: calc(100% + 6px);
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m19 7-3-3-8.5 8.5-1 4 4-1L19 7Zm-7 11.5H5V20h7v-1.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+			position: absolute;
+		}
+	}
+
+	.gaffr-scoreboard__digits.is-manual:first-child::before {
+		inset-inline: auto calc(100% + 6px);
+	}
+
+	.gaffr-scoreboard__scorers.is-manual::before {
+		inset-inline-start: 0;
+	}
+
+	.gaffr-scoreboard__scorers--away.is-manual::before {
+		inset-inline: auto 0;
+	}
+
 	> .components-notice {
 		margin: 12px 0 0;
 	}
