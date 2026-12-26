@@ -71,6 +71,10 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			array( 'Q3 4 left', 'Q3 4 left' ),
 			array( '19:45', '' ),
 			array( '7:45 PM', '' ),
+			array( '7 pm', '' ),
+			array( '19h', '' ),
+			array( '19h45', '' ),
+			array( '19.45 Uhr', '' ),
 			array( '٦٧', "٦٧'" ),
 			array( '۴۵+۲', "۴۵+۲'" ),
 			array( '６７分', "６７'" ),
@@ -103,6 +107,8 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			'not started'                      => array( array(), 'not-started', 'Not started', 'scheduled' ),
 			'live, no entry'                   => array( array(), 'live', 'Live', 'live' ),
 			'live, only team news'             => array( array( array( '', 'update' ), array( '19:30' ) ), 'live', 'Live', 'live' ),
+			'text before the start'            => array( array( array( 'Team news' ) ), 'not-started', 'Not started', 'scheduled' ),
+			'minute before it is set to live'  => array( array( array( '3' ), array( 'Team news' ) ), 'not-started', '3&#039;', 'scheduled' ),
 			'kick-off without a minute'        => array( array( array( '', 'kick-off' ) ), 'live', 'Kick-off', 'live' ),
 			'newest minute'                    => array( $first_half, 'live', '30&#039;', 'live' ),
 			'an entry without a minute'        => array( array_merge( $first_half, array( array( '', 'update' ) ) ), 'live', '30&#039;', 'live' ),
@@ -151,6 +157,7 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	 */
 	public function data_goals() {
 		return array(
+			'text before the start'     => array( array( array( 'Team news' ) ), '', '', array(), array(), 'not-started' ),
 			'before the match'          => array( array( array( '', 'update' ) ), '', '', array(), array() ),
 			'no goals'                  => array( array( array( '1', 'kick-off' ) ), '0', '0', array(), array() ),
 			'one each'                  => array( array( array( '13', 'goal', 'home', 'Pellwick' ), array( '38', 'goal', 'away', 'Vintner' ) ), '1', '1', array( "Pellwick 13'" ), array( "Vintner 38'" ) ),
@@ -176,9 +183,10 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	 * @param string   $away         Expected away score.
 	 * @param string[] $home_scorers Expected home scorers.
 	 * @param string[] $away_scorers Expected away scorers.
+	 * @param string   $status       Status of the live blog.
 	 */
-	public function test_goals( $rows, $home, $away, $home_scorers, $away_scorers ) {
-		$match = gaffr_count_match( self::entries( $rows ), 'live' );
+	public function test_goals( $rows, $home, $away, $home_scorers, $away_scorers, $status = 'live' ) {
+		$match = gaffr_count_match( self::entries( $rows ), $status );
 		$this->assertSame( array( $home, $away ), array( $match['homeScore'], $match['awayScore'] ) );
 		foreach ( array(
 			'homeScorers' => $home_scorers,

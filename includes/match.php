@@ -45,7 +45,7 @@ function gaffr_match_minute( $minute ) {
 	$minute = trim( $minute );
 	$parsed = gaffr_parse_minute( $minute );
 	if ( ! $parsed ) {
-		return preg_match( '/^\d{1,2}[:：.h]\d{2}(?:\s*[ap]\.?m\.?)?$/iu', gaffr_ascii_digits( $minute ) ) ? '' : $minute;
+		return preg_match( '/^\d{1,2}(?:[:：.h]\d{2})?\s*(?:h|uhr|[ap]\.?m\.?)?$/iu', gaffr_ascii_digits( $minute ) ) ? '' : $minute;
 	}
 	if ( gaffr_ascii_digits( $minute ) !== $minute ) {
 		preg_match( GAFFR_MINUTE_PATTERN, $minute, $match );
@@ -130,6 +130,10 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		$period = isset( $kinds[ $entry['kind'] ] ) ? $kinds[ $entry['kind'] ]['period'] : '';
 		$minute = gaffr_match_minute( $entry['minute'] );
 		$label  = '' === $period ? $minute : gaffr_kind_label( $entry['kind'], $labels );
+		if ( 'not-started' === $status && '' === $period && ! gaffr_parse_minute( $entry['minute'] ) ) {
+			// Text such as "Team news", which can only be a clock once play is on.
+			$label = '';
+		}
 		if ( '' !== $label ) {
 			$clock   = $label;
 			$is_over = isset( $kinds[ $entry['kind'] ] ) && $kinds[ $entry['kind'] ]['ends_match'];
