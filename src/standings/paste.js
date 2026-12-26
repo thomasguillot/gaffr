@@ -58,6 +58,7 @@ export function readTable( clipboard ) {
 function withoutHeadings( cells ) {
 	const [ first, ...rest ] = cells;
 	return rest.length &&
+		first.some( hasLetter ) &&
 		! first.some(
 			( cell ) =>
 				hasDigit( cell ) &&
@@ -377,8 +378,12 @@ export function fillRows(
 	} = options;
 	const columns = [ 'team', ...getKeys( allColumns ) ];
 	const known = withMovement ? [ 'movement', ...columns ] : columns;
-	const keys = columns.filter( ( key ) => ! hiddenColumns.includes( key ) );
+	const shown = columns.filter( ( key ) => ! hiddenColumns.includes( key ) );
+	const keys = column === 'movement' ? [ column, ...shown ] : shown;
 	const from = keys.indexOf( column );
+	if ( from === -1 ) {
+		return null;
+	}
 	const table = withoutHeadings( cells );
 	const found =
 		table === cells ? null : readHeadings( cells[ 0 ], labels, allColumns );

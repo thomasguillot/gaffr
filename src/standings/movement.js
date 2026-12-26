@@ -10,12 +10,41 @@ const getHighest = ( rows ) =>
 	Math.max( 0, ...rows.map( ( { played } ) => toNumber( played ) ?? 0 ) );
 
 /**
+ * Whether a round starts with a change: a team that had a number of matches gets a
+ * higher one than any team had.
+ *
+ * The first number of a team says nothing, in a new table or for a team that is added. A
+ * table that is still being filled in, before its first round, says nothing either.
+ *
+ * @param {Object[]} rows    Rows of the table.
+ * @param {Object[]} changed New rows.
+ * @param {boolean}  isNew   Whether the table has seen no round yet.
+ * @return {boolean} Whether it does.
+ */
+function startsRound( rows, changed, isNew ) {
+	const before = getHighest( rows );
+	const named = rows.filter( ( { team } ) => team );
+	const counted = named.filter(
+		( { played } ) => toNumber( played ) !== null
+	);
+	const isFilledIn = ! isNew || counted.length === named.length;
+	const teams = new Set( counted.map( ( { team } ) => team ) );
+	return (
+		isFilledIn &&
+		before > 0 &&
+		changed.some(
+			( { team, played } ) =>
+				teams.has( team ) && toNumber( played ) > before
+		)
+	);
+}
+
+/**
  * Change rows, and remember the order from before a round.
  *
- * A round starts when the highest number of matches goes up. Each team then keeps its
- * place in `was`, newest first, and `rounds` has the number of matches that belongs to
- * each of those places. So a number that was too high, and a new season, only have to
- * drop the rounds that are not below the highest number any more.
+ * Each team then keeps its place in `was`, newest first, and `rounds` has the number of
+ * matches that belongs to each of those places. So a number that was too high, and a new
+ * season, only have to drop the rounds that are not below the highest number any more.
  *
  * @param {Object}   table        Block attributes.
  * @param {Object[]} table.rows   Rows of the table.
@@ -29,11 +58,10 @@ export function changePlayed( { rows, rounds = [] }, change ) {
 	if ( ! changed ) {
 		return null;
 	}
-	const before = getHighest( rows );
 	const after = getHighest( changed );
 	const kept = rounds.filter( ( played ) => played < after );
 	const dropped = rounds.length - kept.length;
-	const hasStarted = before > 0 && after > before;
+	const hasStarted = startsRound( rows, changed, ! rounds.length );
 	if ( ! hasStarted && ! dropped ) {
 		return { rows: changed, rounds };
 	}
@@ -53,7 +81,10 @@ export function changePlayed( { rows, rounds = [] }, change ) {
 	} );
 	return {
 		rows: change( remembered ),
-		rounds: ( hasStarted ? [ before, ...kept ] : kept ).slice( 0, LIMIT ),
+		rounds: ( hasStarted ? [ getHighest( rows ), ...kept ] : kept ).slice(
+			0,
+			LIMIT
+		),
 	};
 }
 

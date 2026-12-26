@@ -45,6 +45,32 @@ describe( 'how teams have moved', () => {
 		expect( read( play( start( 0, 0 ), 'A', 1 ) ) ).toBe( 'A? B?' );
 	} );
 
+	it( 'is not made up while a new table is typed, in any order', () => {
+		const names = 'ABCDE';
+		let table = {
+			rows: Array.from( names, ( team ) => ( { team } ) ),
+			rounds: [],
+		};
+		[ 17, 18, 18, 17, 19 ].forEach( ( count, index ) => {
+			table = play( table, names[ index ], count );
+			// A correction, with teams still to come.
+			table = play( table, 'A', index < 4 ? 17 + index : 17 );
+		} );
+		expect( table.rounds ).toEqual( [] );
+		expect( read( order( table, 'EDCBA' ) ) ).toBe( 'E? D? C? B? A?' );
+	} );
+
+	it( 'goes on when a team is added in the middle of a season', () => {
+		const add = ( table ) => ( {
+			...table,
+			rows: [ ...table.rows, { team: 'E' } ],
+		} );
+		let table = add( order( play( start( 17, 17 ), 'B', 18 ), 'BA' ) );
+		expect( read( play( table, 'E', 19 ) ) ).toBe( 'B+1 A−1 E?' );
+		table = order( play( table, 'A', 19 ), 'ABE' );
+		expect( read( table ) ).toBe( 'A+1 B−1 E0' );
+	} );
+
 	it( 'compares with the order before the round while its results come in', () => {
 		let table = play( start( 17, 17, 16 ), 'C', 17 );
 		expect( read( table ) ).toBe( 'A? B? C?' );
@@ -141,6 +167,27 @@ describe( 'a pasted table', () => {
 			undefined,
 			undefined,
 		] );
+	} );
+
+	it( 'fills the marks from the one it was pasted in', () => {
+		const fill = ( column, values ) =>
+			fillRows(
+				start( 5, 5, 5 ).rows,
+				values.map( ( value ) => [ value ] ),
+				{ column, withMovement: true }
+			);
+		const getTyped = ( values ) =>
+			fill( 'movement', values ).map( ( { movement } ) => movement );
+		expect( getTyped( [ '+2', '-1', '0' ] ) ).toEqual( [
+			'+2',
+			'-1',
+			'0',
+		] );
+		expect( getTyped( [ '▲', '▼ 2', '=' ] ) ).toEqual( [ '+', '-2', '0' ] );
+		expect( Object.keys( fill( 'movement', [ '+2', '0' ] )[ 0 ] ) ).toEqual(
+			[ 'team', 'played', 'movement' ]
+		);
+		expect( fill( 'nothing', [ '1', '2' ] ) ).toBeNull();
 	} );
 
 	it( 'changes nothing when a movement cannot be read', () => {

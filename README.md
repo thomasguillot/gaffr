@@ -282,7 +282,7 @@ Both are off in a new table, which then has the same HTML as without them. Turni
 
 ### Movement
 
-Off in a new table, with the same HTML as without it. The movement is worked out: `changePlayed()` in `src/standings/movement.js` sees a round start when the highest `played` goes up, by typing or pasting, and gives each row its place from before in `was`. It is on the row, and not a list of names, so it survives renaming, moving and undo. It is saved with the change of the number, also while the column is off, because it shows nowhere and nobody could work it out later.
+Off in a new table, with the same HTML as without it. The movement is worked out: `changePlayed()` in `src/standings/movement.js` sees a round start when a team that had a `played` gets a higher one than any team had, by typing or pasting. A first number starts none, and neither does a table that has seen no round and still has a team without one, so a new table can be typed in any order. At the start of a round it gives each row its place from before in `was`. It is on the row, and not a list of names, so it survives renaming, moving and undo. It is saved with the change of the number, also while the column is off, because it shows nowhere and nobody could work it out later.
 
 `was` has the places before the last two rounds, and `rounds` the highest `played` that belongs to each. When the highest number falls to one of those or below, that round is dropped: after a typing error the round before is back, and in a new season nothing is left. While someone types in a cell, the number that was there at the start counts, so the 1 of 18 is not a new season.
 
