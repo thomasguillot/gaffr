@@ -36,7 +36,7 @@
 
 	.gaffr-player-card__number {
 		@include numeric;
-		color: var(--_accent);
+		color: var(--gaffr-accent, var(--_ink));
 		font-size: 1.375em;
 		font-weight: 800;
 	}
