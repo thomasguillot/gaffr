@@ -21,19 +21,20 @@ function gaffr_register_routes() {
 		'description' => __( 'Only return what changed since this cursor.', 'gaffr' ),
 	);
 	$entry  = $target + array(
-		'minute'  => array( 'type' => 'string' ),
-		'kind'    => array( 'type' => 'string' ),
-		'content' => array( 'type' => 'string' ),
-		'image'   => array(
+		'minute'    => array( 'type' => 'string' ),
+		'kind'      => array( 'type' => 'string' ),
+		'content'   => array( 'type' => 'string' ),
+		'image'     => array(
 			'type'    => 'integer',
 			'minimum' => 0,
 		),
-		'pinned'  => array( 'type' => 'boolean' ),
-		'team'    => array(
+		'pinned'    => array( 'type' => 'boolean' ),
+		'team'      => array(
 			'type' => 'string',
 			'enum' => array( '', 'home', 'away' ),
 		),
-		'player'  => array( 'type' => 'string' ),
+		'player'    => array( 'type' => 'string' ),
+		'playerOff' => array( 'type' => 'string' ),
 	);
 
 	register_rest_route(
@@ -494,6 +495,8 @@ function gaffr_rest_editor_entry( $entry ) {
 	$entry['content']  = gaffr_kses_entry( $entry['content'] );
 	$entry['clock']    = wp_date( get_option( 'time_format' ), $entry['date'] );
 	$entry['mark']     = gaffr_get_player_event( $entry );
+	$entry['marks']    = gaffr_get_entry_player_events( $entry );
+	$entry['summary']  = '' === $entry['content'] ? gaffr_describe_players( $entry ) : '';
 	$entry['player']   = gaffr_get_player_label( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
 	$entry['imageAlt'] = $entry['image'] ? (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) : '';
@@ -529,7 +532,7 @@ function gaffr_rest_update_liveblog( $request ) {
  * @return array|WP_Error
  */
 function gaffr_rest_entry_data( $request, $current_image = 0 ) {
-	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player' ) ) );
+	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player', 'playerOff' ) ) );
 	if ( isset( $data['image'] ) && (int) $data['image'] === $current_image ) {
 		unset( $data['image'] );
 	}

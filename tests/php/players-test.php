@@ -174,6 +174,51 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Players of a substitution, what lineups get and what readers see without a text.
+	 *
+	 * @return array[]
+	 */
+	public function data_substitutions() {
+		return array(
+			'both'           => array( 'Hartigan', 'Marsh', 'home', array( 'sub-on Hartigan', 'sub-off Marsh' ), 'Hartigan for Marsh' ),
+			'only on'        => array( 'Hartigan', '', 'home', array( 'sub-on Hartigan' ), 'Hartigan' ),
+			'only off'       => array( '', 'Marsh', 'home', array( 'sub-off Marsh' ), 'Marsh goes off' ),
+			'without a team' => array( 'Hartigan', 'Marsh', '', array(), 'Hartigan for Marsh' ),
+			'nobody'         => array( '', '', 'home', array(), '' ),
+		);
+	}
+
+	/**
+	 * A substitution gives an event for each player, with the minute in one notation.
+	 *
+	 * @dataProvider data_substitutions
+	 * @param string   $on       Player on.
+	 * @param string   $off      Player off.
+	 * @param string   $team     Team.
+	 * @param string[] $expected Types and names.
+	 * @param string   $text     Text for readers.
+	 */
+	public function test_substitutions( $on, $off, $team, $expected, $text ) {
+		$entry  = $this->save(
+			array(
+				'kind'      => 'substitution',
+				'minute'    => '64',
+				'team'      => $team,
+				'player'    => $on,
+				'playerOff' => $off,
+			)
+		);
+		$events = array();
+		foreach ( gaffr_get_player_events( $this->post_id, self::ID ) as $event ) {
+			$events[] = $event['type'] . ' ' . $event['name'];
+			$this->assertSame( array( 'home', "64'" ), array( $event['side'], $event['minute'] ) );
+		}
+		$this->assertSame( $expected, $events );
+		$this->assertSame( $text, gaffr_entry_text( $entry ) );
+		$this->assertSame( '', $this->save( array( 'kind' => 'goal' ), $entry['id'] )['playerOff'] );
+	}
+
+	/**
 	 * An own goal can be marked in the language of the site too.
 	 */
 	public function test_translated_own_goal() {

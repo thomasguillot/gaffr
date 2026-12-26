@@ -69,6 +69,35 @@ function gaffr_own_goal_abbreviation() {
 }
 
 /**
+ * Get all that an entry says about players: a goal or a card, or who comes on and who
+ * goes off.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return array[] Events as in gaffr_get_player_event(), with the "minute". Those of
+ *                 a substitution have the type "sub-on" and "sub-off".
+ */
+function gaffr_get_entry_player_events( $entry ) {
+	$events = array_filter( array( gaffr_get_player_event( $entry ) ) );
+	if ( 'substitution' === $entry['kind'] && in_array( $entry['team'], array( 'home', 'away' ), true ) ) {
+		foreach ( array(
+			'sub-on'  => $entry['player'],
+			'sub-off' => $entry['playerOff'],
+		) as $type => $player ) {
+			$name = gaffr_split_player( $player )[0];
+			if ( '' !== $name ) {
+				$events[] = array(
+					'side' => $entry['team'],
+					'type' => $type,
+					'name' => $name,
+				);
+			}
+		}
+	}
+	$minute = array( 'minute' => gaffr_match_minute( $entry['minute'] ) );
+	return array_map( static fn( $event ) => $event + $minute, $events );
+}
+
+/**
  * Check whether what follows a scorer's name marks an own goal, in English or in the
  * current language.
  *
@@ -111,14 +140,33 @@ function gaffr_get_player_label( $entry ) {
 }
 
 /**
+ * Say who an entry is about: the player of a goal or card, or the substitution.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string Unescaped text.
+ */
+function gaffr_describe_players( $entry ) {
+	$player = gaffr_get_player_label( $entry );
+	if ( '' === $entry['playerOff'] ) {
+		return $player;
+	}
+	if ( '' === $player ) {
+		/* translators: %s: player who is substituted. */
+		return sprintf( __( '%s goes off', 'gaffr' ), $entry['playerOff'] );
+	}
+	/* translators: 1: player who comes on, 2: player who goes off. */
+	return sprintf( __( '%1$s for %2$s', 'gaffr' ), $player, $entry['playerOff'] );
+}
+
+/**
  * Get what the published entries of a live blog say about players.
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
- * @return array[] See gaffr_get_player_event().
+ * @return array[] See gaffr_get_entry_player_events(). In the order of play.
  */
 function gaffr_get_player_events( $post_id, $liveblog_id ) {
-	return array_values( array_filter( array_map( 'gaffr_get_player_event', gaffr_get_entries( $post_id, $liveblog_id ) ) ) );
+	return array_merge( ...array_map( 'gaffr_get_entry_player_events', gaffr_order_by_play( gaffr_get_entries( $post_id, $liveblog_id ) ) ) );
 }
 
 /**
@@ -201,7 +249,7 @@ function gaffr_count_marks( $events, $side, $names ) {
 	$found  = array();
 	$counts = array();
 	foreach ( $events as $event ) {
-		if ( $event['side'] !== $side ) {
+		if ( $event['side'] !== $side || in_array( $event['type'], array( 'sub-on', 'sub-off' ), true ) ) {
 			continue;
 		}
 		$name = $event['name'];

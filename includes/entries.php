@@ -484,31 +484,32 @@ function gaffr_get_cursor( $post_id, $liveblog_id ) {
  */
 function gaffr_prepare_entry( $post ) {
 	$entry = array(
-		'id'       => (int) $post->ID,
-		'minute'   => (string) get_post_meta( $post->ID, '_gaffr_minute', true ),
-		'kind'     => (string) get_post_meta( $post->ID, '_gaffr_kind', true ),
-		'content'  => (string) $post->post_content,
-		'image'    => (int) get_post_meta( $post->ID, '_gaffr_image', true ),
-		'pinned'   => '1' === get_post_meta( $post->ID, '_gaffr_pinned', true ),
-		'team'     => (string) get_post_meta( $post->ID, '_gaffr_team', true ),
-		'player'   => (string) get_post_meta( $post->ID, '_gaffr_player', true ),
-		'date'     => (int) get_post_time( 'U', true, $post ),
-		'modified' => (int) get_post_modified_time( 'U', true, $post ),
-		'deleted'  => 'trash' === $post->post_status,
+		'id'        => (int) $post->ID,
+		'minute'    => (string) get_post_meta( $post->ID, '_gaffr_minute', true ),
+		'kind'      => (string) get_post_meta( $post->ID, '_gaffr_kind', true ),
+		'content'   => (string) $post->post_content,
+		'image'     => (int) get_post_meta( $post->ID, '_gaffr_image', true ),
+		'pinned'    => '1' === get_post_meta( $post->ID, '_gaffr_pinned', true ),
+		'team'      => (string) get_post_meta( $post->ID, '_gaffr_team', true ),
+		'player'    => (string) get_post_meta( $post->ID, '_gaffr_player', true ),
+		'playerOff' => (string) get_post_meta( $post->ID, '_gaffr_player_off', true ),
+		'date'      => (int) get_post_time( 'U', true, $post ),
+		'modified'  => (int) get_post_modified_time( 'U', true, $post ),
+		'deleted'   => 'trash' === $post->post_status,
 	);
 
-	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'] ) ) ), 0, 10 );
+	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'], $entry['playerOff'] ) ) ), 0, 10 );
 	return $entry;
 }
 
 /**
- * Get the text of an entry: what was written, or else the player.
+ * Get the text of an entry: what was written, or else the players.
  *
  * @param array $entry Entry. See gaffr_prepare_entry().
  * @return string HTML.
  */
 function gaffr_entry_text( $entry ) {
-	return '' === $entry['content'] ? esc_html( gaffr_get_player_label( $entry ) ) : gaffr_kses_entry( $entry['content'] );
+	return '' === $entry['content'] ? esc_html( gaffr_describe_players( $entry ) ) : gaffr_kses_entry( $entry['content'] );
 }
 
 /**
@@ -538,20 +539,21 @@ function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
  * @param array  $data        Any of minute, kind, content, image, pinned, team
- *                            ("home" or "away"), player and date (a Unix
+ *                            ("home" or "away"), player, playerOff and date (a Unix
  *                            timestamp, for new entries).
  * @param int    $entry_id    Entry to update. A new one is created without it.
  * @return array|WP_Error The saved entry.
  */
 function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$current = array(
-		'minute'  => '',
-		'kind'    => '',
-		'content' => '',
-		'image'   => 0,
-		'pinned'  => false,
-		'team'    => '',
-		'player'  => '',
+		'minute'    => '',
+		'kind'      => '',
+		'content'   => '',
+		'image'     => 0,
+		'pinned'    => false,
+		'team'      => '',
+		'player'    => '',
+		'playerOff' => '',
 	);
 	if ( $entry_id ) {
 		$existing = gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id );
@@ -569,6 +571,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
 	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
 	$player  = 'goal' === $kind ? gaffr_store_own_goal( $player ) : $player;
+	$off     = 'substitution' === $kind ? mb_substr( sanitize_text_field( $data['playerOff'] ), 0, 80 ) : '';
 	$image   = absint( $data['image'] );
 	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );
@@ -592,13 +595,14 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		'comment_status' => 'closed',
 		'ping_status'    => 'closed',
 		'meta_input'     => array(
-			'_gaffr_liveblog' => $liveblog_id,
-			'_gaffr_minute'   => $minute,
-			'_gaffr_kind'     => $kind,
-			'_gaffr_image'    => $image,
-			'_gaffr_pinned'   => $data['pinned'] ? '1' : '',
-			'_gaffr_team'     => $team,
-			'_gaffr_player'   => $player,
+			'_gaffr_liveblog'   => $liveblog_id,
+			'_gaffr_minute'     => $minute,
+			'_gaffr_kind'       => $kind,
+			'_gaffr_image'      => $image,
+			'_gaffr_pinned'     => $data['pinned'] ? '1' : '',
+			'_gaffr_team'       => $team,
+			'_gaffr_player'     => $player,
+			'_gaffr_player_off' => $off,
 		),
 	);
 	if ( '' === $post['post_title'] ) {

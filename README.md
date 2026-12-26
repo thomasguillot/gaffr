@@ -60,7 +60,7 @@ Each entry is a post of the type `gaffr_entry`, which has no screens, URLs or RE
 | `post_modified_gmt` | When it last changed. Sets the cursor. |
 | `_gaffr_liveblog` | The block's `liveblogId` attribute. |
 | `_gaffr_minute`, `_gaffr_kind`, `_gaffr_image`, `_gaffr_pinned` | The rest of the entry. |
-| `_gaffr_team`, `_gaffr_player` | Team (`home` or `away`) and player, for goals, cards and substitutions. |
+| `_gaffr_team`, `_gaffr_player`, `_gaffr_player_off` | Team (`home` or `away`) and player, for goals, cards and substitutions. |
 
 A live blog is identified by its post **and** its ID. Two blocks in a post have different IDs, and the same block pasted into another post has a different parent, so neither shares entries by accident. Duplicating a block in the editor gives the copy a new ID.
 
