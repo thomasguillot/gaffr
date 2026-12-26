@@ -21,6 +21,18 @@ const apiRoot = JSON.parse(
 const prefersReducedMotion = () =>
 	window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
+// Themes can print a lang attribute that is not a valid language tag.
+function relativeTimeFormat( options ) {
+	try {
+		return new Intl.RelativeTimeFormat(
+			document.documentElement.lang || undefined,
+			options
+		);
+	} catch {
+		return new Intl.RelativeTimeFormat( undefined, options );
+	}
+}
+
 function setUp( root ) {
 	const config = JSON.parse( root.dataset.gaffrLiveblog );
 	const part = ( name ) => root.querySelector( '.gaffr-liveblog__' + name );
@@ -169,10 +181,9 @@ function setUp( root ) {
 		for ( const [ unit, size ] of units ) {
 			if ( Math.abs( value ) < size ) {
 				const rounded = unit === 'second' ? 0 : Math.trunc( value );
-				time.textContent = new Intl.RelativeTimeFormat(
-					document.documentElement.lang || undefined,
-					{ numeric: rounded ? 'always' : 'auto' }
-				).format( rounded, unit );
+				time.textContent = relativeTimeFormat( {
+					numeric: rounded ? 'always' : 'auto',
+				} ).format( rounded, unit );
 				return;
 			}
 			value /= size;
