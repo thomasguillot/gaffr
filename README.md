@@ -280,6 +280,14 @@ Both are off in a new table, which then has the same HTML as without them. Turni
 
 `updated` is a Unix timestamp. `changeRows()` in `src/standings/updated.js` saves it with each change to the names, numbers or order, in the same update, also while `showUpdated` is off. So undo takes it back, and saving the post does not touch it. The line is a `figcaption` with the class of WordPress, `wp-element-caption`, and takes the caption style of the theme. The block is a `figure` then, named by the title of the table.
 
+### Movement
+
+Off in a new table, with the same HTML as without it. The movement is worked out: `changePlayed()` in `src/standings/movement.js` sees a round start when the highest `played` goes up, by typing or pasting, and gives each row its place from before in `was`. It is on the row, and not a list of names, so it survives renaming, moving and undo. It is saved with the change of the number, also while the column is off, because it shows nowhere and nobody could work it out later.
+
+`was` has the places before the last two rounds, and `rounds` the highest `played` that belongs to each. When the highest number falls to one of those or below, that round is dropped: after a typing error the round before is back, and in a new season nothing is left. While someone types in a cell, the number that was there at the start counts, so the 1 of 18 is not a new season.
+
+`gaffr_get_movements()` in PHP and `getMovements()` in the editor compare the order of the teams that have a `was`. Others have no mark and do not move anybody. `movement` on a row, such as "+2", "-1" or "0", wins until the next round. A sign alone is a direction without a number.
+
 ### Pasting a table
 
 Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns and whether the numbers add up. When it is not certain what a column has, nothing is pasted, and a notice says so. Goals for and against in one column, such as 36:18, become two. A goal difference that says something else than the goals do is kept. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.

@@ -74,7 +74,9 @@
 		"zone-1": "Marker of the first zone.",
 		"zone-2": "Marker of the second zone.",
 		"zone-3": "Marker of the third zone.",
-		"zone-4": "Marker of the fourth zone."
+		"zone-4": "Marker of the fourth zone.",
+		"up": "Mark of a team that has gone up in the standings.",
+		"down": "Mark of a team that has gone down."
 	},
 	"states": {
 		"gaffr/liveblog": [
@@ -114,6 +116,7 @@
 		"gaffr-scoreboard__side--": [ "home", "away" ],
 		"gaffr-standings__row--zone-": [ "1", "2", "3", "4" ],
 		"gaffr-standings__zone--": [ "1", "2", "3", "4" ],
+		"gaffr-standings__movement--": [ "up", "down", "same" ],
 		"gaffr-timeline__event--": [ "home", "away", "none" ],
 		"gaffr-standings__": [
 			"played",
@@ -211,6 +214,8 @@
 			"rows": "Teams: team, crest, played, won, drawn, lost, for, against, difference (only one that was typed), points and other columns of the sport, zone (a slug) and highlight.",
 			"labels": "Headings, when they are renamed, keyed by column.",
 			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, for, against, difference, points or another column of the sport.",
+			"showMovement": "Whether to print next to the position how a team has moved: movement in rows, such as +2, -1 or 0, or else worked out from was in rows, its places before the last rounds.",
+			"rounds": "Matches played before each round that was in rows remembers. The editor saves it.",
 			"showForm": "Whether to print the last results, from form in rows: the letters W, D and L, the newest at the end.",
 			"updated": "When the teams or numbers last changed, as a Unix timestamp. The editor saves it.",
 			"showUpdated": "Whether to print that moment under the table.",

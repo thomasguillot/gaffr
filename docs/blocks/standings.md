@@ -24,6 +24,16 @@ Turn on **Form** under **Columns** in the sidebar. The column comes after the po
 
 Readers see the colored letters of the [Form Guide](form-guide.md), and screen readers hear the results in words. A phone has them next to the name of the team, and the smallest ones leave them out.
 
+### Show who went up or down
+
+Turn on **Movement** under **Columns**. Next to the position, a mark says whether a team is higher, lower or in the same place as before the round. You do not have to type anything: when the highest number in **P** goes up, a new round starts, and the block remembers the order from before. Matches on other days and corrections do not start one. Put the table in the new order as usual, with **Sort by points**.
+
+A table that has seen no round yet has no marks. It remembers the order also while **Movement** is off, so you can turn it on later. A team that joins gets its mark in the next round, and a new season starts without any.
+
+To say something else, click the mark and type **+2**, **-1** or **0**. Empty it to go back. What you typed goes away when the next round starts. This is also the way for a league without rounds. A column Movement with numbers or arrows comes along when you paste a table to start one, or once Movement is on.
+
+Screen readers hear "Up 2 places", "Down 1 place" or "No change".
+
 ## Update it after a round
 
 Click a team, then open **Edit table** in the toolbar to insert, move, highlight or delete it.

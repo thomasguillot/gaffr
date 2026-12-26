@@ -92,6 +92,89 @@ function gaffr_render_standings_form( $row ) {
 }
 
 /**
+ * Get the names of the icons for the movements of teams.
+ *
+ * @return string[] Icon names keyed by direction.
+ */
+function gaffr_get_movement_icons() {
+	return array(
+		'up'   => 'moved-up',
+		'down' => 'moved-down',
+		'same' => 'not-moved',
+	);
+}
+
+/**
+ * Get how the teams have moved: as typed, or else since the last round.
+ *
+ * The editor keeps the place that a team had before the round in "was". Teams that were
+ * not there before are left out, and do not move the others.
+ *
+ * Mirrored in src/standings/movement.js.
+ *
+ * @param array[] $rows Rows of the table that have a team.
+ * @return array[] "up", "down" or "same", and by how many places or null when that is not
+ *                 known, keyed as the rows. Without teams that have no movement.
+ */
+function gaffr_get_movements( $rows ) {
+	$before = array();
+	foreach ( $rows as $index => $row ) {
+		if ( isset( $row['was'] ) && is_array( $row['was'] ) && isset( $row['was'][0] ) && is_numeric( $row['was'][0] ) ) {
+			$before[ $index ] = (int) $row['was'][0];
+		}
+	}
+	$now = array_flip( array_keys( $before ) );
+	asort( $before );
+	$before     = array_flip( array_keys( $before ) );
+	$directions = array(
+		'+' => 'up',
+		'-' => 'down',
+		''  => 'same',
+	);
+	$movements  = array();
+	foreach ( $rows as $index => $row ) {
+		if ( preg_match( '/^([+-]?)(\d{0,2})$/', gaffr_field( $row, 'movement' ), $typed ) && '' !== $typed[0] ) {
+			$movements[ $index ] = array( $directions[ $typed[1] ], '' === $typed[2] ? null : (int) $typed[2] );
+		} elseif ( isset( $before[ $index ] ) ) {
+			$places              = $before[ $index ] - $now[ $index ];
+			$movements[ $index ] = array( 0 === $places ? 'same' : ( $places > 0 ? 'up' : 'down' ), abs( $places ) );
+		}
+	}
+	return $movements;
+}
+
+/**
+ * Render how a team has moved.
+ *
+ * @param array|null $movement See gaffr_get_movements(). Null to keep the space.
+ * @return string HTML.
+ */
+function gaffr_render_movement( $movement ) {
+	if ( ! $movement ) {
+		return ' <span class="gaffr-standings__movement"></span>';
+	}
+	list( $direction, $places ) = $movement;
+
+	$is_up = 'up' === $direction;
+	$label = __( 'No change', 'gaffr' );
+	if ( 'same' !== $direction && null === $places ) {
+		$label = $is_up ? __( 'Up', 'gaffr' ) : __( 'Down', 'gaffr' );
+	} elseif ( 'same' !== $direction ) {
+		/* translators: %s: number of places. */
+		$up = _n( 'Up %s place', 'Up %s places', $places, 'gaffr' );
+		/* translators: %s: number of places. */
+		$down  = _n( 'Down %s place', 'Down %s places', $places, 'gaffr' );
+		$label = sprintf( $is_up ? $up : $down, number_format_i18n( $places ) );
+	}
+	return sprintf(
+		' <span class="gaffr-standings__movement gaffr-standings__movement--%1$s">%2$s<span class="gaffr-visually-hidden">%3$s</span></span>',
+		$direction,
+		gaffr_icon( gaffr_get_movement_icons()[ $direction ] ),
+		esc_html( $label )
+	);
+}
+
+/**
  * Render when a table last changed, in the format, language and time zone of the site.
  *
  * @param int $time Unix timestamp.
@@ -165,9 +248,11 @@ function gaffr_render_standings( $attributes ) {
 		);
 	}
 
-	$body = '';
-	$used = array();
-	foreach ( array_values( $rows ) as $index => $row ) {
+	$body      = '';
+	$used      = array();
+	$rows      = array_values( $rows );
+	$movements = $attributes['showMovement'] ? gaffr_get_movements( $rows ) : array();
+	foreach ( $rows as $index => $row ) {
 		$zone = isset( $row['zone'] ) && is_string( $row['zone'] ) && isset( $zones[ $row['zone'] ] ) ? $zones[ $row['zone'] ] : null;
 		if ( $zone ) {
 			$used[ $row['zone'] ] = $zone;
@@ -195,7 +280,7 @@ function gaffr_render_standings( $attributes ) {
 		$body .= sprintf(
 			'<tr class="%1$s"><td class="gaffr-standings__position">%2$s</td><th scope="row" class="gaffr-standings__team"><span class="gaffr-standings__team-inner">%3$s<span>%4$s</span></span>%5$s</th>%6$s</tr>',
 			esc_attr( implode( ' ', $classes ) ),
-			esc_html( number_format_i18n( $index + 1 ) ),
+			esc_html( number_format_i18n( $index + 1 ) ) . ( $movements ? gaffr_render_movement( $movements[ $index ] ?? null ) : '' ),
 			gaffr_image( isset( $row['crest'] ) ? $row['crest'] : null, 'gaffr-standings__crest', 'thumbnail', true ),
 			esc_html( gaffr_field( $row, 'team' ) ),
 			$zone ? '<span class="gaffr-visually-hidden">, ' . esc_html( $zone[1] ) . '</span>' : '',

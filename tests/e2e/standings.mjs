@@ -156,6 +156,67 @@ await run( async () => {
 		hidden === 0 && ( await read() ).form === 'WWDLW',
 		( await read() ).form
 	);
+	const label = ( row ) =>
+		block
+			.locator( '.gaffr-standings__movement' )
+			.nth( row )
+			.locator( '.gaffr-visually-hidden' )
+			.allInnerTexts()
+			.then( ( texts ) => texts.join() );
+	const played = block.getByRole( 'textbox', {
+		name: 'Played',
+		exact: true,
+	} );
+	const points = block.getByRole( 'textbox', {
+		name: 'Points',
+		exact: true,
+	} );
+	const typeOver = async ( field, text ) => {
+		await field.focus();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.type( text );
+		await settle();
+	};
+	await page
+		.getByRole( 'region', { name: 'Editor settings' } )
+		.getByRole( 'checkbox', { name: 'Movement', exact: true } )
+		.check();
+	await settle();
+	check(
+		'A table that has seen no round shows no movement',
+		( await label( 0 ) ) === '' && ( await label( 1 ) ) === ''
+	);
+	await typeOver( played.nth( 0 ), '38' );
+	await typeOver( played.nth( 1 ), '39' );
+	await typeOver( points.nth( 1 ), '103' );
+	await page.keyboard.press( 'Alt+F10' );
+	await page.getByRole( 'button', { name: 'Edit table' } ).click();
+	await page.getByRole( 'menuitem', { name: 'Sort by points' } ).click();
+	await settle();
+	check(
+		'One more match starts a round, and a sorted table shows who moved',
+		( await label( 0 ) ) === 'Up 1 place' &&
+			( await label( 1 ) ) === 'Down 1 place',
+		( await label( 0 ) ) + ', ' + ( await label( 1 ) )
+	);
+	const movement = block.getByRole( 'textbox', { name: 'Movement' } );
+	const plain = await block.locator( 'tbody tr' ).first().boundingBox();
+	await typeOver( movement.first(), '-3' );
+	const typing = await block.locator( 'tbody tr' ).first().boundingBox();
+	check(
+		'A movement can be typed, without a change of the height',
+		( await label( 0 ) ) === 'Down 3 places' &&
+			Math.abs( plain.height - typing.height ) < 1,
+		plain.height + ' and ' + typing.height
+	);
+	await page.keyboard.press( 'ControlOrMeta+a' );
+	await page.keyboard.press( 'Backspace' );
+	await settle();
+	check(
+		'An empty one goes back to the count',
+		( await label( 0 ) ) === 'Up 1 place',
+		await label( 0 )
+	);
 	check(
 		'No warnings or errors in the console',
 		! page.problems.length,

@@ -32,7 +32,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Lineup**: a formation on the pitch, with the captain, goals, cards, substitutes and the coach. Next to a live blog they follow the entries. Paste a team sheet to fill it. A plain list on small screens.
 * **Form Guide**: a row of W, D and L chips.
 * **Player Card**: a photo, a position and a few numbers.
-* **Standings**: a league table with zones for promotion and relegation. Goal difference is worked out. Turn on the last five results, and a line that says when the table last changed. Paste one from a spreadsheet, or transform a Table block.
+* **Standings**: a league table with zones for promotion and relegation. Goal difference is worked out. Turn on the last five results, a mark for teams that went up or down, and a line that says when the table last changed. Paste one from a spreadsheet, or transform a Table block.
 
 You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
 

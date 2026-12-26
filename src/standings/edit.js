@@ -10,13 +10,20 @@ import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { dateI18n, getSettings } from '@wordpress/date';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
 import { getColumns } from './columns';
 import { getGoalDifference } from './difference';
 import { fillRows, hasTeams, readTable } from './paste';
+import {
+	changePlayed,
+	getMovementLabel,
+	getMovements,
+	readMovement,
+	toMovementText,
+} from './movement';
 import { createRows, insertRow } from './rows';
 import {
 	getForm,
@@ -162,7 +169,94 @@ function Updated( { time } ) {
 	);
 }
 
-function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
+/**
+ * How a team has moved: worked out, or typed over it.
+ *
+ * @param {Object}   props
+ * @param {string}   props.value     Saved movement.
+ * @param {Function} props.onChange  Called with the new one.
+ * @param {?Object}  props.movement  What the page shows. See getMovements().
+ * @param {string}   props.automatic The movement without the one that was typed.
+ * @param {boolean}  props.isPreview Whether nothing can be typed.
+ */
+function Movement( {
+	value,
+	onChange,
+	movement,
+	automatic,
+	isPreview,
+	...props
+} ) {
+	const { createNotice } = useDispatch( noticesStore );
+	// What is typed stays as it is until the field is left. Undo replaces it.
+	const [ typed, setTyped ] = useState( null );
+	const isTyped =
+		typed !== null && readMovement( typed ).movement === ( value || '' );
+	const { direction } = movement ?? {};
+	return (
+		<span
+			className={
+				'gaffr-standings__movement' +
+				( direction ? ' gaffr-standings__movement--' + direction : '' )
+			}
+		>
+			{ movement && (
+				<>
+					<span
+						className="gaffr-standings__movement-icon"
+						dangerouslySetInnerHTML={ {
+							__html: window.gaffrEditor?.movements?.[
+								direction
+							],
+						} }
+					/>
+					<span className="gaffr-visually-hidden">
+						{ getMovementLabel( movement ) }
+					</span>
+				</>
+			) }
+			{ ! isPreview && (
+				<Text
+					{ ...props }
+					label={ __( 'Movement', 'gaffr' ) }
+					value={
+						isTyped ? typed : toMovementText( value && movement )
+					}
+					placeholder={ automatic || '–' }
+					onBlur={ () => setTyped( null ) }
+					onChange={ ( next ) => {
+						const read = readMovement( next );
+						setTyped( next );
+						if ( read.movement !== ( value || '' ) ) {
+							onChange( read.movement );
+						}
+						if ( ! read.isClear ) {
+							createNotice(
+								'info',
+								__(
+									'Type +2, −1 or 0. Empty the field to go back to automatic.',
+									'gaffr'
+								),
+								{ id: 'gaffr-movement', type: 'snackbar' }
+							);
+						}
+					} }
+				/>
+			) }
+		</span>
+	);
+}
+
+function TeamRow( {
+	row,
+	index,
+	columns,
+	zone,
+	movement,
+	isPreview,
+	update,
+	...props
+} ) {
 	const getProps = ( key ) => ( {
 		identifier: `rows.${ index }.${ key }`,
 		'data-gaffr-cell': `${ index }.${ key }`,
@@ -193,7 +287,16 @@ function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
 				.filter( Boolean )
 				.join( ' ' ) }
 		>
-			<td className="gaffr-standings__position">{ index + 1 }</td>
+			<td className="gaffr-standings__position">
+				{ index + 1 }
+				{ movement && (
+					<Movement
+						{ ...getProps( 'movement' ) }
+						{ ...movement }
+						isPreview={ isPreview }
+					/>
+				) }
+			</td>
 			<th scope="row" className="gaffr-standings__team">
 				<span className="gaffr-standings__team-inner">
 					{ row.crest?.url && (
@@ -250,6 +353,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		labels,
 		hiddenColumns,
 		showForm,
+		showMovement,
 		updated,
 		showUpdated,
 		zones,
@@ -275,16 +379,36 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
 
+	const playedCell = useRef( {} );
+	const movements = showMovement ? getMovements( rows ) : [];
+	const automaticMovements = showMovement
+		? getMovements( rows.map( ( { movement, ...row } ) => row ) )
+		: [];
+	const hasMovements = movements.some( Boolean );
+
 	const setRows = ( value ) => setAttributes( changeRows( rows, value ) );
 	const updateRow = ( index, changes ) =>
-		setAttributes( ( current ) =>
-			changeRows(
-				current.rows,
-				current.rows.map( ( row, position ) =>
+		setAttributes( ( current ) => {
+			const change = ( list ) =>
+				list.map( ( row, position ) =>
 					position === index ? { ...row, ...changes } : row
-				)
-			)
-		);
+				);
+			if ( ! ( 'played' in changes ) ) {
+				return changeRows( current.rows, change( current.rows ) );
+			}
+			// Between 17 and 18 a cell can say 1. What counts is where it started.
+			const { last } = playedCell.current;
+			const from =
+				playedCell.current.index === index && last === current.rows
+					? playedCell.current.from
+					: current;
+			const next = changePlayed( from, change );
+			playedCell.current = { index, from, last: next.rows };
+			return {
+				...changeRows( current.rows, next.rows ),
+				rounds: next.rounds,
+			};
+		} );
 	const setLabel = ( key ) => ( value ) =>
 		setAttributes( { labels: { ...labels, [ key ]: value } } );
 	const getZone = ( slug ) => {
@@ -343,16 +467,22 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		const filled =
+		const pasted =
 			( rows.length > 0 || hasTeams( cells ) ) &&
-			fillRows( rows, cells, {
-				start: Math.max( 0, cell?.row ?? 0 ),
-				column: cell?.column,
-				hiddenColumns,
-				labels,
-				allColumns,
+			changePlayed( attributes, ( current ) => {
+				const next = fillRows( current, cells, {
+					hiddenColumns,
+					labels,
+					allColumns,
+					withMovement: showMovement || ! rows.length,
+					start: Math.max( 0, cell?.row ?? 0 ),
+					column: cell?.column,
+				} );
+				return rows.length && ! canEditRows
+					? next?.slice( 0, rows.length )
+					: next;
 			} );
-		if ( ! filled ) {
+		if ( ! pasted ) {
 			createNotice(
 				'warning',
 				__(
@@ -364,11 +494,14 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			return;
 		}
 		removeNotice( PASTE_NOTICE );
+		const { rows: filled, rounds } = pasted;
 		if ( rows.length ) {
-			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
+			setAttributes( { ...changeRows( rows, filled ), rounds } );
 		} else {
 			setAttributes( {
 				...changeRows( rows, filled ),
+				showMovement:
+					showMovement || filled.some( ( { movement } ) => movement ),
 				showForm: showForm || filled.some( ( { form } ) => form ),
 				zones: getNamedZones( zones ),
 			} );
@@ -534,6 +667,20 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									index={ index }
 									columns={ columns }
 									zone={ getZone( row.zone ) }
+									movement={
+										showMovement &&
+										( ! isPreview || hasMovements )
+											? {
+													movement:
+														movements[ index ],
+													automatic: toMovementText(
+														automaticMovements[
+															index
+														]
+													),
+												}
+											: null
+									}
 									isPreview={ isPreview }
 									update={ ( changes ) =>
 										updateRow( index, changes )

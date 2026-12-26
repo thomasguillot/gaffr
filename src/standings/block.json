@@ -36,6 +36,14 @@
 			"type": "boolean",
 			"default": false
 		},
+		"showMovement": {
+			"type": "boolean",
+			"default": false
+		},
+		"rounds": {
+			"type": "array",
+			"default": []
+		},
 		"updated": {
 			"type": "number"
 		},

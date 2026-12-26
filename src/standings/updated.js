@@ -1,4 +1,5 @@
-const LOOKS = [ 'crest', 'zone', 'highlight' ];
+// How the table looks, and what the block remembers by itself.
+const IGNORED = [ 'crest', 'zone', 'highlight', 'was' ];
 
 /**
  * Get what the teams have in the table, without what only changes how it looks.
@@ -12,7 +13,7 @@ const getContent = ( rows ) =>
 			.map( ( row ) =>
 				Object.entries( row )
 					.filter(
-						( [ key, value ] ) => value && ! LOOKS.includes( key )
+						( [ key, value ] ) => value && ! IGNORED.includes( key )
 					)
 					.sort()
 			)

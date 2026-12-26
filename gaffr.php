@@ -118,9 +118,10 @@ function gaffr_editor_data() {
 		);
 	}
 	$data = array(
-		'kinds'  => $kinds,
-		'marks'  => gaffr_get_mark_icons(),
-		'sports' => array_map( 'gaffr_prepare_editor_sport', gaffr_get_sports() ),
+		'kinds'     => $kinds,
+		'marks'     => gaffr_get_mark_icons(),
+		'sports'    => array_map( 'gaffr_prepare_editor_sport', gaffr_get_sports() ),
+		'movements' => array_map( 'gaffr_icon', gaffr_get_movement_icons() ),
 	);
 	$data = 'window.gaffrEditor = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
 	foreach ( array( 'liveblog', 'timeline', 'timeline-event', 'lineup', 'standings' ) as $block ) {

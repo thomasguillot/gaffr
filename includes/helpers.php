@@ -30,6 +30,9 @@ function gaffr_get_icons() {
 		'play'               => '<path stroke="currentColor" stroke-width="1.5" d="M8.25 16.75 15.25 12l-7-4.75z"/>',
 		'pause'              => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.25v9.5h1.5v-9.5zm7 0v9.5h1.5v-9.5z"/>',
 		'stop'               => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.75h8.5v8.5h-8.5z"/>',
+		'moved-up'           => '<path stroke="currentColor" stroke-width="1.5" d="M12 7.25 18.25 16.25H5.75z"/>',
+		'moved-down'         => '<path stroke="currentColor" stroke-width="1.5" d="M12 16.75 5.75 7.75H18.25z"/>',
+		'not-moved'          => '<path d="M6 10.5h12v3H6z"/>',
 		'star'               => '<path stroke="currentColor" stroke-width="1.5" d="M12 5.71L13.61 8.97C13.75 9.27 14.03 9.47 14.36 9.52L17.96 10.04L15.35 12.58C15.12 12.81 15.01 13.15 15.07 13.47L15.68 17.06L12.46 15.36C12.17 15.21 11.82 15.21 11.53 15.36L8.31 17.06L8.92 13.47C8.98 13.15 8.87 12.81 8.64 12.58L6.03 10.04L9.63 9.52C9.96 9.47 10.24 9.27 10.38 8.97L12 5.71Z"/>',
 	);
 

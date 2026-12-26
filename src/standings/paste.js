@@ -2,6 +2,7 @@ import { escapeHTML } from '@wordpress/escape-html';
 
 import { getSoccerColumns } from './columns';
 import { readForm } from './form';
+import { readMovement } from './movement';
 import { getGoalDifference, splitGoals, toNumber } from './difference';
 
 const getKeys = ( columns ) => columns.map( ( [ key ] ) => key );
@@ -105,6 +106,7 @@ const HEADINGS = {
 	against: 'ga pa a against goals-against',
 	difference: 'gd pd diff dif +/- goal-difference',
 	points: 'pts pt points',
+	movement: 'movement move change trend ↑↓ ▲▼ up/down',
 	form: 'form last-5 last5 last-five recent-form',
 };
 
@@ -209,13 +211,19 @@ function guessColumns( table, hiddenColumns, keys ) {
  * @param {string[]}   options.hiddenColumns Keys of the columns that do not show.
  * @param {Object}     options.labels        Headings that were renamed.
  * @param {Array[]}    options.allColumns    Columns of the block. See getColumns().
+ * @param {boolean}    options.withMovement  Whether to read how the teams have moved.
  * @return {?{teams: Object[], isSure: boolean}} A row for each team, and whether it is
  *                                               clear what the columns are. Null for a
  *                                               table without names.
  */
 export function readTeams(
 	cells,
-	{ hiddenColumns = [], labels = {}, allColumns = getSoccerColumns() } = {}
+	{
+		hiddenColumns = [],
+		labels = {},
+		allColumns = getSoccerColumns(),
+		withMovement = false,
+	} = {}
 ) {
 	const table = withoutHeadings( cells );
 	const teamColumn =
@@ -256,6 +264,7 @@ export function readTeams(
 		for: scored,
 		against,
 		goals,
+		movement,
 		...columns
 	} = found;
 	const keys = getKeys( allColumns );
@@ -279,6 +288,11 @@ export function readTeams(
 			if ( key in columns && row[ columns[ key ] ] !== undefined ) {
 				values[ key ] = row[ columns[ key ] ];
 			}
+		}
+		if ( withMovement && row[ movement ] !== undefined ) {
+			const read = readMovement( row[ movement ] );
+			values.movement = read.movement;
+			isSure = isSure && read.isClear;
 		}
 		if ( 'form' in values ) {
 			const { form, isClear } = readForm( values.form );
@@ -356,21 +370,26 @@ export function fillRows(
 		return next;
 	}
 
-	const { labels = {}, allColumns = getSoccerColumns() } = options;
-	const known = [ 'team', ...getKeys( allColumns ) ];
-	const keys = known.filter( ( key ) => ! hiddenColumns.includes( key ) );
+	const {
+		labels = {},
+		allColumns = getSoccerColumns(),
+		withMovement = false,
+	} = options;
+	const columns = [ 'team', ...getKeys( allColumns ) ];
+	const known = withMovement ? [ 'movement', ...columns ] : columns;
+	const keys = columns.filter( ( key ) => ! hiddenColumns.includes( key ) );
 	const from = keys.indexOf( column );
 	const table = withoutHeadings( cells );
 	const found =
 		table === cells ? null : readHeadings( cells[ 0 ], labels, allColumns );
 	const getValues = ( row ) => {
 		if ( found ) {
-			const { goals, ...columns } = found;
+			const { goals, ...others } = found;
 			const isJoined = goals !== undefined && ! known.includes( 'goals' );
 			const pair = isJoined ? splitGoals( row[ goals ] ) : [];
 			return (
 				pair &&
-				Object.entries( isJoined ? columns : found )
+				Object.entries( isJoined ? others : found )
 					.filter( ( [ key ] ) => known.includes( key ) )
 					.map( ( [ key, index ] ) => [ key, row[ index ] ?? '' ] )
 					.concat(
@@ -395,13 +414,25 @@ export function fillRows(
 		if ( key === 'form' ) {
 			return readForm( value ).isClear;
 		}
+		if ( key === 'movement' ) {
+			return readMovement( value ).isClear;
+		}
 		return ! value || hasLetter( value ) === ( key === 'team' );
 	};
 	if ( ! all.every( ( values ) => values?.every( isClear ) ) ) {
 		return null;
 	}
 	all.forEach( ( values, offset ) =>
-		fill( offset, rows[ start + offset ], Object.fromEntries( values ) )
+		fill(
+			offset,
+			rows[ start + offset ],
+			Object.fromEntries(
+				values.map( ( [ key, value ] ) => [
+					key,
+					key === 'movement' ? readMovement( value ).movement : value,
+				] )
+			)
+		)
 	);
 	return next;
 }

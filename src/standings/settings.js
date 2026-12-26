@@ -11,7 +11,7 @@ const setZoneLabel = ( zones, slug, label ) =>
 	zones.map( ( zone ) => ( zone.slug === slug ? { ...zone, label } : zone ) );
 
 export default function Settings( { attributes, setAttributes, setLabel } ) {
-	const { labels, hiddenColumns, showForm, zones } = attributes;
+	const { labels, hiddenColumns, showForm, showMovement, zones } = attributes;
 	const [ , , formName ] = getFormColumn();
 	const columns = getColumns( attributes.sport );
 	const defaultLabels = Object.fromEntries(
@@ -24,6 +24,22 @@ export default function Settings( { attributes, setAttributes, setLabel } ) {
 				attributes={ attributes }
 				setAttributes={ setAttributes }
 			>
+				<SettingsItem
+					attribute="showMovement"
+					label={ __( 'Movement', 'gaffr' ) }
+				>
+					<ToggleControl
+						label={ __( 'Movement', 'gaffr' ) }
+						help={ __(
+							'Up, down or unchanged since the last round.',
+							'gaffr'
+						) }
+						checked={ showMovement }
+						onChange={ ( isShown ) =>
+							setAttributes( { showMovement: isShown } )
+						}
+					/>
+				</SettingsItem>
 				{ columns.map( ( [ key, , full ] ) => (
 					<SettingsItem
 						key={ key }

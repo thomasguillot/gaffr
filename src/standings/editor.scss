@@ -12,6 +12,26 @@
 		}
 	}
 
+	.gaffr-standings__movement-icon {
+		display: contents;
+	}
+
+	.gaffr-standings__movement {
+
+		&[class*="--"] .rich-text:not(:focus) {
+			clip-path: inset(50%);
+			position: absolute;
+		}
+
+		&:focus-within {
+			inline-size: auto;
+		}
+
+		&:focus-within .gaffr-standings__movement-icon {
+			display: none;
+		}
+	}
+
 	.gaffr-standings__form {
 
 		.gaffr-standings__results {

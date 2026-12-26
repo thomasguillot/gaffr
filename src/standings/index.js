@@ -28,6 +28,7 @@ function readRows( attributes ) {
 		hasTeams( cells ) &&
 		fillRows( [], cells, {
 			allColumns: [ ...getSoccerColumns(), getFormColumn() ],
+			withMovement: true,
 		} )
 	);
 }
@@ -50,6 +51,7 @@ registerBlockType( metadata.name, {
 						caption: escapeHTML( htmlToText( attributes.caption ) ),
 						...changeRows( [], rows ),
 						showForm: rows.some( ( { form } ) => form ),
+						showMovement: rows.some( ( { movement } ) => movement ),
 						zones: getNamedZones(
 							select( blocksStore ).getDefaultBlockVariation(
 								metadata.name

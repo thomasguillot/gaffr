@@ -106,12 +106,70 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * What the rows remember, and what is heard next to each position.
+	 *
+	 * @return array[]
+	 */
+	public function data_movement() {
+		return array(
+			'worked out'     => array( array( array( 'was' => array( 3, 1 ) ), array( 'was' => array( 1 ) ), array( 'was' => array( 2 ) ) ), array( 'Up 2 places', 'Down 1 place', 'Down 1 place' ) ),
+			'a new team'     => array( array( array( 'was' => array( 1 ) ), array(), array( 'was' => array( 2 ) ) ), array( 'No change', '', 'No change' ) ),
+			'typed'          => array(
+				array(
+					array(
+						'movement' => '+1',
+						'was'      => array( 1 ),
+					),
+					array( 'movement' => '-' ),
+					array( 'movement' => '0' ),
+				),
+				array( 'Up 1 place', 'Down', 'No change' ),
+			),
+			'nothing known'  => array( array( array(), array(), array() ), array() ),
+			'something else' => array( array( array( 'was' => 'x' ), array( 'was' => array( 'x' ) ), array( 'movement' => '<b>9</b>9999' ) ), array() ),
+		);
+	}
+
+	/**
+	 * A mark next to the position says how a team has moved, when that is known.
+	 *
+	 * @dataProvider data_movement
+	 * @param array[]  $rows     Rows without their names.
+	 * @param string[] $expected What is heard for each, or an empty array for no marks.
+	 */
+	public function test_movement( $rows, $expected ) {
+		foreach ( $rows as $index => $row ) {
+			$rows[ $index ]['team'] = 'Team ' . $index;
+		}
+		$html = do_blocks(
+			get_comment_delimited_block_content(
+				'gaffr/standings',
+				array(
+					'rows'         => $rows,
+					'showMovement' => true,
+				),
+				''
+			)
+		);
+		preg_match_all( '/<span class="gaffr-standings__movement[^"]*">(.*?)<\/td>/s', $html, $marks );
+		$this->assertSame( $expected, array_map( 'wp_strip_all_tags', $marks[1] ) );
+		$this->assertSame( count( array_filter( $expected ) ), substr_count( $html, '<svg' ) );
+	}
+
+	/**
 	 * A table without the column and the line has no trace of them.
 	 */
 	public function test_form_and_last_updated_are_off() {
-		$html = self::render( array( 'form' => 'WWD' ), array( 'updated' => 1798303260 ) );
+		$html = self::render(
+			array(
+				'form'     => 'WWD',
+				'was'      => array( 2 ),
+				'movement' => '+1',
+			),
+			array( 'updated' => 1798303260 )
+		);
 		$this->assertStringStartsWith( '<div ', $html );
-		foreach ( array( 'form', 'role="cell"', 'role="columnheader"', 'figcaption', '2026' ) as $trace ) {
+		foreach ( array( 'movement', '<svg', 'form', 'role="cell"', 'role="columnheader"', 'figcaption', '2026' ) as $trace ) {
 			$this->assertStringNotContainsString( $trace, $html );
 		}
 	}
