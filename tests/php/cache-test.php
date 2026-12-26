@@ -182,6 +182,60 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Mark the stored answers as due, as if the minute had passed.
+	 */
+	private function let_answers_run_out() {
+		global $wpdb;
+		foreach ( $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_gaffr\_updates\_%'" ) as $option ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$name = substr( $option, strlen( '_transient_' ) );
+			set_transient( $name, array( 'due' => time() ) + get_transient( $name ), HOUR_IN_SECONDS );
+		}
+	}
+
+	/**
+	 * An answer made while a database replica was behind is right a minute later,
+	 * although nothing told WordPress that its caches are wrong.
+	 */
+	public function test_answer_heals_after_a_lagging_replica() {
+		global $wpdb;
+		$entry = $this->publish( 'Behind' );
+		gaffr_update_score( $this->post_id, self::ID, array( 'homeScore' => '1' ) );
+		$this->poll();
+
+		$score = maybe_serialize( array( 'homeScore' => '2' ) );
+		// phpcs:disable WordPress.DB
+		$wpdb->update( $wpdb->posts, array( 'post_content' => 'Caught up' ), array( 'ID' => $entry['id'] ) );
+		$wpdb->update(
+			$wpdb->postmeta,
+			array( 'meta_value' => '1' ),
+			array(
+				'post_id'  => $entry['id'],
+				'meta_key' => '_gaffr_pinned',
+			)
+		);
+		$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $score ), array( 'meta_key' => '_gaffr_liveblog_score_' . self::ID ) );
+		$wpdb->query( "INSERT INTO {$wpdb->posts} (post_type, post_status, post_parent, post_content, post_title, post_excerpt, to_ping, pinged, post_content_filtered, post_date, post_date_gmt, post_modified, post_modified_gmt) SELECT post_type, post_status, post_parent, 'Second', '', '', '', '', '', post_date, post_date_gmt, post_modified, post_modified_gmt FROM {$wpdb->posts} WHERE ID = {$entry['id']}" );
+		$second = $wpdb->insert_id;
+		$wpdb->insert(
+			$wpdb->postmeta,
+			array(
+				'post_id'    => $second,
+				'meta_key'   => '_gaffr_liveblog',
+				'meta_value' => self::ID,
+			)
+		);
+		// phpcs:enable
+
+		$this->let_answers_run_out();
+		$data = $this->poll()->get_data();
+		$this->assertSame( array( $entry['id'], $second ), $data['ids'] );
+		$this->assertStringContainsString( 'Caught up', $data['entries'][0]['html'] );
+		$this->assertStringContainsString( 'is-pinned', $data['entries'][0]['html'] );
+		$this->assertStringContainsString( 'Caught up', $data['keyEvents'] );
+		$this->assertSame( '2', $data['score']['home'] );
+	}
+
+	/**
 	 * Raising the revision counts in the database, not from a copy that another
 	 * editor's change has made out of date.
 	 */
@@ -262,7 +316,7 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	 * Shared caches may keep what everyone sees, and nothing made for a user.
 	 */
 	public function test_cache_control() {
-		$this->assertSame( 'public, max-age=0, s-maxage=10, stale-if-error=300', $this->poll()->get_headers()['Cache-Control'] );
+		$this->assertSame( 'public, max-age=0, s-maxage=10, stale-if-error=60', $this->poll()->get_headers()['Cache-Control'] );
 
 		add_filter(
 			'gaffr_updates_max_age',
@@ -270,7 +324,8 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 				return 2;
 			}
 		);
-		$this->assertStringContainsString( 's-maxage=2,', $this->poll()->get_headers()['Cache-Control'] );
+		add_filter( 'gaffr_updates_stale_if_error', '__return_zero' );
+		$this->assertSame( 'public, max-age=0, s-maxage=2, stale-if-error=0', $this->poll()->get_headers()['Cache-Control'] );
 
 		wp_set_current_user( self::factory()->user->create() );
 		$this->assertSame( 'private, no-store', $this->poll()->get_headers()['Cache-Control'] );
@@ -386,6 +441,21 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A body does not change what the URL asks for.
+	 */
+	public function test_options_come_from_the_url() {
+		$this->publish();
+		$body = wp_json_encode(
+			array(
+				'since'    => 4000000000,
+				'time'     => 'clock',
+				'timeline' => true,
+			)
+		);
+		$this->assertSame( $this->serve()->sent_body, $this->serve( array( 'CONTENT_TYPE' => 'application/json' ), $body )->sent_body );
+	}
+
+	/**
 	 * What a filter shows someone who is logged in is not kept for others.
 	 */
 	public function test_answers_are_not_shared_with_users() {
@@ -435,59 +505,130 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * While one request makes a new answer, others get the previous one, which
-	 * caches may hardly keep.
+	 * While one request makes a new answer, after a change or when the minute has
+	 * passed, others get the previous one, which caches may hardly keep.
 	 */
 	public function test_one_request_makes_the_answer() {
 		$this->publish( 'First' );
-		$before = $this->poll()->get_data();
-		$this->publish( 'Second' );
+		$reasons = array(
+			'change' => function () {
+				$this->publish( 'Second' );
+			},
+			'minute' => function () {
+				$this->let_answers_run_out();
+			},
+		);
+		foreach ( $reasons as $name => $make_due ) {
+			$before = $this->poll()->get_data();
+			$make_due();
 
-		$nested = null;
-		$filter = function ( $order ) use ( &$filter, &$nested ) {
+			$builds = 0;
+			$nested = null;
+			$filter = function ( $order ) use ( &$builds, &$nested ) {
+				++$builds;
+				if ( 1 === $builds ) {
+					$nested = $this->poll();
+				}
+				return $order;
+			};
+			add_filter( 'posts_orderby', $filter );
+			$after = $this->poll()->get_data();
 			remove_filter( 'posts_orderby', $filter );
-			$nested = $this->poll();
-			return $order;
-		};
-		add_filter( 'posts_orderby', $filter );
-		$after = $this->poll()->get_data();
 
-		$this->assertCount( 2, $after['entries'] );
-		$this->assertSame( $before['revision'], $nested->get_data()['revision'] );
-		$this->assertSame( 'public, max-age=0, s-maxage=1', $nested->get_headers()['Cache-Control'] );
-		$this->assertSame( $after['revision'], $this->poll()->get_data()['revision'] );
+			$this->assertSame( gaffr_get_revision( $this->post_id ), $after['revision'], $name );
+			$this->assertSame( $before['revision'], $nested->get_data()['revision'], $name );
+			$this->assertSame( 'public, max-age=0, s-maxage=1', $nested->get_headers()['Cache-Control'], $name );
+			$this->assertSame( 0, $this->count_entry_queries( array( $this, 'poll' ) ), $name );
+		}
 	}
 
 	/**
-	 * Hosts hear about changes, and about a post that closes to the public.
+	 * A cursor that a page sends is not a reason to store another answer.
+	 */
+	public function test_answers_to_cursors_are_not_stored() {
+		$this->publish();
+		$builds = 0;
+		add_action(
+			'pre_get_posts',
+			static function () use ( &$builds ) {
+				++$builds;
+			}
+		);
+		foreach ( array(
+			5 => true,
+			0 => false,
+		) as $since => $is_made_again ) {
+			$this->poll( array( 'since' => $since ) );
+			$builds = 0;
+			$this->poll( array( 'since' => $since ) );
+			$this->assertSame( $is_made_again, $builds > 0, 'since ' . $since );
+		}
+	}
+
+	/**
+	 * Hosts hear once about every change, and about a post that closes to the
+	 * public, loses the block or is deleted for good.
 	 */
 	public function test_purge_action() {
-		$urls = array();
+		$urls    = array();
+		$is_gone = false;
 		add_action(
 			'gaffr_updates_changed',
-			static function ( $post_id, $url ) use ( &$urls ) {
-				$urls[] = $url;
+			static function ( $post_id, $url ) use ( &$urls, &$is_gone ) {
+				$urls[]  = $url;
+				$is_gone = ! get_post( $post_id );
 			},
 			10,
 			2
 		);
-		$this->publish();
-		$this->assertSame( array( rest_url( 'gaffr/v1/liveblogs/' . $this->post_id . '/' ) ), $urls );
-
-		wp_update_post(
-			array(
-				'ID'         => $this->post_id,
-				'post_title' => 'New title',
-			)
+		$update  = function ( $fields ) {
+			wp_update_post( array( 'ID' => $this->post_id ) + $fields );
+		};
+		$changes = array(
+			'entry'    => array(
+				2,
+				function () {
+					$this->publish();
+					$this->publish();
+				},
+			),
+			'title'    => array(
+				0,
+				static function () use ( $update ) {
+					$update( array( 'post_title' => 'New title' ) );
+				},
+			),
+			'password' => array(
+				1,
+				static function () use ( $update ) {
+					$update( array( 'post_password' => 'sesame' ) );
+				},
+			),
+			'draft'    => array(
+				1,
+				static function () use ( $update ) {
+					$update( array( 'post_status' => 'draft' ) );
+				},
+			),
+			'block'    => array(
+				1,
+				static function () use ( $update ) {
+					$update( array( 'post_content' => 'No block' ) );
+				},
+			),
+			'deletion' => array(
+				1,
+				function () {
+					wp_delete_post( $this->post_id, true );
+				},
+			),
 		);
-		$this->assertCount( 1, $urls );
-		wp_update_post(
-			array(
-				'ID'          => $this->post_id,
-				'post_status' => 'draft',
-			)
-		);
-		$this->assertCount( 2, $urls );
+		foreach ( $changes as $name => list( $expected, $change ) ) {
+			$urls = array();
+			$change();
+			$this->assertSame( array_fill( 0, $expected, rest_url( 'gaffr/v1/liveblogs/' . $this->post_id . '/' ) ), $urls, $name );
+		}
+		$this->assertTrue( $is_gone, 'The purge has to wait until the post is gone.' );
 	}
 
 	/**
@@ -503,15 +644,13 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Deleting a post leaves no revision behind, and does not purge once per entry.
+	 * Deleting a post leaves no revision behind.
 	 */
 	public function test_deleted_post_leaves_nothing() {
 		global $wpdb;
 		$this->publish();
 		gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'live' ) );
-		$purges = did_action( 'gaffr_updates_changed' );
 		wp_delete_post( $this->post_id, true );
-		$this->assertSame( $purges, did_action( 'gaffr_updates_changed' ) );
 		$this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id = %d", $this->post_id ) ) ); // phpcs:ignore WordPress.DB
 	}
 }
