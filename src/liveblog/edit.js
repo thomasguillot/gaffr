@@ -573,7 +573,12 @@ function LiveBlog( {
 
 	const convert = async () => {
 		try {
-			const blocks = toBlocks( await fetchAll(), attributes, labels );
+			const blocks = toBlocks(
+				await fetchAll(),
+				attributes,
+				labels,
+				teams
+			);
 			isKept.current = true;
 			replaceBlocks( clientId, blocks );
 			createNotice(

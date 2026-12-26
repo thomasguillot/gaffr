@@ -2,6 +2,7 @@ import { createBlock } from '@wordpress/blocks';
 import { escapeHTML } from '@wordpress/escape-html';
 import { __ } from '@wordpress/i18n';
 
+import getWho from './who';
 import { getKindLabel } from '../shared/kinds';
 
 const textOf = ( entry ) => entry.content || escapeHTML( entry.summary );
@@ -16,16 +17,17 @@ const timeOf = ( entry, timeFormat ) =>
  * @param {Object[]} entries    Entries, newest first.
  * @param {Object}   attributes Block attributes.
  * @param {Object}   labels     Replacement kind labels.
+ * @param {?Object}  teams      Names for home and away, if known.
  * @return {Object[]} Blocks.
  */
-export default function toBlocks( entries, attributes, labels ) {
+export default function toBlocks( entries, attributes, labels, teams ) {
 	const { order, timeFormat, showKinds, showKeyEvents } = attributes;
 	const blocks = [];
 	const oldestFirst = [ ...entries ].reverse();
 
-	const lead = ( entry, withKind ) => {
+	const lead = ( entry, withKind, who = '' ) => {
 		const kind = withKind ? getKindLabel( entry.kind, labels ) : '';
-		const text = [ timeOf( entry, timeFormat ), kind ]
+		const text = [ timeOf( entry, timeFormat ), kind, who ]
 			.filter( Boolean )
 			.join( ' · ' );
 		return '<strong>' + escapeHTML( text ) + '</strong>';
@@ -56,8 +58,11 @@ export default function toBlocks( entries, attributes, labels ) {
 		blocks.push(
 			createBlock( 'core/paragraph', {
 				content:
-					lead( entry, showKinds || ! entry.content ) +
-					( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
+					lead(
+						entry,
+						showKinds || ! entry.content,
+						getWho( entry, teams )
+					) + ( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
 			} )
 		);
 		if ( entry.imageUrl ) {
