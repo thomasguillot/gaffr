@@ -2,6 +2,7 @@ import { TextControl, ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { getColumns } from './columns';
+import { getFormColumn } from './form';
 import { getDefaultZones } from './zones';
 import { LabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
@@ -9,8 +10,15 @@ import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 const setZoneLabel = ( zones, slug, label ) =>
 	zones.map( ( zone ) => ( zone.slug === slug ? { ...zone, label } : zone ) );
 
+// A table without the column has no trace of it.
+const removeForm = ( { rows } ) => ( {
+	showForm: false,
+	rows: rows.map( ( { form, ...row } ) => row ),
+} );
+
 export default function Settings( { attributes, setAttributes, setLabel } ) {
-	const { labels, hiddenColumns, zones } = attributes;
+	const { labels, hiddenColumns, showForm, zones } = attributes;
+	const [ , , formName ] = getFormColumn();
 	const columns = getColumns( attributes.sport );
 	const defaultLabels = Object.fromEntries(
 		getDefaultZones().map( ( { slug, label } ) => [ slug, label ] )
@@ -50,6 +58,45 @@ export default function Settings( { attributes, setAttributes, setLabel } ) {
 						/>
 					</SettingsItem>
 				) ) }
+				<SettingsItem
+					label={ formName }
+					hasValue={ ( current ) => current.showForm }
+					reset={ removeForm }
+				>
+					<ToggleControl
+						label={ formName }
+						help={ __( 'The last five results.', 'gaffr' ) }
+						checked={ showForm }
+						onChange={ ( isShown ) =>
+							setAttributes(
+								isShown
+									? { showForm: true }
+									: removeForm( attributes )
+							)
+						}
+					/>
+				</SettingsItem>
+			</SettingsPanel>
+			<SettingsPanel
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+			>
+				<SettingsItem
+					attribute="showUpdated"
+					label={ __( 'Last updated', 'gaffr' ) }
+				>
+					<ToggleControl
+						label={ __( 'Last updated', 'gaffr' ) }
+						help={ __(
+							'When a team or a number in the table last changed.',
+							'gaffr'
+						) }
+						checked={ attributes.showUpdated }
+						onChange={ ( showUpdated ) =>
+							setAttributes( { showUpdated } )
+						}
+					/>
+				</SettingsItem>
 			</SettingsPanel>
 			<SettingsPanel
 				label={ __( 'Zones', 'gaffr' ) }

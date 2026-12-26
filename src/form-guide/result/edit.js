@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 
-import { getResults } from '../results';
+import Result from '../../shared/result';
+import { getResults } from '../../shared/results';
 
 export default function Edit( {
 	attributes,
@@ -91,17 +92,11 @@ export default function Edit( {
 					</ToolbarButton>
 				) ) }
 			</BlockControls>
-			<span
-				className={
-					'gaffr-form-guide__chip' +
-					( result ? ' gaffr-form-guide__chip--' + result : '' )
-				}
-			>
-				<span aria-hidden="true">{ getLetter( result ) }</span>
+			<Result result={ result } letter={ getLetter( result ) }>
 				<span className="gaffr-visually-hidden">
 					{ getName( result ) }
 				</span>
-			</span>
+			</Result>
 			{ isSelected && isOpen && anchor && (
 				<Popover
 					anchor={ anchor }

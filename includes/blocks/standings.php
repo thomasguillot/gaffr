@@ -52,6 +52,70 @@ function gaffr_get_goal_difference( $row ) {
 }
 
 /**
+ * Render the last results of a team, oldest first.
+ *
+ * @param array $row Row of the table.
+ * @return string HTML.
+ */
+function gaffr_render_standings_form( $row ) {
+	$results = array(
+		'W' => 'win',
+		'D' => 'draw',
+		'L' => 'loss',
+	);
+	$names   = array(
+		'win'  => _x( 'won', 'result', 'gaffr' ),
+		'draw' => _x( 'drawn', 'result', 'gaffr' ),
+		'loss' => _x( 'lost', 'result', 'gaffr' ),
+	);
+	$letters = gaffr_get_results();
+	$chips   = '';
+	$heard   = '';
+	// The letters of a language are for the page. Saved are always these.
+	preg_match_all( '/[WDL]/', gaffr_field( $row, 'form' ), $form );
+	$form = array_slice( $form[0], -5 );
+	foreach ( $form as $code ) {
+		$result = $results[ $code ];
+		$chips .= gaffr_render_result( $result, $letters[ $result ][0] );
+		/* translators: 1: such as "2 goals", 2: such as "yellow card". */
+		$heard = '' === $heard ? $names[ $result ] : sprintf( __( '%1$s, %2$s', 'gaffr' ), $heard, $names[ $result ] );
+	}
+	if ( ! $form ) {
+		return '–';
+	}
+	$heard = 5 === count( $form )
+		/* translators: %s: results, oldest first, such as "won, won, drawn, lost, won". */
+		? sprintf( __( 'Last five: %s', 'gaffr' ), $heard )
+		/* translators: %s: up to four results, oldest first, such as "won, drawn". */
+		: sprintf( __( 'Last results: %s', 'gaffr' ), $heard );
+	return '<span class="gaffr-standings__results">' . $chips . '<span class="gaffr-visually-hidden">' . esc_html( $heard ) . '</span></span>';
+}
+
+/**
+ * Render when a table last changed, in the format, language and time zone of the site.
+ *
+ * @param int $time Unix timestamp.
+ * @return string HTML.
+ */
+function gaffr_render_standings_updated( $time ) {
+	// The clock of an editor's device can be ahead.
+	$time = min( $time, time() );
+	return sprintf(
+		'<figcaption class="gaffr-standings__updated wp-element-caption">%s</figcaption>',
+		sprintf(
+			/* translators: %s: date and time. */
+			esc_html__( 'Last updated %s', 'gaffr' ),
+			sprintf(
+				'<time datetime="%1$s">%2$s</time>',
+				esc_attr( gmdate( 'c', $time ) ),
+				/* translators: 1: date, 2: time. */
+				esc_html( sprintf( __( '%1$s at %2$s', 'gaffr' ), wp_date( get_option( 'date_format' ), $time ), wp_date( get_option( 'time_format' ), $time ) ) )
+			)
+		)
+	);
+}
+
+/**
  * Render the standings block.
  *
  * @param array $attributes Block attributes.
@@ -83,12 +147,21 @@ function gaffr_render_standings( $attributes ) {
 		esc_html__( 'Position', 'gaffr' ),
 		esc_html( gaffr_field( $labels, 'team', __( 'Team', 'gaffr' ) ) )
 	);
+	if ( $attributes['showForm'] ) {
+		$form = _x( 'Form', 'last results', 'gaffr' );
+
+		$columns['form'] = array( $form, $form );
+	}
+	// Next to a team name on a phone, a cell is laid out as a block, and browsers then
+	// need to be told that it is one.
+	$roles = array( 'form' => array( ' role="columnheader"', ' role="cell"' ) );
 	foreach ( $columns as $key => list( $short, $full ) ) {
 		$head .= sprintf(
-			'<th scope="col" class="gaffr-standings__%1$s"><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
+			'<th scope="col" class="gaffr-standings__%1$s"%4$s><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
 			esc_attr( $key ),
 			esc_html( gaffr_field( $labels, $key, $short ) ),
-			esc_html( gaffr_field( $labels, $key . 'Name', $full ) )
+			esc_html( gaffr_field( $labels, $key . 'Name', $full ) ),
+			$roles[ $key ][0] ?? ''
 		);
 	}
 
@@ -105,7 +178,12 @@ function gaffr_render_standings( $attributes ) {
 			$row['difference'] = gaffr_get_goal_difference( $row );
 		}
 		foreach ( array_keys( $columns ) as $key ) {
-			$cells .= sprintf( '<td class="gaffr-standings__%1$s">%2$s</td>', esc_attr( $key ), esc_html( gaffr_field( $row, $key, '–' ) ) );
+			$cells .= sprintf(
+				'<td class="gaffr-standings__%1$s"%3$s>%2$s</td>',
+				esc_attr( $key ),
+				'form' === $key && $attributes['showForm'] ? gaffr_render_standings_form( $row ) : esc_html( gaffr_field( $row, $key, '–' ) ),
+				$roles[ $key ][1] ?? ''
+			);
 		}
 		$classes = array( 'gaffr-standings__row' );
 		if ( $zone ) {
@@ -131,13 +209,20 @@ function gaffr_render_standings( $attributes ) {
 	}
 
 	$caption_id = wp_unique_id( 'gaffr-standings-' );
+	$updated    = $attributes['showUpdated'] && isset( $attributes['updated'] ) ? (int) $attributes['updated'] : 0;
+	$updated    = $updated > 0 ? gaffr_render_standings_updated( $updated ) : '';
+	// As core does for a block with a caption. Named by its title, and not by the time.
+	$wrapper = '' === $updated ? array( 'div', '' ) : array( 'figure', ' aria-labelledby="' . esc_attr( $caption_id ) . '"' );
 	return sprintf(
-		'<div %1$s><div class="gaffr-standings__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="gaffr-standings__table"><caption id="%2$s" class="gaffr-standings__caption"><span class="gaffr-standings__caption-text">%3$s</span></caption><thead><tr>%4$s</tr></thead><tbody>%5$s</tbody></table></div>%6$s</div>',
+		'<%7$s %1$s%8$s><div class="gaffr-standings__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="gaffr-standings__table"><caption id="%2$s" class="gaffr-standings__caption"><span class="gaffr-standings__caption-text">%3$s</span></caption><thead><tr>%4$s</tr></thead><tbody>%5$s</tbody></table></div>%6$s%9$s</%7$s>',
 		get_block_wrapper_attributes(),
 		esc_attr( $caption_id ),
 		esc_html( $caption ),
 		$head,
 		$body,
-		'' === $legend ? '' : '<ul class="gaffr-standings__legend" role="list" aria-hidden="true">' . $legend . '</ul>'
+		'' === $legend ? '' : '<ul class="gaffr-standings__legend" role="list" aria-hidden="true">' . $legend . '</ul>',
+		$wrapper[0],
+		$wrapper[1],
+		$updated
 	);
 }

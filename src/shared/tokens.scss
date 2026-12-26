@@ -157,3 +157,48 @@
 	border-radius: 50%;
 	print-color-adjust: exact;
 }
+
+@mixin result($size: 2rem, $font-size: 0.9375rem) {
+
+	.gaffr-form-guide__chip {
+		@include numeric(700);
+		align-items: center;
+		appearance: none;
+		block-size: $size;
+		border: 2px solid currentcolor;
+		border-radius: var(--gaffr-chip-radius, var(--_radius));
+		display: inline-flex;
+		font-size: $font-size;
+		justify-content: center;
+		line-height: 1;
+		min-inline-size: $size;
+		padding: 0 0.3em;
+		print-color-adjust: exact;
+	}
+
+	.gaffr-form-guide__chip,
+	.gaffr-form-guide__chip[type][type][type] {
+		background: transparent;
+		color: inherit;
+	}
+
+	.gaffr-form-guide__chip--win,
+	.gaffr-form-guide__chip--win[type][type][type] {
+		background: var(--_positive);
+		border-color: var(--_positive-edge);
+
+		> span {
+			color: var(--_on-positive);
+		}
+	}
+
+	.gaffr-form-guide__chip--loss,
+	.gaffr-form-guide__chip--loss[type][type][type] {
+		background: var(--_negative);
+		border-color: var(--_negative-edge);
+
+		> span {
+			color: var(--_on-negative);
+		}
+	}
+}

@@ -32,6 +32,17 @@
 			"type": "array",
 			"default": []
 		},
+		"showForm": {
+			"type": "boolean",
+			"default": false
+		},
+		"updated": {
+			"type": "number"
+		},
+		"showUpdated": {
+			"type": "boolean",
+			"default": false
+		},
 		"zones": {
 			"type": "array",
 			"default": [

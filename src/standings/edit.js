@@ -8,6 +8,7 @@ import {
 import { Button, Placeholder, TextControl } from '@wordpress/components';
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { dateI18n, getSettings } from '@wordpress/date';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -17,11 +18,21 @@ import { getColumns } from './columns';
 import { getGoalDifference } from './difference';
 import { fillRows, hasTeams, readTable, readTeams } from './paste';
 import { createRows, insertRow } from './rows';
+import {
+	getForm,
+	getFormColumn,
+	getFormHint,
+	readForm,
+	toLetters,
+} from './form';
 import Settings from './settings';
 import { TableMenu, ZoneMenu } from './toolbar';
+import changeRows from './updated';
 import { getNamedZones } from './zones';
 import { standingsIcon } from '../shared/icons';
 import ImageToolbar from '../shared/image-toolbar';
+import Result from '../shared/result';
+import { getResults } from '../shared/results';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
 import useFocusAfterRender from '../shared/use-focus-after-render';
@@ -66,6 +77,81 @@ function NewTable( { onCreate } ) {
 				</Button>
 			</form>
 		</Placeholder>
+	);
+}
+
+/**
+ * The last results of a team: letters to type in, shown as on the page.
+ *
+ * @param {Object}   props
+ * @param {string}   props.value     Saved letters.
+ * @param {Function} props.onChange  Called with the new ones.
+ * @param {boolean}  props.isPreview Whether nothing can be typed.
+ */
+function FormCell( { value, onChange, isPreview, ...props } ) {
+	const { createNotice } = useDispatch( noticesStore );
+	// Letters that are not taken change nothing, and still have to leave the field.
+	const [ , setTyped ] = useState( '' );
+	const results = getForm( value );
+	const letters = getResults();
+	return (
+		<td className="gaffr-standings__form">
+			{ results.length > 0 && (
+				<span className="gaffr-standings__results" aria-hidden="true">
+					{ results.map( ( result, index ) => (
+						<Result
+							key={ index }
+							result={ result }
+							letter={ letters[ result ][ 0 ] }
+						/>
+					) ) }
+				</span>
+			) }
+			{ isPreview && ! results.length && '–' }
+			{ ! isPreview && (
+				<Text
+					{ ...props }
+					value={ toLetters( value ) }
+					placeholder="–"
+					onChange={ ( typed ) => {
+						const { form, isClear } = readForm( typed );
+						setTyped( typed );
+						onChange( form );
+						if ( ! isClear ) {
+							createNotice( 'info', getFormHint(), {
+								id: 'gaffr-form',
+								type: 'snackbar',
+							} );
+						}
+					} }
+				/>
+			) }
+		</td>
+	);
+}
+
+/**
+ * When the table last changed, as gaffr_render_standings_updated() prints it.
+ *
+ * @param {Object} props
+ * @param {number} props.time Unix timestamp.
+ */
+function Updated( { time } ) {
+	const { formats } = getSettings();
+	const date = new Date( time * 1000 );
+	return (
+		<figcaption className="gaffr-standings__updated wp-element-caption">
+			{ sprintf(
+				/* translators: %s: date and time. */
+				__( 'Last updated %s', 'gaffr' ),
+				sprintf(
+					/* translators: 1: date, 2: time. */
+					__( '%1$s at %2$s', 'gaffr' ),
+					dateI18n( formats.date, date ),
+					dateI18n( formats.time, date )
+				)
+			) }
+		</figcaption>
 	);
 }
 
@@ -122,6 +208,16 @@ function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
 				) }
 			</th>
 			{ columns.map( ( [ key, , full ] ) => {
+				if ( key === 'form' ) {
+					return (
+						<FormCell
+							key={ key }
+							{ ...getProps( key ) }
+							label={ full }
+							isPreview={ isPreview }
+						/>
+					);
+				}
 				const empty =
 					( key === 'difference' && getGoalDifference( row ) ) || '–';
 				return (
@@ -140,7 +236,17 @@ function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
 }
 
 export default function Edit( { attributes, setAttributes, isSelected } ) {
-	const { sport, caption, rows, labels, hiddenColumns, zones } = attributes;
+	const {
+		sport,
+		caption,
+		rows,
+		labels,
+		hiddenColumns,
+		showForm,
+		updated,
+		showUpdated,
+		zones,
+	} = attributes;
 	// Previews leave out placeholders, and the page prints these ones.
 	const isPreview = useSelect(
 		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
@@ -153,18 +259,25 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const activeRow = rows[ activeCell ];
 	const [ zoneColors, setZoneColors ] = useState( [] );
 	const [ wrapperRef, focusAfterRender ] = useFocusAfterRender();
-	const allColumns = getColumns( sport );
+	// A new table takes the column from what is pasted.
+	const allColumns = [
+		...getColumns( sport ),
+		...( showForm || ! rows.length ? [ getFormColumn() ] : [] ),
+	];
 	const columns = allColumns.filter(
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
 
-	const setRows = ( value ) => setAttributes( { rows: value } );
+	const setRows = ( value ) => setAttributes( changeRows( rows, value ) );
 	const updateRow = ( index, changes ) =>
-		setAttributes( ( current ) => ( {
-			rows: current.rows.map( ( row, position ) =>
-				position === index ? { ...row, ...changes } : row
-			),
-		} ) );
+		setAttributes( ( current ) =>
+			changeRows(
+				current.rows,
+				current.rows.map( ( row, position ) =>
+					position === index ? { ...row, ...changes } : row
+				)
+			)
+		);
 	const setLabel = ( key ) => ( value ) =>
 		setAttributes( { labels: { ...labels, [ key ]: value } } );
 	const getZone = ( slug ) => {
@@ -233,7 +346,11 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		if ( rows.length ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
 		} else {
-			setAttributes( { rows: filled, zones: getNamedZones( zones ) } );
+			setAttributes( {
+				...changeRows( rows, filled ),
+				showForm: showForm || filled.some( ( { form } ) => form ),
+				zones: getNamedZones( zones ),
+			} );
 			focusCell( '0.team' );
 		}
 		speak(
@@ -383,6 +500,11 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 										key={ key }
 										scope="col"
 										className={ 'gaffr-standings__' + key }
+										role={
+											key === 'form'
+												? 'columnheader'
+												: undefined
+										}
 									>
 										<Text
 											{ ...getHeadingProps( key, short ) }
@@ -429,6 +551,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 						) ) }
 					</ul>
 				) }
+				{ showUpdated && !! updated && <Updated time={ updated } /> }
 			</div>
 		</>
 	);

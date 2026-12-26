@@ -1,9 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import getDeprecated from '../src/standings/deprecated';
+import { getSoccerColumns } from '../src/standings/columns';
+import { getForm, getFormColumn, readForm } from '../src/standings/form';
 import { fillRows, hasTeams, readTeams } from '../src/standings/paste';
 import { deleteRow, insertRow, moveRow } from '../src/standings/rows';
 import { sortRows } from '../src/standings/sort';
+import changeRows from '../src/standings/updated';
 import { getNamedZones } from '../src/standings/zones';
 
 const getTeams = ( rows ) => rows.map( ( { team } ) => team );
@@ -344,5 +347,94 @@ describe( 'a table pasted in the standings', () => {
 				[ '2020', '3' ],
 			] )
 		).toBe( false );
+	} );
+} );
+
+describe( 'the last results of a team', () => {
+	it.each( [
+		[ 'WWDLW', 'WWDLW', true ],
+		[ 'w, w d-l', 'WWDL', true ],
+		[ 'WWDLWL', 'WDLWL', true ],
+		[ 'W?XD', 'WD', false ],
+	] )( 'are read from %s', ( typed, form, isClear ) => {
+		expect( readForm( typed ) ).toEqual( { form, isClear } );
+	} );
+
+	it( 'are at most five on the page, the newest ones', () => {
+		expect( getForm( 'LWWDLW' ) ).toEqual( [
+			'win',
+			'win',
+			'draw',
+			'loss',
+			'win',
+		] );
+	} );
+
+	it.each( [
+		[
+			'headings',
+			[
+				[ 'Team', 'P', 'Pts', 'Last 5' ],
+				[ 'Alder', '3', '7', 'w d w' ],
+			],
+			{ team: 'Alder', played: '3', points: '7', form: 'WDW' },
+		],
+		[
+			'no headings',
+			[
+				[ 'Alder', '3', '2', '1', '0', '7', '2', '+5', '7', 'WDW' ],
+				[ 'Birch', '3', '0', '1', '2', '2', '7', '-5', '1', 'LDL' ],
+			],
+			{
+				team: 'Alder',
+				played: '3',
+				won: '2',
+				drawn: '1',
+				lost: '0',
+				for: '7',
+				against: '2',
+				difference: '',
+				points: '7',
+				form: 'WDW',
+			},
+		],
+	] )( 'are pasted from a table with %s', ( name, cells, expected ) => {
+		const allColumns = [ ...getSoccerColumns(), getFormColumn() ];
+		expect( readTeams( cells, { allColumns } ) ).toMatchObject( {
+			isSure: true,
+		} );
+		expect( readTeams( cells, { allColumns } ).teams[ 0 ] ).toEqual(
+			expected
+		);
+	} );
+} );
+
+describe( 'the moment at which a table changed', () => {
+	const before = [ { team: 'A', points: '1' }, { team: 'B' }, { team: '' } ];
+	const [ a, b, empty ] = before;
+
+	it.each( [
+		[ 'a number', [ { ...a, points: '4' }, b, empty ] ],
+		[ 'the order', [ b, a, empty ] ],
+		[ 'a team less', [ a, empty ] ],
+	] )( 'is saved with %s', ( name, rows ) => {
+		const changes = changeRows( before, rows );
+		expect( changes.rows ).toBe( rows );
+		expect( Date.now() / 1000 - changes.updated ).toBeLessThan( 5 );
+	} );
+
+	it.each( [
+		[
+			'a zone, a crest and a highlight',
+			[
+				{ ...a, zone: 'zone-1', crest: { id: 1 }, highlight: true },
+				b,
+				empty,
+			],
+		],
+		[ 'an empty row', [ a, b, empty, { team: '' } ] ],
+		[ 'the same numbers', [ { points: '1', team: 'A' }, b, empty ] ],
+	] )( 'stays with %s', ( name, rows ) => {
+		expect( changeRows( before, rows ) ).toEqual( { rows } );
 	} );
 } );

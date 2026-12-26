@@ -211,6 +211,9 @@
 			"rows": "Teams: team, crest, played, won, drawn, lost, for, against, difference (only one that was typed), points and other columns of the sport, zone (a slug) and highlight.",
 			"labels": "Headings, when they are renamed, keyed by column.",
 			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, for, against, difference, points or another column of the sport.",
+			"showForm": "Whether to print the last results, from form in rows: the letters W, D and L, the newest at the end.",
+			"updated": "When the teams or numbers last changed, as a Unix timestamp. The editor saves it.",
+			"showUpdated": "Whether to print that moment under the table.",
 			"zones": "Up to four zones, each with a slug and a label."
 		},
 		"gaffr/timeline": {

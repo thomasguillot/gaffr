@@ -18,50 +18,10 @@
 		gap: var(--_block-gap, 0.375em);
 	}
 
-	.gaffr-form-guide__chip {
-		@include numeric(700);
-		align-items: center;
-		appearance: none;
-		block-size: 2rem;
-		border: 2px solid currentcolor;
-		border-radius: var(--gaffr-chip-radius, var(--_radius));
-		display: inline-flex;
-		font-size: 0.9375rem;
-		justify-content: center;
-		line-height: 1;
-		min-inline-size: 2rem;
-		padding: 0 0.3em;
-		print-color-adjust: exact;
-	}
-
-	.gaffr-form-guide__chip,
-	.gaffr-form-guide__chip[type][type][type] {
-		background: transparent;
-		color: inherit;
-	}
+	@include result;
 
 	button.gaffr-form-guide__chip {
 		cursor: pointer;
-	}
-
-	.gaffr-form-guide__chip--win,
-	.gaffr-form-guide__chip--win[type][type][type] {
-		background: var(--_positive);
-		border-color: var(--_positive-edge);
-
-		> span {
-			color: var(--_on-positive);
-		}
-	}
-
-	.gaffr-form-guide__chip--loss,
-	.gaffr-form-guide__chip--loss[type][type][type] {
-		background: var(--_negative);
-		border-color: var(--_negative-edge);
-
-		> span {
-			color: var(--_on-negative);
-		}
 	}
 
 	.gaffr-form-guide__detail {

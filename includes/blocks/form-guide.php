@@ -19,11 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_render_form_result( $attributes, $content, $block ) {
 	$labels  = isset( $block->context['gaffr/resultLabels'] ) ? (array) $block->context['gaffr/resultLabels'] : array();
-	$results = array(
-		'win'  => array( gaffr_field( $labels, 'win', _x( 'W', 'win', 'gaffr' ) ), gaffr_field( $labels, 'winName', __( 'Win', 'gaffr' ) ) ),
-		'draw' => array( gaffr_field( $labels, 'draw', _x( 'D', 'draw', 'gaffr' ) ), gaffr_field( $labels, 'drawName', __( 'Draw', 'gaffr' ) ) ),
-		'loss' => array( gaffr_field( $labels, 'loss', _x( 'L', 'loss', 'gaffr' ) ), gaffr_field( $labels, 'lossName', __( 'Loss', 'gaffr' ) ) ),
-	);
+	$results = gaffr_get_results( $labels );
 	$result  = $attributes['result'];
 	if ( ! isset( $results[ $result ] ) ) {
 		return '';
@@ -37,11 +33,9 @@ function gaffr_render_form_result( $attributes, $content, $block ) {
 
 	if ( '' === $detail ) {
 		return sprintf(
-			'<li %1$s><span class="%2$s"><span aria-hidden="true">%3$s</span><span class="gaffr-visually-hidden">%4$s</span></span></li>',
+			'<li %1$s>%2$s</li>',
 			$wrapper,
-			esc_attr( $class ),
-			esc_html( $letter ),
-			esc_html( $name )
+			gaffr_render_result( $result, $letter, '<span class="gaffr-visually-hidden">' . esc_html( $name ) . '</span>' )
 		);
 	}
 

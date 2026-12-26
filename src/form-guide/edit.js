@@ -1,7 +1,7 @@
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { getResults } from './results';
+import { getResults } from '../shared/results';
 import getGapStyle from '../shared/gap';
 import { LabelSettings } from '../shared/label-settings';
 import { Text } from '../shared/text';

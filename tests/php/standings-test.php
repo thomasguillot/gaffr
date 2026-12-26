@@ -73,4 +73,75 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 		$this->assertCount( 8, $cells );
 		$this->assertSame( $expected, $cells[6] );
 	}
+
+	/**
+	 * Saved results, and what is seen and heard of them.
+	 *
+	 * @return array[]
+	 */
+	public function data_form() {
+		return array(
+			'five'      => array( 'WWDLW', 'WWDLW', 'Last five: won, won, drawn, lost, won' ),
+			'six'       => array( 'LWWDLW', 'WWDLW', 'Last five: won, won, drawn, lost, won' ),
+			'fewer'     => array( 'DL', 'DL', 'Last results: drawn, lost' ),
+			'none'      => array( '', '', '' ),
+			'not a one' => array( '<b>w</b>', '', '' ),
+		);
+	}
+
+	/**
+	 * The column Form has the chips of the form guide, and says them in words.
+	 *
+	 * @dataProvider data_form
+	 * @param string $form     Saved results.
+	 * @param string $letters  Expected letters.
+	 * @param string $expected Expected words.
+	 */
+	public function test_form( $form, $letters, $expected ) {
+		$cell = self::read_cells( self::render( array( 'form' => $form ), array( 'showForm' => true ) ) )[8];
+		preg_match_all( '/gaffr-form-guide__chip--(\w)\w+"><span aria-hidden="true">(\w)</', $cell, $chips );
+		$this->assertSame( $letters, implode( '', $chips[2] ) );
+		$this->assertSame( strtolower( $letters ), implode( '', $chips[1] ) );
+		$this->assertSame( $expected, preg_match( '/visually-hidden">([^<]*)/', $cell, $heard ) ? $heard[1] : '' );
+	}
+
+	/**
+	 * A table without the column and the line has no trace of them.
+	 */
+	public function test_form_and_last_updated_are_off() {
+		$html = self::render( array( 'form' => 'WWD' ), array( 'updated' => 1798303260 ) );
+		$this->assertStringStartsWith( '<div ', $html );
+		foreach ( array( 'form', 'role="cell"', 'role="columnheader"', 'figcaption', '2026' ) as $trace ) {
+			$this->assertStringNotContainsString( $trace, $html );
+		}
+	}
+
+	/**
+	 * The line says when the table changed, in the format and time zone of the site, and
+	 * only when that is known.
+	 */
+	public function test_last_updated() {
+		update_option( 'timezone_string', 'America/New_York' );
+		update_option( 'date_format', 'j F Y' );
+		update_option( 'time_format', 'H:i' );
+		$html = self::render(
+			array(),
+			array(
+				'showUpdated' => true,
+				'updated'     => 1798303260,
+			)
+		);
+		$this->assertStringContainsString( '<time datetime="2026-12-26T16:41:00+00:00">26 December 2026 at 11:41</time></figcaption></figure>', $html );
+		$this->assertSame( 1, preg_match( '/^<figure [^>]*aria-labelledby="([^"]+)".*<caption id="\1"/s', $html ) );
+
+		$this->assertStringNotContainsString( 'figcaption', self::render( array(), array( 'showUpdated' => true ) ) );
+		$ahead = self::render(
+			array(),
+			array(
+				'showUpdated' => true,
+				'updated'     => time() + DAY_IN_SECONDS,
+			)
+		);
+		$this->assertStringContainsString( wp_date( 'j F Y' ), $ahead );
+	}
 }

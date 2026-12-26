@@ -274,6 +274,12 @@ A row of Standings has `for` and `against`. `difference` is saved only when some
 
 On a narrow screen the goals go first, then the wins, draws and losses. Played, goal difference and points stay.
 
+### Form and Last updated
+
+Both are off in a new table, which then has the same HTML as without them. `form` on a row has the last results in the letters W, D and L in every language, the newest at the end. The editor shows and takes those of the language of the site. The chips are those of the Form Guide: `gaffr_render_result()` and the mixin `result` in `src/shared/tokens.scss`.
+
+`updated` is a Unix timestamp. `changeRows()` in `src/standings/updated.js` saves it with each change to the names, numbers or order, in the same update, also while `showUpdated` is off. So undo takes it back, and saving the post does not touch it. The line is a `figcaption` with the class of WordPress, `wp-element-caption`, and takes the caption style of the theme. The block is a `figure` then, named by the title of the table.
+
 ### Pasting a table
 
 Standings takes cells copied from a spreadsheet or a web page. The headings say what each column is, in the usual short forms and those of the site's language. Without headings it goes by the number of columns, and the editor asks to check them unless the numbers add up. Goals for and against in one column, such as 36:18, become two. A goal difference that says something else than the goals do is kept. Positions and other columns are left out. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.

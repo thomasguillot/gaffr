@@ -44,16 +44,16 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | --- | --- | --- | --- |
 | `--gaffr-ink` | `currentColor` | All | Text. Better left alone: set the text color of the block or the group instead. |
 | `--gaffr-positive` | `#17733e` or `oklch(from currentColor clamp(0.36, (l - 0.6) * 1000, 0.88) 0.12 155 / 1)` | Form Guide, Standings | Wins and zone 1. |
-| `--gaffr-on-positive` | `#fff` | Form Guide | The letter on a win. |
+| `--gaffr-on-positive` | `#fff` | Form Guide, Standings | The letter on a win. |
 | `--gaffr-negative` | `#b8252f` or `oklch(from currentColor clamp(0.4, (l - 0.6) * 1000, 0.87) 0.17 25 / 1)` | Form Guide, Standings | Losses and zone 3. |
-| `--gaffr-on-negative` | `#fff` | Form Guide | The letter on a loss. |
-| `--gaffr-radius` | `6px` | Form Guide, Lineup, Live Blog, Player Card, Match Timeline | Corners. |
+| `--gaffr-on-negative` | `#fff` | Form Guide, Standings | The letter on a loss. |
+| `--gaffr-radius` | `6px` | Form Guide, Lineup, Live Blog, Player Card, Standings, Match Timeline | Corners. |
 | `--gaffr-font-display` | `var(--wp--preset--font-family--heading, inherit)` | All | Team names and titles. The default is a font family with the slug heading, if the theme has one. |
 | `--gaffr-font-numeric` | `inherit` | All | Scores, minutes, shirt numbers and tables. |
 | `--gaffr-font-weight-display` | `700` | All | Team names and titles. |
 | `--gaffr-font-variant-numeric` | `tabular-nums` or `normal` | All | Shape of the digits, for a font whose digits of equal width look odd, such as a zero with a slash. |
-| `--gaffr-font-weight-numeric` | `700` or `800` | Form Guide, Lineup, Live Blog, Match Stats, Player Card, Scoreboard, Match Timeline | Scores, minutes and shirt numbers. |
-| `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Match Timeline | Corners of kind chips and of form guide results. |
+| `--gaffr-font-weight-numeric` | `700` or `800` | All | Scores, minutes and shirt numbers. |
+| `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Standings, Match Timeline | Corners of kind chips and of form guide results. |
 | `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide | The match shown for a form guide result. Set it together with the button color. |
 | `--gaffr-button-color` | `inherit` | Form Guide | Text of the match shown for a form guide result. |
 | `--gaffr-muted` | `currentColor` | Lineup, Live Blog, Player Card, Scoreboard, Standings | Secondary text, such as the venue, notes and table headings. |
@@ -101,7 +101,7 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 | Match Stats | `.wp-block-gaffr-match-stats` | `.gaffr-match-stats__bar`, `.gaffr-match-stats__label`, `.gaffr-match-stats__row`, `.gaffr-match-stats__rows`, `.gaffr-match-stats__side`, `.gaffr-match-stats__side--away`, `.gaffr-match-stats__side--home`, `.gaffr-match-stats__sides`, `.gaffr-match-stats__value`, `.gaffr-match-stats__values` |
 | Player Card | `.wp-block-gaffr-player-card` | `.gaffr-player-card__body`, `.gaffr-player-card__heading`, `.gaffr-player-card__name`, `.gaffr-player-card__number`, `.gaffr-player-card__photo`, `.gaffr-player-card__position`, `.gaffr-player-card__stat`, `.gaffr-player-card__stats` |
 | Scoreboard | `.wp-block-gaffr-scoreboard`, `.is-scheduled`, `.is-live`, `.is-ended` | `.gaffr-scoreboard__board`, `.gaffr-scoreboard__competition`, `.gaffr-scoreboard__crest`, `.gaffr-scoreboard__details`, `.gaffr-scoreboard__digits`, `.gaffr-scoreboard__dot`, `.gaffr-scoreboard__live`, `.gaffr-scoreboard__middle`, `.gaffr-scoreboard__name`, `.gaffr-scoreboard__score`, `.gaffr-scoreboard__scorers`, `.gaffr-scoreboard__scorers--away`, `.gaffr-scoreboard__scorers--home`, `.gaffr-scoreboard__sentence`, `.gaffr-scoreboard__separator`, `.gaffr-scoreboard__side`, `.gaffr-scoreboard__side--away`, `.gaffr-scoreboard__side--home`, `.gaffr-scoreboard__status`, `.gaffr-scoreboard__status-text`, `.gaffr-scoreboard__venue`, `.gaffr-scoreboard__versus` |
-| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__<column>`, `.gaffr-standings__against`, `.gaffr-standings__caption`, `.gaffr-standings__caption-text`, `.gaffr-standings__crest`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__for`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
+| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__<column>`, `.gaffr-standings__against`, `.gaffr-standings__caption`, `.gaffr-standings__caption-text`, `.gaffr-standings__crest`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__for`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__results`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__updated`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
 | Match Timeline | `.wp-block-gaffr-timeline`, `.has-sides`, `.has-no-sides` | `.gaffr-timeline__body`, `.gaffr-timeline__event`, `.gaffr-timeline__event--away`, `.gaffr-timeline__event--home`, `.gaffr-timeline__event--none`, `.gaffr-timeline__events`, `.gaffr-timeline__minute`, `.gaffr-timeline__side`, `.gaffr-timeline__sides`, `.gaffr-timeline__team`, `.gaffr-timeline__text` |
 
 Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`, `.gaffr-icon__red`.
@@ -386,6 +386,9 @@ What the actions above pass as `$entry`:
 | `rows` | array | `[]` | Teams: team, crest, played, won, drawn, lost, for, against, difference (only one that was typed), points and other columns of the sport, zone (a slug) and highlight. |
 | `labels` | object | `{}` | Headings, when they are renamed, keyed by column. |
 | `hiddenColumns` | array | `[]` | Columns to leave out: played, won, drawn, lost, for, against, difference, points or another column of the sport. |
+| `showForm` | boolean | `false` | Whether to print the last results, from form in rows: the letters W, D and L, the newest at the end. |
+| `updated` | number | Not set | When the teams or numbers last changed, as a Unix timestamp. The editor saves it. |
+| `showUpdated` | boolean | `false` | Whether to print that moment under the table. |
 | `zones` | array | `[{"slug":"zone-1","label":""},{"slug":"zone-2","label":""},{"slug":"zone-3","label":""},{"slug":"zone-4","label":""}]` | Up to four zones, each with a slug and a label. |
 
 ### Match Timeline

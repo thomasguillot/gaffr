@@ -4,7 +4,7 @@ import metadata from './block.json';
 import Edit from './edit';
 import { formIcon as icon } from '../../shared/icons';
 import { getLabel } from '../../shared/label';
-import { getResults } from '../results';
+import { getResults } from '../../shared/results';
 
 registerBlockType( metadata.name, {
 	icon,

@@ -377,6 +377,35 @@ function gaffr_rows( $attributes, $key ) {
 }
 
 /**
+ * Get the letter and name of each result.
+ *
+ * Mirrored in src/shared/results.js.
+ *
+ * @param array $labels Letters that replace the default ones, keyed by result, and names
+ *                      with "Name" after that.
+ * @return array[] Letter and name, keyed by result.
+ */
+function gaffr_get_results( $labels = array() ) {
+	return array(
+		'win'  => array( gaffr_field( $labels, 'win', _x( 'W', 'win', 'gaffr' ) ), gaffr_field( $labels, 'winName', __( 'Win', 'gaffr' ) ) ),
+		'draw' => array( gaffr_field( $labels, 'draw', _x( 'D', 'draw', 'gaffr' ) ), gaffr_field( $labels, 'drawName', __( 'Draw', 'gaffr' ) ) ),
+		'loss' => array( gaffr_field( $labels, 'loss', _x( 'L', 'loss', 'gaffr' ) ), gaffr_field( $labels, 'lossName', __( 'Loss', 'gaffr' ) ) ),
+	);
+}
+
+/**
+ * Render a result as a colored letter.
+ *
+ * @param string $result "win", "draw" or "loss".
+ * @param string $letter Unescaped letter.
+ * @param string $heard  HTML of what is heard. Optional.
+ * @return string
+ */
+function gaffr_render_result( $result, $letter, $heard = '' ) {
+	return sprintf( '<span class="gaffr-form-guide__chip gaffr-form-guide__chip--%1$s"><span aria-hidden="true">%2$s</span>%3$s</span>', esc_attr( $result ), esc_html( $letter ), $heard );
+}
+
+/**
  * Join the items printed by child blocks, without the white space between them
  * in the saved content.
  *

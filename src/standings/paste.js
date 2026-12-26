@@ -1,6 +1,7 @@
 import { escapeHTML } from '@wordpress/escape-html';
 
 import { getSoccerColumns } from './columns';
+import { readForm } from './form';
 import { getGoalDifference, splitGoals, toNumber } from './difference';
 
 const getKeys = ( columns ) => columns.map( ( [ key ] ) => key );
@@ -56,7 +57,11 @@ export function readTable( clipboard ) {
 function withoutHeadings( cells ) {
 	const [ first, ...rest ] = cells;
 	return rest.length &&
-		! first.some( hasDigit ) &&
+		! first.some(
+			( cell ) =>
+				hasDigit( cell ) &&
+				! HEADINGS.form.split( ' ' ).includes( toHeading( cell ) )
+		) &&
 		rest.some( ( row ) => row.some( hasDigit ) )
 		? rest
 		: cells;
@@ -90,6 +95,7 @@ const HEADINGS = {
 	against: 'ga pa a against goals-against',
 	difference: 'gd pd diff dif +/- goal-difference',
 	points: 'pts pt points',
+	form: 'form last-5 last5 last-five recent-form',
 };
 
 const toHeading = ( text ) =>
@@ -180,6 +186,11 @@ function guessColumns( table, hiddenColumns, keys ) {
 	};
 }
 
+function isForm( text ) {
+	const { form, isClear } = readForm( text ?? '' );
+	return isClear && form.length > 1;
+}
+
 /**
  * Read teams from a table.
  *
@@ -213,11 +224,20 @@ export function readTeams(
 		table === cells ? null : readHeadings( cells[ 0 ], labels, allColumns );
 	let isSure = true;
 	if ( ! found ) {
+		const keys = getKeys( allColumns );
+		const from = table.map( ( row ) => row.slice( teamColumn ) );
+		const hasForm =
+			keys.includes( 'form' ) &&
+			from.every( ( row ) => isForm( row.at( -1 ) ) );
 		const guess = guessColumns(
-			table.map( ( row ) => row.slice( teamColumn ) ),
+			hasForm ? from.map( ( row ) => row.slice( 0, -1 ) ) : from,
 			hiddenColumns,
-			getKeys( allColumns )
+			keys.filter( ( key ) => key !== 'form' )
 		);
+		if ( hasForm ) {
+			guess.columns.length = from[ 0 ].length - 2;
+			guess.columns.push( 'form' );
+		}
 		isSure = guess.isSure;
 		found = Object.fromEntries(
 			guess.columns.map( ( key, index ) => [
@@ -254,6 +274,9 @@ export function readTeams(
 			if ( key in columns && row[ columns[ key ] ] !== undefined ) {
 				values[ key ] = row[ columns[ key ] ];
 			}
+		}
+		if ( 'form' in values ) {
+			values.form = readForm( values.form ).form;
 		}
 		const difference = getGoalDifference( {
 			for: pair[ 0 ],
@@ -301,7 +324,9 @@ export function fillRows(
 			...Object.fromEntries(
 				Object.entries( values ).map( ( [ key, value ] ) => [
 					key,
-					escapeHTML( value ),
+					key === 'form'
+						? readForm( value ).form
+						: escapeHTML( value ),
 				] )
 			),
 		};

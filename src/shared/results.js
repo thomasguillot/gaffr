@@ -3,7 +3,7 @@ import { __, _x } from '@wordpress/i18n';
 /**
  * Get the default letter and name of each result.
  *
- * Mirrors gaffr_render_form_result() in includes/blocks/form-guide.php.
+ * Mirrors gaffr_get_results() in includes/helpers.php.
  *
  * @return {Object} Pairs of letter and name, keyed by result.
  */

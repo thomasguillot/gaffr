@@ -18,6 +18,12 @@ Copy the cells and paste them into the block. The first column with names become
 
 A **Table** block you already have can become Standings too: select it, choose its icon in the toolbar and pick **Standings**.
 
+### Show the last results
+
+Turn on **Form** under **Columns** in the sidebar. The column comes after the points. Type a letter for each result, such as WWDLW, with the newest at the end. After the next round, add one letter: only the last five stay. A column Form or Last 5 comes along when you paste a table to start one, or once Form is on.
+
+Readers see the colored letters of the [Form Guide](form-guide.md), and screen readers hear the results in words. A phone has them next to the name of the team, and the smallest ones leave them out.
+
 ## Update it after a round
 
 Click a team, then open **Edit table** in the toolbar to insert, move, highlight or delete it.
@@ -27,6 +33,10 @@ Click a team, then open **Edit table** in the toolbar to insert, move, highlight
 **Sort by points** puts the table in order. Teams level on points are sorted by goal difference. Those level on both keep the order they have, so move them by hand if your league uses another rule.
 
 To show a crest, click the team and choose **Add crest**.
+
+### Say when it was updated
+
+Turn on **Last updated** in the sidebar, and a line under the table says when a team, a number or the order last changed. Changes to colors, zones, crests or the rest of the post do not count. A table that has not changed since the switch exists has no line until it does. The date and time look as in the settings of your site.
 
 ## Mark the zones
 
@@ -38,7 +48,7 @@ Each zone has its own pattern as well as a color, and screen readers hear its na
 
 Turn columns off under **Columns** in the sidebar. To rename one, type in the heading in the table. This also suits sports without draws or goals.
 
-On a phone, a table that is too wide leaves out the goals first, then the wins, draws and losses.
+A table that is too wide for its place leaves out the goals first, then the wins, draws and losses. With **Form** on, that is also so at the usual width of a post. At wide width there is room for all.
 
 The short headings are read out in full: Pts is read as Points. If you rename a column, set its full name under **Advanced**.
 

@@ -7,9 +7,12 @@ import { select } from '@wordpress/data';
 import { escapeHTML } from '@wordpress/escape-html';
 
 import metadata from './block.json';
+import { getSoccerColumns } from './columns';
 import getDeprecated from './deprecated';
 import Edit from './edit';
+import { getFormColumn } from './form';
 import { fillRows, hasTeams, htmlToText } from './paste';
+import changeRows from './updated';
 import { getNamedZones } from './zones';
 import { standingsIcon as icon } from '../shared/icons';
 import './style.scss';
@@ -32,18 +35,23 @@ registerBlockType( metadata.name, {
 				blocks: [ 'core/table' ],
 				isMatch: ( attributes ) =>
 					hasTeams( readTableBlock( attributes ) ),
-				transform: ( attributes ) =>
-					createBlock( metadata.name, {
+				transform: ( attributes ) => {
+					const rows = fillRows( [], readTableBlock( attributes ), {
+						allColumns: [ ...getSoccerColumns(), getFormColumn() ],
+					} );
+					return createBlock( metadata.name, {
 						align: attributes.align,
 						anchor: attributes.anchor,
 						caption: escapeHTML( htmlToText( attributes.caption ) ),
-						rows: fillRows( [], readTableBlock( attributes ) ),
+						...changeRows( [], rows ),
+						showForm: rows.some( ( { form } ) => form ),
 						zones: getNamedZones(
 							select( blocksStore ).getDefaultBlockVariation(
 								metadata.name
 							)?.attributes?.zones
 						),
-					} ),
+					} );
+				},
 			},
 		],
 	},
