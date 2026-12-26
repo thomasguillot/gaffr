@@ -150,17 +150,17 @@ function gaffr_get_built_in_kinds() {
 			'sport' => 'soccer',
 		),
 		'kick-off'     => array(
-			'label'  => __( 'Kick-off', 'gaffr' ),
+			'label'  => __( 'Kickoff', 'gaffr' ),
 			'icon'   => 'play',
 			'period' => 'start',
 		),
 		'half-time'    => array(
-			'label'  => __( 'Half-time', 'gaffr' ),
+			'label'  => __( 'Halftime', 'gaffr' ),
 			'icon'   => 'pause',
 			'period' => 'end',
 		),
 		'full-time'    => array(
-			'label'      => __( 'Full-time', 'gaffr' ),
+			'label'      => __( 'Full time', 'gaffr' ),
 			'icon'       => 'stop',
 			'period'     => 'end',
 			'ends_match' => true,

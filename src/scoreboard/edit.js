@@ -58,7 +58,7 @@ function StateMenu( { value, onChange } ) {
 		<BlockControls group="block">
 			<ChoiceMenu
 				text={ states[ value ] }
-				label={ __( 'Change state', 'gaffr' ) }
+				label={ __( 'Change status', 'gaffr' ) }
 				value={ value }
 				choices={ Object.entries( states ).map(
 					( [ state, label ] ) => ( { value: state, label } )
@@ -548,7 +548,7 @@ export default function Edit( {
 							<span className="gaffr-scoreboard__dot" />
 						) }
 						{ getValue( 'status', {
-							label: __( 'Status', 'gaffr' ),
+							label: __( 'Minute or result', 'gaffr' ),
 						} ) }
 					</span>
 				</div>

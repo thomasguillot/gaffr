@@ -11,7 +11,7 @@ export default function Settings( { attributes, setAttributes } ) {
 		isSoccer && [
 			'hasKeeper',
 			__( 'Goalkeeper', 'gaffr' ),
-			__( 'Goalkeeper stands alone', 'gaffr' ),
+			__( 'Count the goalkeeper separately', 'gaffr' ),
 			__(
 				'The first player is not part of the formation numbers.',
 				'gaffr'

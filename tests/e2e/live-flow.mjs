@@ -623,7 +623,7 @@ await run( async () => {
 		await board.page.keyboard.type( text );
 	};
 	await type( 'Home score', '1' );
-	await type( 'Status', "13'" );
+	await type( 'Minute or result', "13'" );
 	await scoreboard.getByRole( 'textbox', { name: 'Home scorers' } ).click();
 	await board.page.keyboard.press( 'ControlOrMeta+a' );
 	await board.page.keyboard.press( 'ArrowRight' );
@@ -1482,7 +1482,7 @@ await run( async () => {
 		( await reminder.isVisible() ) &&
 			( await readStatus() ) === 'Not started'
 	);
-	await chooseOption( start.page, startForm, 'Change type', 'Kick-off' );
+	await chooseOption( start.page, startForm, 'Change type', 'Kickoff' );
 	await publishText( 'And we are off' );
 	await reminder.waitFor( { state: 'detached' } );
 	check(

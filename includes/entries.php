@@ -591,7 +591,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		$image = 0;
 	}
 	if ( '' === $text && ! $image && '' === $kind ) {
-		return new WP_Error( 'gaffr_entry_empty', __( 'Write something, or pick a kind or an image, before you publish.', 'gaffr' ), array( 'status' => 400 ) );
+		return new WP_Error( 'gaffr_entry_empty', __( 'Write something, or pick a type or an image, before you publish.', 'gaffr' ), array( 'status' => 400 ) );
 	}
 	if ( '' === $text ) {
 		$content = '';

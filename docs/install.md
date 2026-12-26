@@ -32,7 +32,7 @@ Open a post, choose the **+** button and search for one of these:
 | [Scoreboard](blocks/scoreboard.md) | The score, the minute and the scorers. It counts them from a live blog, or shows what you type |
 | [Match Timeline](blocks/timeline.md) | The key moments of a match, minute by minute, on the side of the team they belong to |
 | [Match Stats](blocks/match-stats.md) | Two teams compared in numbers, with a bar for each |
-| [Lineup](blocks/lineup.md) | A team in its formation, with the bench, the captain, and who scored, got a card or came on |
+| [Lineup](blocks/lineup.md) | A team in its formation, with the substitutes, the captain, and who scored, got a card or came on |
 | [Form Guide](blocks/form-guide.md) | A team's last results in one line: win, draw or loss |
 | [Player Card](blocks/player-card.md) | A player with a photo, a number and a few figures |
 | [Standings](blocks/standings.md) | A league table with zones for promotion and relegation |

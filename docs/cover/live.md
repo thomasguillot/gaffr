@@ -29,13 +29,13 @@ Substitutes
 13 Adair
 ```
 
-The names go on the field from the goalkeeper up, **(C)** marks the captain, and what comes after **Substitutes** goes on the bench. Save the post, because lineups are part of it.
+The names go on the field from the goalkeeper up, **(C)** marks the captain, and what comes after **Substitutes** goes there. Save the post, because lineups are part of it.
 
 You can already publish entries, such as the team news. Leave out the minute, and they show the time.
 
 ## Kickoff
 
-Set the live blog to **Live**, and publish an entry of the type **Kick-off** with the minute 1.
+Set the live blog to **Live**, and publish an entry of the type **Kickoff** with the minute 1.
 
 From now on you only publish entries. You do not save the post.
 
@@ -70,24 +70,24 @@ A goal without a team is not counted. The editor says so under the entry.
 | **Yellow card**, **Red card** | The player in the lineup. Two yellow cards become a second yellow. |
 | **Substitution** | **Player on** and **Player off** get an arrow and the minute in the lineup |
 | **VAR review** | Nothing by itself. It is there to say that everybody is waiting. |
-| **Kick-off**, **Half-time**, **Full-time** | The scoreboard shows the words in place of the minute |
+| **Kickoff**, **Halftime**, **Full time** | The scoreboard shows the words in place of the minute |
 
 An entry shows in the timeline when it is a key event. A goal is one from the start. For the rest, such as a red card, choose the star.
 
 If the video assistant takes a goal away, edit the goal and change its type to **VAR review**. The score goes back by itself.
 
-## Half-time and after
+## Halftime and after
 
-Publish **Half-time** with the minute 45+2, or whatever it was. For the second half, publish another **Kick-off** with the minute 46.
+Publish **Halftime** with the minute 45+2, or whatever it was. For the second half, publish another **Kickoff** with the minute 46.
 
 An entry you publish late goes to the right place in the timeline, because the minute decides. The feed keeps the order in which you published.
 
 ## The final whistle
 
-1. Publish **Full-time**.
+1. Publish **Full time**.
 2. Set the live blog to **Ended**.
 
-The scoreboard says Full-time, and open pages stop asking for news. The live blog stays in the post as a record. If you would rather have ordinary paragraphs, see [Turn it into ordinary blocks](../blocks/live-blog.md#turn-it-into-ordinary-blocks).
+The scoreboard says Full time, and open pages stop asking for news. The live blog stays in the post as a record. If you would rather have ordinary paragraphs, see [Turn it into ordinary blocks](../blocks/live-blog.md#turn-it-into-ordinary-blocks).
 
 ## Next
 

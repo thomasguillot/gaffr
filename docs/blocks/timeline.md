@@ -10,7 +10,7 @@ The key moments of a match, minute by minute, on the side of the team they belon
 
 1. Add the **Match Timeline** block and choose **Add Event**.
 2. Type the minute and what happened.
-3. In the toolbar, choose the type with **Change type**, and the side with **Change team**: **Home team**, **Away team** or **Both teams**, for something like half-time.
+3. In the toolbar, choose the type with **Change type**, and the side with **Change team**: **Home team**, **Away team** or **Both teams**, for something like halftime.
 4. Add the next one with the **+** in the toolbar.
 
 Events stay in the order you put them. Move one with the arrows in the toolbar.

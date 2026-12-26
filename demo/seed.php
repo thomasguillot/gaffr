@@ -209,7 +209,7 @@ function gaffr_demo_entries() {
 		array( "38'", 'goal', '<strong>1–1.</strong> It was coming. Hollowmere slides a pass through and Vintner finishes low to the left.', true, 44, 'away', 'Vintner' ),
 		array( "44'", '', 'Fairlark gets a boot to the ball just before Vintner can. That is as good as a goal.', false, 38 ),
 		array( "45+2'", 'half-time', 'Level at the break, and nobody could argue with that.', false, 35 ),
-		array( '', 'update', 'Half-time numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
+		array( '', 'update', 'Halftime numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
 		array( "46'", 'kick-off', 'Back under way. No changes.', false, 21 ),
 		array( "49'", '', 'Marrowby drives forward from the back and draws a foul. The home crowd wakes up.', false, 18 ),
 		array( "52'", 'substitution', 'Tarrow Bay change first, and she goes straight up front.', false, 15, 'home', 'Kestrelby', 'Sorrelund' ),

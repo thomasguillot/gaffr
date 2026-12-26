@@ -13,10 +13,10 @@ Add the **Scoreboard** block and type the two teams. Everything else is optional
 ## Type a result
 
 1. Click a number and type the score.
-2. Type **Full-time**, or anything else, in the status under it.
+2. Type **Full time**, or anything else, under it, in **Minute or result**.
 3. Type the scorers under the teams, one per line.
 
-**Change state** in the toolbar says whether the match is **Not started**, **Live** or **Ended**. A new scoreboard is at Ended. Save the post when you are done.
+**Change status** in the toolbar says whether the match is **Not started**, **Live** or **Ended**. A new scoreboard is at Ended. Save the post when you are done.
 
 Before there is a score, readers see a **v** between the teams. You can change it to a time, such as 3:00 PM, with **Text before kickoff** in the settings.
 
@@ -26,7 +26,7 @@ With a [Live Blog](live-blog.md) in the same post, the scoreboard follows it fro
 
 - **The score** is counted from the entries of the type Goal that have a team.
 - **The scorers** come from the player in those entries, with the minute, and with (og) or (pen) if you typed it.
-- **The minute** is that of the latest entry. Kick-off, Half-time and Full-time show their name.
+- **The minute** is that of the latest entry. Kickoff, Halftime and Full time show their name.
 
 Correct or delete an entry, and the scoreboard corrects itself, also on open pages. [Cover a match live](../cover/live.md) shows the whole day.
 

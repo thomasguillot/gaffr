@@ -598,10 +598,12 @@ export default function Edit( props ) {
 									'Heading for substitutes',
 									'gaffr'
 								) }
-								placeholder={ __( 'Bench', 'gaffr' ) }
+								placeholder={ __( 'Substitutes', 'gaffr' ) }
 								value={
 									benchLabel ||
-									( isPreview ? __( 'Bench', 'gaffr' ) : '' )
+									( isPreview
+										? __( 'Substitutes', 'gaffr' )
+										: '' )
 								}
 								onChange={ set( 'benchLabel' ) }
 							/>

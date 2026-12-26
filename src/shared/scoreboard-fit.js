@@ -26,7 +26,7 @@ function getWidth( word ) {
  * Mirrors gaffr_get_scoreboard_fit() in includes/blocks/scoreboard.php. Both are tested
  * with tests/fixtures/scoreboard-fit.json.
  *
- * The status does not count, so that the layout stays when it changes to "Half-time". A
+ * The status does not count, so that the layout stays when it changes to "Halftime". A
  * long status goes on in a second line instead.
  *
  * @param {string[]} names Names of the teams.

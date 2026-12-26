@@ -1,6 +1,6 @@
 # Lineup
 
-A team in its formation, with the bench, the captain, and who scored, got a card or came on.
+A team in its formation, with the substitutes, the captain, and who scored, got a card or came on.
 
 <!-- site: BlockExample block="lineup" -->
 
@@ -28,7 +28,7 @@ Substitutes
 19 Hartigan
 ```
 
-Start with the goalkeeper, then go line by line toward the attack, from left to right. The number can be before or after the name. **(C)** marks the captain, and what comes after **Substitutes** goes on the bench.
+Start with the goalkeeper, then go line by line toward the attack, from left to right. The number can be before or after the name. **(C)** marks the captain, and what comes after **Substitutes** goes there.
 
 ## Change a player
 
@@ -61,7 +61,7 @@ The players themselves are saved with the post. So is the captain.
 
 | Setting | What it does |
 | --- | --- |
-| **Goalkeeper stands alone** | The first player is not part of the formation numbers. Turn it off for a sport without one. |
+| **Count the goalkeeper separately** | The first player is not part of the formation numbers. Turn it off for a sport without one. |
 | **Show formation**, **Show substitutes**, **Show coach** | Hide a part without losing it. |
 | **Pitch** | Soccer markings, no markings, or a plain list. |
 

@@ -94,7 +94,7 @@ class Gaffr_Scoreboard_Test extends WP_UnitTestCase {
 			'homeScore' => '1',
 			'awayScore' => '0',
 		);
-		foreach ( array( "12'", 'Half-time', 'After extra time' ) as $status ) {
+		foreach ( array( "12'", 'Halftime', 'After extra time' ) as $status ) {
 			$this->assertStringNotContainsString( 'data-gaffr-fit', $this->render( $board + array( 'status' => $status ) ) );
 		}
 	}

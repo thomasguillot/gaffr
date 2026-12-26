@@ -51,7 +51,7 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-font-display` | `var(--wp--preset--font-family--heading, inherit)` | All | Team names and titles. The default is a font family with the slug heading, if the theme has one. |
 | `--gaffr-font-numeric` | `inherit` | All | Scores, minutes, shirt numbers and tables. |
 | `--gaffr-font-weight-display` | `700` | All | Team names and titles. |
-| `--gaffr-font-variant-numeric` | `tabular-nums` | All | Shape of the digits, for a font whose digits of equal width look odd, such as a zero with a slash. |
+| `--gaffr-font-variant-numeric` | `tabular-nums` or `normal` | All | Shape of the digits, for a font whose digits of equal width look odd, such as a zero with a slash. |
 | `--gaffr-font-weight-numeric` | `700` or `800` | Form Guide, Lineup, Live Blog, Match Stats, Player Card, Scoreboard, Match Timeline | Scores, minutes and shirt numbers. |
 | `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Match Timeline | Corners of kind chips and of form guide results. |
 | `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide | The match shown for a form guide result. Set it together with the button color. |
@@ -305,12 +305,12 @@ What the actions above pass as `$entry`:
 | `formation` | string | Empty | Numbers separated by hyphens, such as 4-3-3. Empty for the first one of the sport. |
 | `hasKeeper` | boolean | `true` | Whether the first player stands alone at the back. Only in soccer. |
 | `showFormation` | boolean | `true` | Whether to print the formation. |
-| `showBench` | boolean | `true` | Whether to print the bench. |
+| `showBench` | boolean | `true` | Whether to print the substitutes. |
 | `showCoach` | boolean | `true` | Whether to print the coach. |
 | `pitch` | `field` or `plain` or `none` | `field` | The markings of the sport, a plain area, or none for a list. |
 | `players` | array | `[]` | Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), and on and off (minutes). |
 | `bench` | array | `[]` | Substitutes, with the same fields as players. |
-| `benchLabel` | string | Empty | Replaces "Bench". |
+| `benchLabel` | string | Empty | Replaces "Substitutes". |
 | `coach` | string | Empty | Coach. |
 | `coachLabel` | string | Empty | Replaces "Coach". |
 

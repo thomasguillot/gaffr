@@ -127,7 +127,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		$enter( '38', 'rugby-try', 'home', 'Vale' );
 		$enter( '40', 'half-time' );
 		$this->assertStringContainsString( 'Reds 12, Blues 3', $this->read( 'scoreboard' ) );
-		$this->assertStringContainsString( 'Half-time', $this->read( 'scoreboard' ) );
+		$this->assertStringContainsString( 'Halftime', $this->read( 'scoreboard' ) );
 
 		$missed = $enter( '41', 'rugby-try' );
 		$this->assertStringContainsString( 'Reds 12, Blues 3', $this->read( 'scoreboard' ) );
@@ -222,7 +222,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		);
 		$pages = array( $this->read( 'scoreboard' ), $this->read( 'timeline' ), $this->read( 'liveblog' ) );
 		$this->assertStringContainsString( 'Reds 1, Blues 1', $pages[0] );
-		$this->assertStringContainsString( 'Full-time', $pages[0] );
+		$this->assertStringContainsString( 'Full time', $pages[0] );
 
 		add_filter( 'gaffr_kinds', static fn( $kinds ) => array_diff_key( $kinds, array_flip( array( 'goal', 'full-time' ) ) ) );
 		$this->send( 'PUT', '/entries/' . $old['id'], array( 'pinned' => true ) );

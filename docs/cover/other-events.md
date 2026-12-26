@@ -27,7 +27,7 @@ If every entry should show the time, set **Time** to **Time of publishing** in t
 
 ## Use your own types
 
-**Type labels**, under **Advanced** in the block's settings, renames the types for this live blog. Kick-off can become Start, and Full-time can become Result. Leave the names of the ones you do not use alone.
+**Type labels**, under **Advanced** in the block's settings, renames the types for this live blog. Kickoff can become Start, and Full time can become Result. Leave the names of the ones you do not use alone.
 
 Mark what matters with the star. Those entries are listed together at the top, which is what somebody who arrives at ten in the evening wants.
 

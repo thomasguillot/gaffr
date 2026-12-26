@@ -6,7 +6,7 @@ You do not need a live blog. Without one in the post, every block takes what you
 
 ## A report in ten minutes
 
-1. **Start with the [Scoreboard](../blocks/scoreboard.md).** Type the teams, the score and the scorers. A new one is already set to **Ended**. Type **Full-time** in the status, or leave it empty.
+1. **Start with the [Scoreboard](../blocks/scoreboard.md).** Type the teams, the score and the scorers. A new one is already set to **Ended**. Type **Full time** in the status, or leave it empty.
 2. **Write your report.** This is the part Gaffr does not help with.
 3. **Add a [Match Timeline](../blocks/timeline.md)** where the story needs it. Choose **Add Event** for each moment.
 4. **Add the [Lineup](../blocks/lineup.md)** of one team or both. Paste the team sheet, then select a player to add goals, cards and substitutions.

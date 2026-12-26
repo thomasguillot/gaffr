@@ -22,7 +22,7 @@ export const hasPoints = ( slug ) =>
 	getKinds().find( ( kind ) => kind.slug === slug )?.points > 0;
 
 /**
- * Whether play starts with an entry of a kind, such as a kick-off.
+ * Whether play starts with an entry of a kind, such as a kickoff.
  *
  * @param {string} slug Kind slug.
  * @return {boolean} Whether it does.

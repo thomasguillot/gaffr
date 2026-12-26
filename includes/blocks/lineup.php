@@ -230,7 +230,7 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 		),
 		'' === $substitutes ? '' : sprintf(
 			'<div class="gaffr-lineup__bench"><p class="gaffr-lineup__bench-title">%1$s</p><ul class="gaffr-lineup__substitutes" role="list">%2$s</ul></div>',
-			esc_html( gaffr_field( $attributes, 'benchLabel', __( 'Bench', 'gaffr' ) ) ),
+			esc_html( gaffr_field( $attributes, 'benchLabel', __( 'Substitutes', 'gaffr' ) ) ),
 			$substitutes
 		),
 		'' === $coach ? '' : sprintf(

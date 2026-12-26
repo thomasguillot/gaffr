@@ -145,6 +145,7 @@
 
 	.gaffr-scoreboard__status {
 		@include numeric(700);
+		font-variant-numeric: var(--gaffr-font-variant-numeric, normal);
 		align-items: center;
 		display: inline-flex;
 		gap: 0.4em;

@@ -165,7 +165,7 @@ await run( async () => {
 	};
 	const before = await getLayout( board );
 	const layouts = [];
-	for ( const status of [ 'Half-time', '46’', 'After extra time' ] ) {
+	for ( const status of [ 'Halftime', '46’', 'After extra time' ] ) {
 		layouts.push( await setScore( `'status' => '${ status }'` ) );
 	}
 	check(

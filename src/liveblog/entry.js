@@ -265,7 +265,7 @@ export default function Entry( {
 					submitLabel={
 						isDeleted
 							? __( 'Publish as New Entry', 'gaffr' )
-							: __( 'Save', 'gaffr' )
+							: __( 'Save Entry', 'gaffr' )
 					}
 					isBusy={ isBusy }
 					labels={ labels }

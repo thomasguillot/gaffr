@@ -88,9 +88,9 @@ A block in a template or a synced pattern follows the live blog of the post it i
 
 `gaffr_count_match()` in `includes/match.php` makes the score, scorers and minute from the entries:
 
-- **Score.** The points of the entries with a team: 1 for a goal. Goals without one never count, and the editor says so at the entry. Before the first minute, kick-off or goal there is no score.
+- **Score.** The points of the entries with a team: 1 for a goal. Goals without one never count, and the editor says so at the entry. Before the first minute, kickoff or goal there is no score.
 - **Scorers.** Listed by team, each player once: "Pellwick 13', 60' (pen)". Anything in parentheses after the name goes after the minute, so an own goal is a goal for the team it counts for, with the player as "Vintner (og)". It is stored that way in any language and shown in that of the site.
-- **Minute.** The field is free text. A number, such as 13 or 45+2, is a minute: it gets its prime and sets the order of play. Any other text, such as "Lap 34", prints as typed, and those entries keep the order of publishing. The scoreboard has the minute of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kick-off, Half-time and Full-time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full-time" if there was such an entry, or else "Ended".
+- **Minute.** The field is free text. A number, such as 13 or 45+2, is a minute: it gets its prime and sets the order of play. Any other text, such as "Lap 34", prints as typed, and those entries keep the order of publishing. The scoreboard has the minute of the latest entry in the order of play, so 46' stays when an entry for 45+2' is published after it. Kickoff, Halftime and Full time show their label. An entry without a minute changes nothing, and a time of day such as 7:45 PM is ignored. Once the live blog has ended, it reads "Full time" if there was such an entry, or else "Ended".
 
 An edited, deleted or restored entry corrects all of it, on open pages too.
 
@@ -104,7 +104,7 @@ Open pages refresh them from the live blog's own requests, so they make none of 
 
 #### Goals, cards and substitutions in lineups
 
-A lineup in a post with a live blog follows it too. `includes/players.php` gives the Goal, Yellow card, Red card and Substitution entries with a team and a player to the players, on the pitch and on the bench. `src/shared/lineups.js` does the same in the editor, and both are tested with `tests/fixtures/lineups.json`.
+A lineup in a post with a live blog follows it too. `includes/players.php` gives the Goal, Yellow card, Red card and Substitution entries with a team and a player to the players, starting or substitute. `src/shared/lineups.js` does the same in the editor, and both are tested with `tests/fixtures/lineups.json`.
 
 - **Side.** The one chosen in the toolbar, or else that of the team name on the scoreboard or timeline, or else by order: the first lineup is home, the second away. A single lineup with another name than both teams follows neither until a side is chosen, and says so in the editor.
 - **Player.** Names match without case, accents and punctuation. A first name can be missing or an initial, on either side. A name that fits two players marks nobody, unless it is exactly that of one. The player field suggests the players of the chosen team, and an entry that marks nobody says so in the editor.
@@ -264,7 +264,7 @@ Match stats, and a timeline with events typed by hand, show the names of the sco
 
 ### Pasting a team sheet
 
-Several lines pasted in a player of a lineup fill the players from there on, and then the bench. Each line has a name, with a shirt number before or after it if there is one. "(C)" marks the captain, and what comes after a line "Substitutes" goes on the bench.
+Several lines pasted in a player of a lineup fill the players from there on, and then the substitutes. Each line has a name, with a shirt number before or after it if there is one. "(C)" marks the captain, and what comes after a line "Substitutes" goes there.
 
 ### Pasting a table
 

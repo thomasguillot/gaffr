@@ -89,7 +89,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
-| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and half-time, are there in every sport. |
+| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport. |
 | `optional` | Offered only once an editor renames it. |
 
 ## What a sport can say
@@ -107,7 +107,7 @@ Gaffr ignores keys that it does not know, so a plugin can use one from a newer v
 - The score is the sum of the points. Entries without a team never count.
 - Scorers are listed by team with their minutes, also on open pages.
 - The timeline puts each event on the side of its team.
-- Half-time and full-time work at any minute, such as 40 and 80. For quarters, add kinds with a `period`.
+- Halftime and full time work at any minute, such as 40 and 80. For quarters, add kinds with a `period`.
 - The minute is free text. A number is a minute, gets its prime and sets the order. Any other text, such as "Q3 4 left" or "Lap 34", prints as typed, and those entries keep the order of publishing.
 - An editor can rename kinds and the headings of Standings, in each block.
 
@@ -117,6 +117,6 @@ Gaffr ignores keys that it does not know, so a plugin can use one from a newer v
 - **Own goals.** Only the kind `goal` has them.
 - **Substitutions.** Only the kind `substitution` has a player who goes off.
 - **End of a period without a minute.** It is put after stoppage time at 45, 90, 105 and 120 minutes. In a sport with other periods, give that entry its minute.
-- **Words in the editor**, such as "Player", "Coach" and "Pitch", are the same for every sport. An editor can rename "Bench" and "Coach", and so can a variation.
+- **Words in the editor**, such as "Player", "Coach" and "Pitch", are the same for every sport. An editor can rename "Substitutes" and "Coach", and so can a variation.
 
 These need a change in Gaffr itself. Functions that start with `gaffr_` and are not in the [reference](reference.md) are private, and can change in any version.
