@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Checks the captain of a lineup, in the editor and on the page, on a throwaway
- * site with the plugin active. It creates its own post and user, and deletes
- * them. See helpers.mjs for the settings.
+ * Checks the captain of a lineup, and its goals and cards next to a live blog, in
+ * the editor and on the page, on a throwaway site with the plugin active. It
+ * creates its own posts and user, and deletes them. See helpers.mjs for the
+ * settings.
  *
  * Usage: node tests/e2e/lineup.mjs
  */
@@ -12,10 +13,14 @@ import {
 	EDITOR,
 	SITE,
 	check,
+	chooseOption,
 	logIn,
 	newContext,
+	nextPoll,
+	openReader,
 	returns,
 	run,
+	settle,
 } from './helpers.mjs';
 
 const NAME = 'Holloway-Reed';
@@ -221,12 +226,246 @@ async function checkPage( url ) {
 	);
 }
 
+const setUpMatch = ( user ) => {
+	const block = ( name, attributes ) =>
+		'<!-- wp:gaffr/' + name + ' ' + JSON.stringify( attributes ) + ' /-->';
+	const team = ( teamName, players, bench ) =>
+		block( 'lineup', {
+			teamName,
+			formation: '1',
+			players: players.map( ( name ) => player( '', name ) ),
+			bench: bench.map( ( name ) => player( '', name ) ),
+		} );
+	const content =
+		block( 'scoreboard', {
+			homeName: 'Home Side',
+			awayName: 'Away Side',
+		} ) +
+		block( 'liveblog', { liveblogId: 'e2e-lineup-0001' } ) +
+		team( 'Away Side', [ 'Birch', 'Finch' ], [ 'Dale' ] ) +
+		team( 'Home Side', [ 'Abney', 'Romy Finch' ], [ 'Sorrel' ] );
+	return returns( `
+	$post = wp_insert_post( array( 'post_title' => 'E2E lineups', 'post_status' => 'publish', 'post_author' => ${ user }, 'post_content' => '${ content }' ) );
+	gaffr_update_state( $post, 'e2e-lineup-0001', array( 'status' => 'live' ) );
+	$r = array( 'post' => $post, 'url' => get_permalink( $post ) );
+	` );
+};
+
+const readMarks = ( root ) =>
+	root
+		.locator( '.gaffr-lineup__marks:not([hidden])' )
+		.evaluateAll( ( marks ) =>
+			marks
+				.map( ( element ) => {
+					const text = ( selector ) =>
+						element
+							.closest( 'li' )
+							.querySelector( selector )
+							.firstChild.textContent.trim();
+					return (
+						text( '.gaffr-lineup__name' ) +
+						': ' +
+						text( '.gaffr-lineup__marks' )
+					);
+				} )
+				.join( '; ' )
+		);
+
+async function checkMatch( context, { post, url } ) {
+	const page = await openEditor( context, post );
+	const canvas = page.frameLocator( EDITOR );
+	const form = canvas.locator( '.gaffr-liveblog__composer' );
+	const lineups = canvas.locator( '.wp-block-gaffr-lineup' );
+	await form.getByRole( 'textbox', { name: 'Entry text' } ).waitFor();
+	const reader = await openReader( url );
+	await reader.firstPoll;
+	await settle();
+	await reader.evaluate( () => {
+		window.announced = [];
+		const statuses = document.querySelectorAll(
+			'[role="status"], [aria-live]'
+		);
+		for ( const status of statuses ) {
+			new window.MutationObserver( () => {
+				if ( status.textContent ) {
+					window.announced.push( status.textContent );
+				}
+			} ).observe( status, { childList: true } );
+		}
+	} );
+
+	const publish = async ( { minute, kind, team, name } ) => {
+		await form.getByLabel( 'Minute or time' ).fill( minute );
+		await chooseOption( page, form, 'Change type', kind );
+		await form.getByRole( 'button', { name: team, exact: true } ).click();
+		await form.getByLabel( 'Player' ).fill( name );
+		await page.keyboard.press( 'ControlOrMeta+Enter' );
+		await getRow( name ).waitFor();
+		await settle();
+	};
+	const getRow = ( name ) =>
+		canvas.locator( '.gaffr-liveblog__entry', { hasText: name } ).first();
+	const checkMarks = async ( label, expected ) => {
+		const edited = await readMarks( lineups );
+		await nextPoll( reader );
+		const shown = await readMarks( reader );
+		check(
+			label,
+			edited === expected && shown === expected,
+			edited === shown ? shown : edited + ' in the editor, ' + shown
+		);
+	};
+
+	await chooseOption( page, form, 'Change type', 'Goal' );
+	await form
+		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.click();
+	const suggested = await form
+		.locator( 'datalist option' )
+		.evaluateAll( ( options ) =>
+			options.map( ( { value } ) => value ).join()
+		);
+	check(
+		'The composer suggests the team, and the others for an own goal',
+		suggested === 'Abney,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og)',
+		suggested
+	);
+	await form
+		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.click();
+
+	await publish( {
+		minute: '13',
+		kind: 'Goal',
+		team: 'Home Side',
+		name: 'R. Finch',
+	} );
+	await checkMarks(
+		'A goal marks the player of its team, not the one with the same surname',
+		'Romy Finch: 1 goal'
+	);
+	const announced = await reader.evaluate( () => window.announced );
+	check(
+		'Readers get one announcement for it',
+		announced.join( ' | ' ) === 'Home Side 1, Away Side 0. 1 new update',
+		announced.join( ' | ' )
+	);
+	await publish( {
+		minute: '20',
+		kind: 'Yellow card',
+		team: 'Away Side',
+		name: 'Dale',
+	} );
+	await checkMarks(
+		'A card marks a substitute',
+		'Dale: yellow card; Romy Finch: 1 goal'
+	);
+	await publish( {
+		minute: '30',
+		kind: 'Goal',
+		team: 'Away Side',
+		name: 'Abney (og)',
+	} );
+	await checkMarks(
+		'An own goal is with the player who scored it',
+		'Dale: yellow card; Abney: 1 own goal; Romy Finch: 1 goal'
+	);
+
+	await chooseOption( page, getRow( 'R. Finch' ), 'Options', 'Edit' );
+	const edit = canvas.getByRole( 'group', { name: 'Edit entry' } );
+	await edit
+		.getByRole( 'button', { name: 'Away Side', exact: true } )
+		.click();
+	await edit.getByLabel( 'Player' ).fill( 'Finch' );
+	await edit.getByRole( 'button', { name: 'Save' } ).click();
+	await edit.waitFor( { state: 'detached' } );
+	await settle();
+	await checkMarks(
+		'Editing the entry moves the goal',
+		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal'
+	);
+	await chooseOption( page, getRow( 'Dale' ), 'Options', 'Delete' );
+	await getRow( 'Dale' ).waitFor( { state: 'detached' } );
+	await settle();
+	await checkMarks(
+		'Deleting an entry takes the card back',
+		'Finch: 1 goal; Abney: 1 own goal'
+	);
+	await page
+		.locator( '.components-snackbar' )
+		.getByRole( 'button', { name: 'Undo' } )
+		.click();
+	await getRow( 'Dale' ).waitFor();
+	await settle();
+	await checkMarks(
+		'Undo brings it back',
+		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal'
+	);
+
+	await publish( {
+		minute: '40',
+		kind: 'Red card',
+		team: 'Home Side',
+		name: 'Vintner',
+	} );
+	check(
+		'The editor says at the entry that nobody in the lineup has the name',
+		/no player with this name/.test( await getRow( 'Vintner' ).innerText() )
+	);
+
+	await lineups
+		.first()
+		.locator( '[data-gaffr-field="name"]' )
+		.first()
+		.focus();
+	const tools = page.getByRole( 'toolbar', { name: 'Block tools' } );
+	const popover = page.locator( '.gaffr-lineup-popover' );
+	await tools.getByRole( 'button', { name: 'Goals and cards' } ).click();
+	await popover.getByRole( 'button', { name: 'Enter Manually' } ).click();
+	await popover.getByRole( 'button', { name: 'Increment' } ).first().click();
+	await popover.getByLabel( 'Card' ).selectOption( 'Red card' );
+	const typed =
+		'Birch: 1 goal, red card; Finch: 1 goal; Dale: yellow card; Abney: 1 own goal';
+	check(
+		'Entered manually, a player gets a goal and a card, and the others keep theirs',
+		( await readMarks( lineups ) ) === typed,
+		await readMarks( lineups )
+	);
+	await page.keyboard.press( 'Escape' );
+
+	await page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const { getBlocksByName } = select( 'core/block-editor' );
+		dispatch( 'core/block-editor' ).removeBlock(
+			getBlocksByName( 'gaffr/liveblog' )[ 0 ]
+		);
+	} );
+	await settle();
+	await page.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).savePost()
+	);
+	const later = await ( await newContext() ).newPage();
+	await later.goto( url );
+	const kept = await readMarks( later );
+	check(
+		'Without the live blog, both lineups keep what they showed',
+		kept === typed,
+		kept
+	);
+	check(
+		'No warnings or errors in the console next to a live blog',
+		! page.problems.length,
+		[ ...new Set( page.problems ) ].join( ' | ' )
+	);
+}
+
 await run( async () => {
 	const bench = LINEUP.bench.map( ( substitute, index ) =>
 		index ? substitute : { ...substitute, note: '52’', captain: true }
 	);
 	const { user, post, url } = setup( LINEUP );
-	await checkEditor( await logIn( user ), post );
+	const context = await logIn( user );
+	await checkEditor( context, post );
 	returns(
 		"$r = wp_update_post( array( 'ID' => " +
 			post +
@@ -235,4 +474,5 @@ await run( async () => {
 			" /-->' ) );"
 	);
 	await checkPage( url );
+	await checkMatch( context, setUpMatch( user ) );
 } );

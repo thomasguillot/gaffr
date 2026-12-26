@@ -75,6 +75,57 @@ export async function logIn( userId ) {
 	return context;
 }
 
+// Counts polls and replaces the clock, so an interval passes in an instant.
+export async function openReader( url, { fakeClock = true, viewport } = {} ) {
+	const context = await newContext( viewport ? { viewport } : {} );
+	const page = await context.newPage();
+	page.polls = 0;
+	page.unanswered = 0;
+	page.on( 'request', ( request ) => {
+		if ( request.url().includes( '/updates' ) ) {
+			page.polls++;
+			page.unanswered++;
+		}
+	} );
+	for ( const event of [ 'requestfinished', 'requestfailed' ] ) {
+		page.on( event, ( request ) => {
+			if ( request.url().includes( '/updates' ) ) {
+				page.unanswered--;
+			}
+		} );
+	}
+	if ( fakeClock ) {
+		await page.clock.install();
+	}
+	const first = page.waitForResponse( ( response ) =>
+		response.url().includes( '/updates' )
+	);
+	await page.goto( url );
+	page.firstPoll = first.catch( () => null );
+	return page;
+}
+// The toolbar and menus are outside the canvas.
+export const chooseOption = async ( page, target, button, item ) => {
+	await target.getByRole( 'button', { name: button } ).click();
+	await page.getByRole( 'menu' ).getByText( item, { exact: true } ).click();
+};
+export const settle = () =>
+	new Promise( ( resolve ) => setTimeout( resolve, 700 ) );
+export async function nextPoll( page, seconds = 101 ) {
+	// An answer can seem to take 10 seconds on this clock, and the page then waits
+	// up to 100 before it asks again.
+	// In small steps that wait for the answer to a request, because the next
+	// interval and the page's own 20-second limit both run on this clock.
+	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
+		await page.clock.runFor( Math.min( 10, seconds - elapsed ) * 1000 );
+		const deadline = Date.now() + 10000;
+		do {
+			await new Promise( ( resolve ) => setTimeout( resolve, 120 ) );
+		} while ( page.unanswered > 0 && Date.now() < deadline );
+	}
+	await settle();
+}
+
 /**
  * Runs a test, then removes what it created and ends the process.
  *
