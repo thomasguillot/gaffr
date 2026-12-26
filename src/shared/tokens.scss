@@ -25,6 +25,14 @@
 	container-type: inline-size;
 	overflow-wrap: anywhere;
 
+	@at-root :where(.is-layout-flex > :is(#{&}, :is(.wp-block-group, .wp-block-columns):has(#{&}))) {
+		inline-size: 100%;
+	}
+
+	@at-root :where(.is-layout-flex:not(.is-vertical) > :is(#{&}, :is(.wp-block-group, .wp-block-columns):has(#{&}))) {
+		flex: 1 1 min(100%, 18rem);
+	}
+
 	&:where(.alignfull:not(.wp-block-gaffr-player-card)) {
 		padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);
 	}

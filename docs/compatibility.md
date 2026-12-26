@@ -4,7 +4,7 @@ Gaffr needs WordPress 7.2 and PHP 8.3. It works in any block theme, and in class
 
 ## Themes
 
-Tested in December 2026 with every block: live, paused, ended and empty, at content, wide and full width, and inside a dark group, two colored groups and a Cover. Screens were 320 to 1440 pixels wide. The live page was also tested right to left, in print and with forced colors. "Styles" is the number of style variations, color sets and font sets that were tested on top.
+Tested in December 2026 with every block: live, paused, ended and empty, at content, wide and full width, and inside a dark group, two colored groups, a Cover, a Row, a Stack and a Grid. Screens were 320 to 1440 pixels wide. The live page was also tested right to left, in print and with forced colors. "Styles" is the number of style variations, color sets and font sets that were tested on top.
 
 | Theme | Version | Styles | Good to know |
 | --- | --- | --- | --- |
