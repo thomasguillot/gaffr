@@ -12,6 +12,11 @@ export const FORMATIONS = [
 ];
 
 /**
+ * Formation of a lineup that has none. Same as in includes/blocks/lineup.php.
+ */
+export const DEFAULT_FORMATION = '4-3-3';
+
+/**
  * Get the number of players in each line, from the back to the front.
  *
  * @param {string}  formation Numbers separated by hyphens.

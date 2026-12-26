@@ -16,7 +16,7 @@
 		},
 		"formation": {
 			"type": "string",
-			"default": "4-3-3"
+			"default": ""
 		},
 		"hasKeeper": {
 			"type": "boolean",
@@ -118,6 +118,7 @@
 	"example": {
 		"attributes": {
 			"teamName": "Tarrow Bay",
+			"formation": "4-3-3",
 			"players": [
 				{
 					"number": "1",

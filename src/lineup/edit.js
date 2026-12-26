@@ -1,4 +1,6 @@
 import {
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- the layout picker of core blocks has no other name.
+	__experimentalBlockVariationPicker as BlockVariationPicker,
 	store as blockEditorStore,
 	useBlockEditingMode,
 	useBlockProps,
@@ -9,7 +11,7 @@ import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { getLines, getPlaces } from './formation';
+import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
 import {
 	fitBench,
 	fitPlayers,
@@ -19,6 +21,8 @@ import {
 } from './players';
 import Settings from './settings';
 import { FormationMenu, PlayerMenu } from './toolbar';
+import variations from './variations';
+import { lineupIcon } from '../shared/icons';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
 import useTabWithin from '../shared/use-tab-within';
@@ -68,7 +72,6 @@ function PlayerFields( {
 export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const {
 		teamName,
-		formation,
 		hasKeeper,
 		showFormation,
 		pitch,
@@ -84,6 +87,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const showBench =
 		attributes.showBench && ( ! isPreview || attributes.bench.length > 0 );
 	const showCoach = attributes.showCoach && ( ! isPreview || !! coach );
+	const formation = attributes.formation || DEFAULT_FORMATION;
 	const canEditBench = useBlockEditingMode() === 'default';
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
@@ -167,10 +171,33 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				node.removeEventListener( 'beforeinput', onBeforeInput, true );
 		}, [] ),
 	] );
+	const isNew = ! attributes.formation && ! attributes.players.length;
 	const blockProps = useBlockProps( {
 		ref,
 		className: 'has-pitch-' + pitch,
 	} );
+
+	if ( isNew ) {
+		return (
+			<div { ...blockProps }>
+				<BlockVariationPicker
+					icon={ lineupIcon }
+					label={ __( 'Lineup', 'gaffr' ) }
+					instructions={ __( 'Select a formation:', 'gaffr' ) }
+					variations={ variations }
+					allowSkip
+					onSelect={ ( variation ) => {
+						setAttributes(
+							variation?.attributes ?? {
+								formation: DEFAULT_FORMATION,
+							}
+						);
+						setFieldToFocus( '.gaffr-lineup__team' );
+					} }
+				/>
+			</div>
+		);
+	}
 
 	const activePlayer = everyone[ activeCell ];
 	const isSubstitute = activeCell >= players.length;

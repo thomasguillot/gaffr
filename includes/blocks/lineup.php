@@ -76,7 +76,7 @@ function gaffr_render_lineup( $attributes ) {
 		return '' !== gaffr_field( $player, 'name' );
 	};
 	$team      = gaffr_field( $attributes, 'teamName' );
-	$formation = $attributes['formation'];
+	$formation = '' === $attributes['formation'] ? '4-3-3' : $attributes['formation'];
 	$players   = gaffr_place_players( $formation, $attributes['hasKeeper'], gaffr_rows( $attributes, 'players' ) );
 	$players   = array_filter( $players, $has_name );
 	$bench     = $attributes['showBench'] ? array_filter( gaffr_rows( $attributes, 'bench' ), $has_name ) : array();
