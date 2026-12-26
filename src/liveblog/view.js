@@ -281,9 +281,6 @@ function setUp( root ) {
 				highlight( inserted );
 			}
 		}
-		if ( added && ! isFirst ) {
-			messages.push( newUpdatesLabel( added ) );
-		}
 
 		if ( keyEvents && typeof data.keyEvents === 'string' ) {
 			keepPosition( () => {
@@ -301,7 +298,16 @@ function setUp( root ) {
 			updateTime();
 		}
 
-		keepPosition( () => updateFollowers( root, config.key, data ) );
+		let scores = [];
+		keepPosition( () => {
+			scores = updateFollowers( root, config.key, data );
+		} );
+		if ( ! isFirst ) {
+			messages.push( ...scores.map( ( score ) => score + '.' ) );
+			if ( added ) {
+				messages.push( newUpdatesLabel( added ) );
+			}
+		}
 		updateVisibility();
 		updateNewButton();
 		announce( messages );
