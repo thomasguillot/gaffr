@@ -70,12 +70,16 @@ function setUp( root ) {
 	/**
 	 * Change the feed without moving what is on screen.
 	 *
-	 * Browsers with scroll anchoring already do this. The others are corrected.
+	 * Browsers with scroll anchoring already do this. The others are corrected,
+	 * but only for someone who has scrolled into the feed.
 	 *
 	 * @param {Function} change Makes the change.
 	 */
 	function keepPosition( change ) {
-		if ( window.CSS?.supports( 'overflow-anchor', 'auto' ) ) {
+		if (
+			window.CSS?.supports( 'overflow-anchor', 'auto' ) ||
+			feed.getBoundingClientRect().top >= 0
+		) {
 			change();
 			return;
 		}
@@ -297,7 +301,7 @@ function setUp( root ) {
 			updateTime();
 		}
 
-		updateFollowers( root, config.key, data );
+		keepPosition( () => updateFollowers( root, config.key, data ) );
 		updateVisibility();
 		updateNewButton();
 		announce( messages );
