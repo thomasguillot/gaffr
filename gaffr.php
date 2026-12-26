@@ -104,7 +104,7 @@ function gaffr_prepare_editor_sport( $sport ) {
 function gaffr_editor_data() {
 	$kinds   = array();
 	$offered = gaffr_get_kinds();
-	foreach ( gaffr_get_known_kinds() as $slug => $kind ) {
+	foreach ( gaffr_get_known_kinds() + gaffr_get_special_kinds() as $slug => $kind ) {
 		$kinds[] = array(
 			'slug'     => $slug,
 			'label'    => $kind['label'],

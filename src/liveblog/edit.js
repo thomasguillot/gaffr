@@ -44,7 +44,7 @@ import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import useRemovalNotice from './use-removal-notice';
 import ChoiceMenu from '../shared/choice-menu';
-import { useLineups, useTeams } from '../shared/follow';
+import { useHasTimeline, useLineups, useTeams } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
 import { KindChip, getKindLabel, startsPlay } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
@@ -331,8 +331,8 @@ function ConvertToBlocks( { clientId, count, onConvert } ) {
 						{ sprintf(
 							/* translators: %d: number of entries. */
 							_n(
-								'%d entry becomes ordinary blocks in this post: paragraphs, images, and a list of key events.',
-								'%d entries become ordinary blocks in this post: paragraphs, images, and a list of key events.',
+								'%d entry becomes ordinary blocks in this post, such as paragraphs and images.',
+								'%d entries become ordinary blocks in this post, such as paragraphs and images.',
 								count,
 								'gaffr'
 							),
@@ -381,7 +381,6 @@ function LiveBlog( {
 		order,
 		perPage,
 		showKinds,
-		showKeyEvents,
 		timeFormat,
 		interval,
 	} = attributes;
@@ -424,6 +423,9 @@ function LiveBlog( {
 	const isInPattern = useIsInPattern( clientId );
 	const teams = useTeams( liveblogId );
 	const lineups = useLineups( liveblogId );
+	// Without a choice, one of the two has the key events, as on the page.
+	const hasTimeline = useHasTimeline( liveblogId );
+	const showKeyEvents = attributes.showKeyEvents ?? ! hasTimeline;
 	const { createNotice } = useDispatch( noticesStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
@@ -577,7 +579,7 @@ function LiveBlog( {
 		try {
 			const blocks = toBlocks(
 				await fetchAll(),
-				attributes,
+				{ ...attributes, showKeyEvents },
 				labels,
 				teams
 			);
@@ -697,8 +699,21 @@ function LiveBlog( {
 				>
 					<ToggleControl
 						label={ __( 'Show key events', 'gaffr' ) }
+						help={
+							hasTimeline
+								? __(
+										'The timeline in this post has them already.',
+										'gaffr'
+									)
+								: undefined
+						}
 						checked={ showKeyEvents }
-						onChange={ set( 'showKeyEvents' ) }
+						onChange={ ( value ) =>
+							setAttributes( {
+								showKeyEvents:
+									value === ! hasTimeline ? undefined : value,
+							} )
+						}
 					/>
 				</SettingsItem>
 				<SettingsItem

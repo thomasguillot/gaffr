@@ -325,7 +325,7 @@ What the actions above pass as `$entry`:
 | `order` | `desc` or `asc` | `desc` | Newest or oldest entry first. |
 | `perPage` | number | `10` | Entries shown before "Load more". 0 shows all. |
 | `showKinds` | boolean | `true` | Whether to print the kind chips. |
-| `showKeyEvents` | boolean | `true` | Whether to print the list of pinned entries. |
+| `showKeyEvents` | boolean | `undefined` | Whether to print the list of pinned entries. |
 | `timeFormat` | `label` or `clock` | `label` | The minute of the entry, or the time of publishing. The minute is free text: a number gets its prime and sets the order in a timeline, and other text, such as Lap 34, prints as typed and keeps the order of publishing. |
 | `interval` | `30` or `60` or `120` | `60` | Seconds between checks for updates. |
 

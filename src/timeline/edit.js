@@ -10,7 +10,6 @@ import { useMergeRefs } from '@wordpress/compose';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { escapeHTML } from '@wordpress/escape-html';
-import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 
 import {
@@ -31,10 +30,8 @@ import useTabWithin from '../shared/use-tab-within';
 const EVENT = 'gaffr/timeline-event';
 const NO_LABELS = {};
 
-const toText = ( html ) =>
-	decodeEntities(
-		html.replace( /<br\s*\/?>/g, ' ' ).replace( /<[^>]+>/g, '' )
-	);
+const getEventText = ( { short: { text, note } } ) =>
+	note ? text + ' (' + note + ')' : text;
 
 /**
  * Print a prime for a typed apostrophe, as gaffr_minute() does in PHP.
@@ -247,13 +244,11 @@ function KeyEvents( {
 							</span>
 							<div className="gaffr-timeline__body">
 								<KindChip
-									slug={ event.kind }
+									slug={ event.short.kind }
 									labels={ labels }
 								/>
 								<span className="gaffr-timeline__text">
-									{ toPrime(
-										toText( event.content ) || event.summary
-									) }
+									{ toPrime( getEventText( event ) ) }
 								</span>
 							</div>
 						</li>
@@ -307,9 +302,9 @@ export default function Edit( props ) {
 		const events = ( keyEvents.events ?? [] ).map( ( event ) =>
 			createBlock( EVENT, {
 				minute: escapeHTML( event.label ),
-				kind: event.kind,
+				kind: event.short.kind,
 				side: event.team,
-				text: escapeHTML( toText( event.content ) || event.summary ),
+				text: escapeHTML( getEventText( event ) ),
 			} )
 		);
 		if ( ! events.length ) {

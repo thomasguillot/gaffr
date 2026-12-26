@@ -56,7 +56,7 @@ Choose **Delete** in the same menu, and **Undo** if that was a mistake. Later, *
 | **Order** | Newest or oldest entry first. Oldest first reads better once it is over. |
 | **Entries per page** | How many show before **Load more**. 0 shows them all. |
 | **Show types** | The small labels, such as Goal. |
-| **Show key events** | The list of starred entries at the top. |
+| **Show key events** | The list of starred entries at the top, one short line each. Off by itself when a timeline in the post shows them. |
 | **Time** | The minute as you typed it, or the time of publishing for every entry. |
 | **Update interval** | How often open pages look for news: 30, 60 or 120 seconds. |
 | **Type labels**, under **Advanced** | Other names for the types, in this live blog only. |
@@ -67,7 +67,7 @@ The settings are saved with the post, except for the type labels, which change a
 
 When it is over, you can keep the live blog as it is. It makes no more requests.
 
-To edit it as text, or to keep it without the plugin, choose **Convert to blocks** in the block's **Options** menu. The entries become paragraphs, images and a list of key events. The scoreboard, timeline and lineups that followed it keep what they showed. Save the post to make it so. Until then, **Undo** brings the live blog back.
+To edit it as text, or to keep it without the plugin, choose **Convert to blocks** in the block's **Options** menu. The entries become paragraphs and images, with a list of the key events if the live blog shows one. The scoreboard, timeline and lineups that followed it keep what they showed. Save the post to make it so. Until then, **Undo** brings the live blog back.
 
 ## On small screens, and with a screen reader
 

@@ -65,24 +65,51 @@ export const getFollowedId = ( attributes, ids ) =>
 export const getLineupFollowedId = ( attributes, ids ) =>
 	hasTypedMarks( attributes ) ? '' : getFollowedId( attributes, ids );
 
-function getBoardNames( select, liveblogId ) {
-	const { getBlocksByName, getBlockAttributes, getBlockCount } =
-		select( blockEditorStore );
+/**
+ * Get the first scoreboard or timeline in the post that follows a live blog.
+ *
+ * Mirrors gaffr_find_follower() in PHP.
+ *
+ * @param {Function} select     The registry's select.
+ * @param {string}   liveblogId Live blog ID.
+ * @param {string}   name       "scoreboard" or "timeline".
+ * @return {string|undefined} Client ID.
+ */
+function findFollower( select, liveblogId, name ) {
+	const { getBlockAttributes, getBlockCount } = select( blockEditorStore );
 	const ids = getLiveblogIds( select );
-	const follows = ( clientId ) =>
-		getFollowedId( getBlockAttributes( clientId ), ids ) === liveblogId;
+	return getBlocksInPost( select, 'gaffr/' + name ).find( ( clientId ) => {
+		const attributes = getBlockAttributes( clientId );
+		// Events typed by hand stay until the live blog is chosen over them.
+		const isTyped =
+			name === 'timeline' &&
+			getBlockCount( clientId ) > 0 &&
+			attributes.source !== 'liveblog';
+		return ! isTyped && getFollowedId( attributes, ids ) === liveblogId;
+	} );
+}
+
+/**
+ * Whether a timeline in the post shows the key events of a live blog.
+ *
+ * @param {string} liveblogId Live blog ID.
+ * @return {boolean} Whether one does.
+ */
+export const useHasTimeline = ( liveblogId ) =>
+	useSelect(
+		( select ) => !! findFollower( select, liveblogId, 'timeline' ),
+		[ liveblogId ]
+	);
+
+function getBoardNames( select, liveblogId ) {
 	const board =
-		getBlocksByName( 'gaffr/scoreboard' ).find( follows ) ??
-		getBlocksByName( 'gaffr/timeline' ).find(
-			( clientId ) =>
-				follows( clientId ) &&
-				( getBlockAttributes( clientId ).source === 'liveblog' ||
-					! getBlockCount( clientId ) )
-		);
+		findFollower( select, liveblogId, 'scoreboard' ) ??
+		findFollower( select, liveblogId, 'timeline' );
 	if ( ! board ) {
 		return null;
 	}
-	const { homeName, awayName } = getBlockAttributes( board );
+	const { homeName, awayName } =
+		select( blockEditorStore ).getBlockAttributes( board );
 	return [ toText( homeName ), toText( awayName ) ];
 }
 

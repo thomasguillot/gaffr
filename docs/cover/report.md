@@ -21,7 +21,7 @@ You have two choices.
 
 **Write a new post.** This is the usual one. Copy the scoreboard and the lineups into it, then type the score, the scorers and the cards. They were counted from the live blog, so they do not come along.
 
-**Turn the live blog into the report.** In the live post, set the live blog to **Ended**, then choose **Convert to blocks** from the block's **Options** menu. The entries become paragraphs, images and a list of key events that you can edit like any text. The scoreboard and lineups keep their numbers. Save the post when you are happy with it.
+**Turn the live blog into the report.** In the live post, set the live blog to **Ended**, then choose **Convert to blocks** from the block's **Options** menu. The entries become paragraphs and images that you can edit like any text. The scoreboard and lineups keep their numbers. Save the post when you are happy with it.
 
 ## Before the next match
 

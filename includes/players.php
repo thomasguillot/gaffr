@@ -171,25 +171,201 @@ function gaffr_describe_players( $entry ) {
 }
 
 /**
- * Get the team and players of an entry to print next to its kind, without what its
- * text starts with.
+ * Get the players and team of an entry to print next to its kind, or the score at the
+ * end of a period.
+ *
+ * Mirrored in src/liveblog/who.js.
  *
  * @param array    $entry Entry. See gaffr_prepare_entry().
  * @param string[] $names Names for home and away. An empty one is left out.
  * @return string Unescaped text.
  */
 function gaffr_get_entry_who( $entry, $names = array( '', '' ) ) {
-	$text = trim( html_entity_decode( wp_strip_all_tags( gaffr_entry_text( $entry ) ), ENT_QUOTES, 'UTF-8' ) );
-	$team = $names[ 'away' === $entry['team'] ? 1 : 0 ];
-	$who  = array();
-	if ( '' !== $entry['team'] && '' !== $team && 0 !== mb_stripos( $text, $team ) ) {
-		$who[] = $team;
+	$team = '' === $entry['team'] ? '' : $names[ 'away' === $entry['team'] ? 1 : 0 ];
+	return implode( ' · ', array_filter( array( gaffr_describe_players( $entry ), $entry['score'] ?? '', $team ), 'strlen' ) );
+}
+
+/**
+ * Get the kind that an entry is shown as, which can say more than its own.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string Slug of a kind, or of one of gaffr_get_special_kinds().
+ */
+function gaffr_get_shown_kind( $entry ) {
+	return ! empty( $entry['isSecondYellow'] ) ? 'second-yellow-card' : $entry['kind'];
+}
+
+/**
+ * Get the first words of an entry.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string Unescaped text.
+ */
+function gaffr_cut_text( $entry ) {
+	$text = trim( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_kses_entry( $entry['content'] ) ) ) );
+	return wp_trim_words( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ), 10, '…' );
+}
+
+/**
+ * Get the facts of an entry in a few words, for the key events and the timeline. The
+ * live blog has the sentence.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string[] {
+ *     @type string $kind Slug of the kind to show, or an empty string.
+ *     @type string $text Players, a score, or the first words of an entry without either.
+ *                        Unescaped, and can be empty.
+ *     @type string $note What is in parentheses after the player, without them.
+ *     @type string $side "home" or "away": the team of the player, or that of the entry.
+ * }
+ */
+function gaffr_get_short_form( $entry ) {
+	$kind = 'update' === $entry['kind'] ? '' : gaffr_get_shown_kind( $entry );
+	$side = $entry['team'];
+	$note = '';
+	$mark = gaffr_get_player_event( $entry );
+	if ( $mark && 'own-goal' === $mark['type'] ) {
+		$kind = 'own-goal';
+		$text = $mark['name'];
+		$side = $mark['side'];
+	} else {
+		list( $text, $note ) = gaffr_split_player( gaffr_describe_players( $entry ) );
 	}
-	$name = gaffr_split_player( '' === $entry['player'] ? $entry['playerOff'] : $entry['player'] )[0];
-	if ( '' !== $name && 0 !== mb_stripos( $text, $name ) ) {
-		$who[] = gaffr_describe_players( $entry );
+	if ( '' === $text ) {
+		$known     = gaffr_find_kind( $kind );
+		$is_enough = '' !== $side || ( $known && '' !== $known['period'] );
+		$text      = $is_enough ? $entry['score'] ?? '' : gaffr_cut_text( $entry );
 	}
-	return implode( ' · ', $who );
+	return array(
+		'kind' => $kind,
+		'text' => '' === $kind && '' === $text ? gaffr_get_neutral_label( $entry ) : $text,
+		'note' => trim( $note, '()' ),
+		'side' => $side,
+	);
+}
+
+/**
+ * Write an entry on one line: "Goal · Pellwick (Tarrow Bay)".
+ *
+ * Mirrored in src/liveblog/who.js.
+ *
+ * @param array    $entry  Entry. See gaffr_prepare_entry().
+ * @param string[] $labels Replacement kind labels.
+ * @param string[] $names  Names for home and away. An empty one is left out.
+ * @return string Unescaped text.
+ */
+function gaffr_get_entry_line( $entry, $labels, $names = array( '', '' ) ) {
+	$short = gaffr_get_short_form( $entry );
+	$text  = $short['text'];
+	$team  = '' === $short['side'] ? '' : $names[ 'away' === $short['side'] ? 1 : 0 ];
+	$extra = implode( ', ', array_filter( array( $short['note'], $team ), 'strlen' ) );
+	if ( '' === $text ) {
+		$text = $extra;
+	} elseif ( '' !== $extra ) {
+		$text .= ' (' . $extra . ')';
+	}
+	return implode( ' · ', array_filter( array( gaffr_kind_label( $short['kind'], $labels ), $text ), 'strlen' ) );
+}
+
+/**
+ * Check whether what an entry shows also depends on the others.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return bool
+ */
+function gaffr_depends_on_others( $entry ) {
+	$kind = gaffr_find_kind( $entry['kind'] );
+	return ( $kind && 'end' === $kind['period'] ) || ( 'yellow-card' === $entry['kind'] && '' !== $entry['player'] );
+}
+
+/**
+ * Add the entries that a change to another one can change, though they stay the same.
+ *
+ * @param array[] $changed     Entries that changed. See gaffr_prepare_entry().
+ * @param int     $post_id     ID of the post that contains the block.
+ * @param string  $liveblog_id Live blog ID.
+ * @return array[]
+ */
+function gaffr_add_dependent_entries( $changed, $post_id, $liveblog_id ) {
+	$sent = array_column( $changed, 'id' );
+	foreach ( gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => 'asc' ) ) as $entry ) {
+		if ( gaffr_depends_on_others( $entry ) && ! in_array( $entry['id'], $sent, true ) ) {
+			$changed[] = $entry;
+		}
+	}
+	return $changed;
+}
+
+/**
+ * Add to entries what only the whole match can tell: which yellow card is the second
+ * of a player, and the score at the end of a period.
+ *
+ * @param array[] $entries     Entries. See gaffr_prepare_entry().
+ * @param int     $post_id     ID of the post that contains the block.
+ * @param string  $liveblog_id Live blog ID.
+ * @param string  $content     Content of the post.
+ * @return array[] The entries, those that depend on others with "isSecondYellow" and
+ *                 "score".
+ */
+function gaffr_add_match_facts( $entries, $post_id, $liveblog_id, $content ) {
+	if ( ! array_filter( $entries, 'gaffr_depends_on_others' ) ) {
+		return $entries;
+	}
+	$board   = gaffr_find_follower( $content, $liveblog_id, 'scoreboard' );
+	$players = array(
+		'home' => array(),
+		'away' => array(),
+	);
+	foreach ( gaffr_get_lineups( $content, $liveblog_id ) as $lineup ) {
+		if ( $lineup['is_following'] && isset( $players[ $lineup['side'] ] ) ) {
+			$names = gaffr_get_player_names( gaffr_get_lineup_players( $lineup['attributes'] ) );
+
+			$players[ $lineup['side'] ] = array_map( 'gaffr_get_name_words', array_slice( $names, 0, GAFFR_LINEUP_LIMIT ) );
+		}
+	}
+
+	$points = array(
+		'home' => 0,
+		'away' => 0,
+	);
+	$booked = array();
+	$second = array();
+	$scores = array();
+	$ending = 0;
+	foreach ( gaffr_order_by_play( gaffr_get_entries( $post_id, $liveblog_id ) ) as $entry ) {
+		$kind = gaffr_find_kind( $entry['kind'] );
+		$mark = gaffr_get_player_event( $entry );
+		if ( isset( $points[ $entry['team'] ] ) ) {
+			$points[ $entry['team'] ] += gaffr_get_entry_points( $entry );
+		}
+		if ( $mark && 'yellow-card' === $mark['type'] ) {
+			// "Marsh" and "J. Marsh" are one player only when the lineup says so.
+			$places = gaffr_find_player( $mark['name'], $players[ $mark['side'] ] );
+			$player = $mark['side'] . ' ' . ( 1 === count( $places ) ? $places[0] : implode( ' ', gaffr_get_name_words( $mark['name'] ) ) );
+
+			$second[ $entry['id'] ] = isset( $booked[ $player ] );
+			$booked[ $player ]      = true;
+		}
+		if ( $kind && 'end' === $kind['period'] ) {
+			$scores[ $entry['id'] ] = array( (string) $points['home'], (string) $points['away'] );
+			$ending                 = $kind['ends_match'] ? $entry['id'] : 0;
+		}
+	}
+
+	$match = gaffr_get_match( $post_id, $liveblog_id, (array) $board )['score'];
+	$shown = array( gaffr_field( $match, 'homeScore' ), gaffr_field( $match, 'awayScore' ) );
+	if ( null === $board && ! array_filter( $points ) ) {
+		$scores = array();
+	} elseif ( array( (string) $points['home'], (string) $points['away'] ) !== $shown ) {
+		// Someone corrected the count, and only the final score is known.
+		$scores = $ending ? array( $ending => $shown ) : array();
+	}
+
+	foreach ( $entries as $index => $entry ) {
+		$entries[ $index ]['isSecondYellow'] = ! empty( $second[ $entry['id'] ] );
+		$entries[ $index ]['score']          = isset( $scores[ $entry['id'] ] ) ? implode( '–', $scores[ $entry['id'] ] ) : '';
+	}
+	return $entries;
 }
 
 /**

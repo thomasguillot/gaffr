@@ -14,15 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
+ * @param string $content     Content of the post.
  * @return array[]
  */
-function gaffr_get_timeline_events( $post_id, $liveblog_id ) {
+function gaffr_get_timeline_events( $post_id, $liveblog_id, $content ) {
 	$events = array();
-	foreach ( gaffr_get_key_entries( $post_id, $liveblog_id ) as $entry ) {
+	foreach ( gaffr_add_match_facts( gaffr_get_key_entries( $post_id, $liveblog_id ), $post_id, $liveblog_id, $content ) as $entry ) {
+		$short    = gaffr_get_short_form( $entry );
 		$events[] = array(
 			'minute' => gaffr_get_time_label( $entry ),
-			'kind'   => $entry['kind'],
-			'text'   => str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ),
+			'kind'   => $short['kind'],
+			'text'   => esc_html( $short['text'] . ( '' === $short['note'] ? '' : ' (' . $short['note'] . ')' ) ),
 			'side'   => $entry['team'],
 		);
 	}
@@ -129,7 +131,7 @@ function gaffr_render_timeline( $attributes, $content, $block ) {
 	list( $home, $away ) = gaffr_fill_team_names( $home, $away, $block );
 
 	if ( '' !== $liveblog_id ) {
-		$items = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), gaffr_get_state( $post_id, $liveblog_id )['labels'], $home, $away );
+		$items = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id, $post_content ), gaffr_get_state( $post_id, $liveblog_id )['labels'], $home, $away );
 	} else {
 		$items = gaffr_join_items( $content, 'li' );
 	}

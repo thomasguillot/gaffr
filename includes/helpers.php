@@ -213,7 +213,31 @@ function gaffr_get_known_kinds() {
 }
 
 /**
- * Get one of the kinds that a saved entry can have.
+ * Get what goals and yellow cards can be shown as. Nobody chooses these: they follow
+ * from the player.
+ *
+ * @return array[] See gaffr_get_kinds().
+ */
+function gaffr_get_special_kinds() {
+	return gaffr_clean_kinds(
+		array(
+			'own-goal'           => array(
+				'label' => __( 'Own goal', 'gaffr' ),
+				'icon'  => gaffr_get_known_kinds()['goal']['icon'],
+				'sport' => 'soccer',
+				'team'  => true,
+			),
+			'second-yellow-card' => array(
+				'label' => __( 'Second yellow card', 'gaffr' ),
+				'icon'  => 'second-yellow-card',
+				'team'  => true,
+			),
+		)
+	);
+}
+
+/**
+ * Get one of the kinds that a saved entry can have or be shown as.
  *
  * @param mixed $slug Kind slug.
  * @return array|null See gaffr_get_kinds().
@@ -224,7 +248,7 @@ function gaffr_find_kind( $slug ) {
 	}
 	$kinds = gaffr_get_kinds();
 	if ( ! isset( $kinds[ $slug ] ) ) {
-		$kinds = gaffr_get_known_kinds();
+		$kinds = gaffr_get_known_kinds() + gaffr_get_special_kinds();
 	}
 	return isset( $kinds[ $slug ] ) ? $kinds[ $slug ] : null;
 }

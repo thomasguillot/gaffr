@@ -1,54 +1,68 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock( '@wordpress/blocks', () => ( {
-	createBlock: ( name, attributes ) => ( { name, attributes } ),
+	createBlock: ( name, attributes, innerBlocks ) => ( {
+		name,
+		attributes,
+		innerBlocks,
+	} ),
 } ) );
 vi.mock( '../src/shared/kinds', () => ( { getKindLabel: ( slug ) => slug } ) );
-vi.mock( '../src/liveblog/unsent', () => ( {
-	getText: ( html ) => html.replace( /<[^>]+>/g, '' ),
-} ) );
 
 import toBlocks from '../src/liveblog/export';
 
 const teams = { home: 'Reds & Co', away: 'Blues' };
-const convert = ( entry, showKinds = true ) =>
+const convert = ( entry, attributes = {} ) =>
 	toBlocks(
 		[
 			{
 				label: "20'",
 				kind: 'Goal',
+				shown: 'Goal',
 				team: 'away',
 				content: '',
-				summary: '',
-				who: '',
+				who: 'Oke',
+				short: { kind: 'Goal', text: 'Oke', note: '', side: 'away' },
 				...entry,
 			},
 		],
-		{ order: 'desc', timeFormat: 'label', showKinds, showKeyEvents: true },
+		{
+			order: 'desc',
+			timeFormat: 'label',
+			showKinds: true,
+			showKeyEvents: true,
+			...attributes,
+		},
 		{},
 		teams
-	)[ 0 ].attributes.content;
+	);
+const getText = ( blocks ) => blocks.at( -1 ).attributes.content;
 
 describe( 'Convert to blocks', () => {
-	it( 'keeps the team and player of an entry with a text', () => {
-		const entry = { content: 'Over in the <em>corner</em>.', who: 'Oke' };
-		expect( convert( entry ) ).toBe(
-			"<strong>20' · Goal · Blues · Oke</strong> Over in the <em>corner</em>."
+	it( 'keeps the player and team of an entry with a text', () => {
+		const entry = { content: 'Over in the <em>corner</em>.' };
+		expect( getText( convert( entry ) ) ).toBe(
+			"<strong>20' · Goal · Oke · Blues</strong> Over in the <em>corner</em>."
 		);
-		expect( convert( entry, false ) ).toBe(
-			"<strong>20' · Blues · Oke</strong> Over in the <em>corner</em>."
-		);
-	} );
-
-	it( 'names the team when the player is the text', () => {
-		expect( convert( { team: 'home', summary: 'Oke' } ) ).toBe(
-			"<strong>20' · Goal · Reds &amp; Co</strong> Oke"
+		expect( getText( convert( entry, { showKinds: false } ) ) ).toBe(
+			"<strong>20' · Oke · Blues</strong> Over in the <em>corner</em>."
 		);
 	} );
 
-	it( 'does not repeat a team that the text starts with', () => {
-		expect( convert( { content: 'Blues score.', who: 'Oke' } ) ).toBe(
-			"<strong>20' · Goal · Oke</strong> Blues score."
+	it( 'names the player once in an entry without a text', () => {
+		expect( getText( convert( { team: 'home' } ) ) ).toBe(
+			"<strong>20' · Goal · Oke · Reds &amp; Co</strong>"
+		);
+	} );
+
+	it( 'lists the facts of a key event, and not its text again', () => {
+		const [ , list ] = convert( {
+			pinned: true,
+			content: 'Over in the corner.',
+			short: { kind: 'Own goal', text: 'Oke', note: 'x', side: 'home' },
+		} );
+		expect( getText( list.innerBlocks ) ).toBe(
+			"<strong>20'</strong> Own goal · Oke (x, Reds &amp; Co)"
 		);
 	} );
 } );

@@ -294,13 +294,13 @@ export default function Entry( {
 				{ who ? (
 					<span className="gaffr-liveblog__labels">
 						{ showKinds && (
-							<KindChip slug={ entry.kind } labels={ labels } />
+							<KindChip slug={ entry.shown } labels={ labels } />
 						) }
 						<span className="gaffr-liveblog__who">{ who }</span>
 					</span>
 				) : (
 					showKinds && (
-						<KindChip slug={ entry.kind } labels={ labels } />
+						<KindChip slug={ entry.shown } labels={ labels } />
 					)
 				) }
 				{ entry.pinned && (
@@ -322,11 +322,6 @@ export default function Entry( {
 						onClick={ ( event ) => event.preventDefault() }
 						dangerouslySetInnerHTML={ { __html: entry.content } }
 					/>
-				) }
-				{ entry.summary && (
-					<div className="gaffr-liveblog__text">
-						{ entry.summary }
-					</div>
 				) }
 				{ hint && <div className="gaffr-liveblog__hint">{ hint }</div> }
 				{ entry.imageUrl && (

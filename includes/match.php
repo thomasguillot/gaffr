@@ -415,6 +415,28 @@ function gaffr_get_followed_id( $attributes, $ids ) {
 }
 
 /**
+ * Get the first scoreboard or timeline in a post that follows a live blog.
+ *
+ * Mirrored by findFollower() in src/shared/follow.js.
+ *
+ * @param string $content     Content of the post.
+ * @param string $liveblog_id Live blog ID.
+ * @param string $block       "scoreboard" or "timeline".
+ * @return array|null Its attributes, or null without one.
+ */
+function gaffr_find_follower( $content, $liveblog_id, $block ) {
+	$ids = gaffr_get_liveblog_ids( $content );
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes, $has_blocks ) ) {
+		// Events typed by hand stay until the live blog is chosen over them.
+		$is_typed = 'timeline' === $name && $has_blocks && 'liveblog' !== gaffr_field( $attributes, 'source' );
+		if ( $block === $name && ! $is_typed && gaffr_get_followed_id( $attributes, $ids ) === $liveblog_id ) {
+			return $attributes;
+		}
+	}
+	return null;
+}
+
+/**
  * Get the team names of the first scoreboard that follows a live blog, or else of
  * the first timeline.
  *
@@ -423,16 +445,8 @@ function gaffr_get_followed_id( $attributes, $ids ) {
  * @return string[] Unescaped names for home and away, empty when not set.
  */
 function gaffr_get_board_names( $content, $liveblog_id ) {
-	$ids   = gaffr_get_liveblog_ids( $content );
-	$names = array();
-	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes, $has_blocks ) ) {
-		$is_board = 'scoreboard' === $name || ( 'timeline' === $name && ( ! $has_blocks || 'liveblog' === gaffr_field( $attributes, 'source' ) ) );
-		if ( $is_board && ! isset( $names[ $name ] ) && gaffr_get_followed_id( $attributes, $ids ) === $liveblog_id ) {
-			$names[ $name ] = array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
-		}
-	}
-	$names += array( 'scoreboard' => isset( $names['timeline'] ) ? $names['timeline'] : array( '', '' ) );
-	return $names['scoreboard'];
+	$board = gaffr_find_follower( $content, $liveblog_id, 'scoreboard' ) ?? gaffr_find_follower( $content, $liveblog_id, 'timeline' );
+	return array( gaffr_field( $board, 'homeName' ), gaffr_field( $board, 'awayName' ) );
 }
 
 /**

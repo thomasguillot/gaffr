@@ -19,7 +19,7 @@ The team names come from the scoreboard in the same post. Click one to type anot
 
 ## Let it follow a live blog
 
-An empty timeline in a post with a [Live Blog](live-blog.md) shows its key events: the entries with a star. A goal gets the star by itself.
+An empty timeline in a post with a [Live Blog](live-blog.md) shows its key events: the entries with a star. A goal gets the star by itself. The timeline has only the facts, such as **Goal** and the player. The sentence stays in the live blog, whose own list of key events goes away, so nothing is on the page twice. To have both, turn on **Show key events** in the live blog.
 
 It puts them in the order of play. An entry for 45+2 that you publish at 46 still goes before the second half.
 

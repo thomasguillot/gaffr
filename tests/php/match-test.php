@@ -368,7 +368,7 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The player stands in for the text of an entry that has none.
+	 * An entry without a text has the player in its place, once.
 	 */
 	public function test_player_is_the_text() {
 		$entry = $this->goal(
@@ -380,16 +380,16 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			)
 		);
 		$data  = $this->poll();
-		$this->assertStringContainsString( '<p class="gaffr-liveblog__text">A &amp; B</p>', $data['entries'][0]['html'] );
-		$this->assertStringContainsString( '>A &amp; B</a>', $data['keyEvents'] );
+		$this->assertSame( 1, substr_count( $data['entries'][0]['html'], 'A &amp; B' ) );
+		$this->assertStringContainsString( '>Goal · A &amp; B</a>', $data['keyEvents'] );
 		$this->assertStringContainsString( '>A &amp; B</span>', $data['timeline'] );
 		$schema = gaffr_get_schema( $this->post_id, self::ID, gaffr_get_state( $this->post_id, self::ID ), array( $entry ), array( 'labels' => array() ) );
 		$this->assertSame( 'A & B', $schema['liveBlogUpdate'][0]['articleBody'] );
 	}
 
 	/**
-	 * Readers see the team and the player next to the kind, unless the text starts
-	 * with them.
+	 * Readers see the player and the team next to the kind, whatever the text starts
+	 * with.
 	 */
 	public function test_team_and_player_of_an_entry() {
 		wp_update_post(
@@ -406,11 +406,11 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			'pinned' => true,
 		);
 		foreach ( array(
-			array( $goal + array( 'content' => 'Level.' ), 'Tarrow Bay · Pellwick (pen)' ),
-			array( $goal + array( 'content' => '<strong>Tarrow Bay 1–0.</strong> At last.' ), 'Pellwick (pen)' ),
-			array( $goal + array( 'content' => 'Pellwick from the spot.' ), 'Tarrow Bay' ),
-			array( $goal, 'Tarrow Bay' ),
-			array( array( 'team' => 'away' ) + $goal, '' ),
+			array( $goal + array( 'content' => 'Level.' ), 'Pellwick (pen) · Tarrow Bay' ),
+			array( $goal + array( 'content' => '<strong>Tarrow Bay 1–0.</strong> At last.' ), 'Pellwick (pen) · Tarrow Bay' ),
+			array( $goal + array( 'content' => 'Pellwick from the spot.' ), 'Pellwick (pen) · Tarrow Bay' ),
+			array( $goal, 'Pellwick (pen) · Tarrow Bay' ),
+			array( array( 'team' => 'away' ) + $goal, 'Pellwick (pen)' ),
 			array( array( 'content' => 'No kind' ), '' ),
 		) as list( $data, $expected ) ) {
 			$entry = gaffr_save_entry( $this->post_id, self::ID, $data );

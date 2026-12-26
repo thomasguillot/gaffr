@@ -2,10 +2,8 @@ import { createBlock } from '@wordpress/blocks';
 import { escapeHTML } from '@wordpress/escape-html';
 import { __ } from '@wordpress/i18n';
 
-import getWho from './who';
+import getWho, { getLine } from './who';
 import { getKindLabel } from '../shared/kinds';
-
-const textOf = ( entry ) => entry.content || escapeHTML( entry.summary );
 
 const timeOf = ( entry, timeFormat ) =>
 	timeFormat === 'clock' ? entry.clock : entry.label;
@@ -25,8 +23,8 @@ export default function toBlocks( entries, attributes, labels, teams ) {
 	const blocks = [];
 	const oldestFirst = [ ...entries ].reverse();
 
-	const lead = ( entry, withKind, who = '' ) => {
-		const kind = withKind ? getKindLabel( entry.kind, labels ) : '';
+	const lead = ( entry, withKind = false, who = '' ) => {
+		const kind = withKind ? getKindLabel( entry.shown, labels ) : '';
 		const text = [ timeOf( entry, timeFormat ), kind, who ]
 			.filter( Boolean )
 			.join( ' · ' );
@@ -46,8 +44,9 @@ export default function toBlocks( entries, attributes, labels, teams ) {
 				pinned.map( ( entry ) =>
 					createBlock( 'core/list-item', {
 						content:
-							lead( entry, ! entry.content ) +
-							( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
+							lead( entry ) +
+							' ' +
+							escapeHTML( getLine( entry, labels, teams ) ),
 					} )
 				)
 			)
@@ -62,7 +61,7 @@ export default function toBlocks( entries, attributes, labels, teams ) {
 						entry,
 						showKinds || ! entry.content,
 						getWho( entry, teams )
-					) + ( textOf( entry ) ? ' ' + textOf( entry ) : '' ),
+					) + ( entry.content ? ' ' + entry.content : '' ),
 			} )
 		);
 		if ( entry.imageUrl ) {

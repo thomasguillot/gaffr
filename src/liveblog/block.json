@@ -31,8 +31,7 @@
 			"default": true
 		},
 		"showKeyEvents": {
-			"type": "boolean",
-			"default": true
+			"type": "boolean"
 		},
 		"timeFormat": {
 			"type": "string",

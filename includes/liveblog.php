@@ -20,6 +20,16 @@ function gaffr_get_neutral_label( $entry ) {
 }
 
 /**
+ * Get a version of an entry that also changes when the others change what it shows.
+ *
+ * @param array $entry Entry. See gaffr_prepare_entry().
+ * @return string
+ */
+function gaffr_get_shown_version( $entry ) {
+	return $entry['version'] . ( empty( $entry['isSecondYellow'] ) ? '' : '-2' ) . ( empty( $entry['score'] ) ? '' : '-' . $entry['score'] );
+}
+
+/**
  * Render one entry.
  *
  * The same markup is printed with the page and sent to open pages by the
@@ -33,6 +43,7 @@ function gaffr_get_neutral_label( $entry ) {
  *     @type bool     $kinds  Whether to print the kind chip.
  *     @type string[] $labels Replacement kind labels.
  *     @type string[] $teams  Names for home and away. Optional.
+ *     @type string   $content Content of the post. For the key events only.
  * }.
  * @return string
  */
@@ -46,17 +57,17 @@ function gaffr_render_entry( $entry, $options ) {
 	}
 
 	$label  = gaffr_get_time_label( $entry, $options['time'] );
-	$chip   = $options['kinds'] ? gaffr_render_chip( $entry['kind'], $options['labels'] ) : '';
+	$chip   = $options['kinds'] ? gaffr_render_chip( gaffr_get_shown_kind( $entry ), $options['labels'] ) : '';
 	$pinned = $entry['pinned'] ? '<span class="gaffr-liveblog__pin">' . gaffr_icon( 'star' ) . '<span class="gaffr-visually-hidden">' . esc_html__( 'Key event', 'gaffr' ) . '</span></span>' : '';
 	$who    = gaffr_get_entry_who( $entry, isset( $options['teams'] ) ? $options['teams'] : array( '', '' ) );
-	$chip   = '' === $who ? $chip : '<span class="gaffr-liveblog__labels">' . $chip . gaffr_element( 'span', 'gaffr-liveblog__who', $who ) . '</span>';
+	$labels = '' === $who ? $chip : '<span class="gaffr-liveblog__labels">' . $chip . gaffr_element( 'span', 'gaffr-liveblog__who', $who ) . '</span>';
 	$image  = $entry['image'] ? wp_get_attachment_image( $entry['image'], 'large', false, array( 'class' => 'gaffr-liveblog__image' ) ) : '';
 	$body   = '';
 
-	$text = gaffr_entry_text( $entry );
+	$text = gaffr_kses_entry( $entry['content'] );
 	if ( '' !== $text ) {
 		$body .= '<p class="gaffr-liveblog__text">' . wptexturize( $text ) . '</p>';
-	} elseif ( '' === $chip && '' === $image ) {
+	} elseif ( '' === $chip && '' === $image && '' === gaffr_describe_players( $entry ) ) {
 		$kind  = gaffr_kind_label( $entry['kind'], $options['labels'] );
 		$body .= '<p class="gaffr-liveblog__text">' . esc_html( '' === $kind ? gaffr_get_neutral_label( $entry ) : $kind ) . '</p>';
 	}
@@ -67,10 +78,10 @@ function gaffr_render_entry( $entry, $options ) {
 		$entry['id'],
 		esc_attr( implode( ' ', $classes ) ),
 		$entry['date'],
-		esc_attr( $entry['version'] ),
+		esc_attr( gaffr_get_shown_version( $entry ) ),
 		esc_attr( gmdate( 'c', $entry['date'] ) ),
 		gaffr_minute( $label ),
-		$chip,
+		$labels,
 		$pinned,
 		$body
 	);
@@ -94,15 +105,12 @@ function gaffr_render_key_events( $post_id, $liveblog_id, $options ) {
 			'pinned' => true,
 		)
 	);
-	foreach ( $entries as $entry ) {
-		$label  = gaffr_get_time_label( $entry, $options['time'] );
-		$text   = trim( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ) );
-		$text   = '' === $text ? gaffr_kind_label( $entry['kind'], $options['labels'] ) : wp_trim_words( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ), 10 );
+	foreach ( gaffr_add_match_facts( $entries, $post_id, $liveblog_id, $options['content'] ) as $entry ) {
 		$items .= sprintf(
 			'<li class="gaffr-liveblog__key-event"><span class="gaffr-liveblog__minute">%1$s</span> <a href="#gaffr-entry-%2$d">%3$s</a></li>',
-			gaffr_minute( $label ),
+			gaffr_minute( gaffr_get_time_label( $entry, $options['time'] ) ),
 			$entry['id'],
-			wptexturize( esc_html( '' === $text ? gaffr_get_neutral_label( $entry ) : $text ) )
+			wptexturize( esc_html( gaffr_get_entry_line( $entry, $options['labels'], $options['teams'] ) ) )
 		);
 	}
 	return $items;
@@ -129,11 +137,11 @@ function gaffr_new_updates_labels() {
  * Render the live blog block.
  *
  * @param array    $attributes Block attributes.
- * @param string   $content    Saved content (unused).
+ * @param string   $saved      Saved content (unused).
  * @param WP_Block $block      Block instance.
  * @return string
  */
-function gaffr_render_liveblog( $attributes, $content, $block ) {
+function gaffr_render_liveblog( $attributes, $saved, $block ) {
 	$liveblog_id = isset( $attributes['liveblogId'] ) ? $attributes['liveblogId'] : '';
 	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
 	// In a template or a query loop, nothing else checks the password.
@@ -148,13 +156,15 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 	$state   = gaffr_get_state( $post_id, $liveblog_id );
 	$order   = 'asc' === $attributes['order'] ? 'asc' : 'desc';
 	$limit   = max( 0, (int) $attributes['perPage'] );
+	$content = gaffr_get_rendered_content( $post_id );
 	$options = array(
-		'time'   => 'clock' === $attributes['timeFormat'] ? 'clock' : 'label',
-		'kinds'  => (bool) $attributes['showKinds'],
-		'labels' => $state['labels'],
-		'teams'  => gaffr_get_team_names( gaffr_get_rendered_content( $post_id ), $liveblog_id ),
+		'content' => $content,
+		'time'    => 'clock' === $attributes['timeFormat'] ? 'clock' : 'label',
+		'kinds'   => (bool) $attributes['showKinds'],
+		'labels'  => $state['labels'],
+		'teams'   => gaffr_get_team_names( $content, $liveblog_id ),
 	);
-	$entries = gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => $order ) );
+	$entries = gaffr_add_match_facts( gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => $order ) ), $post_id, $liveblog_id, $content );
 	$is_feed = is_feed();
 
 	$items   = '';
@@ -180,7 +190,9 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 	);
 
 	$key_events = '';
-	if ( $attributes['showKeyEvents'] ) {
+	// A timeline that follows has the same events.
+	$has_timeline = is_array( gaffr_find_follower( $content, $liveblog_id, 'timeline' ) );
+	if ( $attributes['showKeyEvents'] ?? ! $has_timeline ) {
 		$key_items  = gaffr_render_key_events( $post_id, $liveblog_id, $options );
 		$heading_id = wp_unique_id( 'gaffr-key-events-' );
 		$key_events = sprintf(

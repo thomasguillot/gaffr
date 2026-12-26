@@ -19,7 +19,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Everything in one block.** Write, edit and delete entries where you write the rest of the post. There is no separate screen.
 * **Open pages stay up to date.** They check for changes every 60 seconds, or every 30 or 120. Edits and deletions reach them too.
 * **It does not interrupt reading.** Someone who has scrolled into the feed gets a "3 new updates" button instead of a page that jumps.
-* **Key events.** Mark an entry as a key event to highlight it and list it at the top.
+* **Key events.** Mark an entry as a key event to highlight it and list it at the top, or in a timeline.
 * **Works without JavaScript.** Entries are part of the page, with LiveBlogPosting structured data for search engines.
 * **Works behind a page cache.** A cached page catches up as soon as it opens.
 * **Yours to keep.** When the event is over, convert the live blog to ordinary blocks.

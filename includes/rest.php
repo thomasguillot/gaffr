@@ -392,9 +392,11 @@ function gaffr_updates_cache_control( $is_stale ) {
  * @return array
  */
 function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $since = null ) {
-	$state             = gaffr_get_state( $post_id, $liveblog_id );
-	$options['labels'] = $state['labels'];
-	$options['teams']  = gaffr_get_team_names( (string) get_post_field( 'post_content', $post_id ), $liveblog_id );
+	$state              = gaffr_get_state( $post_id, $liveblog_id );
+	$options['labels']  = $state['labels'];
+	$content            = (string) get_post_field( 'post_content', $post_id );
+	$options['teams']   = gaffr_get_team_names( $content, $liveblog_id );
+	$options['content'] = $content;
 
 	$changed = gaffr_get_entries(
 		$post_id,
@@ -419,7 +421,8 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 	$updated = 0;
 	$entries = array();
 	$deleted = array();
-	foreach ( $changed as $entry ) {
+	$changed = gaffr_add_dependent_entries( $changed, $post_id, $liveblog_id );
+	foreach ( gaffr_add_match_facts( $changed, $post_id, $liveblog_id, $content ) as $entry ) {
 		$cursor = max( $cursor, $entry['modified'] );
 		if ( $entry['deleted'] ) {
 			$deleted[] = $entry['id'];
@@ -429,7 +432,7 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		$entries[] = array(
 			'id'      => $entry['id'],
 			'date'    => $entry['date'],
-			'version' => $entry['version'],
+			'version' => gaffr_get_shown_version( $entry ),
 			'html'    => gaffr_render_entry( $entry, $options ),
 		);
 	}
@@ -453,7 +456,7 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array( 'edited' => gaffr_prepared_fields( $match['edited'] ) ),
 	);
 	if ( $options['timeline'] ) {
-		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id ), $state['labels'] );
+		$data['timeline'] = gaffr_render_timeline_events( gaffr_get_timeline_events( $post_id, $liveblog_id, $content ), $state['labels'] );
 	}
 	// Decided by the post and not by the page, so that the URL stays the same.
 	$lineups = gaffr_get_lineup_updates( $post_id, $liveblog_id );
@@ -481,7 +484,10 @@ function gaffr_rest_get_liveblog( $request ) {
 	$changed = $request['pinned']
 		? gaffr_get_key_entries( $post_id, $liveblog_id )
 		: gaffr_get_entries( $post_id, $liveblog_id, array( 'since' => $since ) );
-	foreach ( $changed as $entry ) {
+	if ( ! $request['pinned'] ) {
+		$changed = gaffr_add_dependent_entries( $changed, $post_id, $liveblog_id );
+	}
+	foreach ( gaffr_add_match_facts( $changed, $post_id, $liveblog_id, (string) get_post_field( 'post_content', $post_id ) ) as $entry ) {
 		$cursor = max( $cursor, $entry['modified'] );
 		if ( $entry['deleted'] ) {
 			$deleted[] = $entry['id'];
@@ -519,11 +525,26 @@ function gaffr_rest_editor_entry( $entry ) {
 	$entry['mark']     = gaffr_get_player_event( $entry );
 	$entry['marks']    = gaffr_get_entry_player_events( $entry );
 	$entry['who']      = gaffr_get_entry_who( $entry );
+	$entry['shown']    = gaffr_get_shown_kind( $entry );
+	$entry['short']    = gaffr_get_short_form( $entry );
 	$entry['summary']  = '' === $entry['content'] ? gaffr_describe_players( $entry ) : '';
 	$entry['player']   = gaffr_get_player_label( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
 	$entry['imageAlt'] = $entry['image'] ? (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) : '';
 	return $entry;
+}
+
+/**
+ * Prepare one published entry for the editor.
+ *
+ * @param array           $entry   Entry. See gaffr_prepare_entry().
+ * @param WP_REST_Request $request Request.
+ * @return array
+ */
+function gaffr_rest_saved_entry( $entry, $request ) {
+	$post_id = (int) $request['post'];
+	$content = (string) get_post_field( 'post_content', $post_id );
+	return gaffr_rest_editor_entry( gaffr_add_match_facts( array( $entry ), $post_id, $request['liveblog'], $content )[0] );
 }
 
 /**
@@ -592,7 +613,7 @@ function gaffr_rest_create_entry( $request ) {
 	if ( is_wp_error( $entry ) ) {
 		return $entry;
 	}
-	return new WP_REST_Response( gaffr_rest_editor_entry( $entry ), 201 );
+	return new WP_REST_Response( gaffr_rest_saved_entry( $entry, $request ), 201 );
 }
 
 /**
@@ -616,7 +637,7 @@ function gaffr_rest_update_entry( $request ) {
 			__( 'Someone else changed this entry while you were editing it.', 'gaffr' ),
 			array(
 				'status' => 409,
-				'entry'  => gaffr_rest_editor_entry( $current ),
+				'entry'  => gaffr_rest_saved_entry( $current, $request ),
 			)
 		);
 	}
@@ -626,7 +647,7 @@ function gaffr_rest_update_entry( $request ) {
 		return $data;
 	}
 	$entry = gaffr_save_entry( $post_id, $request['liveblog'], $data, $entry_id );
-	return is_wp_error( $entry ) ? $entry : gaffr_rest_editor_entry( $entry );
+	return is_wp_error( $entry ) ? $entry : gaffr_rest_saved_entry( $entry, $request );
 }
 
 /**
@@ -648,5 +669,5 @@ function gaffr_rest_delete_entry( $request ) {
  */
 function gaffr_rest_restore_entry( $request ) {
 	$entry = gaffr_set_entry_deleted( (int) $request['post'], $request['liveblog'], (int) $request['entry'], false );
-	return is_wp_error( $entry ) ? $entry : gaffr_rest_editor_entry( $entry );
+	return is_wp_error( $entry ) ? $entry : gaffr_rest_saved_entry( $entry, $request );
 }
