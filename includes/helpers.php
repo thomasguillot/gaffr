@@ -25,6 +25,7 @@ function gaffr_get_icons() {
 		'substitution'       => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M8 19V5.5M4.5 9 8 5.5 11.5 9M16 5v13.5m3.5-3.5L16 18.5 12.5 15"/>',
 		'sub-on'             => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 20V5m5 5-5-5-5 5"/>',
 		'sub-off'            => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 4v15m-5-5 5 5 5-5"/>',
+		'review'             => '<path fill="none" stroke="currentColor" stroke-width="1.5" d="M6 5.75h12a1.25 1.25 0 0 1 1.25 1.25v7.5a1.25 1.25 0 0 1-1.25 1.25H6a1.25 1.25 0 0 1-1.25-1.25V7A1.25 1.25 0 0 1 6 5.75ZM8.5 19.25h7"/><path d="M10.5 8.25v5l4-2.5z"/>',
 		'play'               => '<path stroke="currentColor" stroke-width="1.5" d="M8.25 16.75 15.25 12l-7-4.75z"/>',
 		'pause'              => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.25v9.5h1.5v-9.5zm7 0v9.5h1.5v-9.5z"/>',
 		'stop'               => '<path stroke="currentColor" stroke-width="1.5" d="M7.75 7.75h8.5v8.5h-8.5z"/>',
@@ -141,6 +142,10 @@ function gaffr_get_built_in_kinds() {
 			'label' => __( 'Substitution', 'gaffr' ),
 			'icon'  => 'substitution',
 			'team'  => true,
+		),
+		'review'       => array(
+			'label' => __( 'VAR review', 'gaffr' ),
+			'icon'  => 'review',
 		),
 		'kick-off'     => array(
 			'label'  => __( 'Kick-off', 'gaffr' ),

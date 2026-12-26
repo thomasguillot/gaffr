@@ -104,7 +104,7 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 
 Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`, `.gaffr-icon__red`.
 
-Kinds: . Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `sub-on`, `sub-off`, `play`, `pause`, `stop`, `star`.
+Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `review`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `sub-on`, `sub-off`, `review`, `play`, `pause`, `stop`, `star`.
 
 ## Filters
 
