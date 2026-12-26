@@ -5,7 +5,7 @@
  * has no directive to insert, so this is a plain module without dependencies.
  */
 
-import { hasTimeline, updateFollowers } from './followers';
+import { hasTimeline, setHTML, updateFollowers } from './followers';
 
 const SLOW_INTERVAL = 300;
 const MAX_INTERVAL = 900;
@@ -282,14 +282,10 @@ function setUp( root ) {
 		}
 
 		if ( keyEvents && typeof data.keyEvents === 'string' ) {
-			const list = keyEvents.querySelector( 'ol' );
-			if ( config.keyEvents !== data.keyEvents ) {
-				config.keyEvents = data.keyEvents;
-				keepPosition( () => {
-					list.innerHTML = data.keyEvents;
-					keyEvents.hidden = data.keyEvents === '';
-				} );
-			}
+			keepPosition( () => {
+				setHTML( keyEvents.querySelector( 'ol' ), data.keyEvents );
+				keyEvents.hidden = data.keyEvents === '';
+			} );
 		}
 
 		if ( data.updated ) {

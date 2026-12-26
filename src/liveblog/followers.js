@@ -2,8 +2,12 @@
  * Updates the scoreboards and timelines that follow a live blog.
  */
 
-const setHTML = ( element, html ) => {
-	if ( element.innerHTML !== html ) {
+export const setHTML = ( element, html ) => {
+	// The browser rewrites entities and self-closing tags, so both sides of the
+	// comparison have to be serialized by it.
+	const template = document.createElement( 'template' );
+	template.innerHTML = html;
+	if ( element.innerHTML !== template.innerHTML ) {
 		element.innerHTML = html;
 	}
 	element.hidden = html === '';
@@ -35,7 +39,7 @@ function updateScoreboard( root, score ) {
 	digits[ 1 ].textContent = score.away;
 
 	part( 'status' ).hidden = score.status === '';
-	part( 'status-text' ).innerHTML = score.status;
+	setHTML( part( 'status-text' ), score.status );
 	part( 'dot' ).hidden = ! isLive;
 	part( 'live' ).hidden = ! isLive;
 
