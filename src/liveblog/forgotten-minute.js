@@ -1,7 +1,8 @@
 import { getPeriod } from '../shared/kinds';
 
 /**
- * Whether an entry has no minute while the match is on and the others have one.
+ * Whether an entry has no minute while the match is on. It is when the newest
+ * minute is a number, and no period has ended since.
  *
  * @param {Object}   draft                 Entry that is being written, with something in it.
  * @param {Object[]} entries               Published entries, newest first.
@@ -16,6 +17,8 @@ export default function isMinuteForgotten( draft, entries, { timeFormat } ) {
 		! draft.minute.trim() &&
 		! getPeriod( draft.kind ) &&
 		getPeriod( period?.kind ) !== 'end' &&
-		entries.some( ( { minute } ) => /^\p{Nd}/u.test( minute ) )
+		/^\p{Nd}/u.test(
+			entries.find( ( { minute } ) => minute )?.minute ?? ''
+		)
 	);
 }

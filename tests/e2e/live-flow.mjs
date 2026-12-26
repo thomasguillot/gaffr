@@ -38,7 +38,7 @@ const setup = () =>
 	};
 	$make( 'live', $text . $block( 'e2e-live-0001' ) . $after );
 	$follow = static function ( $name, $attributes ) { return get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' ); };
-	$make( 'match', $follow( 'scoreboard', array( 'liveblogId' => 'e2e-match-0001', 'homeName' => 'Home Side', 'awayName' => 'Away Side', 'homeScore' => '0', 'awayScore' => '0', 'status' => "1'", 'homeScorers' => array( array( 'text' => "Early 1'" ) ) ) ) . $block( 'e2e-match-0001', array( 'perPage' => 5 ) ) . $follow( 'timeline', array( 'source' => 'liveblog', 'liveblogId' => 'e2e-match-0001' ) ) );
+	$make( 'match', $follow( 'scoreboard', array( 'liveblogId' => 'e2e-match-0001', 'homeName' => 'Home Side', 'awayName' => 'Away Side', 'homeScore' => '0', 'awayScore' => '0', 'status' => "1'", 'homeScorers' => array( array( 'text' => "Early 1'" ) ) ) ) . $block( 'e2e-match-0001', array( 'perPage' => 5, 'showKeyEvents' => true ) ) . $follow( 'timeline', array( 'source' => 'liveblog', 'liveblogId' => 'e2e-match-0001' ) ) );
 	$make( 'match-asc', $block( 'e2e-match-asc-0001', array( 'perPage' => 0, 'order' => 'asc' ) ) );
 	foreach ( array( 'match' => 'e2e-match-0001', 'match-asc' => 'e2e-match-asc-0001' ) as $name => $id ) {
 		for ( $i = 1; $i <= 12; $i++ ) {
@@ -62,7 +62,7 @@ const setup = () =>
 		gaffr_save_entry( $r['posts'][ $name ], 'e2e-' . $name . '-0001', array( 'content' => 'Hidden entry' ) );
 	}
 	for ( $i = 1; $i <= 8; $i++ ) {
-		gaffr_save_entry( $r['posts']['live'], 'e2e-live-0001', array( 'minute' => $i . "'", 'content' => 'Entry number ' . $i . '. ' . str_repeat( 'More words to give it some height. ', 6 ), 'date' => time() - 3600 + $i * 60 ) );
+		gaffr_save_entry( $r['posts']['live'], 'e2e-live-0001', array( 'minute' => 'Lap ' . $i, 'content' => 'Entry number ' . $i . '. ' . str_repeat( 'More words to give it some height. ', 6 ), 'date' => time() - 3600 + $i * 60 ) );
 	}
 	gaffr_update_state( $r['posts']['live'], 'e2e-live-0001', array( 'status' => 'live' ) );
 	foreach ( $r['posts'] as $name => $id ) { $r['urls'][ $name ] = get_permalink( $id ); }
@@ -1045,6 +1045,10 @@ await run( async () => {
 	const isEntryRequest = ( url ) =>
 		url.href.includes( 'e2e-live-0001/entries' );
 	const sendEntry = await hold( editor, isEntryRequest );
+	await canvas
+		.locator( '.gaffr-liveblog__composer' )
+		.getByLabel( 'Minute or time' )
+		.fill( 'Lap 90' );
 	await composer.click();
 	await editor.keyboard.type( 'Sent first' );
 	await editor.keyboard.press( 'ControlOrMeta+Enter' );
@@ -1659,6 +1663,33 @@ await run( async () => {
 		start.page.problems.join( ' | ' )
 	);
 	await start.page.close();
+
+	console.log( '\nAn entry without a minute during a match' );
+	const timed = await openEditor( authorContext, posts.match );
+	const timedForm = timed.canvas.locator( '.gaffr-liveblog__composer' );
+	const timedRow = timed.canvas.locator( '.gaffr-liveblog__entry', {
+		hasText: 'No minute here',
+	} );
+	const question = timedForm.getByText( 'This entry has no minute.' );
+	await timed.canvas.locator( '.gaffr-liveblog__entry' ).first().waitFor();
+	await timedForm.getByRole( 'textbox', { name: 'Entry text' } ).click();
+	await timed.page.keyboard.type( 'No minute here' );
+	await timed.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await question.waitFor();
+	check(
+		'The block asks for a forgotten minute, with the focus in its field',
+		( await timedRow.count() ) === 0 &&
+			( await timedForm
+				.getByLabel( 'Minute or time' )
+				.evaluate( ( field ) => field.matches( ':focus' ) ) )
+	);
+	await timed.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await timedRow.waitFor();
+	check(
+		'Publishing once more goes without',
+		( await timedRow.count() ) === 1 && ( await question.count() ) === 0
+	);
+	await timed.page.close();
 
 	console.log( '\nFocus on an open page' );
 	const keyboard = await openReader( urls.focus );

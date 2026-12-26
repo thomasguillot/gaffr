@@ -21,6 +21,7 @@ describe( 'an entry without a minute', () => {
 		[ 'during play', {}, [ kickoff, news ], true ],
 		[ 'in the second half', {}, [ kickoff, half, kickoff ], true ],
 		[ 'before the match', {}, [ news ], false ],
+		[ 'in a race', {}, [ { minute: 'Lap 9', kind: '' }, kickoff ], false ],
 		[ 'at halftime', {}, [ news, half, kickoff ], false ],
 		[ 'for halftime itself', { kind: 'half-time' }, [ kickoff ], false ],
 		[ 'with a minute', { minute: '14' }, [ kickoff ], false ],

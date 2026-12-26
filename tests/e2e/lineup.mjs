@@ -279,7 +279,7 @@ async function checkMatch( context, { post, url } ) {
 	const publish = async ( { minute, kind, team, name, off } ) => {
 		await form.getByLabel( 'Minute or time' ).fill( minute );
 		await chooseOption( page, form, 'Change type', kind );
-		await form.getByRole( 'button', { name: team, exact: true } ).click();
+		await form.getByRole( 'radio', { name: team, exact: true } ).click();
 		await form.getByLabel( off ? 'Player on' : 'Player' ).fill( name );
 		if ( off ) {
 			await form.getByLabel( 'Player off' ).fill( off );
@@ -302,9 +302,7 @@ async function checkMatch( context, { post, url } ) {
 	};
 
 	await chooseOption( page, form, 'Change type', 'Goal' );
-	await form
-		.getByRole( 'radio', { name: 'Home Side', exact: true } )
-		.click();
+	await form.getByRole( 'radio', { name: 'Home Side', exact: true } ).click();
 	const playerField = form.getByRole( 'combobox', { name: 'Player' } );
 	await playerField.focus();
 	const suggested = await form
@@ -313,8 +311,9 @@ async function checkMatch( context, { post, url } ) {
 			options.map( ( { firstChild } ) => firstChild.textContent ).join()
 		);
 	check(
-		'The composer suggests the team, and the others for an own goal',
-		suggested === 'Abney,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og)',
+		'The composer suggests the team, the others for an own goal, and penalties',
+		suggested ===
+			'Abney,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og),Abney (pen),Romy Finch (pen)',
 		suggested
 	);
 	const selected = () =>
@@ -336,9 +335,7 @@ async function checkMatch( context, { post, url } ) {
 		await playerField.inputValue()
 	);
 	await playerField.fill( '' );
-	await form
-		.getByRole( 'radio', { name: 'Home Side', exact: true } )
-		.click();
+	await form.getByRole( 'radio', { name: 'Home Side', exact: true } ).click();
 
 	await publish( {
 		minute: '13',
@@ -379,9 +376,7 @@ async function checkMatch( context, { post, url } ) {
 
 	await chooseOption( page, getRow( 'R. Finch' ), 'Options', 'Edit' );
 	const edit = canvas.getByRole( 'group', { name: 'Edit entry' } );
-	await edit
-		.getByRole( 'radio', { name: 'Away Side', exact: true } )
-		.click();
+	await edit.getByRole( 'radio', { name: 'Away Side', exact: true } ).click();
 	await edit.getByLabel( 'Player' ).fill( 'Finch' );
 	await edit.getByRole( 'button', { name: 'Save' } ).click();
 	await edit.waitFor( { state: 'detached' } );

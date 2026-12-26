@@ -201,7 +201,7 @@
 	}
 
 	.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) .gaffr-liveblog__labels {
-		padding-inline-end: 1.75em;
+		padding-inline-end: 2.5em;
 	}
 
 	.gaffr-liveblog__who {
@@ -210,7 +210,7 @@
 	}
 
 	.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) + .gaffr-liveblog__content {
-		padding-inline-end: 1.75em;
+		padding-inline-end: 2.5em;
 	}
 
 	.gaffr-liveblog__text {
@@ -284,7 +284,7 @@
 			margin-block-end: 0.25em;
 
 			&:has(.gaffr-liveblog__pin) {
-				padding-inline-end: 1.75em;
+				padding-inline-end: 2.5em;
 			}
 
 			.gaffr-chip {
