@@ -40,6 +40,22 @@ describe( 'notesToReadmeLines', () => {
 		).toEqual( [ '* Add a link field', '* Keep alt text in sync' ] );
 	} );
 
+	it( 'leaves out changes to the demo content', () => {
+		expect(
+			notesToReadmeLines(
+				'* **demo:** add a page\n* **editor:** add a link field'
+			)
+		).toEqual( [ '* Add a link field' ] );
+	} );
+
+	it( 'strips every kind of issue reference', () => {
+		expect(
+			notesToReadmeLines(
+				'* match the banner, references [#101010](https://github.com/o/r/issues/101010)\n* fix the row, closes [#1](https://github.com/o/r/issues/1) [#2](https://github.com/o/r/issues/2)'
+			)
+		).toEqual( [ '* Match the banner', '* Fix the row' ] );
+	} );
+
 	it( 'returns nothing for empty notes', () => {
 		expect( notesToReadmeLines( '' ) ).toEqual( [] );
 		expect( notesToReadmeLines( undefined ) ).toEqual( [] );
