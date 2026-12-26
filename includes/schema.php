@@ -61,9 +61,15 @@ function gaffr_get_schema( $post_id, $liveblog_id, $state, $entries, $options ) 
 			'url'           => $url . '#gaffr-entry-' . $entry['id'],
 			'datePublished' => gmdate( 'c', $entry['date'] ),
 			'dateModified'  => gmdate( 'c', $entry['modified'] ),
-			'articleBody'   => '' === $text ? $kind : $text,
 		);
-		$image    = $entry['image'] ? wp_get_attachment_image_url( $entry['image'], 'full' ) : '';
+		$body     = '' === $text ? $kind : $text;
+		if ( '' === $body && $entry['image'] ) {
+			$body = trim( (string) get_post_meta( $entry['image'], '_wp_attachment_image_alt', true ) );
+		}
+		if ( '' !== $body ) {
+			$update['articleBody'] = $body;
+		}
+		$image = $entry['image'] ? wp_get_attachment_image_url( $entry['image'], 'full' ) : '';
 		if ( $image ) {
 			$update['image'] = $image;
 		}

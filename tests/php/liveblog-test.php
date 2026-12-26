@@ -584,6 +584,20 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The body of a photo without text is what the photo shows, or is left out.
+	 */
+	public function test_photo_in_structured_data() {
+		$image = self::factory()->attachment->create_object( 'photo.jpg', 0, array( 'post_mime_type' => 'image/jpeg' ) );
+		$entry = gaffr_save_entry( $this->post_id, self::ID, array( 'image' => $image ) );
+		$read  = function () use ( $entry ) {
+			return gaffr_get_schema( $this->post_id, self::ID, gaffr_get_state( $this->post_id, self::ID ), array( $entry ), array( 'labels' => array() ) )['liveBlogUpdate'][0];
+		};
+		$this->assertArrayNotHasKey( 'articleBody', $read() );
+		update_post_meta( $image, '_wp_attachment_image_alt', 'The teams walk out' );
+		$this->assertSame( 'The teams walk out', $read()['articleBody'] );
+	}
+
+	/**
 	 * Images do not add queries for each entry.
 	 */
 	public function test_image_queries() {
