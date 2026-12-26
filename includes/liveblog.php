@@ -128,6 +128,9 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 		return '';
 	}
 
+	// Before the entries are read, so that the page never claims to be newer than it is.
+	$revision = gaffr_get_revision( $post_id );
+
 	$now     = time();
 	$state   = gaffr_get_state( $post_id, $liveblog_id );
 	$order   = 'asc' === $attributes['order'] ? 'asc' : 'desc';
@@ -189,6 +192,7 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 		);
 		if ( gaffr_is_liveblog_public( $post_id, $liveblog_id ) ) {
 			$config['time']       = $now;
+			$config['revision']   = $revision;
 			$config['cursor']     = gaffr_get_cursor( $post_id, $liveblog_id );
 			$config['timeFormat'] = $options['time'];
 			$config['kinds']      = $options['kinds'] ? 1 : 0;
