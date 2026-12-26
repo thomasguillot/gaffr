@@ -23,7 +23,6 @@ import useLiveblogData from '../shared/use-liveblog-data';
 
 const EVENT = 'gaffr/timeline-event';
 const NO_LABELS = {};
-const getArgs = () => ( { pinned: 1 } );
 
 const toText = ( html ) =>
 	decodeEntities(
@@ -279,7 +278,7 @@ export default function Edit( props ) {
 	const { data, error } = useLiveblogData(
 		context.postId,
 		followedId,
-		getArgs
+		'pinned'
 	);
 	const keyEvents = {
 		events: data?.entries ?? null,

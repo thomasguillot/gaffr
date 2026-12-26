@@ -1,17 +1,14 @@
 import apiFetch from '@wordpress/api-fetch';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-import { addQueryArgs } from '@wordpress/url';
+import { useCallback, useState } from '@wordpress/element';
 
 import { EMPTY, mergeScore } from './score';
-import { CHANGE_EVENT } from '../shared/follow';
+import { refresh } from '../shared/liveblog-loader';
+import useLiveblogData, { getPath } from '../shared/use-liveblog-data';
 
-const REFRESH_INTERVAL = 10000;
+const NOT_COUNTED = { ...EMPTY, state: 'scheduled' };
 const getInitialState = ( path ) => ( {
 	path,
-	edited: null,
-	counted: { ...EMPTY, state: 'scheduled' },
 	changes: {},
-	isLoaded: false,
 	isSaving: false,
 	error: '',
 } );
@@ -28,73 +25,39 @@ const getInitialState = ( path ) => ( {
  * @param {Object} typed      What was typed into the scoreboard.
  */
 export default function useLinkedScore( postId, liveblogId, typed ) {
-	const path = '/gaffr/v1/liveblogs/' + postId + '/' + liveblogId;
+	const path = getPath( postId, liveblogId );
+	const { data, error: loadError } = useLiveblogData(
+		postId,
+		liveblogId,
+		'counted'
+	);
+	const edited = data?.score ?? null;
+	const counted = data?.counted ?? NOT_COUNTED;
+	const isLoaded = !! data;
+
 	const [ stored, setStored ] = useState( () => getInitialState( path ) );
 	const state = stored.path === path ? stored : getInitialState( path );
-	const { edited, counted, changes, isLoaded, isSaving, error } = state;
+	const { changes, isSaving } = state;
+	const error = state.error || loadError;
 	const { score, manual } = mergeScore( { counted, typed, edited, changes } );
 	const isDirty = Object.keys( changes ).length > 0;
-	// Counts the starts and ends of saves, so that a load which overlaps one
-	// does not put the old score back.
-	const saves = useRef( 0 );
-	const loadRef = useRef();
 
-	// Does nothing once the block follows another live blog.
 	const update = useCallback(
 		( getChanges ) =>
-			setStored( ( current ) =>
-				current.path === path
-					? { ...current, ...getChanges( current ) }
-					: current
-			),
+			setStored( ( latest ) => {
+				const current =
+					latest.path === path ? latest : getInitialState( path );
+				return { ...current, ...getChanges( current ) };
+			} ),
 		[ path ]
 	);
-
-	useEffect( () => {
+	// Does nothing once the block follows another live blog.
+	const finish = ( getChanges ) =>
 		setStored( ( current ) =>
-			current.path === path ? current : getInitialState( path )
+			current.path === path
+				? { ...current, ...getChanges( current ) }
+				: current
 		);
-		if ( ! postId || ! liveblogId ) {
-			return;
-		}
-		let isCurrent = true;
-		const load = async () => {
-			const before = saves.current;
-			try {
-				const data = await apiFetch( {
-					// Only the score is needed, not the entries.
-					path: addQueryArgs( path, {
-						since: Math.floor( Date.now() / 1000 ),
-						counted: 1,
-					} ),
-				} );
-				if ( isCurrent && before === saves.current ) {
-					update( () => ( {
-						edited: data.score,
-						counted: data.counted,
-						isLoaded: true,
-						error: '',
-					} ) );
-				}
-			} catch ( failure ) {
-				if ( isCurrent ) {
-					update( () => ( { error: failure.message } ) );
-				}
-			}
-		};
-		loadRef.current = load;
-		load();
-		const timer = setInterval(
-			() => ! document.hidden && load(),
-			REFRESH_INTERVAL
-		);
-		window.addEventListener( CHANGE_EVENT, load );
-		return () => {
-			isCurrent = false;
-			clearInterval( timer );
-			window.removeEventListener( CHANGE_EVENT, load );
-		};
-	}, [ postId, liveblogId, path, update ] );
 
 	const change = useCallback(
 		( changed ) =>
@@ -106,7 +69,7 @@ export default function useLinkedScore( postId, liveblogId, typed ) {
 
 	const reload = () => {
 		update( () => ( { error: '' } ) );
-		loadRef.current?.();
+		refresh( path );
 	};
 
 	// Resolves to whether the values were saved.
@@ -115,7 +78,6 @@ export default function useLinkedScore( postId, liveblogId, typed ) {
 			return false;
 		}
 		let isSaved = false;
-		saves.current++;
 		update( () => ( { isSaving: true, error: '' } ) );
 		try {
 			const saved = await apiFetch( {
@@ -123,8 +85,8 @@ export default function useLinkedScore( postId, liveblogId, typed ) {
 				method: 'PUT',
 				data: { score: values },
 			} );
-			update( ( current ) => ( {
-				edited: saved.score,
+			refresh( path, { score: saved.score } );
+			finish( ( current ) => ( {
 				changes: Object.fromEntries(
 					Object.entries( current.changes ).filter(
 						( [ key, value ] ) =>
@@ -134,10 +96,9 @@ export default function useLinkedScore( postId, liveblogId, typed ) {
 			} ) );
 			isSaved = true;
 		} catch ( failure ) {
-			update( () => ( { error: failure.message } ) );
+			finish( () => ( { error: failure.message } ) );
 		}
-		saves.current++;
-		update( () => ( { isSaving: false } ) );
+		finish( () => ( { isSaving: false } ) );
 		return isSaved;
 	};
 

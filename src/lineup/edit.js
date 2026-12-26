@@ -46,11 +46,6 @@ import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
 
 const NO_MARKS = getTypedMarks();
-// Only what is counted is needed, not the entries.
-const getArgs = () => ( {
-	since: Math.floor( Date.now() / 1000 ),
-	counted: 1,
-} );
 
 /**
  * Get the goals and cards of a lineup, entered by hand or from the live blog.
@@ -66,7 +61,7 @@ function useMarks( { attributes, setAttributes, clientId, context } ) {
 	const followedId = context.postId
 		? getLineupFollowedId( attributes, ids )
 		: '';
-	const { data } = useLiveblogData( context.postId, followedId, getArgs );
+	const { data } = useLiveblogData( context.postId, followedId, 'counted' );
 	const side =
 		useLineups( followedId ).find(
 			( lineup ) => lineup.clientId === clientId
