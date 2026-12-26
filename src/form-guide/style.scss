@@ -1,4 +1,5 @@
 @use "../shared/tokens" as *;
+@include padded-background("form-guide");
 
 .wp-block-gaffr-form-guide {
 	@include tokens;
@@ -18,48 +19,56 @@
 	}
 
 	.gaffr-form-guide__chip {
-		@include numeric;
+		@include numeric(700);
 		align-items: center;
 		appearance: none;
-		background: transparent;
 		block-size: 2rem;
 		border: 2px solid currentcolor;
 		border-radius: var(--gaffr-chip-radius, var(--_radius));
-		color: inherit;
 		display: inline-flex;
 		font-size: 0.9375rem;
-		font-weight: 700;
 		justify-content: center;
 		line-height: 1;
 		min-inline-size: 2rem;
 		padding: 0 0.3em;
+		print-color-adjust: exact;
+	}
+
+	.gaffr-form-guide__chip,
+	.gaffr-form-guide__chip[type][type][type] {
+		background: transparent;
+		color: inherit;
 	}
 
 	button.gaffr-form-guide__chip {
 		cursor: pointer;
 	}
 
-	.gaffr-form-guide__chip--win {
+	.gaffr-form-guide__chip--win,
+	.gaffr-form-guide__chip--win[type][type][type] {
 		background: var(--_positive);
-		border-color: var(--_positive);
-		color: var(--_on-positive);
+		border-color: var(--_positive-edge);
+
+		> span {
+			color: var(--_on-positive);
+		}
 	}
 
-	.gaffr-form-guide__chip--loss {
+	.gaffr-form-guide__chip--loss,
+	.gaffr-form-guide__chip--loss[type][type][type] {
 		background: var(--_negative);
-		border-color: var(--_negative);
-		color: var(--_on-negative);
+		border-color: var(--_negative-edge);
+
+		> span {
+			color: var(--_on-negative);
+		}
 	}
 
 	.gaffr-form-guide__detail {
-		--_tip: var(--gaffr-button-background, var(--wp--preset--color--contrast, CanvasText));
-
-		background:
-			linear-gradient(var(--_tip) 0 0),
-			var(--wp--preset--color--base, Canvas);
-		border: 0;
+		background: var(--gaffr-button-background, var(--_opposite));
+		border: 1px solid currentcolor;
 		border-radius: var(--_radius);
-		color: var(--gaffr-button-color, var(--wp--preset--color--base, Canvas));
+		color: var(--gaffr-button-color, inherit);
 		font-size: 0.875rem;
 		padding: 0.4em 0.75em;
 

@@ -1,4 +1,5 @@
 @use "../shared/tokens" as *;
+@include padded-background("timeline");
 
 .wp-block-gaffr-timeline {
 	@include tokens;
@@ -10,7 +11,7 @@
 
 	.gaffr-timeline__sides {
 		display: none;
-		gap: 5em;
+		gap: 6em;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		margin-block-end: 0.75em;
 	}
@@ -49,8 +50,7 @@
 	}
 
 	.gaffr-timeline__minute {
-		@include numeric;
-		font-weight: 700;
+		@include minute;
 		text-align: end;
 	}
 
@@ -90,7 +90,7 @@
 
 		.gaffr-timeline__event {
 			gap: 0;
-			grid-template-columns: minmax(0, 1fr) 5em minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) 6em minmax(0, 1fr);
 		}
 
 		.gaffr-timeline__minute {

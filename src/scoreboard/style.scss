@@ -1,4 +1,5 @@
 @use "../shared/tokens" as *;
+@include padded-background("scoreboard");
 
 .wp-block-gaffr-scoreboard {
 	@include tokens;
@@ -20,6 +21,7 @@
 
 	.gaffr-scoreboard__side {
 		align-items: center;
+		align-self: start;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
@@ -34,7 +36,7 @@
 
 	.gaffr-scoreboard__name {
 		@include title;
-		font-size: clamp(0.8em, 5cqi, 1.125em);
+		font-size: var(--gaffr-font-size-team, clamp(0.8em, 5cqi, 1.125em));
 		max-inline-size: 100%;
 		overflow-wrap: break-word;
 	}
@@ -47,10 +49,9 @@
 	}
 
 	.gaffr-scoreboard__score {
-		@include numeric;
+		@include numeric(800);
 		display: inline-flex;
-		font-size: clamp(2.25rem, 12cqi, 4rem);
-		font-weight: 800;
+		font-size: var(--gaffr-font-size-score, clamp(2.25rem, 12cqi, 4rem));
 		gap: 0.15em;
 		line-height: 1;
 		white-space: nowrap;
@@ -61,18 +62,17 @@
 	}
 
 	.gaffr-scoreboard__status {
-		@include numeric;
+		@include numeric(700);
 		align-items: center;
 		display: inline-flex;
-		font-weight: 700;
 		gap: 0.4em;
 	}
 
 	.gaffr-scoreboard__dot {
+		@include dot;
 		background: var(--_live);
-		block-size: 0.6em;
-		border-radius: 50%;
-		inline-size: 0.6em;
+		block-size: 0.75em;
+		inline-size: 0.75em;
 	}
 
 	.gaffr-scoreboard__details {

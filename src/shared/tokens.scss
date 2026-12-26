@@ -1,8 +1,8 @@
 @mixin tokens {
-	--_accent: var(--gaffr-accent, var(--wp--preset--color--accent, var(--wp--preset--color--accent-1, var(--wp--preset--color--primary, currentColor))));
+	--_accent: var(--gaffr-accent, currentColor);
 	--_ink: var(--gaffr-ink, currentColor);
-	--_muted: var(--gaffr-muted, color-mix(in oklab, currentColor 88%, transparent));
-	--_surface: var(--gaffr-surface, color-mix(in oklab, currentColor 5%, transparent));
+	--_muted: var(--gaffr-muted, currentColor);
+	--_surface: var(--gaffr-surface, color-mix(in oklab, currentColor 2.5%, transparent));
 	--_line: var(--gaffr-line, color-mix(in oklab, currentColor 18%, transparent));
 	--_live: var(--gaffr-live, #e0203a);
 	--_positive: var(--gaffr-positive, #17733e);
@@ -10,17 +10,24 @@
 	--_negative: var(--gaffr-negative, #b8252f);
 	--_on-negative: var(--gaffr-on-negative, #fff);
 	--_home: var(--gaffr-home, var(--_accent));
-	--_away: var(--gaffr-away, color-mix(in oklab, currentColor 55%, transparent));
+	--_away: var(--gaffr-away, color-mix(in oklab, currentColor 72%, transparent));
+	--_opposite: oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1);
+	--_positive-edge: var(--gaffr-positive, oklch(from currentColor clamp(0.36, (l - 0.6) * 1000, 0.88) 0.12 155 / 1));
+	--_negative-edge: var(--gaffr-negative, oklch(from currentColor clamp(0.4, (l - 0.6) * 1000, 0.87) 0.17 25 / 1));
 	--_radius: var(--gaffr-radius, 6px);
-	--_gap: var(--gaffr-gap, 1rem);
+	--_gap: var(--gaffr-gap, var(--wp--style--block-gap, 1rem));
 	--_font-display: var(--gaffr-font-display, var(--wp--preset--font-family--heading, inherit));
 	--_font-numeric: var(--gaffr-font-numeric, inherit);
-	--_small: var(--gaffr-font-size-small, 0.875em);
+	--_small: var(--gaffr-font-size-small, max(0.875em, 0.75rem));
 
 	box-sizing: border-box;
 	color: var(--_ink);
 	container-type: inline-size;
 	overflow-wrap: anywhere;
+
+	&:where(.alignfull:not(.wp-block-gaffr-player-card)) {
+		padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);
+	}
 
 	*,
 	*::before,
@@ -35,6 +42,10 @@
 	p,
 	table {
 		margin: 0;
+	}
+
+	dd {
+		padding: 0;
 	}
 
 	ol,
@@ -78,16 +89,19 @@
 	}
 
 	.gaffr-icon--red-card {
-		color: var(--gaffr-red-card, var(--_negative));
+		fill: var(--gaffr-red-card, #c8102e);
+		stroke: currentcolor;
+		stroke-width: 1.5;
 	}
 
 	.gaffr-chip {
 		align-items: center;
-		background: var(--gaffr-chip-background, var(--_surface));
+		background: var(--gaffr-chip-background, transparent);
 		border: 1px solid var(--gaffr-chip-border, var(--_line));
 		border-radius: var(--gaffr-chip-radius, var(--_radius));
 		color: var(--gaffr-chip-color, inherit);
 		display: inline-flex;
+		font-family: var(--gaffr-chip-font, inherit);
 		font-size: var(--_small);
 		font-weight: 600;
 		gap: 0.25em;
@@ -101,11 +115,34 @@
 @mixin title {
 	font-family: var(--_font-display);
 	font-size: 1.125em;
-	font-weight: 700;
+	font-weight: var(--gaffr-font-weight-display, 700);
 	line-height: 1.25;
 }
 
-@mixin numeric {
+@mixin padded-background($name) {
+
+	:where(.wp-block-gaffr-#{$name}.has-background) {
+		padding: 1.25em;
+	}
+}
+
+@mixin numeric($weight: null) {
 	font-family: var(--_font-numeric);
 	font-variant-numeric: tabular-nums;
+
+	@if $weight {
+		font-weight: var(--gaffr-font-weight-numeric, #{$weight});
+	}
+}
+
+@mixin minute {
+	@include numeric(700);
+	color: var(--gaffr-minute-color, inherit);
+	font-size: var(--gaffr-font-size-minute, inherit);
+}
+
+@mixin dot {
+	border: 2px solid currentcolor;
+	border-radius: 50%;
+	print-color-adjust: exact;
 }

@@ -1,4 +1,5 @@
 @use "../shared/tokens" as *;
+@include padded-background("match-stats");
 
 .wp-block-gaffr-match-stats {
 	@include tokens;
@@ -25,6 +26,7 @@
 			content: "";
 			flex: none;
 			inline-size: 0.7em;
+			print-color-adjust: exact;
 		}
 	}
 
@@ -46,12 +48,11 @@
 		align-items: baseline;
 		display: grid;
 		gap: 0.75em;
-		grid-template-columns: 4em minmax(0, 1fr) 4em;
+		grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
 	}
 
 	.gaffr-match-stats__value {
-		@include numeric;
-		font-weight: 700;
+		@include numeric(700);
 
 		&:last-child {
 			text-align: end;
@@ -72,6 +73,7 @@
 		&::after {
 			border-radius: var(--gaffr-bar-radius, 99px);
 			content: "";
+			print-color-adjust: exact;
 		}
 
 		&::before {
@@ -89,14 +91,14 @@
 
 		.gaffr-match-stats__side::before,
 		.gaffr-match-stats__bar::before {
-			background: CanvasText;
+			background: currentcolor;
 			forced-color-adjust: none;
 		}
 
 		.gaffr-match-stats__side--away::before,
 		.gaffr-match-stats__bar::after {
-			background: Canvas;
-			border: 1px solid CanvasText;
+			background: transparent;
+			border: 1px solid currentcolor;
 			forced-color-adjust: none;
 		}
 	}

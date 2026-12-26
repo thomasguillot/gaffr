@@ -1,4 +1,5 @@
 @use "../shared/tokens" as *;
+@include padded-background("lineup");
 
 .wp-block-gaffr-lineup {
 	@include tokens;
@@ -17,8 +18,7 @@
 	}
 
 	.gaffr-lineup__formation {
-		@include numeric;
-		font-weight: 700;
+		@include numeric(700);
 	}
 
 	.gaffr-lineup__pitch {
@@ -39,14 +39,13 @@
 	}
 
 	.gaffr-lineup__number {
-		@include numeric;
+		@include numeric(700);
 		align-items: center;
 		block-size: 2em;
 		border: 2px solid currentcolor;
 		border-radius: var(--gaffr-number-radius, 50%);
 		display: inline-flex;
 		flex: none;
-		font-weight: 700;
 		inline-size: 2em;
 		justify-content: center;
 		line-height: 1;
@@ -92,8 +91,9 @@
 			background: var(--gaffr-pitch, var(--_surface));
 			border: 1.5px solid var(--_line);
 			border-radius: var(--_radius);
+			color: var(--gaffr-pitch-color, inherit);
 			margin-inline: auto;
-			max-inline-size: 640px;
+			max-inline-size: var(--wp--style--global--content-size, 640px);
 			overflow: hidden;
 		}
 

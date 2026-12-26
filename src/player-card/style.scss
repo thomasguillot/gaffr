@@ -35,10 +35,9 @@
 	}
 
 	.gaffr-player-card__number {
-		@include numeric;
-		color: var(--gaffr-accent, var(--_ink));
+		@include numeric(800);
+		color: var(--gaffr-number-color, var(--_accent));
 		font-size: 1.375em;
-		font-weight: 800;
 	}
 
 	.gaffr-player-card__position {
@@ -68,9 +67,8 @@
 
 	dd,
 	.gaffr-player-card__stat-value {
-		@include numeric;
+		@include numeric(700);
 		font-size: 1.25em;
-		font-weight: 700;
 	}
 }
 
