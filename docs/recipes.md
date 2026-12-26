@@ -67,7 +67,6 @@ An accent color often needs a second value for dark sections. Set it on the clas
 :root {
 	--gaffr-radius: 12px;
 	--gaffr-chip-radius: 99px;
-	--gaffr-button-radius: 99px;
 }
 ```
 

@@ -209,9 +209,9 @@ function gaffr_render_liveblog( $attributes, $content, $block ) {
 		$extra['data-gaffr-liveblog'] = wp_json_encode( $config );
 		$extra['data-status']         = $state['status'];
 
-		$controls = '<div class="gaffr-liveblog__announcer gaffr-visually-hidden" role="status"></div><div class="gaffr-liveblog__new-wrap"><button type="button" class="gaffr-liveblog__new" hidden></button></div>';
+		$controls = '<div class="gaffr-liveblog__announcer gaffr-visually-hidden" role="status"></div><div class="gaffr-liveblog__new-wrap"><button type="button" class="gaffr-liveblog__new wp-element-button" hidden></button></div>';
 		$more     = sprintf(
-			'<div class="gaffr-liveblog__more-wrap"><button type="button" class="gaffr-liveblog__more"%1$s>%2$s</button></div>',
+			'<div class="gaffr-liveblog__more-wrap"><button type="button" class="gaffr-liveblog__more wp-element-button"%1$s>%2$s</button></div>',
 			$limit && count( $entries ) > $limit ? '' : ' hidden',
 			esc_html__( 'Load more', 'gaffr' )
 		);

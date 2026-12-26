@@ -11,6 +11,7 @@ Gaffr starts from what every theme has:
 - Text, icons, lines and panels come from the text color around the block. A block in a dark section turns light by itself.
 - Text uses the font, size and line height around the block. Team names use the theme's font with the slug `heading`, if there is one.
 - Links in live blog entries use the theme's link style.
+- The buttons of a live blog use the theme's button style, from `elements.button` in `theme.json`.
 - The space between the parts of a live blog is the theme's block spacing.
 
 Only a few colors are fixed: the live dot, wins and losses, and the two cards. They come with an edge that contrasts with the background.

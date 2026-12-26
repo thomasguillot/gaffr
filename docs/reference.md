@@ -51,8 +51,8 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-font-weight-display` | `700` | All | Team names and titles. |
 | `--gaffr-font-weight-numeric` | `700` or `800` | Form Guide, Lineup, Live Blog, Match Stats, Player Card, Scoreboard, Match Timeline | Scores, minutes and shirt numbers. |
 | `--gaffr-chip-radius` | `--gaffr-radius` | Form Guide, Live Blog, Match Timeline | Corners of kind chips and of form guide results. |
-| `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide, Live Blog | The "new updates" button, and the match shown for a form guide result. Set it together with the button color. |
-| `--gaffr-button-color` | `inherit` | Form Guide, Live Blog | Text on the same two parts. |
+| `--gaffr-button-background` | `oklch(from currentcolor clamp(0, (0.6 - l) * 1000, 1) 0 0 / 1)` | Form Guide | The match shown for a form guide result. Set it together with the button color. |
+| `--gaffr-button-color` | `inherit` | Form Guide | Text of the match shown for a form guide result. |
 | `--gaffr-muted` | `currentColor` | Lineup, Live Blog, Player Card, Scoreboard, Standings | Secondary text, such as the venue, notes and table headings. |
 | `--gaffr-surface` | `color-mix(in oklab, currentColor 2.5%, transparent)` | Lineup, Live Blog, Standings | Key events, pinned entries, the pitch and highlighted rows. Keep it see-through, so that it works on every background. |
 | `--gaffr-line` | `color-mix(in oklab, currentColor 18%, transparent)` | Lineup, Live Blog, Player Card, Scoreboard, Standings, Match Timeline | Rules and borders. |
@@ -75,8 +75,6 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-minute-color` | `inherit` | Live Blog, Match Timeline | Minutes in the live blog and the timeline. |
 | `--gaffr-font-size-minute` | `inherit` | Live Blog, Match Timeline | Minutes in the live blog and the timeline. |
 | `--gaffr-sticky-offset` | `calc(var(--wp-admin--admin-bar--height, 0px) + 1rem)` | Live Blog | How far from the top the "new updates" button sticks, and where a linked entry stops. Raise it under a sticky header. |
-| `--gaffr-button-radius` | `--gaffr-radius` | Live Blog | Corners of the live blog buttons. |
-| `--gaffr-button-font` | `inherit` | Live Blog | Font family of the live blog buttons. |
 | `--gaffr-home` | `--gaffr-accent` | Match Stats | The home side in match stats. |
 | `--gaffr-away` | `color-mix(in oklab, currentColor 72%, transparent)` | Match Stats | The away side in match stats. |
 | `--gaffr-bar-radius` | `99px` | Match Stats | Ends of the bars. |
