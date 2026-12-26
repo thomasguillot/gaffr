@@ -4,6 +4,7 @@ import { Notice, PanelBody, TextControl } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
+import { addQueryArgs } from '@wordpress/url';
 
 import { Rows, RowSelect, Text } from '../shared/fields';
 import {
@@ -15,17 +16,23 @@ import {
 import LiveblogSelect, { useLiveblogIds } from '../shared/liveblog-select';
 import useTabWithin from '../shared/use-tab-within';
 
+const NOT_LOADED = { events: null, labels: {}, error: '' };
+
 function useKeyEvents( postId, liveblogId ) {
-	const [ data, setData ] = useState( { events: null, labels: {} } );
+	const [ data, setData ] = useState( NOT_LOADED );
 
 	useEffect( () => {
+		setData( NOT_LOADED );
 		if ( ! postId || ! liveblogId ) {
 			return;
 		}
 		let isCurrent = true;
 		const load = () =>
 			apiFetch( {
-				path: '/gaffr/v1/liveblogs/' + postId + '/' + liveblogId,
+				path: addQueryArgs(
+					'/gaffr/v1/liveblogs/' + postId + '/' + liveblogId,
+					{ pinned: 1 }
+				),
 			} )
 				.then( ( { entries, labels } ) => {
 					if ( isCurrent ) {
@@ -34,10 +41,18 @@ function useKeyEvents( postId, liveblogId ) {
 								.filter( ( entry ) => entry.pinned )
 								.reverse(),
 							labels,
+							error: '',
 						} );
 					}
 				} )
-				.catch( () => {} );
+				.catch( ( failure ) => {
+					if ( isCurrent ) {
+						setData( ( current ) => ( {
+							...current,
+							error: failure.message,
+						} ) );
+					}
+				} );
 		load();
 		const timer = setInterval( () => ! document.hidden && load(), 10000 );
 		return () => {
@@ -147,6 +162,11 @@ export default function Edit( {
 						'The live blog this timeline reads is no longer in the post. Pick another source in the block settings.',
 						'gaffr'
 					) }
+				</Notice>
+			) }
+			{ isLinked && ! linked.events && linked.error && (
+				<Notice status="error" isDismissible={ false }>
+					{ linked.error }
 				</Notice>
 			) }
 			{ isLinked && linked.events?.length === 0 && (
