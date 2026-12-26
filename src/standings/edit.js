@@ -7,13 +7,14 @@ import {
 } from '@wordpress/block-editor';
 import { Button, Placeholder, TextControl } from '@wordpress/components';
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 
 import { getColumns } from './columns';
-import { fillRows, hasTeams, readTable } from './paste';
+import { fillRows, hasTeams, readTable, readTeams } from './paste';
 import { createRows, insertRow } from './rows';
 import Settings from './settings';
 import { TableMenu, ZoneMenu } from './toolbar';
@@ -140,6 +141,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
 	);
+	const { createNotice } = useDispatch( noticesStore );
 	const canEditRows = useBlockEditingMode() === 'default';
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
@@ -219,6 +221,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			start: Math.max( 0, cell?.row ?? 0 ),
 			column: cell?.column,
 			hiddenColumns,
+			labels,
 		} );
 		if ( rows.length ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
@@ -238,6 +241,16 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				filled.length
 			)
 		);
+		if ( readTeams( cells, { hiddenColumns, labels } )?.isSure === false ) {
+			createNotice(
+				'warning',
+				__(
+					'Check the columns. The table has no headings that say what the numbers are.',
+					'gaffr'
+				),
+				{ type: 'snackbar', explicitDismiss: true }
+			);
+		}
 	} );
 
 	const ref = useMergeRefs( [

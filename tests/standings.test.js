@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { fillRows, hasTeams } from '../src/standings/paste';
+import { fillRows, hasTeams, readTeams } from '../src/standings/paste';
 import { deleteRow, insertRow, moveRow } from '../src/standings/rows';
 import { sortRows } from '../src/standings/sort';
 import { getNamedZones } from '../src/standings/zones';
@@ -56,6 +56,15 @@ describe( 'standings', () => {
 	} );
 } );
 
+// The real one needs a browser.
+beforeAll( () =>
+	vi.stubGlobal( 'window', {
+		DOMParser: class {
+			parseFromString = ( textContent ) => ( { body: { textContent } } );
+		},
+	} )
+);
+
 describe( 'a table pasted in the standings', () => {
 	it( 'skips headings and positions, and joins goals for and against', () => {
 		const rows = fillRows(
@@ -77,6 +86,83 @@ describe( 'a table pasted in the standings', () => {
 				points: '7',
 			},
 		] );
+	} );
+
+	const HEAD = [ 'Pos', 'Team', 'P', 'W', 'D', 'L', 'GF', 'GA', 'Pts' ];
+	const ALDER = {
+		team: 'Alder',
+		played: '18',
+		won: '12',
+		drawn: '4',
+		lost: '2',
+		goals: '38:15',
+		difference: '+23',
+		points: '40',
+	};
+	it.each( [
+		[
+			'headings without a goal difference',
+			[ HEAD, [ '1', 'Alder', '18', '12', '4', '2', '38', '15', '40' ] ],
+		],
+		[
+			'headings in another order, with columns the block does not have',
+			[
+				[
+					'Club',
+					'Pts',
+					'Form',
+					'GD',
+					'GA',
+					'GF',
+					'L',
+					'D',
+					'W',
+					'MP',
+				],
+				[ 'Alder', '40', 'W', '+23', '15', '38', '2', '4', '12', '18' ],
+			],
+		],
+		[
+			'no headings, with goals for and against',
+			[ [ '1', 'Alder', '18', '12', '4', '2', '38', '15', '40' ] ],
+		],
+		[
+			'no headings, with goals in one column',
+			[ [ 'Alder', '18', '12', '4', '2', '38:15', '+23', '40' ] ],
+		],
+	] )( 'puts each number in its column with %s', ( name, cells ) => {
+		expect( readTeams( cells ) ).toEqual( {
+			teams: [ ALDER ],
+			isSure: true,
+		} );
+	} );
+
+	it( 'works out a goal difference below and at zero', () => {
+		const { teams } = readTeams( [
+			HEAD,
+			[ '1', 'Alder', '2', '0', '1', '1', '2', '5', '1' ],
+			[ '2', 'Birch', '2', '1', '0', '1', '3', '3', '3' ],
+		] );
+		expect( teams.map( ( { difference } ) => difference ) ).toEqual( [
+			'−3',
+			'0',
+		] );
+	} );
+
+	it.each( [
+		[
+			'headings nobody knows and numbers that do not add up',
+			[
+				[ 'Verein', 'Sp', 'Tore', 'Pkt' ],
+				[ 'Alder', '18', '38', '40' ],
+			],
+		],
+		[
+			'as many columns as the block, in another order',
+			[ [ 'Alder', '40', '18', '12', '4', '2', '38:15', '+23' ] ],
+		],
+	] )( 'is not sure about %s', ( name, cells ) => {
+		expect( readTeams( cells ).isSure ).toBe( false );
 	} );
 
 	it( 'fills only the columns that show when it has no more than those', () => {
