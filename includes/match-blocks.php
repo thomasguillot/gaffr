@@ -56,7 +56,7 @@ function gaffr_prepare_score( $score, $status ) {
  *
  * One that follows a live blog prints every part, hidden when empty, so that
  * the live blog's script can fill it in. See updateScoreboard() in
- * src/liveblog/followers.js.
+ * src/liveblog/followers.js. Any other prints nothing until it has content.
  *
  * @param array    $attributes Block attributes.
  * @param string   $content    Saved content (unused).
@@ -79,17 +79,29 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		$score  = gaffr_prepare_score( $stored ? $stored : $attributes, gaffr_get_state( $post_id, $attributes['liveblogId'] )['status'] );
 	}
 
+	$crests = array(
+		'home' => gaffr_image( $attributes['homeCrest'], 'gaffr-scoreboard__crest', 'medium', true ),
+		'away' => gaffr_image( $attributes['awayCrest'], 'gaffr-scoreboard__crest', 'medium', true ),
+	);
+	$filled = gaffr_field( $attributes, 'homeName' ) . gaffr_field( $attributes, 'awayName' )
+		. $score['home'] . $score['away'] . $score['status'] . $score['homeScorers'] . $score['awayScorers']
+		. gaffr_field( $attributes, 'competition' ) . gaffr_field( $attributes, 'venue' )
+		. $crests['home'] . $crests['away'];
+	if ( ! $is_linked && '' === $filled ) {
+		return '';
+	}
+
 	$part = static function ( $is_shown, $tag, $attrs, $html ) use ( $is_linked ) {
 		if ( ! $is_shown && ! $is_linked ) {
 			return '';
 		}
 		return '<' . $tag . ' ' . $attrs . ( $is_shown ? '' : ' hidden' ) . '>' . $html . '</' . $tag . '>';
 	};
-	$side = static function ( $key, $name ) use ( $attributes ) {
+	$side = static function ( $key, $name ) use ( $crests ) {
 		return sprintf(
 			'<div class="gaffr-scoreboard__side gaffr-scoreboard__side--%1$s">%2$s%3$s</div>',
 			$key,
-			gaffr_image( $attributes[ $key . 'Crest' ], 'gaffr-scoreboard__crest', 'medium', true ),
+			$crests[ $key ],
 			gaffr_element( 'span', 'gaffr-scoreboard__name', $name )
 		);
 	};

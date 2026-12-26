@@ -598,6 +598,32 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An untouched scoreboard prints nothing, unless a live blog can fill it in.
+	 */
+	public function test_untouched_scoreboard() {
+		$render = static function ( $attributes ) {
+			return do_blocks( get_comment_delimited_block_content( 'gaffr/scoreboard', $attributes, '' ) );
+		};
+		$this->assertSame( '', $render( array() ) );
+
+		$crest = array( 'url' => 'https://example.org/crest.svg' );
+		foreach ( array(
+			array( 'awayName' => 'Visitors' ),
+			array( 'homeScore' => '0' ),
+			array( 'status' => '7:30 PM' ),
+			array( 'awayScorers' => array( array( 'text' => 'Scorer' ) ) ),
+			array( 'venue' => 'The ground' ),
+			array( 'homeCrest' => $crest ),
+		) as $attributes ) {
+			$this->assertStringContainsString( 'gaffr-scoreboard__board', $render( $attributes ), wp_json_encode( $attributes ) );
+		}
+
+		$this->go_to( get_permalink( $this->post_id ) );
+		the_post();
+		$this->assertStringContainsString( 'data-gaffr-follows', $render( array( 'liveblogId' => self::ID ) ) );
+	}
+
+	/**
 	 * Uninstalling removes the data of every site.
 	 *
 	 * @runInSeparateProcess
