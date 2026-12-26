@@ -291,6 +291,7 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 		'post_status'            => 'publish',
 		'nopaging'               => true,
 		'no_found_rows'          => true,
+		'ignore_sticky_posts'    => true,
 		'update_post_term_cache' => false,
 		'orderby'                => 'none',
 		// post_parent narrows the query to one post's entries before this runs.
