@@ -7,8 +7,11 @@ import {
 	SelectControl,
 	TextControl,
 } from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { isKeyboardEvent } from '@wordpress/keycodes';
+import { store as noticesStore } from '@wordpress/notices';
+import { addQueryArgs } from '@wordpress/url';
 
 import useLinkedScore from './use-linked-score';
 import { ImageField, Rows, Text } from '../shared/fields';
@@ -51,6 +54,7 @@ export default function Edit( {
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 	const setValue = ( key ) => ( value ) =>
 		( isLinked ? linked.change : setAttributes )( { [ key ]: value } );
+	const { createNotice } = useDispatch( noticesStore );
 	const hasScore = homeScore !== '' || awayScore !== '';
 
 	const setLiveblog = async ( id ) => {
@@ -60,7 +64,12 @@ export default function Edit( {
 		}
 		const path = '/gaffr/v1/liveblogs/' + postId + '/' + id;
 		try {
-			const { score } = await apiFetch( { path } );
+			const { score } = await apiFetch( {
+				// Only the score is needed, not the entries.
+				path: addQueryArgs( path, {
+					since: Math.floor( Date.now() / 1000 ),
+				} ),
+			} );
 			if ( ! score ) {
 				await apiFetch( {
 					path,
@@ -69,8 +78,8 @@ export default function Edit( {
 				} );
 			}
 			setAttributes( { liveblogId: id } );
-		} catch {
-			// The block stays as it is, and so does the setting.
+		} catch ( failure ) {
+			createNotice( 'error', failure.message, { type: 'snackbar' } );
 		}
 	};
 
