@@ -1,6 +1,82 @@
 @use "../shared/tokens" as *;
 @include padded-background("scoreboard");
 
+@mixin rows {
+
+	.gaffr-scoreboard__board {
+		column-gap: 0.75em;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		margin-inline: auto;
+		max-inline-size: 30rem;
+	}
+
+	:is(.gaffr-scoreboard__side, .gaffr-scoreboard__middle, .gaffr-scoreboard__score) {
+		display: contents;
+	}
+
+	:is(.gaffr-scoreboard__side--home > *, .gaffr-scoreboard__digits:first-child) {
+		grid-row: 1;
+	}
+
+	:is(.gaffr-scoreboard__side--away > *, .gaffr-scoreboard__digits:last-child) {
+		grid-row: 2;
+	}
+
+	.gaffr-scoreboard__crest {
+		block-size: 2.5em;
+		inline-size: 2.5em;
+	}
+
+	.gaffr-scoreboard__name {
+		grid-column: 1 / 3;
+		justify-self: start;
+		text-align: start;
+
+		&:nth-child(2) {
+			grid-column: 2;
+		}
+	}
+
+	.gaffr-scoreboard__digits {
+		@include numeric(800);
+		font-size: var(--gaffr-font-size-score, 2.25rem);
+		grid-column: 3;
+		justify-self: end;
+		line-height: 1;
+	}
+
+	.gaffr-scoreboard__separator {
+		display: none;
+	}
+
+	.gaffr-scoreboard__versus {
+		grid-column: 3;
+		grid-row: 1 / 3;
+	}
+
+	.gaffr-scoreboard__status {
+		grid-column: 1 / -1;
+		justify-self: center;
+	}
+
+	.gaffr-scoreboard__details {
+		grid-template-columns: minmax(0, 1fr);
+		margin-inline: auto;
+		max-inline-size: 30rem;
+	}
+
+	.gaffr-scoreboard__scorers {
+		grid-column: 1;
+		text-align: start;
+	}
+
+	ul.gaffr-scoreboard__scorers::before {
+		content: attr(aria-label) / "";
+		display: block;
+		font-weight: 600;
+	}
+}
+
 .wp-block-gaffr-scoreboard {
 	@include tokens;
 
@@ -31,6 +107,7 @@
 	.gaffr-scoreboard__crest {
 		block-size: 4em;
 		inline-size: 4em;
+		max-inline-size: 100%;
 		object-fit: contain;
 	}
 
@@ -92,5 +169,45 @@
 
 	.gaffr-scoreboard__scorers--away {
 		grid-column: 2;
+	}
+}
+
+$fits: (
+	1: 420px,
+	2: 580px,
+	3: 700px,
+	4: 1200px,
+);
+
+@each $fit, $width in $fits {
+
+	@container (width < #{$width}) {
+
+		.wp-block-gaffr-scoreboard[data-gaffr-fit="#{$fit}"] {
+			@include rows;
+		}
+	}
+}
+
+@container (width < 340px) {
+
+	.wp-block-gaffr-scoreboard:is([data-gaffr-fit="3"], [data-gaffr-fit="4"]) {
+
+		.gaffr-scoreboard__board {
+			column-gap: 0.4em;
+		}
+
+		.gaffr-scoreboard__crest {
+			block-size: 1.75em;
+			inline-size: 1.75em;
+		}
+
+		.gaffr-scoreboard__name {
+			font-size: min(var(--gaffr-font-size-team, 0.8em), 1em);
+		}
+
+		.gaffr-scoreboard__digits {
+			font-size: 1.75rem;
+		}
 	}
 }

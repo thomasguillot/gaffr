@@ -82,8 +82,8 @@ Set them on `:root`, on a block or on anything around it. Set them in your style
 | `--gaffr-away` | `color-mix(in oklab, currentColor 72%, transparent)` | Match Stats | The away side in match stats. |
 | `--gaffr-bar-radius` | `99px` | Match Stats | Ends of the bars. |
 | `--gaffr-number-color` | `--gaffr-accent` | Player Card | The shirt number in the player card. |
-| `--gaffr-font-size-team` | `clamp(0.8em, 5cqi, 1.125em)` | Scoreboard | Team names in the scoreboard. |
-| `--gaffr-font-size-score` | `clamp(2.25rem, 12cqi, 4rem)` | Scoreboard | The score. |
+| `--gaffr-font-size-score` | `2.25rem` or `clamp(2.25rem, 12cqi, 4rem)` | Scoreboard | The score. |
+| `--gaffr-font-size-team` | `clamp(0.8em, 5cqi, 1.125em)` or `0.8em` | Scoreboard | Team names in the scoreboard. |
 | `--gaffr-zone-1` | `--gaffr-positive` | Standings | Marker of the first zone. |
 | `--gaffr-zone-2` | `--gaffr-accent` | Standings | Marker of the second zone. |
 | `--gaffr-zone-3` | `--gaffr-negative` | Standings | Marker of the third zone. |

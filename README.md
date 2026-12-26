@@ -254,6 +254,8 @@ They are saved with the post, except for what follows a live blog. What an edito
 
 Turning one off keeps what was entered.
 
+A scoreboard never breaks the name of a team inside a word. When the names need more room than there is next to the score, each team gets a row of its own. That depends on the longest word, the score and the status, so short names stay side by side on a phone.
+
 In a lineup, `captain` is `true` on the player who wears the armband, in `players` or `bench`. If several have it, the page shows the first.
 
 ### Team names

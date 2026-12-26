@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import fits from './fixtures/scoreboard-fit.json';
 import { fromLines, toLines } from '../src/scoreboard/scorers';
+import { getScoreboardFit } from '../src/shared/scoreboard-fit';
+
+describe( 'room for the names, the same as in PHP', () => {
+	it.each( fits )(
+		'is right for $name',
+		( { names, score, status, expected } ) => {
+			expect( getScoreboardFit( names, score, status ) ).toBe( expected );
+		}
+	);
+} );
 
 describe( 'scorers', () => {
 	it( 'edits scorers as lines and reads them back', () => {

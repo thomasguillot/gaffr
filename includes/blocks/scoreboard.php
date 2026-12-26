@@ -90,6 +90,30 @@ function gaffr_prepared_fields( $fields ) {
 }
 
 /**
+ * Tell how wide a scoreboard has to be for the names next to its score. In a narrower
+ * one, each team has a row of its own.
+ *
+ * Mirrored in src/shared/scoreboard-fit.js, which says more.
+ *
+ * @param string[] $names  Names of the teams.
+ * @param string   $score  Both scores, or the text before the match.
+ * @param string   $status Status.
+ * @return int From 0, for any width, to 4.
+ */
+function gaffr_get_scoreboard_fit( $names, $score, $status ) {
+	$size = 0;
+	preg_match_all( '/[^\s\p{Pd}\/\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]+/u', implode( ' ', $names ), $words );
+	foreach ( $words[0] as $word ) {
+		$letters  = preg_replace( '/\p{M}/u', '', $word );
+		$capitals = preg_match_all( '/\p{Lu}/u', $letters );
+		$size     = max( $size, mb_strlen( $letters ) + max( 0, $capitals - 1 ) / 4 );
+	}
+	$middle = max( 2, mb_strlen( $score ), mb_strlen( $status ) * 0.4 );
+	$size  += ( $middle - 2 ) * 1.2;
+	return count( array_filter( array( 10, 12.5, 14.5, 18 ), static fn( $limit ) => $size > $limit ) );
+}
+
+/**
  * Render the scoreboard block.
  *
  * One that follows a live blog prints every part, hidden when empty, so that
@@ -161,8 +185,9 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	$sentence  = sprintf( __( '%1$s %2$s, %3$s %4$s', 'gaffr' ), $home, '{home}', $away, '{away}' );
 	$has_score = '' !== $score['home'] || '' !== $score['away'];
 	$is_live   = 'live' === $score['state'];
+	$versus    = gaffr_field( $attributes, 'versus', __( 'v', 'gaffr' ) );
 
-	$middle = $part( ! $has_score, 'span', 'class="gaffr-scoreboard__versus"', esc_html( gaffr_field( $attributes, 'versus', __( 'v', 'gaffr' ) ) ) )
+	$middle = $part( ! $has_score, 'span', 'class="gaffr-scoreboard__versus"', esc_html( $versus ) )
 		. $part(
 			$has_score,
 			'span',
@@ -228,6 +253,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		if ( $match['typed'] ) {
 			$extra['data-gaffr-typed'] = implode( ' ', gaffr_prepared_fields( $match['typed'] ) );
 		}
+	}
+
+	$fit = gaffr_get_scoreboard_fit( array( $home, $away ), $has_score ? $score['home'] . $score['away'] : $versus, gaffr_text( $score['status'] ) );
+	if ( $fit ) {
+		$extra['data-gaffr-fit'] = $fit;
 	}
 
 	return sprintf(

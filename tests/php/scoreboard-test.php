@@ -63,4 +63,36 @@ class Gaffr_Scoreboard_Test extends WP_UnitTestCase {
 		$html            = $this->render( self::PARTS + self::OFF + array( 'liveblogId' => 'test-liveblog-1' ) );
 		$this->assertStringContainsString( '<div hidden><div class="gaffr-scoreboard__details"', $html );
 	}
+
+	/**
+	 * Names, scores and how much room they need.
+	 *
+	 * @return array[]
+	 */
+	public function data_fits() {
+		$cases = json_decode( file_get_contents( dirname( __DIR__ ) . '/fixtures/scoreboard-fit.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		return array_combine( array_column( $cases, 'name' ), array_map( static fn( $row ) => array( $row ), $cases ) );
+	}
+
+	/**
+	 * The same as in the editor and the script of the live blog.
+	 *
+	 * @dataProvider data_fits
+	 * @param array $row Names, score, status and the expected number.
+	 */
+	public function test_room_for_the_names( $row ) {
+		$this->assertSame( $row['expected'], gaffr_get_scoreboard_fit( $row['names'], $row['score'], $row['status'] ) );
+	}
+
+	/**
+	 * A scoreboard with short names has nothing that a narrow screen changes.
+	 */
+	public function test_only_long_names_need_rows() {
+		$score = array(
+			'homeScore' => '1',
+			'awayScore' => '0',
+		);
+		$this->assertStringNotContainsString( 'data-gaffr-fit', $this->render( $score + array( 'homeName' => 'Lantern Falls' ) ) );
+		$this->assertStringContainsString( 'data-gaffr-fit="1"', $this->render( $score + array( 'homeName' => 'Brackenholt' ) ) );
+	}
 }

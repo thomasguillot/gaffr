@@ -33,6 +33,8 @@ import { getFollowedId, useKeepWhenRemoved } from '../shared/follow';
 import { toImage } from '../shared/image';
 import ImageToolbar from '../shared/image-toolbar';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+import { toText } from '../shared/lineups';
+import { getScoreboardFit } from '../shared/scoreboard-fit';
 import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
@@ -242,10 +244,36 @@ export default function Edit( {
 		( select ) => !! select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
 	);
+	const sides = {
+		home: {
+			name: __( 'Home team', 'gaffr' ),
+			crest: __( 'Home crest', 'gaffr' ),
+			addCrest: __( 'Add home crest', 'gaffr' ),
+			score: __( 'Home score', 'gaffr' ),
+			scorers: __( 'Home scorers', 'gaffr' ),
+		},
+		away: {
+			name: __( 'Away team', 'gaffr' ),
+			crest: __( 'Away crest', 'gaffr' ),
+			addCrest: __( 'Add away crest', 'gaffr' ),
+			score: __( 'Away score', 'gaffr' ),
+			scorers: __( 'Away scorers', 'gaffr' ),
+		},
+	};
+
 	const blockRef = useRef();
 	const blockProps = useBlockProps( {
 		ref: useMergeRefs( [ useTabWithin(), blockRef ] ),
 		className: 'is-' + state,
+		'data-gaffr-fit':
+			getScoreboardFit(
+				[
+					toText( attributes.homeName ) || sides.home.name,
+					toText( attributes.awayName ) || sides.away.name,
+				],
+				( toText( homeScore ) || '0' ) + ( toText( awayScore ) || '0' ),
+				toText( values.status )
+			) || undefined,
 	} );
 
 	const setLiveblog = ( id ) =>
@@ -314,23 +342,6 @@ export default function Edit( {
 					)
 				: undefined,
 		};
-	};
-
-	const sides = {
-		home: {
-			name: __( 'Home team', 'gaffr' ),
-			crest: __( 'Home crest', 'gaffr' ),
-			addCrest: __( 'Add home crest', 'gaffr' ),
-			score: __( 'Home score', 'gaffr' ),
-			scorers: __( 'Home scorers', 'gaffr' ),
-		},
-		away: {
-			name: __( 'Away team', 'gaffr' ),
-			crest: __( 'Away crest', 'gaffr' ),
-			addCrest: __( 'Add away crest', 'gaffr' ),
-			score: __( 'Away score', 'gaffr' ),
-			scorers: __( 'Away scorers', 'gaffr' ),
-		},
 	};
 
 	const getSide = ( key ) => (

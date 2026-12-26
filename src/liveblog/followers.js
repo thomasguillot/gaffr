@@ -2,6 +2,8 @@
  * Updates the scoreboards, timelines and lineups that follow a live blog.
  */
 
+import { getScoreboardFit } from '../shared/scoreboard-fit';
+
 export const setHTML = ( element, html ) => {
 	// The browser rewrites entities and self-closing tags, so both sides of the
 	// comparison have to be serialized by it.
@@ -74,6 +76,19 @@ function updateScoreboard( root, score ) {
 		if ( ! isKept( side + 'Scorers' ) ) {
 			setHTML( part( 'scorers--' + side ), score[ side + 'Scorers' ] );
 		}
+	}
+	const fit = getScoreboardFit(
+		Array.from(
+			root.querySelectorAll( '.gaffr-scoreboard__name' ),
+			( name ) => name.textContent
+		),
+		hasScore ? values.home + values.away : part( 'versus' ).textContent,
+		part( 'status-text' ).textContent
+	);
+	if ( fit ) {
+		root.dataset.gaffrFit = fit;
+	} else {
+		delete root.dataset.gaffrFit;
 	}
 	part( 'details' ).hidden =
 		part( 'scorers--home' ).hidden && part( 'scorers--away' ).hidden;

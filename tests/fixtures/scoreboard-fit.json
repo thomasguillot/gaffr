@@ -1,0 +1,149 @@
+[
+	{
+		"name": "short names in soccer",
+		"names": [
+			"Ashby",
+			"Quillport"
+		],
+		"score": "10",
+		"status": "64'",
+		"expected": 0
+	},
+	{
+		"name": "ten letters fit next to one digit each",
+		"names": [
+			"Saltmarrow",
+			"Tidemouths"
+		],
+		"score": "10",
+		"status": "64'",
+		"expected": 0
+	},
+	{
+		"name": "short words of a long name",
+		"names": [
+			"Upper Sandrell Rovers",
+			"Lantern Falls"
+		],
+		"score": "10",
+		"status": "Full-time",
+		"expected": 0
+	},
+	{
+		"name": "short names next to three digits",
+		"names": [
+			"Ashby",
+			"Imber"
+		],
+		"score": "10498",
+		"status": "Full-time",
+		"expected": 0
+	},
+	{
+		"name": "eleven letters",
+		"names": [
+			"Brackenholt",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "64'",
+		"expected": 1
+	},
+	{
+		"name": "ten letters and two digits each",
+		"names": [
+			"Saltmarrow",
+			"Ashby"
+		],
+		"score": "2721",
+		"status": "64'",
+		"expected": 1
+	},
+	{
+		"name": "a long status",
+		"names": [
+			"Saltmarrow",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "After extra time",
+		"expected": 3
+	},
+	{
+		"name": "thirteen letters",
+		"names": [
+			"Cinderfordton",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 2
+	},
+	{
+		"name": "twenty letters",
+		"names": [
+			"Northwaterburyfields",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 4
+	},
+	{
+		"name": "parts of a name with a hyphen",
+		"names": [
+			"Kirk-Under-Marsh",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 0
+	},
+	{
+		"name": "capitals",
+		"names": [
+			"SALTMARROW",
+			"ASHBY"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 1
+	},
+	{
+		"name": "combining marks",
+		"names": [
+			"Sáltmárrow",
+			"Ashby"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 0
+	},
+	{
+		"name": "scripts that break anywhere",
+		"names": [
+			"東京都市大学付属高等学校",
+			"서울특별시시민축구단"
+		],
+		"score": "10",
+		"status": "",
+		"expected": 0
+	},
+	{
+		"name": "the time before a match",
+		"names": [
+			"Saltmarrow",
+			"Ashby"
+		],
+		"score": "19:45",
+		"status": "",
+		"expected": 2
+	},
+	{
+		"name": "no names",
+		"names": [],
+		"score": "",
+		"status": "",
+		"expected": 0
+	}
+]
