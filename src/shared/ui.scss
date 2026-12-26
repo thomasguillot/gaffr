@@ -42,6 +42,9 @@
 
 		:where(blockquote, button, p, select, textarea) {
 			font-size: inherit;
+		}
+
+		:where(blockquote, button, input, p, select, textarea) {
 			line-height: inherit;
 			text-transform: inherit;
 		}
