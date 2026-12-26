@@ -1,5 +1,4 @@
 @use "@wordpress/base-styles/mixins" as wp;
-@use "@wordpress/base-styles/variables" as wp-variables;
 @use "../shared/ui" as *;
 
 :where(.wp-block-gaffr-liveblog) {
@@ -8,10 +7,6 @@
 
 .wp-block-gaffr-liveblog {
 	@include ui;
-
-	.gaffr-chip__icon {
-		display: contents;
-	}
 
 	> .components-notice,
 	.gaffr-liveblog__composer .components-notice,
@@ -35,83 +30,72 @@
 		}
 	}
 
-	> .gaffr-liveblog__header {
-		display: block;
-	}
-
 	.gaffr-liveblog__composer {
-		border-block-end: 1px solid var(--_line);
-		padding-block: 16px;
-	}
-
-	.gaffr-liveblog__help {
-		color: var(--_muted);
-		margin-block-start: 8px;
+		margin-block: 16px;
 	}
 
 	.gaffr-entry-form {
-		display: grid;
-		gap: 12px;
+		@include wp.input-control;
+		background: #fff;
+		color: #1e1e1e;
 		grid-column: 1 / -1;
-	}
+		padding: 0;
 
-	.gaffr-entry-form__row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-
-		.components-base-control {
-			margin: 0;
-		}
-
-		label {
-			color: inherit;
+		&:has(input:focus, [contenteditable]:focus) {
+			@include wp.outset-ring__focus;
 		}
 	}
 
-	.gaffr-entry-form__minute {
-		inline-size: 140px;
+	.gaffr-entry-form__fields {
+		display: grid;
+		grid-template-columns: 88px minmax(0, 1fr);
 	}
 
-	.gaffr-entry-form__kind {
-		flex: 1 1 160px;
+	.gaffr-entry-form__minute .components-base-control__field {
+		margin: 0;
+	}
+
+	.gaffr-entry-form__minute .components-text-control__input,
+	.gaffr-entry-form__text {
+		@include wp.input-control;
+		background: none;
+		border: 0;
+		line-height: 20px;
+		padding: 9px 11px;
+
+		&:focus {
+			outline: none;
+		}
+	}
+
+	.gaffr-entry-form__minute .components-text-control__input {
+		block-size: 38px;
 	}
 
 	.gaffr-entry-form__text {
-		background: #fff;
-		border: 1px solid var(--wp-components-color-gray-600, var(--wpds-color-stroke-interactive-neutral));
-		border-radius: 2px;
-		color: #1e1e1e;
-		font-size: wp-variables.$mobile-text-min-font-size;
-		min-block-size: 80px;
-		padding: 9px 11px;
-
-		@include wp.break-small {
-			font-size: inherit;
-		}
-
-		&:focus {
-			border-color: var(--wp-admin-theme-color);
-			outline: 2px solid var(--wp-admin-theme-color);
-			outline-offset: -1px;
-		}
+		min-block-size: 78px;
 	}
 
 	.gaffr-entry-form__image {
 		border-radius: 2px;
+		display: block;
+		margin: 0 11px 11px;
 		max-block-size: 160px;
-		max-inline-size: 100%;
+		max-inline-size: calc(100% - 22px);
 	}
 
 	.gaffr-entry-form__actions {
 		align-items: center;
+		border-block-start: 1px solid #ddd;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: 4px;
+		padding: 7px;
 	}
 
-	.gaffr-entry-form__hint {
-		color: var(--_muted);
+	.gaffr-entry-form__submit {
+		display: flex;
+		gap: 8px;
 		margin-inline-start: auto;
 	}
 
@@ -128,10 +112,4 @@
 			color: inherit;
 		}
 	}
-}
-
-.gaffr-modal-actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
 }

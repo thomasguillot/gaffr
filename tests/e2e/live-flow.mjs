@@ -227,6 +227,11 @@ async function openReader( url, { fakeClock = true, viewport } = {} ) {
 	page.firstPoll = first.catch( () => null );
 	return page;
 }
+// The toolbar and menus are outside the canvas.
+const chooseOption = async ( page, target, button, item ) => {
+	await target.getByRole( 'button', { name: button } ).click();
+	await page.getByRole( 'menu' ).getByText( item, { exact: true } ).click();
+};
 const settle = () => new Promise( ( resolve ) => setTimeout( resolve, 700 ) );
 async function nextPoll( page, seconds = 61 ) {
 	// In small steps that wait for the answer to a request, because the next
@@ -276,7 +281,12 @@ try {
 		'$r = get_post( ' + posts.live + ' )->post_modified_gmt;'
 	);
 	await canvas.getByLabel( 'Minute or time' ).fill( "70'" );
-	await canvas.getByLabel( 'Kind', { exact: true } ).selectOption( 'goal' );
+	await chooseOption(
+		editor,
+		canvas.locator( '.gaffr-liveblog__composer' ),
+		'Change type',
+		'Goal'
+	);
 	await canvas.getByRole( 'textbox', { name: 'Entry text' } ).click();
 	await editor.keyboard.type( 'Published from the block' );
 	await editor.keyboard.press( 'ControlOrMeta+Enter' );
@@ -345,7 +355,7 @@ try {
 			EDITOR
 		) ) === 'Edit entry'
 	);
-	await row.getByRole( 'button', { name: 'Pin as key event' } ).click();
+	await row.getByRole( 'button', { name: 'Mark as key event' } ).click();
 	await canvas.locator( '.gaffr-liveblog__entry.is-pinned' ).waitFor();
 	await nextPoll( reader2 );
 	check(
@@ -1055,7 +1065,7 @@ try {
 		dispatch( 'core/block-editor' ).selectBlock( block.clientId );
 		dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
 	} );
-	const labelsPanel = editor.getByRole( 'button', { name: 'Kind labels' } );
+	const labelsPanel = editor.getByRole( 'button', { name: 'Advanced' } );
 	await labelsPanel.click();
 	returns(
 		'$r = gaffr_update_state( ' +
@@ -1338,6 +1348,10 @@ try {
 	await composers.nth( 1 ).waitFor();
 	await composers
 		.nth( 0 )
+		.getByRole( 'button', { name: 'Mark as key event' } )
+		.click();
+	await composers
+		.nth( 0 )
 		.getByRole( 'textbox', { name: 'Entry text' } )
 		.click();
 	await second.page.keyboard.type( 'Only in the first' );
@@ -1357,6 +1371,14 @@ try {
 		'Two live blogs on a page keep their own entries',
 		counts.join() === '1,0',
 		counts.join()
+	);
+	check(
+		'An entry can be a key event from the start',
+		await twoReader
+			.locator( '.gaffr-liveblog__key-event', {
+				hasText: 'Only in the first',
+			} )
+			.isVisible()
 	);
 	await twoReader.close();
 	await second.page.evaluate( () => {
@@ -1396,20 +1418,25 @@ try {
 	await editor.keyboard.press( 'ControlOrMeta+a' );
 	await editor.keyboard.press( 'Backspace' );
 
-	console.log( '\nExport' );
+	console.log( '\nConvert to blocks' );
 	await editor.evaluate( () => {
 		const { select, dispatch } = window.wp.data;
 		const block = select( 'core/block-editor' )
 			.getBlocks()
 			.find( ( { name } ) => name === 'gaffr/liveblog' );
 		dispatch( 'core/block-editor' ).selectBlock( block.clientId );
-		dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
 	} );
-	await editor.getByRole( 'button', { name: 'After the event' } ).click();
+	// The toolbar is hidden while typing.
+	await editor.keyboard.press( 'Alt+F10' );
+	await chooseOption(
+		editor,
+		editor.getByRole( 'toolbar', { name: 'Block tools' } ),
+		'Options',
+		'Convert to blocks'
+	);
 	await editor
-		.getByRole( 'button', { name: 'Export to Post Content' } )
+		.getByRole( 'button', { name: 'Convert', exact: true } )
 		.click();
-	await editor.getByRole( 'button', { name: 'Export Entries' } ).click();
 	await editor.waitForFunction(
 		() =>
 			! window.wp.data
@@ -1450,7 +1477,7 @@ try {
 			.map( ( { name, isValid } ) => name + ':' + isValid )
 	);
 	check(
-		'Exported blocks are core blocks, and valid after a reload',
+		'Converted blocks are core blocks, and valid after a reload',
 		exported.length > 40 &&
 			exported.every( ( item ) => /^core\/.*:true$/.test( item ) ),
 		exported.length + ' blocks'

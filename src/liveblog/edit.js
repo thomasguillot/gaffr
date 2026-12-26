@@ -1,24 +1,26 @@
 import { speak } from '@wordpress/a11y';
 import {
-	InspectorControls,
+	BlockControls,
+	BlockSettingsMenuControls,
 	store as blockEditorStore,
+	useBlockEditingMode,
 	useBlockProps,
 } from '@wordpress/block-editor';
 import {
 	Button,
+	MenuGroup,
+	MenuItem,
+	MenuItemsChoice,
 	Modal,
 	Notice,
-	PanelBody,
 	Placeholder,
 	RangeControl,
 	SelectControl,
 	Spinner,
-	TextControl,
 	ToggleControl,
+	ToolbarDropdownMenu,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControl as ToggleGroupControl,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
+	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
@@ -39,7 +41,9 @@ import {
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import { liveblogIcon } from '../shared/icons';
-import { KindChip, getKindLabel, getKinds } from '../shared/kinds';
+import { KindChip, getKindLabel } from '../shared/kinds';
+import { TypeLabelSettings } from '../shared/label-settings';
+import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 import useTabWithin from '../shared/use-tab-within';
 
 const EMPTY = {
@@ -49,14 +53,15 @@ const EMPTY = {
 	image: 0,
 	imageUrl: '',
 	imageAlt: '',
+	pinned: false,
 };
 
-const getStatuses = () => [
-	{ value: 'not-started', label: __( 'Not started', 'gaffr' ) },
-	{ value: 'live', label: __( 'Live', 'gaffr' ) },
-	{ value: 'paused', label: __( 'Paused', 'gaffr' ) },
-	{ value: 'ended', label: __( 'Ended', 'gaffr' ) },
-];
+const getStatuses = () => ( {
+	'not-started': __( 'Not started', 'gaffr' ),
+	live: __( 'Live', 'gaffr' ),
+	paused: __( 'Paused', 'gaffr' ),
+	ended: __( 'Ended', 'gaffr' ),
+} );
 
 const isEmpty = ( { content, minute, kind, image } ) =>
 	! ( content || minute || kind || image );
@@ -97,20 +102,20 @@ function useVisibilityMessage( liveblogId ) {
 	}
 	if ( post.status === 'private' || ( post.password ?? '' ) !== '' ) {
 		return __(
-			'This post is private or password-protected. People who can open it see the entries, but have to reload the page for new ones.',
+			'This post is private or password-protected. Readers have to reload the page to see new entries.',
 			'gaffr'
 		);
 	}
 	if ( post.status !== 'publish' ) {
 		return __(
-			'This post is not published yet. Entries are saved as soon as you publish them here, but readers cannot see them until the post is published too.',
+			'Readers will see entries once this post is published.',
 			'gaffr'
 		);
 	}
 	const content = post.content?.raw ?? post.content ?? '';
 	if ( ! content.includes( liveblogId ) && ! /wp:block /.test( content ) ) {
 		return __(
-			'This live blog is not on the published page yet. Save the post once to add it. After that, entries go live without saving the post.',
+			'Readers will see this live blog once you save the post.',
 			'gaffr'
 		);
 	}
@@ -138,27 +143,17 @@ function KindLabels( { labels, onSave } ) {
 		);
 	};
 	return (
-		<PanelBody title={ __( 'Kind labels', 'gaffr' ) } initialOpen={ false }>
-			<p>
-				{ __(
-					'Rename the kinds to suit your sport. Changes are saved at once, without saving the post.',
-					'gaffr'
-				) }
-			</p>
-			{ getKinds().map( ( { slug, label } ) => (
-				<TextControl
-					__next40pxDefaultSize
-					key={ slug }
-					label={ label }
-					placeholder={ label }
-					value={ edits[ slug ] ?? labels[ slug ] ?? '' }
-					onChange={ ( value ) =>
-						setEdits( { ...edits, [ slug ]: value } )
-					}
-					onBlur={ () => save( slug ) }
-				/>
-			) ) }
-		</PanelBody>
+		<TypeLabelSettings
+			labels={ { ...labels, ...edits } }
+			help={ __(
+				'Changes apply at once, without saving the post.',
+				'gaffr'
+			) }
+			onChange={ ( slug, value ) =>
+				setEdits( { ...edits, [ slug ]: value } )
+			}
+			onBlur={ save }
+		/>
 	);
 }
 
@@ -201,7 +196,126 @@ function UnsentEntry( { item, labels, onRestore } ) {
 	);
 }
 
-function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
+function StatusMenu( { value, onChange, isUnknown } ) {
+	const statuses = getStatuses();
+	return (
+		<BlockControls group="block">
+			<ToolbarDropdownMenu
+				icon={ null }
+				text={ isUnknown ? __( 'Status', 'gaffr' ) : statuses[ value ] }
+				label={ __( 'Change status', 'gaffr' ) }
+				toggleProps={ {
+					disabled: isUnknown,
+					accessibleWhenDisabled: true,
+				} }
+			>
+				{ ( { onClose } ) => (
+					<MenuGroup>
+						<MenuItemsChoice
+							choices={ Object.entries( statuses ).map(
+								( [ status, label ] ) => ( {
+									value: status,
+									label,
+								} )
+							) }
+							value={ value }
+							onSelect={ ( status ) => {
+								onClose();
+								if ( status !== value ) {
+									onChange( status );
+								}
+							} }
+						/>
+					</MenuGroup>
+				) }
+			</ToolbarDropdownMenu>
+		</BlockControls>
+	);
+}
+
+function ConvertToBlocks( { clientId, count, onConvert } ) {
+	const [ isOpen, setIsOpen ] = useState( false );
+	const isDefaultMode = useBlockEditingMode() === 'default';
+	const canConvert = useSelect(
+		( select ) => {
+			const { canRemoveBlock, getSelectedBlockClientIds } =
+				select( blockEditorStore );
+			return (
+				canRemoveBlock( clientId ) &&
+				getSelectedBlockClientIds().join() === clientId
+			);
+		},
+		[ clientId ]
+	);
+	return (
+		<>
+			{ isDefaultMode && canConvert && count > 0 && (
+				<BlockSettingsMenuControls>
+					{ ( { onClose } ) => (
+						<MenuItem
+							onClick={ () => {
+								onClose();
+								setIsOpen( true );
+							} }
+						>
+							{ __( 'Convert to blocks', 'gaffr' ) }
+						</MenuItem>
+					) }
+				</BlockSettingsMenuControls>
+			) }
+			{ isOpen && (
+				<Modal
+					title={ __( 'Convert to blocks?', 'gaffr' ) }
+					onRequestClose={ () => setIsOpen( false ) }
+					size="medium"
+				>
+					<p>
+						{ sprintf(
+							/* translators: %d: number of entries. */
+							_n(
+								'%d entry becomes ordinary blocks in this post: paragraphs, images, and a list of key events.',
+								'%d entries become ordinary blocks in this post: paragraphs, images, and a list of key events.',
+								count,
+								'gaffr'
+							),
+							count
+						) }
+					</p>
+					<p>
+						{ __(
+							'The live blog block is removed, so the page stops updating by itself. Nothing changes for readers until you save the post, and Undo in the editor brings the live blog back.',
+							'gaffr'
+						) }
+					</p>
+					<HStack justify="right">
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ () => setIsOpen( false ) }
+						>
+							{ __( 'Cancel', 'gaffr' ) }
+						</Button>
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							onClick={ onConvert }
+						>
+							{ __( 'Convert', 'gaffr' ) }
+						</Button>
+					</HStack>
+				</Modal>
+			) }
+		</>
+	);
+}
+
+function LiveBlog( {
+	attributes,
+	setAttributes,
+	clientId,
+	postId,
+	blockProps,
+} ) {
 	const {
 		liveblogId,
 		order,
@@ -231,12 +345,14 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 	const [ formError, setFormError ] = useState( '' );
 	const [ visible, setVisible ] = useState( 20 );
 	const [ edited, setEdited ] = useState( [] );
-	const [ isExporting, setIsExporting ] = useState( false );
 	const contentRef = useRef();
 	const takesFocus = useRef( false );
 	const latestDraft = useRef();
 	latestDraft.current = draft;
 	const feedRef = useRef();
+	const hasLoaded = useRef( false );
+	hasLoaded.current = hasLoaded.current || ( ! isLoading && ! error );
+	const isUnknown = ! hasLoaded.current;
 	const visibility = useVisibilityMessage( liveblogId );
 	const { createNotice } = useDispatch( noticesStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
@@ -293,8 +409,8 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 		setDraft( EMPTY );
 		contentRef.current?.focus();
 		try {
-			const { minute, kind, content, image } = sent.entry;
-			await saveEntry( { minute, kind, content, image } );
+			const { minute, kind, content, image, pinned } = sent.entry;
+			await saveEntry( { minute, kind, content, image, pinned } );
 			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
 		} catch ( failure ) {
@@ -367,10 +483,9 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 		} );
 	};
 
-	const exportEntries = async () => {
+	const convert = async () => {
 		try {
 			const blocks = toBlocks( await fetchAll(), attributes, labels );
-			setIsExporting( false );
 			replaceBlocks( clientId, blocks );
 			createNotice(
 				'info',
@@ -385,83 +500,115 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 		}
 	};
 
-	const statusHelp = {
-		'not-started': __(
-			'Set the live blog to Live when coverage begins.',
-			'gaffr'
-		),
-		live: sprintf(
-			/* translators: %d: number of seconds. */
-			__( 'Open pages check for entries every %d seconds.', 'gaffr' ),
-			interval
-		),
-		paused: sprintf(
-			/* translators: %d: number of seconds. */
-			__(
-				'Readers see “Paused”. Open pages still check every %d seconds.',
+	const changeStatus = async ( value ) => {
+		const messages = {
+			'not-started': __( 'Live blog has not started.', 'gaffr' ),
+			live: sprintf(
+				/* translators: %d: number of seconds. */
+				__(
+					'Live blog is live. Open pages update every %d seconds.',
+					'gaffr'
+				),
+				interval
+			),
+			paused: sprintf(
+				/* translators: %d: number of seconds. */
+				__(
+					'Live blog is paused. Open pages still check every %d seconds.',
+					'gaffr'
+				),
+				interval
+			),
+			ended: __(
+				'Live blog has ended. Open pages no longer update.',
 				'gaffr'
 			),
-			interval
-		),
-		ended: __(
-			'Open pages no longer check for entries. New ones show after a reload.',
-			'gaffr'
-		),
+		};
+		try {
+			await updateState( { status: value } );
+			createNotice( 'info', messages[ value ], { type: 'snackbar' } );
+		} catch ( failure ) {
+			fail( failure );
+		}
 	};
+
+	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 
 	return (
 		<>
-			<InspectorControls>
-				<PanelBody title={ __( 'Live blog', 'gaffr' ) }>
-					<p>
-						{ __(
-							'These settings are part of the post. Save it to apply them.',
-							'gaffr'
-						) }
-					</p>
+			<StatusMenu
+				value={ status }
+				onChange={ changeStatus }
+				isUnknown={ isUnknown }
+			/>
+			<ConvertToBlocks
+				clientId={ clientId }
+				count={ entries.length }
+				onConvert={ convert }
+			/>
+			<SettingsPanel
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+			>
+				<SettingsItem
+					attribute="order"
+					label={ __( 'Order', 'gaffr' ) }
+				>
 					<SelectControl
 						__next40pxDefaultSize
-						label={ __( 'Order for readers', 'gaffr' ) }
+						label={ __( 'Order', 'gaffr' ) }
 						value={ order }
 						options={ [
 							{
 								value: 'desc',
-								label: __( 'Newest first', 'gaffr' ),
+								label: __( 'Newest to oldest', 'gaffr' ),
 							},
 							{
 								value: 'asc',
-								label: __( 'Oldest first', 'gaffr' ),
+								label: __( 'Oldest to newest', 'gaffr' ),
 							},
 						] }
-						onChange={ ( value ) =>
-							setAttributes( { order: value } )
-						}
+						onChange={ set( 'order' ) }
 					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="perPage"
+					label={ __( 'Entries per page', 'gaffr' ) }
+				>
 					<RangeControl
 						__next40pxDefaultSize
-						label={ __( 'Entries before “Load more”', 'gaffr' ) }
+						label={ __( 'Entries per page', 'gaffr' ) }
 						help={ __( 'Set to 0 to show them all.', 'gaffr' ) }
 						min={ 0 }
 						max={ 50 }
 						value={ perPage }
-						onChange={ ( value ) =>
-							setAttributes( { perPage: value } )
-						}
+						onChange={ set( 'perPage' ) }
 					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="showKinds"
+					label={ __( 'Types', 'gaffr' ) }
+				>
 					<ToggleControl
-						label={ __( 'Show kinds', 'gaffr' ) }
+						label={ __( 'Show types', 'gaffr' ) }
 						checked={ showKinds }
-						onChange={ ( value ) =>
-							setAttributes( { showKinds: value } )
-						}
+						onChange={ set( 'showKinds' ) }
 					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="showKeyEvents"
+					label={ __( 'Key events', 'gaffr' ) }
+				>
 					<ToggleControl
-						label={ __( 'Show key events at the top', 'gaffr' ) }
+						label={ __( 'Show key events', 'gaffr' ) }
 						checked={ showKeyEvents }
-						onChange={ ( value ) =>
-							setAttributes( { showKeyEvents: value } )
-						}
+						onChange={ set( 'showKeyEvents' ) }
 					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="timeFormat"
+					label={ __( 'Time', 'gaffr' ) }
+				>
 					<SelectControl
 						__next40pxDefaultSize
 						label={ __( 'Time', 'gaffr' ) }
@@ -480,13 +627,16 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 								label: __( 'Time of publishing', 'gaffr' ),
 							},
 						] }
-						onChange={ ( value ) =>
-							setAttributes( { timeFormat: value } )
-						}
+						onChange={ set( 'timeFormat' ) }
 					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="interval"
+					label={ __( 'Update interval', 'gaffr' ) }
+				>
 					<SelectControl
 						__next40pxDefaultSize
-						label={ __( 'Check for updates every', 'gaffr' ) }
+						label={ __( 'Update interval', 'gaffr' ) }
 						value={ String( interval ) }
 						options={ [ 30, 60, 120 ].map( ( seconds ) => ( {
 							value: String( seconds ),
@@ -505,207 +655,135 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 							setAttributes( { interval: Number( value ) } )
 						}
 					/>
-				</PanelBody>
-				{ ! isLoading && (
-					<KindLabels
-						labels={ labels }
-						onSave={ ( value ) =>
-							updateState( { labels: value } ).then(
-								() => true,
-								( failure ) => {
-									fail( failure );
-									return false;
-								}
-							)
-						}
-					/>
-				) }
-				<PanelBody
-					title={ __( 'After the event', 'gaffr' ) }
-					initialOpen={ false }
-				>
-					<p>
-						{ __(
-							'Turn the entries into ordinary blocks, so the coverage stays in the post without this plugin.',
-							'gaffr'
+				</SettingsItem>
+			</SettingsPanel>
+			{ ! isLoading && (
+				<KindLabels
+					labels={ labels }
+					onSave={ ( value ) =>
+						updateState( { labels: value } ).then(
+							() => true,
+							( failure ) => {
+								fail( failure );
+								return false;
+							}
+						)
+					}
+				/>
+			) }
+
+			<div
+				{ ...blockProps }
+				className={ blockProps.className + ' is-' + status }
+			>
+				<div className="gaffr-liveblog__header">
+					<span className="gaffr-liveblog__status">
+						{ ! isUnknown && (
+							<span className="gaffr-liveblog__dot" />
 						) }
+						{ isUnknown ? '\xA0' : getStatuses()[ status ] }
+					</span>
+				</div>
+
+				{ visibility && (
+					<Notice status="warning" isDismissible={ false }>
+						{ visibility }
+					</Notice>
+				) }
+				{ error && (
+					<Notice status="error" isDismissible={ false }>
+						{ error.message }
+					</Notice>
+				) }
+
+				<div className="gaffr-liveblog__composer">
+					{ formError && (
+						<Notice
+							status="error"
+							onRemove={ () => setFormError( '' ) }
+						>
+							{ formError }
+						</Notice>
+					) }
+					{ unsent
+						.filter(
+							( { isSending, reason } ) =>
+								! isSending && ( reason || ! isLoading )
+						)
+						.map( ( item ) => (
+							<UnsentEntry
+								key={ item.id }
+								item={ item }
+								labels={ labels }
+								onRestore={ () => restore( item ) }
+							/>
+						) ) }
+					<EntryForm
+						key={ formKey }
+						value={ draft }
+						onChange={ ( changes ) =>
+							setDraft( ( current ) => ( {
+								...current,
+								...changes,
+							} ) )
+						}
+						onSubmit={ publish }
+						label={ __( 'New entry', 'gaffr' ) }
+						submitLabel={ __( 'Publish Entry', 'gaffr' ) }
+						isBusy={ isPublishing }
+						labels={ labels }
+						contentRef={ contentRef }
+					/>
+				</div>
+
+				{ isLoading && <Spinner /> }
+				{ ! isLoading && ! entries.length && ! error && (
+					<p className="gaffr-liveblog__empty">
+						{ __( 'No updates yet.', 'gaffr' ) }
 					</p>
+				) }
+				<ol
+					className="gaffr-liveblog__feed"
+					aria-label={ __( 'Entries, newest first', 'gaffr' ) }
+					ref={ feedRef }
+				>
+					{ entries
+						.filter(
+							( { id }, index ) =>
+								index < visible || edited.includes( id )
+						)
+						.map( ( entry ) => (
+							<Entry
+								key={ entry.id }
+								entry={ entry }
+								labels={ labels }
+								showKinds={ showKinds }
+								timeFormat={ timeFormat }
+								onEdit={ () =>
+									setEdited( ( ids ) => [ ...ids, entry.id ] )
+								}
+								onSave={ async ( data ) => {
+									const saved = await saveEntry(
+										data,
+										entry.id
+									);
+									speak( __( 'Entry saved.', 'gaffr' ) );
+									return saved;
+								} }
+								onDelete={ () => remove( entry ) }
+							/>
+						) ) }
+				</ol>
+				{ entries.length > visible && (
 					<Button
 						__next40pxDefaultSize
 						variant="secondary"
-						disabled={ ! entries.length }
-						accessibleWhenDisabled
-						onClick={ () => setIsExporting( true ) }
+						onClick={ () => setVisible( visible + 20 ) }
 					>
-						{ __( 'Export to Post Content', 'gaffr' ) }
+						{ __( 'Show Older Entries', 'gaffr' ) }
 					</Button>
-				</PanelBody>
-			</InspectorControls>
-
-			{ isExporting && (
-				<Modal
-					title={ __( 'Export to post content?', 'gaffr' ) }
-					onRequestClose={ () => setIsExporting( false ) }
-					size="medium"
-				>
-					<p>
-						{ sprintf(
-							/* translators: %d: number of entries. */
-							_n(
-								'%d entry becomes ordinary blocks in this post: paragraphs, images, and a list of key events.',
-								'%d entries become ordinary blocks in this post: paragraphs, images, and a list of key events.',
-								entries.length,
-								'gaffr'
-							),
-							entries.length
-						) }
-					</p>
-					<p>
-						{ __(
-							'The live blog block is removed, so the page stops updating by itself. Nothing changes for readers until you save the post, and Undo in the editor brings the live blog back.',
-							'gaffr'
-						) }
-					</p>
-					<div className="gaffr-modal-actions">
-						<Button
-							__next40pxDefaultSize
-							variant="tertiary"
-							onClick={ () => setIsExporting( false ) }
-						>
-							{ __( 'Cancel', 'gaffr' ) }
-						</Button>
-						<Button
-							__next40pxDefaultSize
-							variant="primary"
-							onClick={ exportEntries }
-						>
-							{ __( 'Export Entries', 'gaffr' ) }
-						</Button>
-					</div>
-				</Modal>
-			) }
-
-			<div className="gaffr-ui gaffr-liveblog__header">
-				<ToggleGroupControl
-					__next40pxDefaultSize
-					isBlock
-					label={ __( 'Status', 'gaffr' ) }
-					help={ statusHelp[ status ] }
-					value={ status }
-					onChange={ ( value ) =>
-						updateState( { status: value } ).catch( fail )
-					}
-				>
-					{ getStatuses().map( ( option ) => (
-						<ToggleGroupControlOption
-							key={ option.value }
-							{ ...option }
-						/>
-					) ) }
-				</ToggleGroupControl>
-			</div>
-
-			{ visibility && (
-				<Notice status="warning" isDismissible={ false }>
-					{ visibility }
-				</Notice>
-			) }
-			{ error && (
-				<Notice status="error" isDismissible={ false }>
-					{ error.message }
-				</Notice>
-			) }
-
-			<div className="gaffr-ui gaffr-liveblog__composer">
-				{ formError && (
-					<Notice
-						status="error"
-						onRemove={ () => setFormError( '' ) }
-					>
-						{ formError }
-					</Notice>
 				) }
-				{ unsent
-					.filter(
-						( { isSending, reason } ) =>
-							! isSending && ( reason || ! isLoading )
-					)
-					.map( ( item ) => (
-						<UnsentEntry
-							key={ item.id }
-							item={ item }
-							labels={ labels }
-							onRestore={ () => restore( item ) }
-						/>
-					) ) }
-				<EntryForm
-					key={ formKey }
-					value={ draft }
-					onChange={ ( changes ) =>
-						setDraft( ( current ) => ( {
-							...current,
-							...changes,
-						} ) )
-					}
-					onSubmit={ publish }
-					label={ __( 'New entry', 'gaffr' ) }
-					submitLabel={ __( 'Publish Entry', 'gaffr' ) }
-					isBusy={ isPublishing }
-					labels={ labels }
-					contentRef={ contentRef }
-				/>
-				<p className="gaffr-liveblog__help">
-					{ __(
-						'Publishing, editing and deleting entries takes effect at once. You do not need to save the post.',
-						'gaffr'
-					) }
-				</p>
 			</div>
-
-			{ isLoading && <Spinner /> }
-			{ ! isLoading && ! entries.length && ! error && (
-				<p className="gaffr-ui gaffr-liveblog__empty">
-					{ __( 'No entries yet.', 'gaffr' ) }
-				</p>
-			) }
-			<ol
-				className="gaffr-liveblog__feed"
-				aria-label={ __( 'Entries, newest first', 'gaffr' ) }
-				ref={ feedRef }
-			>
-				{ entries
-					.filter(
-						( { id }, index ) =>
-							index < visible || edited.includes( id )
-					)
-					.map( ( entry ) => (
-						<Entry
-							key={ entry.id }
-							entry={ entry }
-							labels={ labels }
-							showKinds={ showKinds }
-							timeFormat={ timeFormat }
-							onEdit={ () =>
-								setEdited( ( ids ) => [ ...ids, entry.id ] )
-							}
-							onSave={ async ( data ) => {
-								const saved = await saveEntry( data, entry.id );
-								speak( __( 'Entry saved.', 'gaffr' ) );
-								return saved;
-							} }
-							onDelete={ () => remove( entry ) }
-						/>
-					) ) }
-			</ol>
-			{ entries.length > visible && (
-				<Button
-					__next40pxDefaultSize
-					variant="secondary"
-					onClick={ () => setVisible( visible + 20 ) }
-				>
-					{ __( 'Show Older Entries', 'gaffr' ) }
-				</Button>
-			) }
 		</>
 	);
 }
@@ -772,9 +850,25 @@ export default function Edit( {
 
 	if ( isPreview ) {
 		return (
-			<div { ...blockProps }>
+			<div
+				{ ...blockProps }
+				className={ blockProps.className + ' is-live' }
+			>
 				<Preview />
 			</div>
+		);
+	}
+
+	if ( postId && liveblogId ) {
+		return (
+			<LiveBlog
+				key={ postId + liveblogId }
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+				clientId={ clientId }
+				postId={ postId }
+				blockProps={ blockProps }
+			/>
 		);
 	}
 
@@ -788,15 +882,6 @@ export default function Edit( {
 						'Entries belong to a post or page. Open one in the editor to publish entries.',
 						'gaffr'
 					) }
-				/>
-			) }
-			{ !! postId && liveblogId && (
-				<LiveBlog
-					key={ postId + liveblogId }
-					attributes={ attributes }
-					setAttributes={ setAttributes }
-					clientId={ clientId }
-					postId={ postId }
 				/>
 			) }
 		</div>

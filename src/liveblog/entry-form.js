@@ -3,13 +3,19 @@ import {
 	MediaUploadCheck,
 	RichText,
 } from '@wordpress/block-editor';
-import { Button, SelectControl, TextControl } from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
+import {
+	image as imageIcon,
+	starEmpty,
+	starFilled,
+	trash,
+} from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
-import { getKindLabel, getOfferedKinds } from '../shared/kinds';
+import { TypeDropdown } from '../shared/type-menu';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
 
@@ -17,7 +23,7 @@ const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
  * The fields of an entry, for the composer and for editing in place.
  *
  * @param {Object}   props
- * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl and imageAlt.
+ * @param {Object}   props.value       Entry: minute, kind, content, image, imageUrl, imageAlt and pinned.
  * @param {Function} props.onChange    Called with the changed fields.
  * @param {Function} props.onSubmit    Called to publish or save.
  * @param {Function} props.onCancel    Called on Escape. Optional.
@@ -26,7 +32,6 @@ const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
  * @param {boolean}  props.isBusy      Whether a request is running.
  * @param {Object}   props.labels      Replacement kind labels.
  * @param {Object}   props.contentRef  Ref for the text field.
- * @param {Object}   props.children    Extra buttons.
  */
 export default function EntryForm( {
 	value,
@@ -38,9 +43,9 @@ export default function EntryForm( {
 	isBusy,
 	labels,
 	contentRef,
-	children,
 } ) {
 	const id = useInstanceId( EntryForm, 'gaffr-entry-form' );
+	const imageButton = useRef();
 
 	// The entry is not part of the post, so the editor's undo does not cover it.
 	const history = useRef( { past: [], future: [], time: 0 } );
@@ -100,66 +105,44 @@ export default function EntryForm( {
 			aria-label={ label }
 			onKeyDownCapture={ onKeyDown }
 		>
-			<div className="gaffr-entry-form__row">
+			<div className="gaffr-entry-form__fields">
 				<TextControl
 					__next40pxDefaultSize
 					className="gaffr-entry-form__minute"
 					label={ __( 'Minute or time', 'gaffr' ) }
-					placeholder={ __( '70’', 'gaffr' ) }
+					hideLabelFromVision
+					placeholder={ __( 'Minute', 'gaffr' ) }
 					maxLength={ 20 }
 					value={ value.minute }
 					onChange={ ( minute ) => onChange( { minute } ) }
 				/>
-				<SelectControl
-					__next40pxDefaultSize
-					className="gaffr-entry-form__kind"
-					label={ __( 'Kind', 'gaffr' ) }
-					value={ value.kind }
-					options={ [
-						{ value: '', label: __( 'None', 'gaffr' ) },
-						...getOfferedKinds( labels, value.kind ).map(
-							( { slug } ) => ( {
-								value: slug,
-								label: getKindLabel( slug, labels ),
-							} )
-						),
-					] }
-					onChange={ ( kind ) => onChange( { kind } ) }
-				/>
+				<div className="gaffr-entry-form__content">
+					<RichText
+						ref={ contentRef }
+						identifier={ id }
+						tagName="div"
+						className="gaffr-entry-form__text"
+						aria-label={ __( 'Entry text', 'gaffr' ) }
+						placeholder={ __( 'Write an entry…', 'gaffr' ) }
+						allowedFormats={ FORMATS }
+						value={ value.content }
+						onChange={ ( content ) => onChange( { content } ) }
+					/>
+					{ value.imageUrl && (
+						<img
+							className="gaffr-entry-form__image"
+							src={ value.imageUrl }
+							alt={ value.imageAlt }
+						/>
+					) }
+				</div>
 			</div>
-			<div className="gaffr-entry-form__content">
-				<RichText
-					ref={ contentRef }
-					identifier={ id }
-					tagName="div"
-					className="gaffr-entry-form__text"
-					aria-label={ __( 'Entry text', 'gaffr' ) }
-					placeholder={ __( 'What just happened?', 'gaffr' ) }
-					allowedFormats={ FORMATS }
-					value={ value.content }
-					onChange={ ( content ) => onChange( { content } ) }
-				/>
-			</div>
-			{ value.imageUrl && (
-				<img
-					className="gaffr-entry-form__image"
-					src={ value.imageUrl }
-					alt={ value.imageAlt }
-				/>
-			) }
 			<div className="gaffr-entry-form__actions">
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					isBusy={ isBusy }
-					disabled={ isBusy }
-					accessibleWhenDisabled
-					onClick={ onSubmit }
-					aria-keyshortcuts="Meta+Enter Control+Enter"
-				>
-					{ submitLabel }
-				</Button>
-				{ children }
+				<TypeDropdown
+					value={ value.kind }
+					onChange={ ( kind ) => onChange( { kind } ) }
+					labels={ labels }
+				/>
 				<MediaUploadCheck>
 					<MediaUpload
 						allowedTypes={ [ 'image' ] }
@@ -171,37 +154,69 @@ export default function EntryForm( {
 								imageAlt: media.alt ?? '',
 							} )
 						}
+						onClose={ () => imageButton.current?.focus() }
 						render={ ( { open } ) => (
 							<Button
+								ref={ imageButton }
 								__next40pxDefaultSize
-								variant="tertiary"
+								icon={ imageIcon }
+								label={
+									value.image
+										? __( 'Replace image', 'gaffr' )
+										: __( 'Add image', 'gaffr' )
+								}
 								onClick={ open }
-							>
-								{ value.image
-									? __( 'Replace Image', 'gaffr' )
-									: __( 'Add Image', 'gaffr' ) }
-							</Button>
+							/>
 						) }
 					/>
 				</MediaUploadCheck>
 				{ !! value.image && (
 					<Button
 						__next40pxDefaultSize
-						variant="tertiary"
-						onClick={ () =>
-							onChange( { image: 0, imageUrl: '', imageAlt: '' } )
-						}
-					>
-						{ __( 'Remove Image', 'gaffr' ) }
-					</Button>
+						icon={ trash }
+						label={ __( 'Remove image', 'gaffr' ) }
+						onClick={ () => {
+							onChange( {
+								image: 0,
+								imageUrl: '',
+								imageAlt: '',
+							} );
+							(
+								imageButton.current ?? contentRef.current
+							).focus();
+						} }
+					/>
 				) }
-				<span className="gaffr-entry-form__hint">
-					{ sprintf(
-						/* translators: %s: keyboard shortcut. */
-						__( '%s also works', 'gaffr' ),
-						displayShortcut.primary( 'Enter' )
+				<Button
+					__next40pxDefaultSize
+					icon={ value.pinned ? starFilled : starEmpty }
+					label={ __( 'Mark as key event', 'gaffr' ) }
+					isPressed={ !! value.pinned }
+					onClick={ () => onChange( { pinned: ! value.pinned } ) }
+				/>
+				<div className="gaffr-entry-form__submit">
+					{ onCancel && (
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ onCancel }
+						>
+							{ __( 'Cancel', 'gaffr' ) }
+						</Button>
 					) }
-				</span>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						isBusy={ isBusy }
+						disabled={ isBusy }
+						accessibleWhenDisabled
+						shortcut={ displayShortcut.primary( 'Enter' ) }
+						onClick={ onSubmit }
+						aria-keyshortcuts="Meta+Enter Control+Enter"
+					>
+						{ submitLabel }
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

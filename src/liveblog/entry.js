@@ -14,6 +14,7 @@ const FIELDS = [
 	'image',
 	'imageUrl',
 	'imageAlt',
+	'pinned',
 	'version',
 ];
 const pick = ( entry ) =>
@@ -72,12 +73,13 @@ export default function Entry( {
 		setIsBusy( true );
 		setError( '' );
 		try {
-			const { minute, kind, content, image } = draft;
+			const { minute, kind, content, image, pinned } = draft;
 			const saved = await onSave( {
 				minute,
 				kind,
 				content,
 				image,
+				pinned,
 				version,
 			} );
 			// What was typed during the request is not saved yet: keep it open.
@@ -142,19 +144,11 @@ export default function Entry( {
 					onSubmit={ () => save() }
 					onCancel={ close }
 					label={ __( 'Edit entry', 'gaffr' ) }
-					submitLabel={ __( 'Save Entry', 'gaffr' ) }
+					submitLabel={ __( 'Save', 'gaffr' ) }
 					isBusy={ isBusy }
 					labels={ labels }
 					contentRef={ contentRef }
-				>
-					<Button
-						__next40pxDefaultSize
-						variant="tertiary"
-						onClick={ close }
-					>
-						{ __( 'Cancel', 'gaffr' ) }
-					</Button>
-				</EntryForm>
+				/>
 			</li>
 		);
 	}
@@ -210,7 +204,7 @@ export default function Entry( {
 				<Button
 					size="small"
 					icon={ entry.pinned ? starFilled : starEmpty }
-					label={ __( 'Pin as key event', 'gaffr' ) }
+					label={ __( 'Mark as key event', 'gaffr' ) }
 					aria-pressed={ entry.pinned }
 					aria-describedby={ id }
 					onClick={ () =>
