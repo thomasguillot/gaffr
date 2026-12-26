@@ -3,6 +3,12 @@
 .wp-block-gaffr-scoreboard {
 	@include fields;
 
+	.gaffr-scoreboard__waiting {
+		font-size: 13px;
+		margin-block: 8px 0;
+		text-align: center;
+	}
+
 	.gaffr-scoreboard__update {
 		align-items: center;
 		display: flex;

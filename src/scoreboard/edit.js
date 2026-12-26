@@ -1,4 +1,8 @@
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	RichText,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import apiFetch from '@wordpress/api-fetch';
 import {
 	Button,
@@ -7,6 +11,7 @@ import {
 	SelectControl,
 	TextControl,
 } from '@wordpress/components';
+import { useInstanceId } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { isKeyboardEvent } from '@wordpress/keycodes';
@@ -56,6 +61,9 @@ export default function Edit( {
 		( isLinked ? linked.change : setAttributes )( { [ key ]: value } );
 	const { createNotice } = useDispatch( noticesStore );
 	const hasScore = homeScore !== '' || awayScore !== '';
+	const waitingId = useInstanceId( Edit, 'gaffr-scoreboard-waiting' );
+	// A change to one scorer sends the whole list, so it has to be the saved one.
+	const isWaiting = isLinked && ! linked.isLoaded;
 
 	const setLiveblog = async ( id ) => {
 		if ( ! id ) {
@@ -150,19 +158,24 @@ export default function Edit( {
 				newRow={ { text: '' } }
 				addLabel={ sides[ key ].scorers }
 				isActive={ isSelected }
+				disabledBy={ isWaiting ? waitingId : '' }
 			>
-				{ ( row, update, index ) => (
-					<Text
-						label={ sprintf(
-							/* translators: %d: row number. */
-							__( 'Scorer %d', 'gaffr' ),
-							index + 1
-						) }
-						placeholder={ __( 'Name 12’', 'gaffr' ) }
-						value={ row.text }
-						onChange={ ( text ) => update( { text } ) }
-					/>
-				) }
+				{ ( row, update, index ) =>
+					isWaiting ? (
+						<RichText.Content tagName="span" value={ row.text } />
+					) : (
+						<Text
+							label={ sprintf(
+								/* translators: %d: row number. */
+								__( 'Scorer %d', 'gaffr' ),
+								index + 1
+							) }
+							placeholder={ __( 'Name 12’', 'gaffr' ) }
+							value={ row.text }
+							onChange={ ( text ) => update( { text } ) }
+						/>
+					)
+				}
 			</Rows>
 		</div>
 	);
@@ -267,6 +280,14 @@ export default function Edit( {
 					{ scorers( 'home' ) }
 					{ scorers( 'away' ) }
 				</div>
+			) }
+			{ isWaiting && isSelected && (
+				<p id={ waitingId } className="gaffr-scoreboard__waiting">
+					{ __(
+						'You can edit the scorers once the score has loaded.',
+						'gaffr'
+					) }
+				</p>
 			) }
 			{ ( isSelected || attributes.venue ) && (
 				<Text

@@ -116,6 +116,8 @@ export function ImageField( { value, onChange, className, label, isActive } ) {
  * @param {boolean}  props.hasAddButton Whether to show the button that adds a row.
  * @param {Object}   props.fallbackRef  Ref to focus when no row is left and there
  *                                      is no such button. Optional.
+ * @param {string}   props.disabledBy   ID of the text that says why the rows cannot
+ *                                      be changed now. Empty when they can.
  */
 export function Rows( {
 	rows,
@@ -131,6 +133,7 @@ export function Rows( {
 	itemProps = () => ( {} ),
 	hasAddButton = true,
 	fallbackRef,
+	disabledBy = '',
 } ) {
 	const listRef = useRef();
 	const addRef = useRef();
@@ -185,7 +188,7 @@ export function Rows( {
 							( changes ) => update( index, changes ),
 							index
 						) }
-						{ isActive && (
+						{ isActive && ! disabledBy && (
 							<Actions className="gaffr-rows__actions">
 								<Button
 									className="gaffr-rows__up"
@@ -236,6 +239,9 @@ export function Rows( {
 					size="compact"
 					variant="secondary"
 					icon={ plus }
+					disabled={ !! disabledBy }
+					accessibleWhenDisabled
+					aria-describedby={ disabledBy || undefined }
 					onClick={ () => {
 						onChange( [ ...rows, newRow ] );
 						setFocus( {
