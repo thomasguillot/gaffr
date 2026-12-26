@@ -210,7 +210,8 @@ function gaffr_cut_text( $entry ) {
  * Get the facts of an entry in a few words, for the key events and the timeline. The
  * live blog has the sentence.
  *
- * @param array $entry Entry. See gaffr_prepare_entry().
+ * @param array    $entry  Entry. See gaffr_prepare_entry().
+ * @param string[] $labels Replacement kind labels.
  * @return string[] {
  *     @type string $kind Slug of the kind to show, or an empty string.
  *     @type string $text Players, a score, or the first words of an entry without either.
@@ -219,8 +220,8 @@ function gaffr_cut_text( $entry ) {
  *     @type string $side "home" or "away": the team of the player, or that of the entry.
  * }
  */
-function gaffr_get_short_form( $entry ) {
-	$kind = 'update' === $entry['kind'] ? '' : gaffr_get_shown_kind( $entry );
+function gaffr_get_short_form( $entry, $labels = array() ) {
+	$kind = gaffr_get_shown_kind( $entry );
 	$side = $entry['team'];
 	$note = '';
 	$mark = gaffr_get_player_event( $entry );
@@ -231,9 +232,14 @@ function gaffr_get_short_form( $entry ) {
 	} else {
 		list( $text, $note ) = gaffr_split_player( gaffr_describe_players( $entry ) );
 	}
+	$known = gaffr_find_kind( $kind );
+	// The plugin that added the kind can be off. "Update" says nothing, unless renamed.
+	if ( ! $known || ( 'update' === $kind && gaffr_kind_label( $kind ) === gaffr_kind_label( $kind, $labels ) ) ) {
+		$kind  = '';
+		$known = null;
+	}
 	if ( '' === $text ) {
-		$known     = gaffr_find_kind( $kind );
-		$is_enough = '' !== $side || ( $known && '' !== $known['period'] );
+		$is_enough = $known && ( '' !== $side || '' !== $known['period'] );
 		$text      = $is_enough ? $entry['score'] ?? '' : gaffr_cut_text( $entry );
 	}
 	return array(
@@ -255,7 +261,7 @@ function gaffr_get_short_form( $entry ) {
  * @return string Unescaped text.
  */
 function gaffr_get_entry_line( $entry, $labels, $names = array( '', '' ) ) {
-	$short = gaffr_get_short_form( $entry );
+	$short = gaffr_get_short_form( $entry, $labels );
 	$text  = $short['text'];
 	$team  = '' === $short['side'] ? '' : $names[ 'away' === $short['side'] ? 1 : 0 ];
 	$extra = implode( ', ', array_filter( array( $short['note'], $team ), 'strlen' ) );
@@ -349,6 +355,9 @@ function gaffr_add_match_facts( $entries, $post_id, $liveblog_id, $content ) {
 		if ( $kind && 'end' === $kind['period'] ) {
 			$scores[ $entry['id'] ] = array( (string) $points['home'], (string) $points['away'] );
 			$ending                 = $kind['ends_match'] ? $entry['id'] : 0;
+		} elseif ( ( $kind && 'start' === $kind['period'] ) || '' !== gaffr_match_minute( $entry['minute'] ) ) {
+			// Play goes on, as in gaffr_count_match().
+			$ending = 0;
 		}
 	}
 

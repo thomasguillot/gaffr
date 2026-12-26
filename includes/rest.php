@@ -496,7 +496,7 @@ function gaffr_rest_get_liveblog( $request ) {
 		if ( $entry['deleted'] ) {
 			$deleted[] = $entry['id'];
 		} else {
-			$entries[] = gaffr_rest_editor_entry( $entry );
+			$entries[] = gaffr_rest_editor_entry( $entry, $state['labels'] );
 		}
 	}
 
@@ -519,10 +519,11 @@ function gaffr_rest_get_liveblog( $request ) {
 /**
  * Add what the editor needs to an entry.
  *
- * @param array $entry Entry. See gaffr_prepare_entry().
+ * @param array    $entry  Entry. See gaffr_prepare_entry().
+ * @param string[] $labels Replacement kind labels.
  * @return array
  */
-function gaffr_rest_editor_entry( $entry ) {
+function gaffr_rest_editor_entry( $entry, $labels = array() ) {
 	$entry['content']  = gaffr_kses_entry( $entry['content'] );
 	$entry['label']    = gaffr_get_time_label( $entry );
 	$entry['clock']    = gaffr_get_time_label( $entry, 'clock' );
@@ -530,7 +531,7 @@ function gaffr_rest_editor_entry( $entry ) {
 	$entry['marks']    = gaffr_get_entry_player_events( $entry );
 	$entry['who']      = gaffr_get_entry_who( $entry );
 	$entry['shown']    = gaffr_get_shown_kind( $entry );
-	$entry['short']    = gaffr_get_short_form( $entry );
+	$entry['short']    = gaffr_get_short_form( $entry, $labels );
 	$entry['summary']  = '' === $entry['content'] ? gaffr_describe_players( $entry ) : '';
 	$entry['player']   = gaffr_get_player_label( $entry );
 	$entry['imageUrl'] = $entry['image'] ? (string) wp_get_attachment_image_url( $entry['image'], 'large' ) : '';
@@ -548,7 +549,8 @@ function gaffr_rest_editor_entry( $entry ) {
 function gaffr_rest_saved_entry( $entry, $request ) {
 	$post_id = (int) $request['post'];
 	$content = (string) get_post_field( 'post_content', $post_id );
-	return gaffr_rest_editor_entry( gaffr_add_match_facts( array( $entry ), $post_id, $request['liveblog'], $content )[0] );
+	$labels  = gaffr_get_state( $post_id, $request['liveblog'] )['labels'];
+	return gaffr_rest_editor_entry( gaffr_add_match_facts( array( $entry ), $post_id, $request['liveblog'], $content )[0], $labels );
 }
 
 /**
@@ -599,7 +601,7 @@ function gaffr_rest_entry_data( $request, $current_image = 0 ) {
 function gaffr_rest_get_deleted_entries( $request ) {
 	$entries = gaffr_query_entries( (int) $request['post'], $request['liveblog'], array( 'deleted' => 20 ) );
 	usort( $entries, static fn( $a, $b ) => array( $b['modified'], $b['id'] ) <=> array( $a['modified'], $a['id'] ) );
-	return array_map( 'gaffr_rest_editor_entry', $entries );
+	return array_map( static fn( $entry ) => gaffr_rest_editor_entry( $entry ), $entries );
 }
 
 /**

@@ -445,6 +445,47 @@ function gaffr_get_followed_id( $attributes, $ids ) {
 }
 
 /**
+ * Check whether every reader sees a timeline that follows a live blog.
+ *
+ * WordPress can hide a block, or one around it, everywhere or on some screens.
+ *
+ * Mirrored by useHasTimeline() in src/shared/follow.js.
+ *
+ * @param string $content     Content of the post.
+ * @param string $liveblog_id Live blog ID.
+ * @return bool
+ */
+function gaffr_has_timeline( $content, $liveblog_id ) {
+	if ( str_contains( $content, 'blockVisibility' ) ) {
+		$liveblogs = '';
+		// A timeline follows the first live blog also when that one is hidden.
+		foreach ( gaffr_get_liveblog_ids( $content ) as $id ) {
+			$liveblogs .= get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => $id ), '' );
+		}
+		$content = $liveblogs . gaffr_get_visible_comments( parse_blocks( $content ) );
+	}
+	return null !== gaffr_find_follower( $content, $liveblog_id, 'timeline' );
+}
+
+/**
+ * Write only the comments of the blocks that all readers see.
+ *
+ * @param array[] $blocks Parsed blocks.
+ * @return string
+ */
+function gaffr_get_visible_comments( $blocks ) {
+	$comments = '';
+	foreach ( $blocks as $block ) {
+		$visibility = $block['attrs']['metadata']['blockVisibility'] ?? true;
+		$viewports  = is_array( $visibility ) && isset( $visibility['viewport'] ) ? (array) $visibility['viewport'] : array();
+		if ( null !== $block['blockName'] && false !== $visibility && ! in_array( false, $viewports, true ) ) {
+			$comments .= get_comment_delimited_block_content( $block['blockName'], $block['attrs'], gaffr_get_visible_comments( $block['innerBlocks'] ) );
+		}
+	}
+	return $comments;
+}
+
+/**
  * Get the first scoreboard or timeline in a post that follows a live blog.
  *
  * Mirrored by findFollower() in src/shared/follow.js.

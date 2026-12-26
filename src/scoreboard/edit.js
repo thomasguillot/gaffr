@@ -550,9 +550,10 @@ export default function Edit( {
 						{ getDigits( 'away' ) }
 					</span>
 					<span className="gaffr-scoreboard__status">
-						{ state === 'live' && (
-							<span className="gaffr-scoreboard__dot" />
-						) }
+						{ state === 'live' &&
+							values.status !== __( 'Paused', 'gaffr' ) && (
+								<span className="gaffr-scoreboard__dot" />
+							) }
 						{ getValue( 'status', {
 							label: __( 'Minute or result', 'gaffr' ),
 						} ) }

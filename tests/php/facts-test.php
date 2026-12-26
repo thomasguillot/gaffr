@@ -58,6 +58,39 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Send a request as someone who can edit the post.
+	 *
+	 * @param string $method Method.
+	 * @param string $path   Path after the live blog's own.
+	 * @param array  $params Parameters.
+	 * @return array
+	 */
+	private function ask_as_editor( $method, $path, $params ) {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( $method, '/gaffr/v1/liveblogs/' . $this->post_id . '/' . self::ID . $path );
+		foreach ( $params as $key => $value ) {
+			$request->set_param( $key, $value );
+		}
+		$data = rest_do_request( $request )->get_data();
+		wp_set_current_user( 0 );
+		return $data;
+	}
+
+	/**
+	 * Say that entries were last changed some time ago.
+	 *
+	 * @param int[] $entry_ids Entry IDs.
+	 * @param int   $time      Unix timestamp.
+	 */
+	private function set_modified( $entry_ids, $time ) {
+		global $wpdb;
+		foreach ( $entry_ids as $entry_id ) {
+			$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', $time ) ), array( 'ID' => $entry_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( $entry_id );
+		}
+	}
+
+	/**
 	 * Get text without tags and double spaces.
 	 *
 	 * @param string $html HTML.
@@ -290,10 +323,17 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'Halftime 1–0 Key event', 'Full time 2–0 Key event' ), array( $this->read_labels( $half ), $this->read_labels( $full ) ) );
 		$this->assertStringContainsString( 'Halftime · 1–0', self::read( $this->poll()['keyEvents'] ) );
 
+		$versions = array_column( $this->poll()['entries'], 'version', 'id' );
+		$this->set_modified( array( $half, $full ), time() - 600 );
 		gaffr_save_entry( $this->post_id, self::ID, array( 'team' => 'away' ), $first );
-		$entries = array_column( $this->poll( array( 'since' => time() + 60 ) )['entries'], 'html', 'id' );
-		$this->assertStringContainsString( '0–1', self::read( $entries[ $half ] ) );
-		$this->assertStringContainsString( '1–1', self::read( $entries[ $full ] ) );
+		$entries = array_column( $this->poll( array( 'since' => time() ) )['entries'], null, 'id' );
+		$this->assertStringContainsString( '0–1', self::read( $entries[ $half ]['html'] ) );
+		$this->assertStringContainsString( '1–1', self::read( $entries[ $full ]['html'] ) );
+		$this->assertNotSame( $versions[ $half ], $entries[ $half ]['version'] );
+		$this->assertStringContainsString( 'data-version="' . $entries[ $half ]['version'] . '"', $entries[ $half ]['html'] );
+
+		$editor = array_column( $this->ask_as_editor( 'GET', '', array( 'since' => time() ) )['entries'], 'who', 'id' );
+		$this->assertSame( array( '0–1', '1–1' ), array( $editor[ $half ], $editor[ $full ] ) );
 	}
 
 	/**
@@ -378,6 +418,188 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 		);
 		gaffr_update_score( $this->post_id, self::ID, array( 'status' => 'Injury break' ) );
 		$this->assertSame( array( 'Injury break', 0 ), array( $this->poll()['score']['status'], $this->poll()['score']['until'] ) );
+	}
+
+	/**
+	 * After a correction, only an entry that ends the match has the score, and not one
+	 * after which play went on.
+	 */
+	public function test_corrected_score_in_extra_time() {
+		$this->write_post( self::BOARD . self::LIVEBLOG );
+		$full = $this->publish(
+			array(
+				'kind'   => 'full-time',
+				'minute' => '90',
+			)
+		);
+		gaffr_update_score( $this->post_id, self::ID, array( 'homeScore' => '4' ) );
+		$this->assertStringContainsString( '4–0', $this->read_labels( $full ) );
+		foreach ( array(
+			array( 'kind' => 'kick-off' ),
+			array(
+				'minute'  => '100',
+				'content' => 'On we go.',
+			),
+		) as $play ) {
+			$entry = $this->publish( $play );
+			$this->assertSame( 'Full time Key event', $this->read_labels( $full ) );
+			wp_delete_post( $entry, true );
+		}
+		$this->assertStringContainsString( '4–0', $this->read_labels( $full ) );
+	}
+
+	/**
+	 * Two teams can have players of the same name.
+	 */
+	public function test_second_yellow_card_is_within_a_team() {
+		$this->write_post( self::BOARD . self::LIVEBLOG );
+		foreach ( array( 'home', 'away' ) as $team ) {
+			$last = $this->publish(
+				array(
+					'kind'   => 'yellow-card',
+					'team'   => $team,
+					'player' => 'Marsh',
+				)
+			);
+		}
+		$this->assertStringStartsWith( 'Yellow card', $this->read_labels( $last ) );
+	}
+
+	/**
+	 * The answer to a saved entry has its facts, so that the editor shows them at once.
+	 */
+	public function test_saved_entry_has_its_facts() {
+		$this->write_post( self::BOARD . self::LIVEBLOG );
+		$card = array(
+			'kind'   => 'yellow-card',
+			'team'   => 'home',
+			'player' => 'Marsh',
+		);
+		$this->publish( $card );
+		$this->assertSame( 'second-yellow-card', $this->ask_as_editor( 'POST', '/entries', $card )['shown'] );
+	}
+
+	/**
+	 * Blocks around and on a timeline that WordPress hides.
+	 *
+	 * @return array[]
+	 */
+	public function data_hidden_timelines() {
+		$hide = static fn( $visibility ) => '{"metadata":{"blockVisibility":' . $visibility . '}}';
+		return array(
+			'hidden'                 => array( '<!-- wp:gaffr/timeline ' . $hide( 'false' ) . ' /-->', true ),
+			'hidden on phones'       => array( '<!-- wp:gaffr/timeline ' . $hide( '{"viewport":{"mobile":false}}' ) . ' /-->', true ),
+			'in a hidden group'      => array( '<!-- wp:group ' . $hide( 'false' ) . ' --><!-- wp:gaffr/timeline /--><!-- /wp:group -->', true ),
+			'next to a hidden block' => array( '<!-- wp:group ' . $hide( 'false' ) . ' --><!-- /wp:group --><!-- wp:gaffr/timeline /-->', false ),
+			'shown everywhere'       => array( '<!-- wp:gaffr/timeline ' . $hide( '{"viewport":{"mobile":true}}' ) . ' /-->', false ),
+		);
+	}
+
+	/**
+	 * The live blog keeps its key events when some readers do not see the timeline.
+	 *
+	 * @dataProvider data_hidden_timelines
+	 * @param string $timeline Blocks.
+	 * @param bool   $expected Whether the live blog has the list.
+	 */
+	public function test_hidden_timeline_leaves_the_key_events( $timeline, $expected ) {
+		$this->write_post( self::LIVEBLOG . $timeline );
+		$this->publish( array( 'content' => 'Something' ) );
+		$this->assertSame( $expected, str_contains( do_blocks( self::LIVEBLOG . $timeline ), 'gaffr-liveblog__key-event"' ) );
+	}
+
+	/**
+	 * An entry whose kind is gone with its plugin has its text, and never an empty link.
+	 */
+	public function test_kind_of_a_plugin_that_is_off() {
+		$add = static fn( $kinds ) => $kinds + array(
+			'rugby-kick' => array(
+				'label' => 'Kick',
+				'team'  => true,
+			),
+		);
+		add_filter( 'gaffr_kinds', $add );
+		$this->write_post( self::LIVEBLOG );
+		$this->publish(
+			array(
+				'kind'    => 'rugby-kick',
+				'team'    => 'home',
+				'content' => 'Wide.',
+				'minute'  => '13',
+			)
+		);
+		$this->publish(
+			array(
+				'kind'   => 'rugby-kick',
+				'team'   => 'home',
+				'minute' => '14',
+			)
+		);
+		$this->assertSame( '13′ Kick 14′ Kick', self::read( $this->poll()['keyEvents'] ) );
+		remove_filter( 'gaffr_kinds', $add );
+		$this->assertSame( '13′ Wide. 14′ Update', self::read( $this->poll()['keyEvents'] ) );
+	}
+
+	/**
+	 * Who renames "Update" wants to see the new name.
+	 */
+	public function test_renamed_update_keeps_its_name() {
+		$this->write_post( self::LIVEBLOG );
+		$this->publish(
+			array(
+				'kind'    => 'update',
+				'content' => 'Marsh is down.',
+			)
+		);
+		$this->assertStringEndsWith( ' Marsh is down.', self::read( $this->poll()['keyEvents'] ) );
+		gaffr_update_state( $this->post_id, self::ID, array( 'labels' => array( 'update' => 'Injury' ) ) );
+		$poll = $this->poll();
+		$this->assertStringEndsWith( 'Injury · Marsh is down.', self::read( $poll['keyEvents'] ) );
+		$this->assertStringEndsWith( 'Injury Marsh is down.', self::read( $poll['timeline'] ) );
+	}
+
+	/**
+	 * A pause with an old minute is not live, but halftime in a pause is.
+	 */
+	public function test_paused_scoreboard_is_not_live() {
+		foreach ( array(
+			'Paused'   => '',
+			'Halftime' => 'half-time',
+		) as $status => $kind ) {
+			$this->write_post( self::BOARD . self::LIVEBLOG );
+			gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'paused' ) );
+			$this->publish(
+				array(
+					'minute'  => '45',
+					'kind'    => $kind,
+					'content' => 'A text',
+					'date'    => time() - 600,
+				)
+			);
+			$html = do_blocks( self::BOARD );
+			$this->assertStringContainsString( '__status-text">' . $status . '<', $html );
+			$hidden = 'Paused' === $status ? 1 : 0;
+			$this->assertSame( $hidden, preg_match( '/__dot"[^>]* hidden>/', $html ) );
+			$this->assertSame( $hidden, preg_match( '/__live [^>]* hidden>/', $html ) );
+		}
+	}
+
+	/**
+	 * A scoreboard whose live blog was removed is over, and does not say "Live".
+	 */
+	public function test_scoreboard_without_its_live_blog() {
+		$board = str_replace( '{"', '{"liveblogId":"facts-test-1","', self::BOARD );
+		$this->write_post( $board );
+		$this->publish(
+			array(
+				'minute'  => '80',
+				'content' => 'A text',
+				'date'    => time() - 600,
+			)
+		);
+		$html = do_blocks( $board );
+		$this->assertStringContainsString( '__status-text">Ended<', $html );
+		$this->assertStringContainsString( 'is-ended', $html );
 	}
 
 	/**

@@ -467,7 +467,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		$content = '<!-- wp:gaffr/scoreboard {"homeName":"Reds","awayName":"Blues"} /--><!-- wp:gaffr/liveblog {"liveblogId":"rugby-match-1"} /--><!-- wp:gaffr/timeline /-->'
 			. '<!-- wp:gaffr/lineup {"side":"home","teamName":"Reds","players":[{"name":"Vale","number":"9"},{"name":"Marsh"}],"bench":[{"name":"Finch"}]} /-->'
 			. '<!-- wp:gaffr/lineup {"side":"away","source":"manual","formation":"4-4-2","players":[{"name":"Rook","goals":2,"card":"yellow"}]} /-->'
-			. '<!-- wp:gaffr/standings {"rows":[{"team":"Reds","played":"3","goals":"4:2","points":"7"}]} /-->'
+			. '<!-- wp:gaffr/standings {"rows":[{"team":"Reds","played":"3","for":"4","against":"2","points":"7"}]} /-->'
 			. '<!-- wp:gaffr/timeline {"source":"manual"} --><!-- wp:gaffr/timeline-event {"minute":"3","kind":"goal","side":"home","text":"Vale"} /--><!-- /wp:gaffr/timeline -->';
 		wp_update_post(
 			array(

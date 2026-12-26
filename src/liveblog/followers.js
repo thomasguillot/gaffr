@@ -18,13 +18,17 @@ export const setHTML = ( element, html ) => {
 /**
  * Show whether the match is on.
  *
- * @param {Element} root  Scoreboard.
- * @param {string}  state "scheduled", "live" or "ended".
+ * @param {Element} root     Scoreboard.
+ * @param {string}  state    "scheduled", "live" or "ended".
+ * @param {boolean} isPaused Whether the live blog is paused.
  */
-function updateScoreboardState( root, state ) {
-	const isLive = state === 'live';
+function updateScoreboardState( root, state, isPaused ) {
 	const label = root.querySelector( '.gaffr-scoreboard__live' );
 	const status = root.querySelector( '.gaffr-scoreboard__status-text' );
+	// Halftime in a pause is still live, but "Paused" is not.
+	const isLive =
+		state === 'live' &&
+		! ( isPaused && status.textContent === root.dataset.gaffrLate );
 	root.classList.remove( 'is-scheduled', 'is-live', 'is-ended' );
 	root.classList.add( 'is-' + state );
 	root.querySelector( '.gaffr-scoreboard__dot' ).hidden = ! isLive;
@@ -152,17 +156,18 @@ export const hasTimeline = ( key ) => find( 'timeline', key ).length > 0;
 /**
  * Replace a minute that is no longer true with the status of the live blog.
  *
- * @param {string} key Post ID and live blog ID.
- * @param {number} now Time in milliseconds.
+ * @param {string}  key      Post ID and live blog ID.
+ * @param {number}  now      Time in milliseconds.
+ * @param {boolean} isPaused Whether the live blog is paused.
  */
-export function dropOldMinute( key, now ) {
+export function dropOldMinute( key, now, isPaused ) {
 	for ( const root of find( 'scoreboard', key ) ) {
 		const until = Number( root.dataset.gaffrUntil ?? 0 );
 		if ( until && now >= until * 1000 ) {
 			root.dataset.gaffrUntil = 0;
 			root.querySelector( '.gaffr-scoreboard__status-text' ).textContent =
 				root.dataset.gaffrLate;
-			updateScoreboardState( root, 'live' );
+			updateScoreboardState( root, 'live', isPaused );
 		}
 	}
 }
@@ -192,7 +197,11 @@ export function updateFollowers( liveblog, key, data ) {
 		updateScoreboard( scoreboard, data.score )
 	);
 	scoreboards.forEach( ( scoreboard ) =>
-		updateScoreboardState( scoreboard, data.state )
+		updateScoreboardState(
+			scoreboard,
+			data.state,
+			data.status === 'paused'
+		)
 	);
 	for ( const [ kind, label ] of Object.entries( data.labels ) ) {
 		const selector =

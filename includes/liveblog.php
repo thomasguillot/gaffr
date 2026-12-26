@@ -191,7 +191,7 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 
 	$key_events = '';
 	// A timeline that follows has the same events.
-	$has_timeline = is_array( gaffr_find_follower( $content, $liveblog_id, 'timeline' ) );
+	$has_timeline = gaffr_has_timeline( $content, $liveblog_id );
 	if ( $attributes['showKeyEvents'] ?? ! $has_timeline ) {
 		$key_items  = gaffr_render_key_events( $post_id, $liveblog_id, $options );
 		$heading_id = wp_unique_id( 'gaffr-key-events-' );

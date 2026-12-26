@@ -187,7 +187,7 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	/* translators: 1: home team, 2: home score, 3: away team, 4: away score. */
 	$sentence  = sprintf( __( '%1$s %2$s, %3$s %4$s', 'gaffr' ), $home, '{home}', $away, '{away}' );
 	$has_score = '' !== $score['home'] || '' !== $score['away'];
-	$is_live   = 'live' === $score['state'];
+	$is_live   = 'live' === $score['state'] && esc_html( gaffr_get_statuses()['paused'] ) !== $score['status'];
 	$versus    = gaffr_field( $attributes, 'versus', __( 'v', 'gaffr' ) );
 
 	$middle = $part( ! $has_score, 'span', 'class="gaffr-scoreboard__versus"', esc_html( $versus ) )

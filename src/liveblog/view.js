@@ -459,7 +459,7 @@ function setUp( root ) {
 			errors = Math.min( errors + 1, 5 );
 		} finally {
 			took = ( Date.now() - lastPoll ) / 1000;
-			dropOldMinute( config.key, getNow() );
+			dropOldMinute( config.key, getNow(), status === 'paused' );
 			isPolling = false;
 			schedule();
 		}
@@ -549,7 +549,7 @@ function setUp( root ) {
 		updateTime();
 		// The first answer says what time it is, and this device can be wrong.
 		if ( lastPoll || ! isPublic ) {
-			dropOldMinute( config.key, getNow() );
+			dropOldMinute( config.key, getNow(), status === 'paused' );
 		}
 	}
 

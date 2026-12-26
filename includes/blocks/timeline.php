@@ -19,8 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function gaffr_get_timeline_events( $post_id, $liveblog_id, $content ) {
 	$events = array();
+	$labels = gaffr_get_state( $post_id, $liveblog_id )['labels'];
 	foreach ( gaffr_add_match_facts( gaffr_get_key_entries( $post_id, $liveblog_id ), $post_id, $liveblog_id, $content ) as $entry ) {
-		$short    = gaffr_get_short_form( $entry );
+		$short    = gaffr_get_short_form( $entry, $labels );
 		$events[] = array(
 			'minute' => gaffr_get_time_label( $entry ),
 			'kind'   => $short['kind'],

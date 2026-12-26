@@ -73,9 +73,10 @@ export const getLineupFollowedId = ( attributes, ids ) =>
  * @param {Function} select     The registry's select.
  * @param {string}   liveblogId Live blog ID.
  * @param {string}   name       "scoreboard" or "timeline".
+ * @param {Function} isWanted   Gets a client ID, and returns whether it counts. Optional.
  * @return {string|undefined} Client ID.
  */
-function findFollower( select, liveblogId, name ) {
+function findFollower( select, liveblogId, name, isWanted = () => true ) {
 	const { getBlockAttributes, getBlockCount } = select( blockEditorStore );
 	const ids = getLiveblogIds( select );
 	return getBlocksInPost( select, 'gaffr/' + name ).find( ( clientId ) => {
@@ -85,19 +86,44 @@ function findFollower( select, liveblogId, name ) {
 			name === 'timeline' &&
 			getBlockCount( clientId ) > 0 &&
 			attributes.source !== 'liveblog';
-		return ! isTyped && getFollowedId( attributes, ids ) === liveblogId;
+		return (
+			! isTyped &&
+			getFollowedId( attributes, ids ) === liveblogId &&
+			isWanted( clientId )
+		);
 	} );
 }
 
 /**
- * Whether a timeline in the post shows the key events of a live blog.
+ * Whether neither a block nor one around it is hidden, everywhere or on some screens.
+ *
+ * @param {Function} select   The registry's select.
+ * @param {string}   clientId Client ID of the block.
+ * @return {boolean} Whether all readers see it.
+ */
+function isVisible( select, clientId ) {
+	const { getBlockAttributes, getBlockParents } = select( blockEditorStore );
+	return [ clientId, ...getBlockParents( clientId ) ].every( ( id ) => {
+		const visibility = getBlockAttributes( id )?.metadata?.blockVisibility;
+		return (
+			visibility !== false &&
+			! Object.values( visibility?.viewport ?? {} ).includes( false )
+		);
+	} );
+}
+
+/**
+ * Whether a timeline in the post shows the key events of a live blog to all readers.
  *
  * @param {string} liveblogId Live blog ID.
  * @return {boolean} Whether one does.
  */
 export const useHasTimeline = ( liveblogId ) =>
 	useSelect(
-		( select ) => !! findFollower( select, liveblogId, 'timeline' ),
+		( select ) =>
+			!! findFollower( select, liveblogId, 'timeline', ( clientId ) =>
+				isVisible( select, clientId )
+			),
 		[ liveblogId ]
 	);
 
