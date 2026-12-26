@@ -326,9 +326,18 @@ function gaffr_updates_cache_control( $is_stale ) {
 	 * @param int $seconds Seconds.
 	 */
 	$shared = max( 1, (int) apply_filters( 'gaffr_updates_max_age', 10 ) );
+
+	/**
+	 * Filters how many seconds longer a shared cache may use an answer while the
+	 * site fails. A post that was unpublished just before stays readable as long.
+	 *
+	 * @param int $seconds Seconds.
+	 */
+	$on_error = max( 0, (int) apply_filters( 'gaffr_updates_stale_if_error', 60 ) );
+
 	// Browsers always ask, and mostly get a 304. No stale-while-revalidate, which
 	// they follow too: a reader who returns to the page would see an old answer.
-	return 'public, max-age=0, s-maxage=' . $shared . ', stale-if-error=300';
+	return 'public, max-age=0, s-maxage=' . $shared . ', stale-if-error=' . $on_error;
 }
 
 /**
