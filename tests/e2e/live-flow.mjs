@@ -42,6 +42,8 @@ const setup = () =>
 		}
 		gaffr_update_state( $r['posts'][ $name ], $id, array( 'status' => 'live' ) );
 	}
+	$make( 'goals', $follow( 'scoreboard', array( 'homeName' => 'Home Side', 'awayName' => 'Away Side' ) ) . $block( 'e2e-goals-0001' ) . $follow( 'timeline', array() ) );
+	gaffr_update_state( $r['posts']['goals'], 'e2e-goals-0001', array( 'status' => 'live' ) );
 	$make( 'two', $block( 'e2e-first-0001' ) . $block( 'e2e-second-0001' ) );
 	$make( 'draft', $block( 'e2e-draft-0001' ), array( 'post_status' => 'draft' ) );
 	$make( 'private', $block( 'e2e-private-0001' ), array( 'post_status' => 'private' ) );
@@ -1279,6 +1281,164 @@ await run( async () => {
 		.getByRole( 'textbox', { name: 'Entry text' } )
 		.press( 'Escape' );
 	await editForm.waitFor( { state: 'detached' } );
+
+	console.log( '\nThe score follows the goals' );
+	const goals = await openEditor( authorContext, posts.goals );
+	const watcher = await openReader( urls.goals );
+	await watcher.firstPoll;
+	await settle();
+	await watcher.evaluate( () => {
+		window.announced = [];
+		const announcer = document.querySelector(
+			'.gaffr-liveblog__announcer'
+		);
+		new window.MutationObserver( () => {
+			if ( announcer.textContent ) {
+				window.announced.push( announcer.textContent );
+			}
+		} ).observe( announcer, { childList: true } );
+	} );
+	const readMatch = async () => {
+		// An answer can seem to take 10 seconds on this clock, and the page then
+		// waits up to 100 before it asks again.
+		await nextPoll( watcher, 101 );
+		return watcher.evaluate( () => {
+			const root = document.querySelector( '.wp-block-gaffr-scoreboard' );
+			const text = ( selector ) =>
+				root.querySelector( '.gaffr-scoreboard__' + selector )
+					.textContent;
+			return [
+				...Array.from(
+					root.querySelectorAll( '.gaffr-scoreboard__digits' ),
+					( digits ) => digits.textContent
+				),
+				text( 'status-text' ),
+				text( 'scorers--home' ),
+				text( 'scorers--away' ),
+				Array.from(
+					document.querySelectorAll( '.gaffr-timeline__event' ),
+					( event ) => event.className.split( '--' ).pop()
+				).join(),
+			].join( '|' );
+		} );
+	};
+	const goalBoard = goals.canvas.locator( '.wp-block-gaffr-scoreboard' );
+	const goalForm = goals.canvas.locator( '.gaffr-liveblog__composer' );
+	const goalRow = goals.canvas.locator( '.gaffr-liveblog__entry', {
+		hasText: 'Finch',
+	} );
+	const chooseTeam = ( form, name ) =>
+		form.getByRole( 'button', { name, exact: true } ).click();
+	const checkMatch = async ( label, expected ) => {
+		const shown = await readMatch();
+		check( label, shown === expected, shown );
+	};
+	await goalForm.getByLabel( 'Minute or time' ).fill( '13' );
+	await chooseOption( goals.page, goalForm, 'Change type', 'Goal' );
+	await chooseTeam( goalForm, 'Home Side' );
+	await goalForm.getByLabel( 'Player' ).fill( 'Finch' );
+	await goals.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await goalRow.waitFor();
+	await settle();
+	check(
+		'The scoreboard in the editor follows at once, without a link',
+		/1\s*–\s*0\s*13'.*Finch 13'/s.test( await goalBoard.innerText() )
+	);
+	await checkMatch(
+		'A goal reaches the score, minute, scorers and timeline',
+		'1|0|13′|Finch 13′||home'
+	);
+	const goalMessages = await watcher.evaluate( () => window.announced );
+	check(
+		'The goal and the new score are announced in one message',
+		goalMessages.join( ' | ' ) === 'Home Side 1, Away Side 0. 1 new update',
+		goalMessages.join( ' | ' )
+	);
+	await chooseOption( goals.page, goalRow, 'Options', 'Edit' );
+	const goalEdit = goals.canvas.getByRole( 'group', { name: 'Edit entry' } );
+	await chooseTeam( goalEdit, 'Away Side' );
+	await goalEdit.getByRole( 'button', { name: 'Save' } ).click();
+	await goalEdit.waitFor( { state: 'detached' } );
+	await checkMatch(
+		'Editing the team moves the goal',
+		'0|1|13′||Finch 13′|away'
+	);
+	await chooseOption( goals.page, goalRow, 'Options', 'Delete' );
+	await goalRow.waitFor( { state: 'detached' } );
+	await checkMatch( 'Deleting the goal takes it back', '||Live|||' );
+	await goals.page
+		.locator( '.components-snackbar' )
+		.getByRole( 'button', { name: 'Undo' } )
+		.click();
+	await goalRow.waitFor();
+	await checkMatch( 'Undo brings it back', '0|1|13′||Finch 13′|away' );
+
+	await goalBoard
+		.getByRole( 'textbox', { name: 'Home score', exact: true } )
+		.click();
+	await goals.page.keyboard.press( 'ControlOrMeta+a' );
+	await goals.page.keyboard.type( '4' );
+	await goals.page.keyboard.press( 'ControlOrMeta+Enter' );
+	await goals.page
+		.locator( '.components-snackbar', { hasText: 'Score updated.' } )
+		.waitFor();
+	await checkMatch(
+		'A typed score replaces the counted one, and only that',
+		'4|1|13′||Finch 13′|away'
+	);
+	await goals.page.keyboard.press( 'Alt+F10' );
+	await goals.page.getByRole( 'button', { name: 'Use Live Blog' } ).click();
+	await goals.page
+		.locator( '.components-snackbar', {
+			hasText: 'values of the live blog',
+		} )
+		.waitFor();
+	await checkMatch(
+		'Use Live Blog returns to the count',
+		'0|1|13′||Finch 13′|away'
+	);
+	const readBlocks = () =>
+		goals.page.evaluate( () =>
+			window.wp.data
+				.select( 'core/block-editor' )
+				.getBlocks()
+				.map( ( { name, attributes, innerBlocks } ) =>
+					[
+						name.replace( 'gaffr/', '' ),
+						attributes.awayScore,
+						innerBlocks.length,
+					].join( ':' )
+				)
+				.join()
+		);
+	await goals.page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		dispatch( 'core/block-editor' ).removeBlock(
+			select( 'core/block-editor' ).getBlocksByName(
+				'gaffr/liveblog'
+			)[ 0 ]
+		);
+	} );
+	await settle();
+	const keptBlocks = await readBlocks();
+	await goals.page.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).undo()
+	);
+	await settle();
+	const undoneBlocks = await readBlocks();
+	check(
+		'Without its live blog the blocks keep what they showed, and one undo restores all',
+		keptBlocks === 'scoreboard:1:0,timeline::1' &&
+			undoneBlocks === 'scoreboard::0,liveblog::0,timeline::0',
+		keptBlocks + ' then ' + undoneBlocks
+	);
+	check(
+		'No script errors while the score follows',
+		! goals.page.problems.length,
+		goals.page.problems.join( ' | ' )
+	);
+	await goals.page.close();
+	await watcher.context().close();
 
 	console.log( '\nTwo live blogs and copies' );
 	const second = await openEditor( authorContext, posts.two );

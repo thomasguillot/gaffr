@@ -85,7 +85,7 @@ export default function EntryForm( {
 
 	const changeKind = ( kind ) => {
 		// A goal belongs in the timeline, which shows the key events.
-		const isNew = ! onCancel;
+		const isNew = ! onCancel && teams;
 		const isGoal = kind === 'goal';
 		const pinned =
 			isNew && ( isGoal || value.kind === 'goal' )
