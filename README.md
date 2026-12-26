@@ -25,7 +25,7 @@ npm run lint     # JavaScript, CSS and PHP
 | `includes/` | Storage, REST routes, structured data and the live blog. |
 | `includes/blocks/` | Rendering, one file per block. |
 | `src/<block>/` | Editor code and styles, one folder per block. A block's child block has a folder inside it. |
-| `src/liveblog/view.js` | The only front-end script: keeps open pages up to date, with `followers.js`. |
+| `src/liveblog/view.js` | The only front-end script: keeps open pages up to date, with `followers.js` and `polling.js`. |
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
@@ -89,18 +89,19 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 
 "Editors of the post" means anyone with the `edit_post` capability for it, checked with the usual REST cookie and nonce or an application password.
 
-`/updates` answers with a 404 unless the post is published, has no password and contains the block, itself or in a synced pattern. Errors are sent with `Cache-Control: no-store`. It takes `since`, `time` (`label` or `clock`), `kinds` (0 or 1) and `timeline` (0 or 1, when a timeline on the page follows the live blog), and returns:
+`/updates` answers with a 404 unless the post is published, has no password and contains the block, itself or in a synced pattern. Errors are sent with `Cache-Control: no-store`. It takes `time` (`label` or `clock`), `kinds` (0 or 1), `timeline` (0 or 1, when a timeline on the page follows the live blog) and `since`, a cursor. Without `since` it answers with the last 10 changes. It returns:
 
 ```json
 {
+	"revision": 1798237121,
 	"status": "live",
 	"statusLabel": "Live",
+	"from": 1798236940,
 	"cursor": 1798237118,
 	"updated": 1798237058,
 	"entries": [ { "id": 42, "date": 1798237058, "version": "0c1f5e2a9b", "html": "<li …>" } ],
 	"deleted": [ 41 ],
 	"ids": [ 38, 39, 42 ],
-	"time": 1798237120,
 	"labels": { "goal": "Goal", "…": "…" },
 	"keyEvents": "<li …>",
 	"state": "live",
@@ -109,9 +110,9 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 }
 ```
 
-`entries` and `deleted` hold what changed. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` is null until one is saved. `timeline` is only there when asked for.
+`entries` and `deleted` hold what changed. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` is null until one is saved. `timeline` is only there when asked for.
 
-The page ignores a response with a `time` before its own: that is an older answer from a cache.
+The page ignores a response with a `revision` below its own: that is an older answer from a cache.
 
 The cursor is the time of the last change. A request also repeats the 10 seconds before it, so that an entry saved in the same second, or by a slow request, is not missed. The page skips any entry whose `version` it already has.
 
@@ -119,13 +120,33 @@ A `PUT` with an outdated `version` gets a 409 with the current entry.
 
 ### Caching
 
-- The first request goes out as soon as the page opens, with the cursor that was printed in the page. A page from a cache therefore catches up at once. A page printed after the live blog ended makes no requests.
-- After that a page asks at the interval set in the block, while the status is Live or Paused and the tab is visible. Before the start it asks every 5 minutes, so that a waiting reader sees coverage begin.
-- Requests carry no cookies or nonce, and readers on the same version of the page ask for the same URL, so a CDN can answer most of them. Responses are sent with `Cache-Control: public, max-age=15, s-maxage=15`.
-- The URL also has a `t` parameter that changes once per interval. A cache that ignores `max-age` can hold an answer for one interval at most.
-- A cache that drops the query string would break updates. Exclude `/wp-json/gaffr/` from it.
-- After an error the wait doubles, up to 15 minutes. After a 404 the page stops asking.
-- Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. So does any change to the entries, score or kind labels after the live blog ended. Before that, publishing an entry does not: on a busy page it would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
+Every open page asks for the same URL and gets the latest changes. WordPress keeps that answer until something changes, so it is made once, not once per reader.
+
+- **Revision.** Every change to an entry, the status, the score or the kind labels raises a number kept with the post, in `_gaffr_liveblog__revision`. Two live blogs in a post share it. A page prints the revision it was made from, and ignores an answer with a lower one: that comes from a cache that is behind.
+- **Stored answer.** The answer is stored with its revision in the object cache, or in a transient without one. A poll without news runs no query for entries. The answer is made again when the revision changes, and after a minute in any case, straight from the database. That covers what raises no revision, such as an image's alt text. With an object cache, one request makes the new answer while the others get the previous one. Only this answer and the one with every entry (`since=0`) are stored.
+- **Latest changes.** The answer holds the last 10 changes, and `from` says how far back they go. A page that has missed more asks once more with its cursor. A page from a cache therefore catches up at once.
+- **Headers.** `Cache-Control: public, max-age=0, s-maxage=10, stale-if-error=60` and an `ETag`. Browsers ask every time and get an empty 304 without news. A shared cache keeps an answer for 10 seconds, so an entry arrives within the block's interval plus 10 seconds.
+- **Only the URL counts.** Options are read from the query string. Anything but a plain GET without a body is answered with `no-store`, and so are errors and requests by someone who is logged in. Otherwise anyone could put an answer of their own in a shared cache.
+- **Privacy.** Every request that reaches WordPress checks that the post is public before the stored answer is used. After a post is unpublished, a shared cache can still have the last answer for 10 seconds, or for another 60 while the site fails.
+- **Pace.** Each page picks a pace between 80% and 100% of the interval, so that readers who arrive together do not keep asking together. After an error the wait doubles, up to 15 minutes, and a slow answer makes it longer too. A hidden tab does not ask, and catches up on return. Several live blogs on a page share a timer. Before the start a page asks about every 5 minutes. It stops at Ended and after a 404, and a page printed after the end makes no requests.
+- **Page cache.** Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. So does any change to the entries, score or kind labels after the live blog ended. Before that, publishing an entry does not: on a busy page it would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
+
+A site needs none of this set up. For a busy match, a host can add:
+
+1. A persistent object cache.
+2. A shared cache for `/wp-json/gaffr/` that keeps the query string and the times in `Cache-Control`. Leave the route out of a cache that cannot. In nginx, `fastcgi_cache_use_stale updating` with `fastcgi_cache_background_update on` sends one request for an answer that ran out, instead of several.
+3. A purge, to keep answers longer than 10 seconds:
+
+```php
+add_action( 'gaffr_updates_changed', function ( $post_id, $url ) {
+	my_cdn_purge_prefix( $url );
+}, 10, 2 );
+add_filter( 'gaffr_updates_max_age', function () {
+	return 60;
+} );
+```
+
+`gaffr_updates_changed` runs after every change, and when a post with a live blog is unpublished, gets a password, has its content edited or is deleted for good. It does not run when a synced pattern that holds the block is edited or unpublished. The answer then stays in a shared cache until its time runs out.
 
 ### Why not the Interactivity API
 
@@ -137,7 +158,8 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 | --- | --- |
 | `gaffr_kinds` | The kinds: arrays with a `label` and an `icon` (a name from `gaffr_get_icons()` or SVG markup), keyed by slug. With `optional` set, a kind is only offered once it is renamed or used. |
 | `gaffr_liveblog_interval` | Seconds between requests. 5 or more. |
-| `gaffr_updates_max_age` | How long a response may be cached. |
+| `gaffr_updates_max_age` | How many seconds a shared cache may keep a response. 10 by default. |
+| `gaffr_updates_stale_if_error` | How many seconds longer it may use one while the site fails. 60 by default. |
 | `gaffr_liveblog_is_public` | Whether everyone may read a live blog. |
 | `gaffr_liveblog_schema` | The structured data. Return an empty array for none. |
 
@@ -147,6 +169,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 | `gaffr_entry_deleted` | An entry is deleted. |
 | `gaffr_liveblog_status_changed` | The status changes. |
 | `gaffr_score_saved` | The score for scoreboards that follow a live blog is saved. |
+| `gaffr_updates_changed` | The responses to readers have changed. Gets the post ID and the start of their URLs. |
 
 ```php
 add_filter( 'gaffr_kinds', function ( $kinds ) {
