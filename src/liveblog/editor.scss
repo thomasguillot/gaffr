@@ -43,6 +43,7 @@
 
 		&:has(input:focus, [contenteditable]:focus) {
 			@include wp.outset-ring__focus;
+			box-shadow: 0 0 0 4px #fff;
 		}
 	}
 
@@ -110,9 +111,28 @@
 	.gaffr-liveblog__options {
 		grid-column: 3;
 		grid-row: 1 / span 2;
+	}
 
-		.components-button:not(:hover, :focus) {
-			color: inherit;
+	.gaffr-liveblog__options .components-button.components-button,
+	> .components-button.components-button {
+		background: none;
+		color: inherit;
+
+		&:hover,
+		&.is-opened {
+			background: color-mix(in oklab, currentcolor 12%, transparent);
 		}
+
+		&:focus-visible {
+			outline-color: currentcolor;
+		}
+	}
+
+	> .components-button.components-button {
+		border-color: currentcolor;
+	}
+
+	> .components-spinner {
+		color: inherit;
 	}
 }

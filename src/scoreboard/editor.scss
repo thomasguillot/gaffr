@@ -7,16 +7,31 @@
 		outline: none;
 	}
 
+	[contenteditable]:has(> [data-rich-text-placeholder]) {
+		color: inherit;
+	}
+
+	[data-rich-text-placeholder]::after,
+	.gaffr-scoreboard__placeholder,
+	.gaffr-scoreboard__crest--empty {
+		color: color-mix(in oklab, currentcolor 95%, transparent);
+		color: oklab(from currentcolor l a b / clamp(0.75 * alpha, (0.39 + 0.6 * l) * alpha, 0.95 * alpha));
+		opacity: 1;
+	}
+
 	.gaffr-scoreboard__crest-button.components-button {
+		background: none;
 		block-size: auto;
 		border-radius: 2px;
+		color: inherit;
 		display: block;
 		font: inherit;
 		line-height: 0;
 		padding: 0;
 
+		&:focus-visible,
 		&.is-active {
-			outline: 1px solid var(--wp-admin-theme-color);
+			outline: 2px solid currentcolor;
 			outline-offset: 6px;
 		}
 	}
@@ -27,17 +42,12 @@
 		border-radius: 2px;
 		display: flex;
 		justify-content: center;
-		opacity: 0.62;
 
 		svg {
 			block-size: 2.5em;
 			fill: currentcolor;
 			inline-size: 2.5em;
 		}
-	}
-
-	.gaffr-scoreboard__placeholder {
-		opacity: 0.62;
 	}
 
 	> .components-notice {
