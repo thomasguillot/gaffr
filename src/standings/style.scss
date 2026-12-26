@@ -189,3 +189,24 @@
 		}
 	}
 }
+
+@container (width < 320px) {
+
+	.wp-block-gaffr-standings {
+
+		.gaffr-standings__crest {
+			display: none;
+		}
+
+		.gaffr-standings__position {
+			inline-size: 2.25rem;
+			max-inline-size: 2.25rem;
+			min-inline-size: 2.25rem;
+		}
+
+		.gaffr-standings__team {
+			inset-inline-start: 2.25rem;
+			min-inline-size: 5em;
+		}
+	}
+}
