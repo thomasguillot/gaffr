@@ -220,7 +220,8 @@ function gaffr_rest_can_read( $request ) {
  */
 function gaffr_rest_can_edit( $request ) {
 	$post = get_post( (int) $request['post'] );
-	if ( $post && ! in_array( $post->post_type, array( 'gaffr_entry', 'revision', 'attachment' ), true ) && current_user_can( 'edit_post', $post->ID ) ) {
+	// Routes match without regard to case, and an ID in capitals is not a live blog's.
+	if ( $post && gaffr_is_liveblog_id( $request['liveblog'] ) && ! in_array( $post->post_type, array( 'gaffr_entry', 'revision', 'attachment' ), true ) && current_user_can( 'edit_post', $post->ID ) ) {
 		return true;
 	}
 	return new WP_Error( 'gaffr_forbidden', __( 'You are not allowed to edit this live blog.', 'gaffr' ), array( 'status' => rest_authorization_required_code() ) );

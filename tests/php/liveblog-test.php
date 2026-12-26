@@ -499,6 +499,16 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress matches routes without regard to case, but an ID in capitals is refused.
+	 */
+	public function test_uppercase_id_is_refused() {
+		wp_set_current_user( $this->author );
+		$request = new WP_REST_Request( 'POST', '/gaffr/v1/liveblogs/' . $this->post_id . '/' . strtoupper( self::ID ) . '/entries' );
+		$request->set_param( 'content', 'Hello' );
+		$this->assertSame( 403, rest_do_request( $request )->get_status() );
+	}
+
+	/**
 	 * Entries that were stored by other means, such as an import, reach the editor clean.
 	 */
 	public function test_editor_route_sanitizes() {
