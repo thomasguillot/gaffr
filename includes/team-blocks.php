@@ -209,7 +209,7 @@ function gaffr_render_player_card( $attributes ) {
 		'<div %1$s>%2$s<div class="gaffr-player-card__body"><p class="gaffr-player-card__heading">%3$s%4$s</p>%5$s%6$s</div></div>',
 		get_block_wrapper_attributes(),
 		gaffr_image( $attributes['photo'], 'gaffr-player-card__photo', 'medium_large' ),
-		/* translators: %s: shirt number. */
+		/* translators: read before a player's shirt number. */
 		'' === $number ? '' : sprintf( '<span class="gaffr-player-card__number"><span class="gaffr-visually-hidden">%s </span>', esc_html__( 'Number', 'gaffr' ) ) . esc_html( $number ) . '</span> ',
 		gaffr_element( 'span', 'gaffr-player-card__name', $name ),
 		gaffr_element( 'p', 'gaffr-player-card__position', implode( ' · ', array_filter( array( gaffr_field( $attributes, 'position' ), gaffr_field( $attributes, 'team' ) ) ) ) ),
