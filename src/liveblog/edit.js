@@ -38,7 +38,7 @@ import {
 import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import ChoiceMenu from '../shared/choice-menu';
-import { useTeams } from '../shared/follow';
+import { useLineups, useTeams } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
 import { KindChip, getKindLabel } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
@@ -342,6 +342,7 @@ function LiveBlog( {
 	const isUnknown = ! hasLoaded.current;
 	const visibility = useVisibilityMessage( liveblogId );
 	const teams = useTeams( liveblogId );
+	const lineups = useLineups( liveblogId );
 	const { createNotice } = useDispatch( noticesStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
@@ -744,6 +745,7 @@ function LiveBlog( {
 						isBusy={ isPublishing }
 						labels={ labels }
 						teams={ teams }
+						lineups={ lineups }
 						contentRef={ contentRef }
 					/>
 				</div>
@@ -770,6 +772,7 @@ function LiveBlog( {
 								entry={ entry }
 								labels={ labels }
 								teams={ teams }
+								lineups={ lineups }
 								showKinds={ showKinds }
 								timeFormat={ timeFormat }
 								onEdit={ () =>

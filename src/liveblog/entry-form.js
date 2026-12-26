@@ -13,7 +13,7 @@ import {
 } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useRef } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import {
 	image as imageIcon,
 	starEmpty,
@@ -28,6 +28,46 @@ import { TypeDropdown } from '../shared/type-menu';
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
 
 /**
+ * Get the players to suggest: those of the team, and for a goal the others as
+ * scorers of an own goal.
+ *
+ * @param {Object}   entry      Entry.
+ * @param {string}   entry.kind Kind slug.
+ * @param {string}   entry.team "home", "away" or an empty string.
+ * @param {?Object}  teams      Names for home and away.
+ * @param {Object[]} lineups    Lineups in the post: side and names.
+ * @return {Object[]} What to fill in, and a label when that is not enough.
+ */
+function getSuggestions( { kind, team }, teams, lineups ) {
+	const getNames = ( isSide ) => [
+		...new Set(
+			lineups
+				.filter( ( { side } ) => side && isSide( side ) )
+				.flatMap( ( { names } ) => names )
+				.filter( Boolean )
+		),
+	];
+	if ( ! team ) {
+		return [];
+	}
+	const abbreviation = _x( 'OG', 'own goal, abbreviated', 'gaffr' );
+	const others = kind === 'goal' ? getNames( ( side ) => side !== team ) : [];
+	return [
+		...getNames( ( side ) => side === team ).map( ( value ) => ( {
+			value,
+		} ) ),
+		...others.map( ( name ) => ( {
+			value: name + ' (' + abbreviation.toLowerCase() + ')',
+			label: sprintf(
+				/* translators: %s: team name. */
+				__( 'Own goal by %s', 'gaffr' ),
+				teams?.[ team === 'home' ? 'away' : 'home' ] ?? ''
+			),
+		} ) ),
+	];
+}
+
+/**
  * The fields of an entry, for the composer and for editing in place.
  *
  * @param {Object}   props
@@ -40,6 +80,7 @@ const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
  * @param {boolean}  props.isBusy      Whether a request is running.
  * @param {Object}   props.labels      Replacement kind labels.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
+ * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
  * @param {Object}   props.contentRef  Ref for the text field.
  */
 export default function EntryForm( {
@@ -52,6 +93,7 @@ export default function EntryForm( {
 	isBusy,
 	labels,
 	teams,
+	lineups,
 	contentRef,
 } ) {
 	const id = useInstanceId( EntryForm, 'gaffr-entry-form' );
@@ -202,9 +244,22 @@ export default function EntryForm( {
 							hideLabelFromVision
 							placeholder={ __( 'Player', 'gaffr' ) }
 							maxLength={ 80 }
+							list={ id + '-players' }
+							autoComplete="off"
 							value={ value.player }
 							onChange={ ( player ) => onChange( { player } ) }
 						/>
+						<datalist id={ id + '-players' }>
+							{ getSuggestions( value, teams, lineups ).map(
+								( player ) => (
+									<option
+										key={ player.value }
+										value={ player.value }
+										label={ player.label }
+									/>
+								)
+							) }
+						</datalist>
 					</>
 				) }
 				<MediaUploadCheck>

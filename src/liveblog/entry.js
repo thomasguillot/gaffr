@@ -19,6 +19,7 @@ import {
 
 import EntryForm from './entry-form';
 import { KindChip } from '../shared/kinds';
+import { getPlayerProblem } from '../shared/lineups';
 
 const FIELDS = [
 	'minute',
@@ -36,12 +37,50 @@ const pick = ( entry ) =>
 	Object.fromEntries( FIELDS.map( ( field ) => [ field, entry[ field ] ] ) );
 
 /**
+ * Say why something in an entry is not shown elsewhere in the post.
+ *
+ * @param {Object}   entry   Entry.
+ * @param {?Object}  teams   Names for home and away, if known.
+ * @param {Object[]} lineups Lineups in the post.
+ * @return {string|undefined} Hint.
+ */
+function getHint( entry, teams, lineups ) {
+	if ( teams && entry.kind === 'goal' && ! entry.team ) {
+		return __(
+			'Not in the score. Edit the entry to choose a team.',
+			'gaffr'
+		);
+	}
+	const hints = {
+		team: __(
+			'Not in the lineup. Edit the entry to choose a team.',
+			'gaffr'
+		),
+		nobody: __(
+			'Not in the lineup, which has no player with this name.',
+			'gaffr'
+		),
+		several: __(
+			'Not in the lineup. This name fits more than one player.',
+			'gaffr'
+		),
+	};
+	return hints[
+		getPlayerProblem(
+			entry,
+			lineups.filter( ( { isFollowing } ) => isFollowing )
+		)
+	];
+}
+
+/**
  * An entry in the editor's feed.
  *
  * @param {Object}   props
  * @param {Object}   props.entry      Entry.
  * @param {Object}   props.labels     Replacement kind labels.
  * @param {?Object}  props.teams      Names for home and away, if known.
+ * @param {Object[]} props.lineups    Lineups in the post.
  * @param {boolean}  props.showKinds  Whether to show the chip.
  * @param {string}   props.timeFormat "label" or "clock".
  * @param {Function} props.onEdit     Called when editing starts.
@@ -52,6 +91,7 @@ export default function Entry( {
 	entry,
 	labels,
 	teams,
+	lineups,
 	showKinds,
 	timeFormat,
 	onEdit,
@@ -168,12 +208,14 @@ export default function Entry( {
 					isBusy={ isBusy }
 					labels={ labels }
 					teams={ teams }
+					lineups={ lineups }
 					contentRef={ contentRef }
 				/>
 			</li>
 		);
 	}
 
+	const hint = getHint( entry, teams, lineups );
 	const time =
 		timeFormat === 'clock' || ! entry.minute ? entry.clock : entry.minute;
 
@@ -212,14 +254,7 @@ export default function Entry( {
 				{ ! entry.content && entry.player && (
 					<div className="gaffr-liveblog__text">{ entry.player }</div>
 				) }
-				{ teams && entry.kind === 'goal' && ! entry.team && (
-					<div className="gaffr-liveblog__hint">
-						{ __(
-							'Not in the score. Edit the entry to choose a team.',
-							'gaffr'
-						) }
-					</div>
-				) }
+				{ hint && <div className="gaffr-liveblog__hint">{ hint }</div> }
 				{ entry.imageUrl && (
 					<img
 						className="gaffr-liveblog__image"
