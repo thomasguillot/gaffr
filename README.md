@@ -175,7 +175,7 @@ For everything inside a block, set custom properties. The plugin reads these and
 
 | Variable | Default | Used for |
 | --- | --- | --- |
-| `--gaffr-accent` | Preset `accent`, `accent-1`, `primary`, then the text color | Home bars. Also pinned entries and the player number, but only when set: their default is the text color. |
+| `--gaffr-accent` | Preset `accent`, `accent-1`, `primary`, then the text color | Home bars and the edge of pinned entries. Also the star of pinned entries and the player number, but only when set: their default is the text color. |
 | `--gaffr-ink` | The text color | Text. |
 | `--gaffr-muted` | Text color at 88% | Secondary text. |
 | `--gaffr-surface` | Text color at 5% | Panels, chips, the pitch, highlighted rows. |
@@ -231,10 +231,10 @@ Every wrapper is an inline-size container, so the lineup, timeline and player ca
 
 Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light and dark, and on all blocks in the editor. Tested by keyboard in the editor and for the live updates. Not tested with a screen reader.
 
-- New entries are announced with one polite message, such as "3 new updates".
+- New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates".
 - Kinds, results and table zones have a label, letter or pattern as well as a color.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
-- The standings are not sortable for readers. On narrow screens the numbers scroll sideways, also with the keyboard, while the position and team stay in view.
+- The standings are not sortable for readers. On narrow screens the numbers scroll sideways, also with the keyboard, while the position and team stay in view. In blocks narrower than 320 pixels the crests are left out, to make room for the numbers.
 
 ## Releasing
 
@@ -243,12 +243,14 @@ Pushing `main` never releases anything. It only runs CI.
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | Pull requests, pushes to `main`, and every run of `release.yml` | Lints, builds, and runs the JavaScript and PHP tests, the latter on a single site and on multisite. Publishes nothing. |
-| `release.yml` | Pushes to `release` and `alpha`, or by hand | Runs `ci.yml`, then publishes a GitHub release if it passes: stable from `release`, a pre-release from `alpha`. Run by hand on any other branch, it publishes nothing. |
-| `release-wporg.yml` | After a stable release, or by hand | Deploys to WordPress.org. Only after a release when the repository variable `WP_ORG_DEPLOY` is `true`, and never without the `WP_ORG_USERNAME` and `WP_ORG_PASSWORD` secrets. |
+| `release.yml` | Pushes to `release` and `alpha`, or by hand | Runs `ci.yml`, then publishes a GitHub release if it passes: stable from `release`, a pre-release from `alpha`. From `release`, it then deploys to WordPress.org and merges `release` into `main`. Run by hand on any other branch, it publishes nothing. |
+| `release-wporg.yml` | Every successful run of `release.yml` on `release`, or by hand | Deploys the latest stable version to WordPress.org, unless it is there already. From `release.yml` only when the repository variable `WP_ORG_DEPLOY` is `true`, and by hand as a dry run by default. Never without the `WP_ORG_USERNAME` and `WP_ORG_PASSWORD` secrets. |
 
 So the first release happens when someone creates the `release` branch and pushes it. Do not push all branches at once if a local `release` or `alpha` branch exists.
 
-[semantic-release](https://semantic-release.gitbook.io/) picks the version from the [Conventional Commits](https://www.conventionalcommits.org/) since the last tag, writes it into the plugin files, creates or updates `CHANGELOG.md` and the changelog in `readme.txt`, tags the commit, attaches the zip to the release and merges `release` back into `main`. Do not write `CHANGELOG.md` by hand.
+[semantic-release](https://semantic-release.gitbook.io/) picks the version from the [Conventional Commits](https://www.conventionalcommits.org/) since the last tag, writes it into the plugin files, creates or updates `CHANGELOG.md` and the changelog in `readme.txt`, tags the commit and attaches the zip to the release. Commits scoped `demo` do not ship with the plugin, so they release nothing and stay out of the changelog in `readme.txt`. Do not write `CHANGELOG.md` by hand.
+
+If a release fails, re-run the workflow: the deploy and the merge into `main` run after every successful run on `release`. If the tag was pushed but the GitHub release is missing, the re-run does not create it, so create it by hand and attach the zip.
 
 ## License
 
