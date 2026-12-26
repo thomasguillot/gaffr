@@ -711,7 +711,10 @@ try {
 	};
 	await type( 'Home score', '1' );
 	await type( 'Status', "13'" );
-	await scoreboard.getByRole( 'button', { name: 'Add Home Scorer' } ).click();
+	await scoreboard.getByRole( 'textbox', { name: 'Home scorers' } ).click();
+	await board.page.keyboard.press( 'ControlOrMeta+a' );
+	await board.page.keyboard.press( 'ArrowRight' );
+	await board.page.keyboard.press( 'Enter' );
 	await board.page.keyboard.type( "Scorer 13'" );
 	await nextPoll( fan );
 	check(
@@ -733,7 +736,9 @@ try {
 		} ).observe( announcer, { childList: true } );
 	} );
 	await scoreboard.getByRole( 'button', { name: 'Update Score' } ).click();
-	await scoreboard.getByText( 'go live from here' ).waitFor();
+	await board.page
+		.locator( '.components-snackbar', { hasText: 'Score updated.' } )
+		.waitFor();
 	save( posts.match, 'e2e-match-0001', {
 		content: 'Pinned for the timeline',
 		kind: 'goal',
@@ -833,29 +838,20 @@ try {
 		scoreSaves === 0,
 		scoreSaves + ' requests'
 	);
-	const addScorer = lateBoard.getByRole( 'button', {
-		name: 'Add Home Scorer',
-	} );
-	const reason = await addScorer.evaluate(
+	const lateScorers = lateField( 'Home scorers' );
+	const reason = await lateScorers.evaluate(
 		( el ) =>
 			el.ownerDocument.getElementById(
 				el.getAttribute( 'aria-describedby' )
 			)?.textContent ?? ''
 	);
-	const hasNoScorerFields =
-		( await lateBoard
-			.getByRole( 'textbox', { name: 'Scorer 1', exact: true } )
-			.count() ) === 0;
-	await addScorer.click( { force: true } );
-	await settle();
+	await lateScorers.click();
+	await late.page.keyboard.type( 'Too early' );
 	check(
 		'Scorers cannot be edited before the score has loaded, and the block says why',
-		( await addScorer.getAttribute( 'aria-disabled' ) ) === 'true' &&
+		( await lateScorers.getAttribute( 'aria-readonly' ) ) === 'true' &&
 			reason.includes( 'once the score has loaded' ) &&
-			hasNoScorerFields &&
-			( await lateBoard
-				.locator( '.gaffr-scoreboard__scorers--home li' )
-				.count() ) === 1,
+			( await lateScorers.innerText() ) === "Early 1'",
 		reason
 	);
 	showScore();
@@ -863,13 +859,13 @@ try {
 		.locator( '.gaffr-scoreboard__digits', { hasText: '1' } )
 		.waitFor();
 	await lateBoard.getByRole( 'button', { name: 'Update Score' } ).click();
-	await lateBoard.getByText( 'go live from here' ).waitFor();
+	await late.page
+		.locator( '.components-snackbar', { hasText: 'Score updated.' } )
+		.waitFor();
 	check(
 		'Scorers can be edited once the score has loaded',
-		( await addScorer.getAttribute( 'aria-disabled' ) ) !== 'true' &&
-			( await lateBoard
-				.getByRole( 'textbox', { name: 'Scorer 2', exact: true } )
-				.count() ) === 1
+		( await lateScorers.getAttribute( 'contenteditable' ) ) === 'true' &&
+			( await lateScorers.innerText() ).includes( 'Scorer 13' )
 	);
 	const merged = returns(
 		'$r = gaffr_get_score( ' + posts.match + ', "e2e-match-0001" );'

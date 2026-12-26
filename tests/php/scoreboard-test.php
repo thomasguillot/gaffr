@@ -1,0 +1,66 @@
+<?php
+/**
+ * Tests the scoreboard.
+ *
+ * @package gaffr
+ */
+
+/**
+ * Parts of the scoreboard that can be turned off.
+ */
+class Gaffr_Scoreboard_Test extends WP_UnitTestCase {
+
+	const PARTS = array(
+		'homeName'    => 'Hosts',
+		'competition' => 'Coast Cup',
+		'venue'       => 'Harbor Park',
+		'homeScorers' => array( array( 'text' => 'Pellwick 13' ) ),
+	);
+
+	const OFF = array(
+		'showCompetition' => false,
+		'showScorers'     => false,
+		'showVenue'       => false,
+	);
+
+	/**
+	 * Render a scoreboard.
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string
+	 */
+	private function render( $attributes ) {
+		return do_blocks( get_comment_delimited_block_content( 'gaffr/scoreboard', $attributes, '' ) );
+	}
+
+	/**
+	 * Parts show unless they are turned off, and what was entered in them stays off the page.
+	 */
+	public function test_parts_can_be_turned_off() {
+		$shown  = $this->render( self::PARTS );
+		$hidden = $this->render( self::PARTS + self::OFF );
+		foreach ( array( 'Coast Cup', 'Harbor Park', 'Pellwick 13' ) as $text ) {
+			$this->assertStringContainsString( $text, $shown );
+			$this->assertStringNotContainsString( $text, $hidden );
+		}
+		$this->assertStringContainsString( 'Hosts', $hidden );
+	}
+
+	/**
+	 * A scoreboard with nothing left to show prints nothing.
+	 */
+	public function test_only_hidden_parts_print_nothing() {
+		$this->assertSame( '', $this->render( array_diff_key( self::PARTS, array( 'homeName' => '' ) ) + self::OFF ) );
+	}
+
+	/**
+	 * A linked scoreboard keeps the elements that the script on the page fills in, out of sight.
+	 */
+	public function test_linked_scorers_stay_hidden() {
+		$post_id = self::factory()->post->create( array( 'post_content' => '<!-- wp:gaffr/liveblog {"liveblogId":"test-liveblog-1"} /-->' ) );
+		$this->go_to( get_permalink( $post_id ) );
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$html            = $this->render( self::PARTS + self::OFF + array( 'liveblogId' => 'test-liveblog-1' ) );
+		$this->assertStringContainsString( '<div hidden><div class="gaffr-scoreboard__details"', $html );
+	}
+}

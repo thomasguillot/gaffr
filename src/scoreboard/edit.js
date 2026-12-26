@@ -1,26 +1,43 @@
-import {
-	InspectorControls,
-	RichText,
-	useBlockProps,
-} from '@wordpress/block-editor';
 import apiFetch from '@wordpress/api-fetch';
 import {
+	BlockControls,
+	MediaUpload,
+	MediaUploadCheck,
+	RichText,
+	Warning,
+	store as blockEditorStore,
+	useBlockProps,
+} from '@wordpress/block-editor';
+import {
 	Button,
+	Icon,
+	MenuGroup,
+	MenuItemsChoice,
 	Notice,
-	PanelBody,
-	SelectControl,
 	TextControl,
+	ToggleControl,
+	ToolbarButton,
+	ToolbarDropdownMenu,
+	ToolbarGroup,
+	Tooltip,
 } from '@wordpress/components';
-import { useInstanceId } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
-import { __, sprintf } from '@wordpress/i18n';
-import { isKeyboardEvent } from '@wordpress/keycodes';
+import { useInstanceId, useMergeRefs } from '@wordpress/compose';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useRef } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+import { image as imageIcon } from '@wordpress/icons';
+import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
 
+import { fromLines, toLines } from './scorers';
 import useLinkedScore from './use-linked-score';
-import { ImageField, Rows, Text } from '../shared/fields';
-import LiveblogSelect, { useLiveblogIds } from '../shared/liveblog-select';
+import { toImage } from '../shared/image';
+import ImageToolbar from '../shared/image-toolbar';
+import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
+import { Text } from '../shared/text';
+import useActiveCell from '../shared/use-active-cell';
 import useTabWithin from '../shared/use-tab-within';
 
 const STATES = {
@@ -38,13 +55,142 @@ const getScore = ( {
 	awayScorers,
 } ) => ( { homeScore, awayScore, status, homeScorers, awayScorers } );
 
+function StateMenu( { value, onChange } ) {
+	const states = {
+		scheduled: __( 'Not started', 'gaffr' ),
+		live: __( 'Live', 'gaffr' ),
+		ended: __( 'Ended', 'gaffr' ),
+	};
+	return (
+		<BlockControls group="block">
+			<ToolbarDropdownMenu
+				icon={ null }
+				text={ states[ value ] }
+				label={ __( 'Change state', 'gaffr' ) }
+			>
+				{ ( { onClose } ) => (
+					<MenuGroup>
+						<MenuItemsChoice
+							choices={ Object.entries( states ).map(
+								( [ state, label ] ) => ( {
+									value: state,
+									label,
+								} )
+							) }
+							value={ value }
+							onSelect={ ( state ) => {
+								onClose();
+								onChange( state );
+							} }
+						/>
+					</MenuGroup>
+				) }
+			</ToolbarDropdownMenu>
+		</BlockControls>
+	);
+}
+
+function Crest( { value, onChange, onActivate, isActive, labels } ) {
+	const hasImage = !! value?.url;
+	const buttonRef = useRef();
+	const content = hasImage ? (
+		<img className="gaffr-scoreboard__crest" src={ value.url } alt="" />
+	) : (
+		<span className="gaffr-scoreboard__crest gaffr-scoreboard__crest--empty">
+			<Icon icon={ imageIcon } />
+		</span>
+	);
+	const getButton = ( open ) => (
+		<Button
+			ref={ buttonRef }
+			className={
+				'gaffr-scoreboard__crest-button' +
+				( isActive ? ' is-active' : '' )
+			}
+			label={ hasImage ? labels.crest : labels.addCrest }
+			showTooltip={ ! hasImage }
+			onFocus={ onActivate }
+			onClick={ hasImage ? onActivate : open }
+		>
+			{ content }
+		</Button>
+	);
+	return (
+		<MediaUploadCheck fallback={ hasImage ? getButton() : content }>
+			<MediaUpload
+				allowedTypes={ [ 'image' ] }
+				value={ value?.id }
+				onSelect={ ( media ) => {
+					const image = toImage( media );
+					if ( image ) {
+						onChange( image );
+					}
+				} }
+				onClose={ () => buttonRef.current?.focus() }
+				render={ ( { open } ) => getButton( open ) }
+			/>
+		</MediaUploadCheck>
+	);
+}
+
+function Scorers( { side, label, value, onChange, isWaiting } ) {
+	const id = useInstanceId( Scorers, 'gaffr-scorers' );
+	const className =
+		'gaffr-scoreboard__scorers gaffr-scoreboard__scorers--' + side;
+	const placeholder = __( 'Scorers', 'gaffr' );
+	const html = toLines( value );
+
+	if ( isWaiting ) {
+		const reason = __(
+			'You can edit the scorers once the score has loaded.',
+			'gaffr'
+		);
+		return (
+			<div className={ className }>
+				<Tooltip text={ reason }>
+					<div
+						role="textbox"
+						tabIndex={ 0 }
+						aria-readonly="true"
+						aria-multiline="true"
+						aria-label={ label }
+						aria-describedby={ id }
+						className={
+							html ? undefined : 'gaffr-scoreboard__placeholder'
+						}
+						dangerouslySetInnerHTML={ {
+							__html: html || placeholder,
+						} }
+					/>
+				</Tooltip>
+				<span id={ id } hidden>
+					{ reason }
+				</span>
+			</div>
+		);
+	}
+	return (
+		<RichText
+			identifier={ id }
+			tagName="div"
+			className={ className }
+			allowedFormats={ [] }
+			withoutInteractiveFormatting
+			aria-label={ label }
+			placeholder={ placeholder }
+			value={ html }
+			onChange={ ( lines ) => onChange( fromLines( lines ) ) }
+		/>
+	);
+}
+
 export default function Edit( {
 	attributes,
 	setAttributes,
 	isSelected,
 	context,
 } ) {
-	const { liveblogId } = attributes;
+	const { liveblogId, showCompetition, showScorers, showVenue } = attributes;
 	const { postId } = context;
 	const ids = useLiveblogIds();
 	const isLinked = !! ( postId && liveblogId );
@@ -54,16 +200,23 @@ export default function Edit( {
 		getScore( attributes )
 	);
 	const values = isLinked ? linked.score : attributes;
-	const { homeScore, awayScore, status, homeScorers, awayScorers } = values;
+	const { homeScore, awayScore } = values;
 	const state = isLinked ? STATES[ linked.status ] : attributes.state;
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
 	const setValue = ( key ) => ( value ) =>
 		( isLinked ? linked.change : setAttributes )( { [ key ]: value } );
 	const { createNotice } = useDispatch( noticesStore );
 	const hasScore = homeScore !== '' || awayScore !== '';
-	const waitingId = useInstanceId( Edit, 'gaffr-scoreboard-waiting' );
-	// A change to one scorer sends the whole list, so it has to be the saved one.
-	const isWaiting = isLinked && ! linked.isLoaded;
+	const { activeCell, setActiveCell } = useActiveCell( isSelected );
+	const isPreview = useSelect(
+		( select ) => !! select( blockEditorStore ).getSettings().isPreviewMode,
+		[]
+	);
+	const blockRef = useRef();
+	const blockProps = useBlockProps( {
+		ref: useMergeRefs( [ useTabWithin(), blockRef ] ),
+		className: 'is-' + state,
+	} );
 
 	const setLiveblog = async ( id ) => {
 		if ( ! id ) {
@@ -91,43 +244,58 @@ export default function Edit( {
 		}
 	};
 
+	const save = async () => {
+		if ( await linked.save() ) {
+			createNotice( 'info', __( 'Score updated.', 'gaffr' ), {
+				type: 'snackbar',
+			} );
+		}
+	};
+
 	const onKeyDown = ( event ) => {
 		if ( isLinked && isKeyboardEvent.primary( event, 'Enter' ) ) {
 			event.preventDefault();
 			event.stopPropagation();
-			linked.save();
+			save();
 		}
 	};
+
+	const isMissing = isLinked && ! ids.includes( liveblogId );
 
 	const sides = {
 		home: {
 			name: __( 'Home team', 'gaffr' ),
 			crest: __( 'Home crest', 'gaffr' ),
+			addCrest: __( 'Add home crest', 'gaffr' ),
 			score: __( 'Home score', 'gaffr' ),
-			scorers: __( 'Add Home Scorer', 'gaffr' ),
+			scorers: __( 'Home scorers', 'gaffr' ),
 		},
 		away: {
 			name: __( 'Away team', 'gaffr' ),
 			crest: __( 'Away crest', 'gaffr' ),
+			addCrest: __( 'Add away crest', 'gaffr' ),
 			score: __( 'Away score', 'gaffr' ),
-			scorers: __( 'Add Away Scorer', 'gaffr' ),
+			scorers: __( 'Away scorers', 'gaffr' ),
 		},
 	};
 
-	const side = ( key ) => (
+	const getSide = ( key ) => (
 		<div
 			className={
 				'gaffr-scoreboard__side gaffr-scoreboard__side--' + key
 			}
 		>
-			<ImageField
-				className="gaffr-scoreboard__crest"
-				label={ sides[ key ].crest }
-				value={ attributes[ key + 'Crest' ] }
-				onChange={ set( key + 'Crest' ) }
-				isActive={ isSelected }
-			/>
+			{ ( ! isPreview || attributes[ key + 'Crest' ]?.url ) && (
+				<Crest
+					value={ attributes[ key + 'Crest' ] }
+					onChange={ set( key + 'Crest' ) }
+					onActivate={ () => setActiveCell( key + 'Crest' ) }
+					isActive={ activeCell === key + 'Crest' }
+					labels={ sides[ key ] }
+				/>
+			) }
 			<Text
+				identifier={ key + 'Name' }
 				className="gaffr-scoreboard__name"
 				label={ sides[ key ].name }
 				value={ attributes[ key + 'Name' ] }
@@ -136,7 +304,7 @@ export default function Edit( {
 		</div>
 	);
 
-	const digits = ( key ) => (
+	const getDigits = ( key ) => (
 		<Text
 			className="gaffr-scoreboard__digits"
 			label={ sides[ key ].score }
@@ -146,99 +314,155 @@ export default function Edit( {
 		/>
 	);
 
-	const scorers = ( key ) => (
-		<div>
-			<Rows
-				className={
-					'gaffr-scoreboard__scorers gaffr-scoreboard__scorers--' +
-					key
-				}
-				rows={ values[ key + 'Scorers' ] }
-				onChange={ setValue( key + 'Scorers' ) }
-				newRow={ { text: '' } }
-				addLabel={ sides[ key ].scorers }
-				isActive={ isSelected }
-				disabledBy={ isWaiting ? waitingId : '' }
-			>
-				{ ( row, update, index ) =>
-					isWaiting ? (
-						<RichText.Content tagName="span" value={ row.text } />
-					) : (
-						<Text
-							label={ sprintf(
-								/* translators: %d: row number. */
-								__( 'Scorer %d', 'gaffr' ),
-								index + 1
-							) }
-							placeholder={ __( 'Name 12’', 'gaffr' ) }
-							value={ row.text }
-							onChange={ ( text ) => update( { text } ) }
-						/>
-					)
-				}
-			</Rows>
-		</div>
+	const getScorers = ( key ) => (
+		<Scorers
+			side={ key }
+			label={ sides[ key ].scorers }
+			value={ values[ key + 'Scorers' ] }
+			onChange={ setValue( key + 'Scorers' ) }
+			// A change to one scorer sends the whole list, so it has to be the
+			// saved one.
+			isWaiting={ isLinked && ! linked.isLoaded }
+		/>
 	);
 
-	return (
-		<div
-			{ ...useBlockProps( {
-				ref: useTabWithin(),
-				className: 'is-' + state,
-			} ) }
-			onKeyDownCapture={ onKeyDown }
+	const getNotice = ( status, message, label, onClick ) => (
+		<Notice
+			status={ status }
+			isDismissible={ false }
+			actions={ [
+				{
+					label,
+					disabled: status !== 'error' && ! linked.isLoaded,
+					onClick: () => {
+						// The notice goes away, and focus would go with it.
+						blockRef.current.focus();
+						onClick();
+					},
+				},
+			] }
 		>
-			<InspectorControls>
-				<PanelBody title={ __( 'Match', 'gaffr' ) }>
-					<LiveblogSelect
-						label={ __( 'Score and status', 'gaffr' ) }
-						help={ __(
-							'Linked to a live blog in this post, they can change without saving the post, and open pages follow.',
-							'gaffr'
-						) }
-						value={ liveblogId }
-						onChange={ setLiveblog }
+			{ message }
+		</Notice>
+	);
+
+	const controls = (
+		<>
+			{ ! isLinked && (
+				<StateMenu value={ state } onChange={ set( 'state' ) } />
+			) }
+			{ isLinked && (
+				<BlockControls group="other">
+					<ToolbarGroup>
+						<ToolbarButton
+							isBusy={ linked.isSaving }
+							disabled={
+								! linked.isLoaded ||
+								! linked.isDirty ||
+								linked.isSaving
+							}
+							accessibleWhenDisabled
+							shortcut={ displayShortcut.primary( 'Enter' ) }
+							aria-keyshortcuts="Meta+Enter Control+Enter"
+							onClick={ save }
+						>
+							{ __( 'Update Score', 'gaffr' ) }
+						</ToolbarButton>
+					</ToolbarGroup>
+				</BlockControls>
+			) }
+			{ activeCell && (
+				<ImageToolbar
+					value={ attributes[ activeCell ] }
+					onChange={ set( activeCell ) }
+				/>
+			) }
+			<SettingsPanel
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+			>
+				<SettingsItem
+					attribute="showCompetition"
+					label={ __( 'Competition', 'gaffr' ) }
+				>
+					<ToggleControl
+						label={ __( 'Show competition', 'gaffr' ) }
+						checked={ showCompetition }
+						onChange={ set( 'showCompetition' ) }
 					/>
-					{ ! isLinked && (
-						<SelectControl
-							__next40pxDefaultSize
-							label={ __( 'State', 'gaffr' ) }
-							help={ __(
-								'Live adds a dot next to the status.',
-								'gaffr'
-							) }
-							value={ state }
-							options={ [
-								{
-									value: 'scheduled',
-									label: __( 'Not started', 'gaffr' ),
-								},
-								{ value: 'live', label: __( 'Live', 'gaffr' ) },
-								{
-									value: 'ended',
-									label: __( 'Ended', 'gaffr' ),
-								},
-							] }
-							onChange={ set( 'state' ) }
-						/>
-					) }
-					{ ! hasScore && (
+				</SettingsItem>
+				<SettingsItem
+					attribute="showScorers"
+					label={ __( 'Scorers', 'gaffr' ) }
+				>
+					<ToggleControl
+						label={ __( 'Show scorers', 'gaffr' ) }
+						checked={ showScorers }
+						onChange={ set( 'showScorers' ) }
+					/>
+				</SettingsItem>
+				<SettingsItem
+					attribute="showVenue"
+					label={ __( 'Venue', 'gaffr' ) }
+				>
+					<ToggleControl
+						label={ __( 'Show venue', 'gaffr' ) }
+						checked={ showVenue }
+						onChange={ set( 'showVenue' ) }
+					/>
+				</SettingsItem>
+				{ ! hasScore && (
+					<SettingsItem
+						attribute="versus"
+						label={ __( 'Text before kickoff', 'gaffr' ) }
+					>
 						<TextControl
 							__next40pxDefaultSize
-							label={ __( 'Word between the teams', 'gaffr' ) }
+							label={ __( 'Text before kickoff', 'gaffr' ) }
 							help={ __(
-								'Shown until there is a score.',
+								'Shown between the teams until there is a score.',
 								'gaffr'
 							) }
 							placeholder={ __( 'v', 'gaffr' ) }
 							value={ attributes.versus }
 							onChange={ set( 'versus' ) }
 						/>
-					) }
-				</PanelBody>
-			</InspectorControls>
-			{ ( isSelected || attributes.competition ) && (
+					</SettingsItem>
+				) }
+			</SettingsPanel>
+		</>
+	);
+
+	const warning = (
+		<Warning
+			actions={ [
+				<Button
+					key="manual"
+					__next40pxDefaultSize
+					variant="primary"
+					disabled={ ! linked.isLoaded && ! linked.error }
+					accessibleWhenDisabled
+					onClick={ () => {
+						setLiveblog( '' );
+						blockRef.current.focus();
+					} }
+				>
+					{ __( 'Enter Score Manually', 'gaffr' ) }
+				</Button>,
+			] }
+		>
+			{ __(
+				'The live blog for this scoreboard is no longer in the post.',
+				'gaffr'
+			) }
+		</Warning>
+	);
+
+	const board = (
+		<>
+			{ showCompetition && (
 				<Text
+					identifier="competition"
 					tagName="p"
 					className="gaffr-scoreboard__competition"
 					label={ __( 'Competition', 'gaffr' ) }
@@ -247,53 +471,35 @@ export default function Edit( {
 				/>
 			) }
 			<div className="gaffr-scoreboard__board">
-				{ side( 'home' ) }
+				{ getSide( 'home' ) }
 				<div className="gaffr-scoreboard__middle">
 					<span className="gaffr-scoreboard__score">
-						{ digits( 'home' ) }
+						{ getDigits( 'home' ) }
 						<span className="gaffr-scoreboard__separator">–</span>
-						{ digits( 'away' ) }
+						{ getDigits( 'away' ) }
 					</span>
-					{ ( isSelected || status ) && (
-						<span className="gaffr-scoreboard__status">
-							{ state === 'live' && (
-								<span className="gaffr-scoreboard__dot" />
-							) }
-							<Text
-								label={ __( 'Status', 'gaffr' ) }
-								placeholder={ __(
-									'FT, 67’, 7:30 PM',
-									'gaffr'
-								) }
-								value={ status }
-								onChange={ setValue( 'status' ) }
-							/>
-						</span>
-					) }
+					<span className="gaffr-scoreboard__status">
+						{ state === 'live' && (
+							<span className="gaffr-scoreboard__dot" />
+						) }
+						<Text
+							label={ __( 'Status', 'gaffr' ) }
+							value={ values.status }
+							onChange={ setValue( 'status' ) }
+						/>
+					</span>
 				</div>
-				{ side( 'away' ) }
+				{ getSide( 'away' ) }
 			</div>
-			{ ( isSelected ||
-				homeScorers.length > 0 ||
-				awayScorers.length > 0 ) && (
+			{ showScorers && (
 				<div className="gaffr-scoreboard__details">
-					{ scorers( 'home' ) }
-					{ scorers( 'away' ) }
+					{ getScorers( 'home' ) }
+					{ getScorers( 'away' ) }
 				</div>
 			) }
-			{ isWaiting && isSelected && (
-				<p
-					id={ waitingId }
-					className="gaffr-ui gaffr-scoreboard__waiting"
-				>
-					{ __(
-						'You can edit the scorers once the score has loaded.',
-						'gaffr'
-					) }
-				</p>
-			) }
-			{ ( isSelected || attributes.venue ) && (
+			{ showVenue && (
 				<Text
+					identifier="venue"
 					tagName="p"
 					className="gaffr-scoreboard__venue"
 					label={ __( 'Venue', 'gaffr' ) }
@@ -301,49 +507,37 @@ export default function Edit( {
 					onChange={ set( 'venue' ) }
 				/>
 			) }
-			{ isLinked && ! ids.includes( liveblogId ) && (
-				<Notice status="warning" isDismissible={ false }>
-					{ __(
-						'The live blog this scoreboard follows is no longer in the post, so open pages do not update. Pick another in the block settings.',
-						'gaffr'
-					) }
-				</Notice>
-			) }
-			{ isLinked && linked.error && (
-				<Notice status="error" isDismissible={ false }>
-					{ linked.error }
-				</Notice>
-			) }
-			{ isLinked && ( isSelected || linked.isDirty ) && (
-				<div className="gaffr-ui gaffr-scoreboard__update">
-					<Button
-						__next40pxDefaultSize
-						variant="primary"
-						isBusy={ linked.isSaving }
-						disabled={
-							! linked.isLoaded ||
-							! linked.isDirty ||
-							linked.isSaving
-						}
-						accessibleWhenDisabled
-						aria-keyshortcuts="Meta+Enter Control+Enter"
-						onClick={ linked.save }
-					>
-						{ __( 'Update Score', 'gaffr' ) }
-					</Button>
-					<span>
-						{ linked.isDirty
-							? __(
-									'Readers do not see your changes yet.',
-									'gaffr'
-								)
-							: __(
-									'Score, status and scorers go live from here, without saving the post.',
-									'gaffr'
-								) }
-					</span>
-				</div>
-			) }
-		</div>
+			{ isLinked &&
+				linked.error &&
+				getNotice(
+					'error',
+					linked.error,
+					__( 'Try Again', 'gaffr' ),
+					linked.isLoaded && linked.isDirty ? save : linked.reload
+				) }
+			{ isLinked &&
+				! linked.error &&
+				linked.isDirty &&
+				getNotice(
+					'warning',
+					__( 'Readers do not see your changes yet.', 'gaffr' ),
+					__( 'Update Score', 'gaffr' ),
+					save
+				) }
+		</>
+	);
+
+	return (
+		<>
+			<SourceMenu value={ liveblogId } onChange={ setLiveblog } />
+			{ ! isMissing && controls }
+			<div
+				{ ...blockProps }
+				onKeyDownCapture={ onKeyDown }
+				onFocusCapture={ () => setActiveCell( null ) }
+			>
+				{ isMissing ? warning : board }
+			</div>
+		</>
 	);
 }

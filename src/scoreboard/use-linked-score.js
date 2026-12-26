@@ -42,6 +42,7 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 	// Counts the starts and ends of saves, so that a load which overlaps one
 	// does not put the old score back.
 	const saves = useRef( 0 );
+	const loadRef = useRef();
 
 	// Does nothing once the block follows another live blog.
 	const update = useCallback(
@@ -85,6 +86,7 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 				}
 			}
 		};
+		loadRef.current = load;
 		load();
 		const timer = setInterval(
 			() => ! document.hidden && load(),
@@ -104,10 +106,17 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 		[ update ]
 	);
 
+	const reload = () => {
+		update( () => ( { error: '' } ) );
+		loadRef.current?.();
+	};
+
+	// Resolves to whether the changes were saved.
 	const save = async () => {
 		if ( ! isLoaded || ! isDirty || isSaving ) {
-			return;
+			return false;
 		}
+		let isSaved = false;
 		saves.current++;
 		update( () => ( { isSaving: true, error: '' } ) );
 		try {
@@ -124,11 +133,13 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 					)
 				),
 			} ) );
+			isSaved = true;
 		} catch ( failure ) {
 			update( () => ( { error: failure.message } ) );
 		}
 		saves.current++;
 		update( () => ( { isSaving: false } ) );
+		return isSaved;
 	};
 
 	return {
@@ -136,6 +147,7 @@ export default function useLinkedScore( postId, liveblogId, fallback ) {
 		status,
 		change,
 		save,
+		reload,
 		isLoaded,
 		isDirty,
 		isSaving,

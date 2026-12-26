@@ -79,13 +79,20 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		$score  = gaffr_prepare_score( $stored ? $stored : $attributes, gaffr_get_state( $post_id, $attributes['liveblogId'] )['status'] );
 	}
 
-	$crests = array(
+	$crests       = array(
 		'home' => gaffr_image( $attributes['homeCrest'], 'gaffr-scoreboard__crest', 'medium', true ),
 		'away' => gaffr_image( $attributes['awayCrest'], 'gaffr-scoreboard__crest', 'medium', true ),
 	);
+	$competition  = $attributes['showCompetition'] ? gaffr_field( $attributes, 'competition' ) : '';
+	$venue        = $attributes['showVenue'] ? gaffr_field( $attributes, 'venue' ) : '';
+	$show_scorers = $attributes['showScorers'];
+	if ( ! $show_scorers && ! $is_linked ) {
+		$score['homeScorers'] = '';
+		$score['awayScorers'] = '';
+	}
 	$filled = gaffr_field( $attributes, 'homeName' ) . gaffr_field( $attributes, 'awayName' )
 		. $score['home'] . $score['away'] . $score['status'] . $score['homeScorers'] . $score['awayScorers']
-		. gaffr_field( $attributes, 'competition' ) . gaffr_field( $attributes, 'venue' )
+		. $competition . $venue
 		. $crests['home'] . $crests['away'];
 	if ( ! $is_linked && '' === $filled ) {
 		return '';
@@ -164,6 +171,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		);
 	}
 	$has_scorers = '' !== $score['homeScorers'] . $score['awayScorers'];
+	$details     = $part( $has_scorers, 'div', 'class="gaffr-scoreboard__details"', $scorers );
+	if ( $is_linked && ! $show_scorers ) {
+		// The live blog's script fills these in and shows them.
+		$details = '<div hidden>' . $details . '</div>';
+	}
 
 	$extra = array( 'class' => 'is-' . sanitize_html_class( $score['state'] ) );
 	if ( $is_linked ) {
@@ -174,11 +186,11 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	return sprintf(
 		'<div %1$s>%2$s<div class="gaffr-scoreboard__board">%3$s<div class="gaffr-scoreboard__middle">%4$s</div>%5$s</div>%6$s%7$s</div>',
 		get_block_wrapper_attributes( $extra ),
-		gaffr_element( 'p', 'gaffr-scoreboard__competition', gaffr_field( $attributes, 'competition' ) ),
+		gaffr_element( 'p', 'gaffr-scoreboard__competition', $competition ),
 		$side( 'home', $home ),
 		$middle,
 		$side( 'away', $away ),
-		$part( $has_scorers, 'div', 'class="gaffr-scoreboard__details"', $scorers ),
-		gaffr_element( 'p', 'gaffr-scoreboard__venue', gaffr_field( $attributes, 'venue' ) )
+		$details,
+		gaffr_element( 'p', 'gaffr-scoreboard__venue', $venue )
 	);
 }

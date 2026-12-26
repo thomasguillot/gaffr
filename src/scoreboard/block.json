@@ -77,6 +77,18 @@
 			"type": "array",
 			"default": [],
 			"role": "content"
+		},
+		"showCompetition": {
+			"type": "boolean",
+			"default": true
+		},
+		"showScorers": {
+			"type": "boolean",
+			"default": true
+		},
+		"showVenue": {
+			"type": "boolean",
+			"default": true
 		}
 	},
 	"usesContext": [ "postId", "postType" ],
@@ -137,7 +149,13 @@
 			"homeScore": "2",
 			"awayScore": "1",
 			"status": "FT",
-			"competition": "Meridian Coast League"
+			"competition": "Meridian Coast League",
+			"venue": "Saltlight Field",
+			"homeScorers": [
+				{ "text": "Pellwick 13’" },
+				{ "text": "Kestrelby 58’" }
+			],
+			"awayScorers": [ { "text": "Vintner 38’" } ]
 		}
 	},
 	"editorScript": "file:./index.js",
