@@ -16,23 +16,23 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 
 = Live Blog =
 
-* **Everything in one block.** Write, edit, pin and delete entries where you write the rest of the post. There is no separate screen.
+* **Everything in one block.** Write, edit and delete entries where you write the rest of the post. There is no separate screen.
 * **Open pages stay up to date.** They check for changes every 60 seconds, or every 30 or 120. Edits and deletions reach them too.
 * **It does not interrupt reading.** Someone who has scrolled into the feed gets a "3 new updates" button instead of a page that jumps.
-* **Key events.** Pin an entry to highlight it and list it at the top.
+* **Key events.** Mark an entry as a key event to highlight it and list it at the top.
 * **Works without JavaScript.** Entries are part of the page, with LiveBlogPosting structured data for search engines.
 * **Works behind a page cache.** A cached page catches up as soon as it opens.
-* **Yours to keep.** When the event is over, export the entries to ordinary blocks.
+* **Yours to keep.** When the event is over, convert the live blog to ordinary blocks.
 
 = Seven more blocks =
 
 * **Scoreboard**: teams, crests, score, status, competition, venue and scorers. It can follow a live blog, so the score updates on open pages without saving the post.
-* **Match Timeline**: events by minute, typed by hand or read from a live blog's key events.
+* **Match Timeline**: events by minute, entered by hand or read from a live blog's key events.
 * **Match Stats**: two teams compared with paired bars.
-* **Lineup**: a formation on the pitch, with the bench. A plain list on small screens.
+* **Lineup**: a formation on the pitch, with substitutes and the coach. A plain list on small screens.
 * **Form Guide**: a row of W, D and L chips.
 * **Player Card**: a photo, a position and a few numbers.
-* **Standings**: a league table with zones for promotion and relegation.
+* **Standings**: a league table with zones for promotion and relegation. Paste one from a spreadsheet, or transform a Table block.
 
 You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service. Labels can be changed, so the blocks also suit other sports.
 
@@ -73,7 +73,7 @@ Not usually. If your cache stores REST API responses, make sure it respects thei
 
 = What happens if I deactivate the plugin? =
 
-The blocks stop showing, and the rest of the page stays as it is. Nothing is deleted, so they come back if you activate the plugin again. To keep a live blog without the plugin, export it first: select the block, then choose Export to Post Content under "After the event".
+The blocks stop showing, and the rest of the page stays as it is. Nothing is deleted, so they come back if you activate the plugin again. To keep a live blog without the plugin, convert it first: select the block, open its Options menu in the toolbar, choose Convert to blocks, then save the post.
 
 = Is anything removed when I delete the plugin? =
 

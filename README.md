@@ -159,6 +159,23 @@ add_filter( 'gaffr_kinds', function ( $kinds ) {
 
 Deactivated, the blocks print nothing and the rest of the page is unchanged. Deleting the plugin keeps the entries, unless `GAFFR_REMOVE_DATA` is set to `true` in `wp-config.php`.
 
+## The other blocks
+
+They are saved with the post, except for a scoreboard that follows a live blog. What an editor can leave out has its own attribute, `true` by default. While one is `true`, the editor keeps a place for the part, and the page prints it only once it is filled in.
+
+| Block | Attributes |
+| --- | --- |
+| Scoreboard | `showCompetition`, `showScorers`, `showVenue` |
+| Lineup | `showBench` for the substitutes, `showCoach` |
+
+Turning one off keeps what was entered.
+
+### Pasting a table
+
+Standings takes cells copied from a spreadsheet or a web page. In an empty block, the first column with names is the team and the rest fill the columns in order. A heading row and a column of positions before the names are left out, and goals for and against in two columns become one. In a table, the cells go in from the one with the cursor, and teams are added as needed. A locked table keeps its number of teams.
+
+A Table block with team names in it can be transformed into Standings. The rules are the same.
+
 ## Theming
 
 The blocks take their text color, fonts and spacing from the theme, so they fit in without work, also in dark sections. A theme can change the rest:
