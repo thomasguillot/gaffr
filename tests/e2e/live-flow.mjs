@@ -228,6 +228,18 @@ async function nextPoll( page, seconds = 61 ) {
 	}
 	await settle();
 }
+// Holds the requests that match until release() is called.
+async function hold( target, matches, finish = ( route ) => route.continue() ) {
+	let release;
+	const released = new Promise( ( resolve ) => {
+		release = resolve;
+	} );
+	await target.route( matches, async ( route ) => {
+		await released;
+		await finish( route );
+	} );
+	return release;
+}
 const feedTexts = ( page ) =>
 	page
 		.locator( '.gaffr-liveblog__entry .gaffr-liveblog__text' )
@@ -892,6 +904,50 @@ try {
 		JSON.stringify( kept )
 	);
 	await labelsPanel.click();
+
+	console.log( '\nTyping during a request' );
+	const composer = canvas
+		.locator( '.gaffr-liveblog__composer' )
+		.getByRole( 'textbox', { name: 'Entry text' } );
+	const isEntryRequest = ( url ) =>
+		url.href.includes( 'e2e-live-0001/entries' );
+	const sendEntry = await hold( editor, isEntryRequest );
+	await composer.click();
+	await editor.keyboard.type( 'Sent first' );
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await editor.keyboard.type( 'Typed meanwhile' );
+	sendEntry();
+	const sentRow = canvas.locator( '.gaffr-liveblog__entry', {
+		hasText: 'Sent first',
+	} );
+	await sentRow.waitFor();
+	await settle();
+	const typed = await composer.innerText();
+	check(
+		'Text typed while an entry publishes stays, without the published text',
+		typed.includes( 'Typed meanwhile' ) && ! typed.includes( 'Sent first' ),
+		typed
+	);
+	await editor.unroute( isEntryRequest );
+	const failEntry = await hold( editor, isEntryRequest, ( route ) =>
+		route.abort()
+	);
+	await editor.keyboard.press( 'ControlOrMeta+Enter' );
+	await editor.keyboard.type( 'Typed after' );
+	failEntry();
+	await canvas
+		.locator( '.gaffr-liveblog__composer .components-notice' )
+		.waitFor();
+	const restored = await composer.innerText();
+	check(
+		'An entry that could not be published comes back before the new text',
+		/Typed meanwhile[^]*Typed after/.test( restored ),
+		JSON.stringify( restored )
+	);
+	await editor.unroute( isEntryRequest );
+	await composer.click();
+	await editor.keyboard.press( 'ControlOrMeta+a' );
+	await editor.keyboard.press( 'Backspace' );
 
 	console.log( '\nTwo live blogs and copies' );
 	const second = await openEditor( authorContext, posts.two );

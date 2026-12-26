@@ -27,7 +27,7 @@ const pick = ( entry ) =>
  * @param {Object}   props.labels     Replacement kind labels.
  * @param {boolean}  props.showKinds  Whether to show the chip.
  * @param {string}   props.timeFormat "label" or "clock".
- * @param {Function} props.onSave     Saves changed fields.
+ * @param {Function} props.onSave     Saves changed fields and resolves to the saved entry.
  * @param {Function} props.onDelete   Deletes the entry.
  */
 export default function Entry( {
@@ -71,8 +71,20 @@ export default function Entry( {
 		setError( '' );
 		try {
 			const { minute, kind, content, image } = draft;
-			await onSave( { minute, kind, content, image, version } );
-			close();
+			const saved = await onSave( {
+				minute,
+				kind,
+				content,
+				image,
+				version,
+			} );
+			// What was typed during the request is not saved yet: keep it open.
+			setDraft( ( current ) =>
+				current === null || current === draft
+					? null
+					: { ...current, version: saved.version }
+			);
+			setConflict( null );
 		} catch ( failure ) {
 			if ( failure.code === 'gaffr_entry_changed' ) {
 				setConflict( failure.data.entry );
@@ -115,7 +127,10 @@ export default function Entry( {
 				<EntryForm
 					value={ draft }
 					onChange={ ( changes ) =>
-						setDraft( { ...draft, ...changes } )
+						setDraft( ( current ) => ( {
+							...current,
+							...changes,
+						} ) )
 					}
 					onSubmit={ () => save() }
 					onCancel={ close }

@@ -50,6 +50,9 @@ const getStatuses = () => [
 	{ value: 'ended', label: __( 'Ended', 'gaffr' ) },
 ];
 
+const isEmpty = ( { content, minute, kind, image } ) =>
+	! ( content || minute || kind || image );
+
 function readDraft( key ) {
 	try {
 		return {
@@ -63,10 +66,10 @@ function readDraft( key ) {
 
 function writeDraft( key, draft ) {
 	try {
-		if ( draft.content || draft.minute || draft.kind || draft.image ) {
-			window.localStorage.setItem( key, JSON.stringify( draft ) );
-		} else {
+		if ( isEmpty( draft ) ) {
 			window.localStorage.removeItem( key );
+		} else {
+			window.localStorage.setItem( key, JSON.stringify( draft ) );
 		}
 	} catch {}
 }
@@ -194,15 +197,27 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 		if ( isPublishing ) {
 			return;
 		}
+		const sent = draft;
 		setIsPublishing( true );
 		setFormError( '' );
+		// Cleared before the request, so the next entry can be typed meanwhile.
+		setDraft( EMPTY );
+		contentRef.current?.focus();
 		try {
-			const { minute, kind, content, image } = draft;
+			const { minute, kind, content, image } = sent;
 			await saveEntry( { minute, kind, content, image } );
-			setDraft( EMPTY );
 			speak( __( 'Entry published.', 'gaffr' ) );
-			contentRef.current?.focus();
 		} catch ( failure ) {
+			setDraft( ( current ) =>
+				isEmpty( current )
+					? sent
+					: {
+							...sent,
+							content: [ sent.content, current.content ]
+								.filter( Boolean )
+								.join( '<br>' ),
+						}
+			);
 			setFormError( failure.message );
 			speak( failure.message, 'assertive' );
 		}
@@ -535,8 +550,9 @@ function LiveBlog( { attributes, setAttributes, clientId, postId } ) {
 						showKinds={ showKinds }
 						timeFormat={ timeFormat }
 						onSave={ async ( data ) => {
-							await saveEntry( data, entry.id );
+							const saved = await saveEntry( data, entry.id );
 							speak( __( 'Entry saved.', 'gaffr' ) );
+							return saved;
 						} }
 						onDelete={ () => remove( entry ) }
 					/>
