@@ -181,13 +181,25 @@ function gaffr_read_past_cache( $post_id, $callback, $args ) {
  * @param int|null $since       See gaffr_build_updates().
  * @return array {
  *     @type int    $revision Revision it was made from.
- *     @type int    $due      When it has to be made again, as a Unix timestamp.
+ *     @type int    $due      When it has to be made again, as a Unix timestamp. 0 when it was not stored.
  *     @type string $etag     Changes with the data.
  *     @type array  $data     See gaffr_build_updates().
  *     @type bool   $is_stale Whether another request is making a newer one.
  * }
  */
 function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
+	// Anyone can make up cursors, and each answer can hold the whole live blog.
+	if ( $since ) {
+		$data = gaffr_build_updates( $post_id, $liveblog_id, gaffr_get_revision( $post_id ), $options, $since );
+		return array(
+			'revision' => $data['revision'],
+			'due'      => 0,
+			'etag'     => md5( wp_json_encode( $data ) ),
+			'data'     => $data,
+			'is_stale' => false,
+		);
+	}
+
 	// Before the entries are read. The other way around, a change in between
 	// would be missing from an answer that is stored as up to date.
 	$revision = gaffr_get_revision( $post_id );
