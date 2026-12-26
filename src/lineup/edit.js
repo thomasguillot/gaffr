@@ -1,3 +1,4 @@
+import { speak } from '@wordpress/a11y';
 import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- the layout picker of core blocks has no other name.
 	__experimentalBlockVariationPicker as BlockVariationPicker,
@@ -8,7 +9,8 @@ import {
 import { useEvent, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo, useRef, useState } from '@wordpress/element';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 
 import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
 import { readTypedMarks, setMarks, typeMarks } from './marks';
@@ -23,6 +25,7 @@ import {
 	toggleCaptain,
 } from './players';
 import Settings from './settings';
+import { fillLineup, readTeamSheet } from './team-sheet';
 import { FormationMenu, PlayerMenu, SideMenu } from './toolbar';
 import variations from './variations';
 import {
@@ -227,6 +230,7 @@ export default function Edit( props ) {
 		useMarks( props );
 	const { activeCell, setActiveCell, getCellProps } =
 		useActiveCell( isSelected );
+	const { createNotice } = useDispatch( noticesStore );
 	const [ anchor, setAnchor ] = useState( null );
 	const [ wrapperRef, focusAfterRender ] = useFocusAfterRender();
 	const set = ( key ) => ( value ) => setAttributes( { [ key ]: value } );
@@ -296,13 +300,62 @@ export default function Edit( props ) {
 		}
 	} );
 
+	const onPaste = useEvent( ( event ) => {
+		const { gaffrPlayer } = event.target.dataset ?? {};
+		const sheet =
+			gaffrPlayer &&
+			readTeamSheet( event.clipboardData.getData( 'text/plain' ) );
+		if ( ! sheet ) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const { left, ...filled } = fillLineup(
+			players,
+			showBench ? bench : [],
+			sheet,
+			Number( gaffrPlayer ),
+			showBench && canEditBench
+		);
+		setAttributes(
+			showBench ? filled : { ...filled, bench: attributes.bench }
+		);
+		const count = sheet.players.length + sheet.bench.length - left;
+		speak(
+			sprintf(
+				/* translators: %d: number of players. */
+				_n( '%d player pasted.', '%d players pasted.', count, 'gaffr' ),
+				count
+			)
+		);
+		if ( left ) {
+			createNotice(
+				'warning',
+				sprintf(
+					/* translators: %d: number of players. */
+					_n(
+						'%d player of the team sheet did not fit in the lineup.',
+						'%d players of the team sheet did not fit in the lineup.',
+						left,
+						'gaffr'
+					),
+					left
+				),
+				{ type: 'snackbar' }
+			);
+		}
+	} );
+
 	const ref = useMergeRefs( [
 		wrapperRef,
 		useTabWithin(),
 		useRefEffect( ( node ) => {
 			node.addEventListener( 'beforeinput', onBeforeInput, true );
-			return () =>
+			node.addEventListener( 'paste', onPaste, true );
+			return () => {
 				node.removeEventListener( 'beforeinput', onBeforeInput, true );
+				node.removeEventListener( 'paste', onPaste, true );
+			};
 		}, [] ),
 	] );
 	const isNew = ! attributes.formation && ! attributes.players.length;

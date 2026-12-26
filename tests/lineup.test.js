@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getLines, getPlaces } from '../src/lineup/formation';
+import { fillLineup, readTeamSheet } from '../src/lineup/team-sheet';
 import {
 	fitPlayers,
 	getCaptain,
@@ -78,5 +79,63 @@ describe( 'lineup', () => {
 		expect( getCaptain( [ { captain: 'no' }, { captain: 1 }, {} ] ) ).toBe(
 			-1
 		);
+	} );
+} );
+
+describe( 'a team sheet pasted in a lineup', () => {
+	it.each( [
+		[ '1 Pip Stone', '1', 'Pip Stone' ],
+		[ '10. Al Grey', '10', 'Al Grey' ],
+		[ '#7) Bo Reed', '7', 'Bo Reed' ],
+		[ '9 - Cal Wood', '9', 'Cal Wood' ],
+		[ '4\tDi Marsh', '4', 'Di Marsh' ],
+		[ 'Ed Vale 23', '23', 'Ed Vale' ],
+		[ 'Fay & Co', '', 'Fay &amp; Co' ],
+	] )( 'reads "%s"', ( line, number, name ) => {
+		const { players } = readTeamSheet( line + '\nOther' );
+		expect( players[ 0 ] ).toEqual( { number, name } );
+	} );
+
+	it( 'leaves a single line to the field', () => {
+		expect( readTeamSheet( '1 Pip Stone\n' ) ).toBeNull();
+	} );
+
+	const names = ( list ) => list.map( ( { name } ) => name ).join();
+	const pitch = [ { name: 'A', number: '1' }, { name: 'B' }, { name: 'C' } ];
+
+	it( 'goes on with the bench after the last place on the pitch', () => {
+		const sheet = readTeamSheet( 'X\nY\nZ' );
+		const filled = fillLineup( pitch, [ { name: '' } ], sheet, 1, true );
+		expect( names( filled.players ) ).toBe( 'A,X,Y' );
+		expect( names( filled.bench ) ).toBe( 'Z' );
+	} );
+
+	it( 'puts those after a heading on the bench, however few start', () => {
+		const sheet = readTeamSheet( '1 X (C)\nSubstitutes:\n12 Y' );
+		const filled = fillLineup( pitch, [], sheet, 0, true );
+		expect( names( filled.players ) ).toBe( 'X,B,C' );
+		expect( filled.players[ 0 ].captain ).toBe( true );
+		expect( filled.bench ).toEqual( [
+			{ number: '12', name: 'Y', note: '' },
+		] );
+	} );
+
+	it( 'says how many have no place when the bench cannot grow', () => {
+		const sheet = readTeamSheet( 'V\nW\nX\nY\nZ' );
+		const filled = fillLineup( pitch, [ { name: 'D' } ], sheet, 0, false );
+		expect( names( filled.bench ) ).toBe( 'Y' );
+		expect( filled.left ).toBe( 1 );
+	} );
+
+	it( 'keeps goals with a player who was there already, and with nobody else', () => {
+		const current = [
+			{ name: 'A', goals: 1 },
+			{ name: 'B', goals: 2 },
+		];
+		const sheet = readTeamSheet( '5 A\n6 X' );
+		expect( fillLineup( current, [], sheet, 0, true ).players ).toEqual( [
+			{ number: '5', name: 'A', note: '', goals: 1 },
+			{ number: '6', name: 'X', note: '' },
+		] );
 	} );
 } );
