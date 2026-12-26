@@ -165,7 +165,7 @@ In `includes/schema.php`.
 
 ### `gaffr_updates_max_age`
 
-Filters how many seconds browsers and caches may keep a response to a reader's poll. Keep it well below the poll interval.
+Filters how many seconds a shared cache may keep an answer to readers' pages. New entries can take this much longer to arrive.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
@@ -224,6 +224,17 @@ Fires after the score kept with a live blog is saved.
 | `$liveblog_id` | `string` | Live blog ID. |
 
 In `includes/entries.php`.
+
+### `gaffr_updates_changed`
+
+Fires when the answers of the updates route have changed, or when the post was published, unpublished or given a password. For hosts that purge a CDN.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$url` | `string` | Address that the updates URLs of the post start with. |
+
+In `includes/cache.php`.
 
 ## Block attributes
 
@@ -310,6 +321,9 @@ In `includes/entries.php`.
 | `venue` | string | Empty | Venue. |
 | `homeScorers` | array | `[]` | Scorers, each with a text. |
 | `awayScorers` | array | `[]` | Scorers, each with a text. |
+| `showCompetition` | boolean | `true` | Whether to print the competition. |
+| `showScorers` | boolean | `true` | Whether to print the scorers. |
+| `showVenue` | boolean | `true` | Whether to print the venue. |
 
 ### Standings
 

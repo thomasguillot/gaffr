@@ -195,7 +195,10 @@
 			"competition": "Competition.",
 			"venue": "Venue.",
 			"homeScorers": "Scorers, each with a text.",
-			"awayScorers": "Scorers, each with a text."
+			"awayScorers": "Scorers, each with a text.",
+			"showCompetition": "Whether to print the competition.",
+			"showScorers": "Whether to print the scorers.",
+			"showVenue": "Whether to print the venue."
 		},
 		"gaffr/standings": {
 			"caption": "Title of the table.",
