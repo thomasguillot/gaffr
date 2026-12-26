@@ -6,7 +6,7 @@
 			"Quillport"
 		],
 		"score": "10",
-		"status": "64'",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -16,7 +16,7 @@
 			"Tidemouths"
 		],
 		"score": "10",
-		"status": "64'",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -26,7 +26,7 @@
 			"Lantern Falls"
 		],
 		"score": "10",
-		"status": "Full-time",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -36,7 +36,7 @@
 			"Imber"
 		],
 		"score": "10498",
-		"status": "Full-time",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -46,7 +46,7 @@
 			"Ashby"
 		],
 		"score": "10",
-		"status": "64'",
+		"text": "",
 		"expected": 1
 	},
 	{
@@ -56,18 +56,8 @@
 			"Ashby"
 		],
 		"score": "2721",
-		"status": "64'",
+		"text": "",
 		"expected": 1
-	},
-	{
-		"name": "a long status",
-		"names": [
-			"Saltmarrow",
-			"Ashby"
-		],
-		"score": "10",
-		"status": "After extra time",
-		"expected": 3
 	},
 	{
 		"name": "thirteen letters",
@@ -76,7 +66,7 @@
 			"Ashby"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 2
 	},
 	{
@@ -86,7 +76,7 @@
 			"Ashby"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 4
 	},
 	{
@@ -96,7 +86,7 @@
 			"Ashby"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -106,7 +96,7 @@
 			"ASHBY"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 1
 	},
 	{
@@ -116,7 +106,7 @@
 			"Ashby"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -126,7 +116,7 @@
 			"서울특별시시민축구단"
 		],
 		"score": "10",
-		"status": "",
+		"text": "",
 		"expected": 0
 	},
 	{
@@ -135,15 +125,25 @@
 			"Saltmarrow",
 			"Ashby"
 		],
-		"score": "19:45",
-		"status": "",
-		"expected": 2
+		"score": "",
+		"text": "19:45",
+		"expected": 0
 	},
 	{
 		"name": "no names",
 		"names": [],
 		"score": "",
-		"status": "",
+		"text": "",
 		"expected": 0
+	},
+	{
+		"name": "a long text before a match",
+		"names": [
+			"Ashby",
+			"Imber"
+		],
+		"score": "",
+		"text": "Postponed until further notice",
+		"expected": 1
 	}
 ]

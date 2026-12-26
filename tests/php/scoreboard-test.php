@@ -78,10 +78,25 @@ class Gaffr_Scoreboard_Test extends WP_UnitTestCase {
 	 * The same as in the editor and the script of the live blog.
 	 *
 	 * @dataProvider data_fits
-	 * @param array $row Names, score, status and the expected number.
+	 * @param array $row Names, score, text and the expected number.
 	 */
 	public function test_room_for_the_names( $row ) {
-		$this->assertSame( $row['expected'], gaffr_get_scoreboard_fit( $row['names'], $row['score'], $row['status'] ) );
+		$this->assertSame( $row['expected'], gaffr_get_scoreboard_fit( $row['names'], $row['score'], $row['text'] ) );
+	}
+
+	/**
+	 * The layout is the same whatever the status says.
+	 */
+	public function test_status_does_not_change_the_layout() {
+		$board = array(
+			'homeName'  => 'Saltmarrow',
+			'awayName'  => 'Tidemouth',
+			'homeScore' => '1',
+			'awayScore' => '0',
+		);
+		foreach ( array( "12'", 'Half-time', 'After extra time' ) as $status ) {
+			$this->assertStringNotContainsString( 'data-gaffr-fit', $this->render( $board + array( 'status' => $status ) ) );
+		}
 	}
 
 	/**

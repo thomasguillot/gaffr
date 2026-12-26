@@ -95,21 +95,20 @@ function gaffr_prepared_fields( $fields ) {
  *
  * Mirrored in src/shared/scoreboard-fit.js, which says more.
  *
- * @param string[] $names  Names of the teams.
- * @param string   $score  Both scores, or the text before the match.
- * @param string   $status Status.
+ * @param string[] $names Names of the teams.
+ * @param string   $score Both scores.
+ * @param string   $text  Text before the match, when there is no score.
  * @return int From 0, for any width, to 4.
  */
-function gaffr_get_scoreboard_fit( $names, $score, $status ) {
-	$size = 0;
+function gaffr_get_scoreboard_fit( $names, $score, $text = '' ) {
+	$size  = mb_strlen( $text ) > 10 ? 11 : 0;
+	$extra = max( 0, mb_strlen( $score ) - 2 ) * 1.2;
 	preg_match_all( '/[^\s\p{Pd}\/\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]+/u', implode( ' ', $names ), $words );
 	foreach ( $words[0] as $word ) {
 		$letters  = preg_replace( '/\p{M}/u', '', $word );
 		$capitals = preg_match_all( '/\p{Lu}/u', $letters );
-		$size     = max( $size, mb_strlen( $letters ) + max( 0, $capitals - 1 ) / 4 );
+		$size     = max( $size, mb_strlen( $letters ) + max( 0, $capitals - 1 ) / 4 + $extra );
 	}
-	$middle = max( 2, mb_strlen( $score ), mb_strlen( $status ) * 0.4 );
-	$size  += ( $middle - 2 ) * 1.2;
 	return count( array_filter( array( 10, 12.5, 14.5, 18 ), static fn( $limit ) => $size > $limit ) );
 }
 
@@ -255,7 +254,7 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 		}
 	}
 
-	$fit = gaffr_get_scoreboard_fit( array( $home, $away ), $has_score ? $score['home'] . $score['away'] : $versus, gaffr_text( $score['status'] ) );
+	$fit = gaffr_get_scoreboard_fit( array( $home, $away ), $score['home'] . $score['away'], $has_score ? '' : $versus );
 	if ( $fit ) {
 		$extra['data-gaffr-fit'] = $fit;
 	}

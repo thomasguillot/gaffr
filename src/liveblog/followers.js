@@ -82,8 +82,8 @@ function updateScoreboard( root, score ) {
 			root.querySelectorAll( '.gaffr-scoreboard__name' ),
 			( name ) => name.textContent
 		),
-		hasScore ? values.home + values.away : part( 'versus' ).textContent,
-		part( 'status-text' ).textContent
+		values.home + values.away,
+		hasScore ? '' : part( 'versus' ).textContent
 	);
 	if ( fit ) {
 		root.dataset.gaffrFit = fit;

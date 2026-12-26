@@ -7,8 +7,8 @@ import { getScoreboardFit } from '../src/shared/scoreboard-fit';
 describe( 'room for the names, the same as in PHP', () => {
 	it.each( fits )(
 		'is right for $name',
-		( { names, score, status, expected } ) => {
-			expect( getScoreboardFit( names, score, status ) ).toBe( expected );
+		( { names, score, text, expected } ) => {
+			expect( getScoreboardFit( names, score, text ) ).toBe( expected );
 		}
 	);
 } );

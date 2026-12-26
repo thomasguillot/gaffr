@@ -271,8 +271,7 @@ export default function Edit( {
 					toText( attributes.homeName ) || sides.home.name,
 					toText( attributes.awayName ) || sides.away.name,
 				],
-				( toText( homeScore ) || '0' ) + ( toText( awayScore ) || '0' ),
-				toText( values.status )
+				toText( homeScore ) + toText( awayScore )
 			) || undefined,
 	} );
 

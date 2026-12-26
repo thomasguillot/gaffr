@@ -50,7 +50,7 @@ const BOARDS = NAMES.flatMap( ( [ homeName, awayName ] ) =>
 				homeScore,
 				awayScore,
 				state: isLive ? 'live' : 'ended',
-				status: isLive ? '64’' : 'Full-time',
+				status: isLive ? '64’' : 'After extra time',
 				...( isLive && {
 					homeCrest: { url: CREST },
 					awayCrest: { url: CREST },
@@ -58,7 +58,20 @@ const BOARDS = NAMES.flatMap( ( [ homeName, awayName ] ) =>
 			} )
 		)
 	)
-).join( '' );
+)
+	.concat(
+		NAMES.map( ( [ homeName, awayName ] ) =>
+			block( 'scoreboard', {
+				source: 'manual',
+				homeName,
+				awayName,
+				versus: 'Postponed until further notice',
+				homeCrest: { url: CREST },
+				awayCrest: { url: CREST },
+			} )
+		)
+	)
+	.join( '' );
 
 const setUp = () =>
 	returns( `
@@ -101,8 +114,7 @@ const findProblems = ( page ) =>
 			);
 			return [ ...names ].some( isBroken ) ||
 				[ ...parts ].some( sticksOut )
-				? board.querySelector( '.gaffr-scoreboard__sentence' )
-						.textContent
+				? board.innerText.replace( /\s+/g, ' ' )
 				: [];
 		} )
 	);
@@ -144,14 +156,24 @@ await run( async () => {
 	} );
 	await reader.firstPoll;
 	const board = reader.locator( '.wp-block-gaffr-scoreboard' );
+	const setScore = async ( values ) => {
+		returns(
+			`gaffr_update_score( ${ live }, 'e2e-board-0001', array( ${ values } ) ); $r = 1;`
+		);
+		await nextPoll( reader );
+		return getLayout( board );
+	};
 	const before = await getLayout( board );
-	returns(
-		'gaffr_update_score( ' +
-			live +
-			', "e2e-board-0001", array( "homeScore" => "27", "awayScore" => "21" ) ); $r = 1;'
+	const layouts = [];
+	for ( const status of [ 'Half-time', '46’', 'After extra time' ] ) {
+		layouts.push( await setScore( `'status' => '${ status }'` ) );
+	}
+	check(
+		'The layout stays whatever the status says',
+		layouts.every( ( layout ) => layout === before ),
+		layouts.join( ', ' )
 	);
-	await nextPoll( reader );
-	const after = await getLayout( board );
+	const after = await setScore( "'homeScore' => '27', 'awayScore' => '21'" );
 	check(
 		'An open page makes room when the score gets longer',
 		before === 'side by side' && after === 'rows',
