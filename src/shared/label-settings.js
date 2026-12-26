@@ -1,5 +1,5 @@
 import { InspectorControls } from '@wordpress/block-editor';
-import { BaseControl, Flex, TextControl } from '@wordpress/components';
+import { BaseControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 import { getKinds } from './kinds';
@@ -15,7 +15,7 @@ import { getKinds } from './kinds';
 export function LabelSettings( { title, help, fields } ) {
 	return (
 		<InspectorControls group="advanced">
-			<Flex as="fieldset" direction="column" align="stretch" gap={ 4 }>
+			<fieldset>
 				<div>
 					<BaseControl.VisualLabel as="legend">
 						{ title }
@@ -29,7 +29,7 @@ export function LabelSettings( { title, help, fields } ) {
 						{ ...field }
 					/>
 				) ) }
-			</Flex>
+			</fieldset>
 		</InspectorControls>
 	);
 }
