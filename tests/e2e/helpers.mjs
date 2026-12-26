@@ -49,13 +49,43 @@ export const cleanUp = () =>
 
 export const browser = await chromium.launch( {
 	executablePath: process.env.CHROMIUM || undefined,
+	// So that a request that is not answered below fails everywhere, and not only
+	// on the day that a host is down.
+	args: [
+		'--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ' +
+			new URL( SITE ).hostname,
+	],
 } );
-export const newContext = ( options = {} ) =>
-	browser.newContext( {
+
+const EMPTY_FILES = {
+	script: { contentType: 'text/javascript' },
+	stylesheet: { contentType: 'text/css' },
+	image: {
+		contentType: 'image/svg+xml',
+		body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+	},
+};
+
+export async function newContext( options = {} ) {
+	const context = await browser.newContext( {
 		ignoreHTTPSErrors: true,
 		viewport: { width: 1280, height: 900 },
 		...options,
 	} );
+	// WordPress loads avatars and pictures from other hosts, which are not what is
+	// tested here.
+	await context.route(
+		( { protocol, origin } ) =>
+			protocol.startsWith( 'http' ) && origin !== new URL( SITE ).origin,
+		( route ) =>
+			route.fulfill( {
+				headers: { 'access-control-allow-origin': '*' },
+				body: '',
+				...EMPTY_FILES[ route.request().resourceType() ],
+			} )
+	);
+	return context;
+}
 
 export async function logIn( userId ) {
 	const context = await newContext();
