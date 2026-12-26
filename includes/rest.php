@@ -162,7 +162,26 @@ function gaffr_rest_matches_url( $value, $request, $key ) {
 }
 
 /**
- * Keep errors out of caches: a post that is not public now may be in a minute.
+ * Check that nothing but the URL can have shaped the answer to a request.
+ *
+ * Shared caches store an answer under its URL. WordPress also takes parameters
+ * from the body of a GET, and the method from a header, so anyone could put an
+ * answer of their own in front of every reader.
+ *
+ * @param WP_REST_Request $request Request.
+ * @return bool
+ */
+function gaffr_rest_is_plain_get( $request ) {
+	return isset( $_SERVER['REQUEST_METHOD'] )
+		&& 'GET' === $_SERVER['REQUEST_METHOD']
+		&& 'GET' === $request->get_method()
+		&& null === $request->get_header( 'x_http_method_override' )
+		&& '' === (string) $request->get_body();
+}
+
+/**
+ * Keep errors out of caches, because a post that is not public now may be in a
+ * minute, and answers to anything but a plain GET.
  *
  * @param WP_REST_Response $response Response.
  * @param WP_REST_Server   $server   Server.
@@ -170,12 +189,34 @@ function gaffr_rest_matches_url( $value, $request, $key ) {
  * @return WP_REST_Response
  */
 function gaffr_rest_do_not_cache_errors( $response, $server, $request ) {
-	if ( $response->is_error() && 0 === strpos( $request->get_route(), '/gaffr/v1/' ) ) {
+	// Routes match without regard to case.
+	if ( 0 === stripos( $request->get_route(), '/gaffr/v1/' ) && ( $response->is_error() || ! gaffr_rest_is_plain_get( $request ) ) ) {
 		$response->header( 'Cache-Control', 'no-store' );
 	}
 	return $response;
 }
 add_filter( 'rest_post_dispatch', 'gaffr_rest_do_not_cache_errors', 10, 3 );
+
+/**
+ * Allow every origin to read the updates route, instead of the one that asks.
+ *
+ * WordPress repeats the Origin header in its answer. A cache that ignores Vary
+ * would give one site's answer to another, whose browsers then refuse it.
+ *
+ * @param bool             $served   Whether the request was served already.
+ * @param WP_HTTP_Response $response Response.
+ * @param WP_REST_Request  $request  Request.
+ * @param WP_REST_Server   $server   Server.
+ * @return bool
+ */
+function gaffr_rest_allow_every_origin( $served, $response, $request, $server ) {
+	if ( preg_match( '#^/gaffr/v1/.+/updates/?$#i', $request->get_route() ) && ! is_user_logged_in() ) {
+		$server->send_header( 'Access-Control-Allow-Origin', '*' );
+		$server->remove_header( 'Access-Control-Allow-Credentials' );
+	}
+	return $served;
+}
+add_filter( 'rest_pre_serve_request', 'gaffr_rest_allow_every_origin', 20, 4 );
 
 /**
  * Get the schema of a score.
@@ -240,14 +281,16 @@ function gaffr_rest_can_edit( $request ) {
  * @return WP_REST_Response
  */
 function gaffr_rest_get_updates( $request ) {
-	$since  = isset( $request['since'] ) ? min( (int) $request['since'], time() ) : null;
+	// Not $request['time'], which a body would win.
+	$params = $request->get_query_params() + $request->get_default_params();
+	$since  = isset( $params['since'] ) ? min( (int) $params['since'], time() ) : null;
 	$answer = gaffr_get_updates(
 		(int) $request['post'],
 		$request['liveblog'],
 		array(
-			'time'     => $request['time'],
-			'kinds'    => $request['kinds'],
-			'timeline' => $request['timeline'],
+			'time'     => $params['time'],
+			'kinds'    => $params['kinds'],
+			'timeline' => $params['timeline'],
 		),
 		$since
 	);

@@ -277,6 +277,115 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Send a request the way a web server does.
+	 *
+	 * @param array  $server Entries of $_SERVER to add or replace.
+	 * @param string $body   Request body.
+	 * @param array  $query  Query parameters to add.
+	 * @return Spy_REST_Server With what was sent.
+	 */
+	private function serve( $server = array(), $body = '', $query = array() ) {
+		$previous = array( $_SERVER, $_GET ); // phpcs:ignore WordPress.Security.NonceVerification
+		$_SERVER  = array_merge( $_SERVER, array( 'REQUEST_METHOD' => 'GET' ), $server );
+		$_GET     = $query + array(
+			'time'  => 'label',
+			'kinds' => '1',
+		);
+
+		$GLOBALS['HTTP_RAW_POST_DATA'] = $body; // phpcs:ignore PHPCompatibility.Variables.RemovedPredefinedGlobalVariables, WordPress.NamingConventions.PrefixAllGlobals
+		$GLOBALS['wp_rest_server']     = new Spy_REST_Server(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		do_action( 'rest_api_init', $GLOBALS['wp_rest_server'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		$spy = $GLOBALS['wp_rest_server'];
+		$spy->serve_request( '/gaffr/v1/liveblogs/' . $this->post_id . '/' . self::ID . '/updates' );
+
+		list( $_SERVER, $_GET ) = $previous;
+		unset( $GLOBALS['HTTP_RAW_POST_DATA'], $GLOBALS['wp_rest_server'] );
+		return $spy;
+	}
+
+	/**
+	 * Requests for the readers' URL that try to change its answer.
+	 *
+	 * @return array[]
+	 */
+	public function data_same_url() {
+		$json   = array( 'CONTENT_TYPE' => 'application/json' );
+		$shared = array(
+			'accept'          => array( 'HTTP_ACCEPT' => 'text/html' ),
+			'accept-language' => array( 'HTTP_ACCEPT_LANGUAGE' => 'fr' ),
+			'cookies'         => array( 'HTTP_COOKIE' => 'wp_lang=fr_FR; wp-postpass_x=y' ),
+			'origin'          => array( 'HTTP_ORIGIN' => 'https://other.example' ),
+			'only the type'   => $json,
+		);
+		$cases  = array(
+			'form body'    => array( array( 'CONTENT_TYPE' => 'application/x-www-form-urlencoded' ), 'since=4000000000&_fields=x' ),
+			'empty object' => array( $json, '{}' ),
+			'HEAD'         => array( array( 'REQUEST_METHOD' => 'HEAD' ), '' ),
+			'POST as GET'  => array( array( 'REQUEST_METHOD' => 'POST' ), '', false, array( '_method' => 'GET' ) ),
+			'wrong nonce'  => array( array( 'HTTP_X_WP_NONCE' => 'wrong' ), '' ),
+		);
+		foreach ( $shared as $name => $server ) {
+			$cases[ $name ] = array( $server, '', true );
+		}
+		foreach ( array( 'GET', 'HEAD', 'OPTIONS', 'POST', 'DELETE' ) as $method ) {
+			$cases[ 'override ' . $method ] = array( array( 'HTTP_X_HTTP_METHOD_OVERRIDE' => $method ), '' );
+		}
+		foreach ( array(
+			'since'     => 4000000000,
+			'time'      => 'clock',
+			'kinds'     => false,
+			'timeline'  => true,
+			'post'      => 1,
+			'_fields'   => 'x',
+			'_envelope' => 1,
+			'_method'   => 'HEAD',
+			'_jsonp'    => 'x',
+			'_locale'   => 'user',
+			'_pretty'   => 1,
+		) as $param => $value ) {
+			$cases[ 'body with ' . $param ] = array( $json, wp_json_encode( array( $param => $value ) ) );
+		}
+		return $cases;
+	}
+
+	/**
+	 * A shared cache is only ever allowed to keep the answer that belongs to the URL.
+	 *
+	 * @dataProvider data_same_url
+	 *
+	 * @param array  $server    Entries of $_SERVER.
+	 * @param string $body      Request body.
+	 * @param bool   $is_shared Whether the request is as good as a reader's.
+	 * @param array  $query     Query parameters to add.
+	 */
+	public function test_shared_answer_cannot_be_replaced( $server, $body, $is_shared = false, $query = array() ) {
+		gaffr_save_entry(
+			$this->post_id,
+			self::ID,
+			array(
+				'content' => 'Hello',
+				'minute'  => '12',
+				'kind'    => 'goal',
+			)
+		);
+		$plain = $this->serve();
+		$this->assertStringStartsWith( 'public', $plain->sent_headers['Cache-Control'] );
+		$this->assertStringContainsString( 'Hello', $plain->sent_body );
+
+		$sent = $this->serve( $server, $body, $query );
+		if ( $is_shared ) {
+			foreach ( array( 'Cache-Control', 'Access-Control-Allow-Origin' ) as $header ) {
+				$this->assertSame( $plain->sent_headers[ $header ], $sent->sent_headers[ $header ] );
+			}
+			$this->assertSame( $plain->sent_body, $sent->sent_body );
+		} else {
+			$this->assertStringContainsString( 'no-store', $sent->sent_headers['Cache-Control'] );
+			$this->assertStringNotContainsString( 'public', $sent->sent_headers['Cache-Control'] );
+		}
+		$this->assertSame( $plain->sent_body, $this->serve()->sent_body );
+	}
+
+	/**
 	 * What a filter shows someone who is logged in is not kept for others.
 	 */
 	public function test_answers_are_not_shared_with_users() {
