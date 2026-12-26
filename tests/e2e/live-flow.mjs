@@ -203,11 +203,20 @@ async function openReader( url, { fakeClock = true, viewport } = {} ) {
 	const context = await newContext( viewport ? { viewport } : {} );
 	const page = await context.newPage();
 	page.polls = 0;
+	page.unanswered = 0;
 	page.on( 'request', ( request ) => {
 		if ( request.url().includes( '/updates' ) ) {
 			page.polls++;
+			page.unanswered++;
 		}
 	} );
+	for ( const event of [ 'requestfinished', 'requestfailed' ] ) {
+		page.on( event, ( request ) => {
+			if ( request.url().includes( '/updates' ) ) {
+				page.unanswered--;
+			}
+		} );
+	}
 	if ( fakeClock ) {
 		await page.clock.install();
 	}
@@ -220,11 +229,14 @@ async function openReader( url, { fakeClock = true, viewport } = {} ) {
 }
 const settle = () => new Promise( ( resolve ) => setTimeout( resolve, 700 ) );
 async function nextPoll( page, seconds = 61 ) {
-	// In small steps, so that a request has real time to finish before the page's
-	// own 20-second limit on it passes.
+	// In small steps that wait for the answer to a request, because the next
+	// interval and the page's own 20-second limit both run on this clock.
 	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
 		await page.clock.runFor( Math.min( 10, seconds - elapsed ) * 1000 );
-		await new Promise( ( resolve ) => setTimeout( resolve, 120 ) );
+		const deadline = Date.now() + 10000;
+		do {
+			await new Promise( ( resolve ) => setTimeout( resolve, 120 ) );
+		} while ( page.unanswered > 0 && Date.now() < deadline );
 	}
 	await settle();
 }
@@ -505,6 +517,48 @@ try {
 	);
 	await staleContext.close();
 
+	console.log( '\nKey event link' );
+	const waitingContext = await newContext( {
+		viewport: { width: 800, height: 500 },
+	} );
+	const answer = await hold( waitingContext, ( url ) =>
+		url.href.includes( '/updates' )
+	);
+	const waiting = await waitingContext.newPage();
+	await waiting.goto( urls.live );
+	const keyEntry = save( posts.live, 'e2e-live-0001', {
+		content: 'Pinned while you were reading',
+		pinned: true,
+	} );
+	await waiting
+		.locator( '.gaffr-liveblog__entry' )
+		.nth( 4 )
+		.evaluate( ( el ) =>
+			el.scrollIntoView( { block: 'start', behavior: 'instant' } )
+		);
+	answer();
+	const waitingButton = waiting.locator( '.gaffr-liveblog__new' );
+	await waitingButton.waitFor();
+	const keyTarget = waiting.locator( '#gaffr-entry-' + keyEntry.id );
+	const wasWaiting = ( await keyTarget.count() ) === 0;
+	await waiting
+		.locator( '.gaffr-liveblog__key-event a', {
+			hasText: 'Pinned while you were reading',
+		} )
+		.click();
+	await settle();
+	check(
+		'A key event link shows an entry that was still waiting',
+		wasWaiting &&
+			( await keyTarget.count() ) === 1 &&
+			( await waitingButton.isHidden() ) &&
+			( await keyTarget.evaluate( ( el ) => {
+				const { top: start, bottom: end } = el.getBoundingClientRect();
+				return start >= 0 && end <= window.innerHeight;
+			} ) )
+	);
+	await waitingContext.close();
+
 	console.log( '\nEvery entry once' );
 	const readFeed = ( page ) =>
 		page.evaluate( () => {
@@ -608,6 +662,23 @@ try {
 	}
 
 	console.log( '\nScoreboard and timeline' );
+	setStatus( posts.match, 'e2e-match-0001', 'not-started' );
+	const early = await openReader( urls.match );
+	await early.firstPoll;
+	await settle();
+	const isShownLive = () =>
+		early
+			.locator( '.wp-block-gaffr-scoreboard.is-live' )
+			.locator( '.gaffr-scoreboard__dot' )
+			.isVisible();
+	const wasLive = await isShownLive();
+	setStatus( posts.match, 'e2e-match-0001', 'live' );
+	await nextPoll( early, 301 );
+	check(
+		'A scoreboard without a saved score goes live with the live blog',
+		! wasLive && ( await isShownLive() )
+	);
+	await early.context().close();
 	const fan = await openReader( urls.match );
 	await fan.firstPoll;
 	await settle();
@@ -650,6 +721,17 @@ try {
 			.first()
 			.innerText() ) === '0'
 	);
+	await fan.evaluate( () => {
+		window.announced = [];
+		const announcer = document.querySelector(
+			'.gaffr-liveblog__announcer'
+		);
+		new window.MutationObserver( () => {
+			if ( announcer.textContent ) {
+				window.announced.push( announcer.textContent );
+			}
+		} ).observe( announcer, { childList: true } );
+	} );
 	await scoreboard.getByRole( 'button', { name: 'Update Score' } ).click();
 	await scoreboard.getByText( 'go live from here' ).waitFor();
 	save( posts.match, 'e2e-match-0001', {
@@ -678,6 +760,12 @@ try {
 			shownBoard.isLive,
 		shownBoard.sentence
 	);
+	const announced = await fan.evaluate( () => window.announced );
+	check(
+		'A new score and a new entry are announced once, in one message',
+		announced.join( ' | ' ) === 'Home Side 1, Away Side 0. 1 new update',
+		announced.join( ' | ' )
+	);
 	check(
 		'The post was not changed',
 		! ( await board.page.evaluate( () =>
@@ -696,6 +784,11 @@ try {
 			', "e2e-match-0001", array( "labels" => array( "goal" => "Try" ) ) );'
 	);
 	await nextPoll( fan );
+	check(
+		'A score that stays the same is not announced again',
+		( await fan.evaluate( () => window.announced.length ) ) ===
+			announced.length
+	);
 	check(
 		'A renamed kind reaches entries already on the page',
 		(
