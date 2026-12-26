@@ -111,13 +111,19 @@ export const chooseOption = async ( page, target, button, item ) => {
 };
 export const settle = () =>
 	new Promise( ( resolve ) => setTimeout( resolve, 700 ) );
-export async function nextPoll( page, seconds = 101 ) {
-	// An answer can seem to take 10 seconds on this clock, and the page then waits
-	// up to 100 before it asks again.
+export async function nextPoll( page, seconds = 0 ) {
 	// In small steps that wait for the answer to a request, because the next
-	// interval and the page's own 20-second limit both run on this clock.
-	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
-		await page.clock.runFor( Math.min( 10, seconds - elapsed ) * 1000 );
+	// interval and the page's own 20-second limit both run on this clock. An
+	// answer can seem to take 10 seconds on it, and the page then asks again after
+	// up to 100, so without a time this goes on until it has.
+	const before = page.polls;
+	const limit = seconds || 121;
+	for (
+		let elapsed = 0;
+		elapsed < limit && ( seconds || page.polls === before );
+		elapsed += 10
+	) {
+		await page.clock.runFor( Math.min( 10, limit - elapsed ) * 1000 );
 		const deadline = Date.now() + 10000;
 		do {
 			await new Promise( ( resolve ) => setTimeout( resolve, 120 ) );

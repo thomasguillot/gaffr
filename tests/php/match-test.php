@@ -236,8 +236,9 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every change to a goal corrects the score, scorers and timeline in the next
-	 * answer, under a higher revision.
+	 * Every change to a goal raises the revision once, and corrects the score,
+	 * scorers and timeline in the next answer. Later polls get that same answer,
+	 * without a query for entries.
 	 */
 	public function test_goal_changes_reach_open_pages() {
 		gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'live' ) );
@@ -301,7 +302,17 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 			$score = $after['score'];
 			preg_match( '/gaffr-timeline__event--(\w+)/', $after['timeline'], $side );
 			$this->assertSame( $expected, array( $score['home'], $score['away'], $score['homeScorers'], $score['awayScorers'], isset( $side[1] ) ? $side[1] : '' ), $name );
-			$this->assertGreaterThan( $before['revision'], $after['revision'], $name );
+			$this->assertSame( $before['revision'] + 1, $after['revision'], $name );
+
+			$entry_queries = 0;
+			$count         = static function ( $query ) use ( &$entry_queries ) {
+				$entry_queries += false === strpos( $query, 'gaffr_entry' ) ? 0 : 1;
+				return $query;
+			};
+			add_filter( 'query', $count );
+			$this->assertEquals( $after, $this->poll(), $name );
+			remove_filter( 'query', $count );
+			$this->assertSame( 0, $entry_queries, $name );
 			$before = $after;
 		}
 	}
