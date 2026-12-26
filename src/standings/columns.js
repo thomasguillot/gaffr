@@ -1,23 +1,15 @@
 import { __, _x } from '@wordpress/i18n';
 
-export const COLUMN_KEYS = [
-	'played',
-	'won',
-	'drawn',
-	'lost',
-	'goals',
-	'difference',
-	'points',
-];
+import { getSport } from '../shared/sports';
 
 /**
  * Get the columns after the team, each with its key, heading and full name.
  *
  * Mirrors gaffr_get_standings_columns() in includes/blocks/standings.php.
  *
- * @return {string[][]} Columns, in the order of `COLUMN_KEYS`.
+ * @return {string[][]} Columns.
  */
-export const getColumns = () => [
+export const getSoccerColumns = () => [
 	[ 'played', _x( 'P', 'played', 'gaffr' ), __( 'Played', 'gaffr' ) ],
 	[ 'won', _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ],
 	[ 'drawn', _x( 'D', 'drawn', 'gaffr' ), __( 'Drawn', 'gaffr' ) ],
@@ -34,3 +26,14 @@ export const getColumns = () => [
 	],
 	[ 'points', _x( 'Pts', 'points', 'gaffr' ), __( 'Points', 'gaffr' ) ],
 ];
+
+/**
+ * Get the columns of a table for a sport.
+ *
+ * @param {string} slug Slug of the sport.
+ * @return {string[][]} Columns, as above.
+ */
+export function getColumns( slug ) {
+	const columns = getSport( slug )?.columns;
+	return columns?.length ? columns : getSoccerColumns();
+}

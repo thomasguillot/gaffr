@@ -54,6 +54,7 @@ export default function Edit( {
 				<TypeMenu
 					value={ kind }
 					labels={ labels }
+					sport={ context[ 'gaffr/sport' ] }
 					onChange={ ( value ) => setAttributes( { kind: value } ) }
 				/>
 				<ToolbarDropdownMenu

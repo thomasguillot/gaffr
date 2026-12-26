@@ -11,7 +11,7 @@ const setZoneLabel = ( zones, slug, label ) =>
 
 export default function Settings( { attributes, setAttributes, setLabel } ) {
 	const { labels, hiddenColumns, zones } = attributes;
-	const columns = getColumns();
+	const columns = getColumns( attributes.sport );
 	const defaultLabels = Object.fromEntries(
 		getDefaultZones().map( ( { slug, label } ) => [ slug, label ] )
 	);

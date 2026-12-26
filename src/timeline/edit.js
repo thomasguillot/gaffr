@@ -266,7 +266,7 @@ function KeyEvents( {
 
 export default function Edit( props ) {
 	const { attributes, setAttributes, clientId, context } = props;
-	const { source, labels } = attributes;
+	const { source, labels, sport } = attributes;
 	const ids = useLiveblogIds();
 	const { hasEvents, hasSides } = useSelect(
 		( select ) => {
@@ -358,6 +358,7 @@ export default function Edit( props ) {
 			{ ! isLinked && (
 				<TypeLabelSettings
 					labels={ labels }
+					sport={ sport }
 					onChange={ ( slug, value ) =>
 						setAttributes( {
 							labels: { ...labels, [ slug ]: value },

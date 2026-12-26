@@ -447,7 +447,7 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		// Read after the latest changes: one published in between is then listed
 		// here but missing above, and the page asks again instead of losing it.
 		'ids'         => gaffr_get_entry_ids( $post_id, $liveblog_id ),
-		'labels'      => (object) gaffr_kind_labels( $state['labels'] ),
+		'labels'      => (object) gaffr_kind_labels( $state['labels'], array_column( gaffr_get_entries( $post_id, $liveblog_id ), 'kind' ) ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
 		'state'       => $match['state'],
 		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array( 'edited' => gaffr_prepared_fields( $match['edited'] ) ),

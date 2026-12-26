@@ -253,4 +253,206 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		$this->assertSame( array( true, 5 ), array( $kinds['rugby-try']['team'], $kinds['rugby-try']['points'] ) );
 		$this->assertSame( array( false, 0 ), array( $kinds['update']['team'], $kinds['update']['points'] ) );
 	}
+
+	/**
+	 * Add all that an extension can: a sport, and kinds with every key.
+	 */
+	private function add_everything() {
+		add_filter(
+			'gaffr_sports',
+			static fn( $sports ) => $sports + array(
+				'rugby' => array(
+					'columns'    => array(
+						'played'      => array( 'P', 'Played' ),
+						'rugby-bonus' => array( 'BP', 'Bonus points' ),
+						'points'      => array( 'Pts', 'Points' ),
+					),
+					'formations' => array(
+						'1-2' => array(
+							'label'  => 'Threes',
+							'places' => array( array( 50, 10 ), array( 20, 60 ), array( 80.5, 60 ) ),
+						),
+					),
+					'field'      => array(
+						'label'  => 'Rugby field',
+						'shapes' => '<path d="M0 22h300" onclick="x"/>',
+					),
+				),
+			)
+		);
+		add_filter(
+			'gaffr_kinds',
+			static function ( $kinds ) {
+				$kinds['rugby-try']['lineup']       = true;
+				$kinds['rugby-conversion']['short'] = 'con';
+				$kinds['rugby-red']                 = array(
+					'label'  => 'Long red',
+					'icon'   => 'red-card',
+					'team'   => true,
+					'lineup' => true,
+				);
+				foreach ( array( 'rugby-try', 'rugby-conversion', 'rugby-penalty', 'rugby-red' ) as $slug ) {
+					$kinds[ $slug ]['sport'] = 'rugby';
+				}
+				return $kinds;
+			},
+			11
+		);
+	}
+
+	/**
+	 * Put a block in the post and get what it prints.
+	 *
+	 * @param string $name       Block name without the namespace.
+	 * @param array  $attributes Block attributes.
+	 * @return string HTML.
+	 */
+	private function render( $name, $attributes ) {
+		$markup = get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' );
+		return render_block( parse_blocks( $markup )[0] );
+	}
+
+	/**
+	 * A lineup and a table for another sport, and without the plugin that adds it.
+	 */
+	public function test_lineup_and_table_of_a_sport() {
+		$players = array(
+			array( 'name' => 'Vale' ),
+			array( 'name' => '' ),
+			array(
+				'name'   => 'Marsh',
+				'others' => array(
+					'rugby-try' => 2,
+					'rugby-red' => 1,
+					'gone'      => 1,
+				),
+			),
+		);
+		$lineup  = array(
+			'sport'   => 'rugby',
+			'source'  => 'manual',
+			'players' => $players,
+		);
+		$table   = array(
+			'sport' => 'rugby',
+			'rows'  => array(
+				array(
+					'team'        => 'Reds',
+					'played'      => '3',
+					'rugby-bonus' => '7',
+					'points'      => '12',
+				),
+			),
+		);
+
+		$off = $this->render( 'lineup', $lineup );
+		$this->assertStringContainsString( 'has-pitch-plain', $off );
+		$this->assertStringContainsString( 'Marsh', $off );
+		$this->assertStringNotContainsString( '<svg class="gaffr-lineup__markings', $off );
+		$this->assertStringNotContainsString( '>7<', $this->render( 'standings', $table ) );
+
+		$this->add_everything();
+		$on = $this->render( 'lineup', $lineup );
+		$this->assertStringContainsString( 'has-pitch-rugby', $on );
+		$this->assertStringContainsString( 'focusable="false"><path d="M0 22h300" /></svg>', $on );
+		$this->assertStringContainsString( '>Threes<', $on );
+		$this->assertStringContainsString( '--gaffr-x:80.50%;--gaffr-y:60.00%', $on );
+		$this->assertStringContainsString( '>Try: 2, Long red</span>', $on );
+		$GLOBALS['wp_locale']->text_direction = 'rtl';
+
+		$right_to_left = $this->render( 'lineup', $lineup );
+
+		$GLOBALS['wp_locale']->text_direction = 'ltr';
+		$this->assertStringContainsString( '--gaffr-x:19.50%;--gaffr-y:60.00%', $right_to_left );
+		$this->assertMatchesRegularExpression( '#rugby-bonus">.*BP.*Bonus points.*rugby-bonus">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
+	}
+
+	/**
+	 * How points were scored on the scoreboard, and what a lineup shows of them.
+	 */
+	public function test_ways_to_score() {
+		$this->add_everything();
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => get_post( $this->post_id )->post_content . '<!-- wp:gaffr/lineup {"sport":"rugby","side":"home","players":[{"name":"Vale"},{"name":"Marsh"}]} /-->',
+			)
+		);
+		foreach ( array(
+			array( '12', 'rugby-try', 'Vale' ),
+			array( '13', 'rugby-conversion', 'Marsh' ),
+			array( '20', 'rugby-conversion', 'Marsh (left foot)' ),
+			array( '30', 'rugby-penalty', '' ),
+			array( '40', 'rugby-red', 'Vale' ),
+		) as list( $minute, $kind, $player ) ) {
+			$this->send(
+				'POST',
+				'/entries',
+				array(
+					'minute' => $minute,
+					'kind'   => $kind,
+					'team'   => 'home',
+					'player' => $player,
+				)
+			);
+		}
+		$score = $this->send( 'GET', '/updates' )['score'];
+		$this->assertSame( '12', $score['home'] );
+		$this->assertSame( '<li>Vale 12&#8242;</li><li>Marsh 13&#8242; (con), 20&#8242; (left foot)</li><li>Penalty 30&#8242;</li>', $score['homeScorers'] );
+		$this->assertStringContainsString( 'Vale Try, Long red', $this->read( 'lineup' ) );
+		$this->assertStringNotContainsString( 'Conversion', $this->read( 'lineup' ) );
+	}
+
+	/**
+	 * Nothing that an extension adds changes a soccer post.
+	 */
+	public function test_soccer_stays_the_same() {
+		remove_filter( 'gaffr_kinds', $this->add_sport );
+		$content = '<!-- wp:gaffr/scoreboard {"homeName":"Reds","awayName":"Blues"} /--><!-- wp:gaffr/liveblog {"liveblogId":"rugby-match-1"} /--><!-- wp:gaffr/timeline /-->'
+			. '<!-- wp:gaffr/lineup {"side":"home","teamName":"Reds","players":[{"name":"Vale","number":"9"},{"name":"Marsh"}],"bench":[{"name":"Finch"}]} /-->'
+			. '<!-- wp:gaffr/lineup {"side":"away","source":"manual","formation":"4-4-2","players":[{"name":"Rook","goals":2,"card":"yellow"}]} /-->'
+			. '<!-- wp:gaffr/standings {"rows":[{"team":"Reds","played":"3","goals":"4:2","points":"7"}]} /-->'
+			. '<!-- wp:gaffr/timeline {"source":"manual"} --><!-- wp:gaffr/timeline-event {"minute":"3","kind":"goal","side":"home","text":"Vale"} /--><!-- /wp:gaffr/timeline -->';
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => $content,
+			)
+		);
+		$this->go_to( get_permalink( $this->post_id ) );
+		foreach ( array(
+			array( '', 'kick-off', '', '', '' ),
+			array( '9', 'goal', 'home', 'Vale', '' ),
+			array( '20', 'goal', 'home', '', '' ),
+			array( '31', 'yellow-card', 'home', 'Marsh', '' ),
+			array( '44', 'goal', 'away', 'Rook (pen)', '' ),
+			array( '45', 'half-time', '', '', '' ),
+			array( '60', 'substitution', 'home', 'Finch', 'Marsh' ),
+			array( '61', 'review', '', '', '' ),
+		) as list( $minute, $kind, $team, $player, $off ) ) {
+			$this->send(
+				'POST',
+				'/entries',
+				array(
+					'minute'    => $minute,
+					'kind'      => $kind,
+					'team'      => $team,
+					'player'    => $player,
+					'playerOff' => $off,
+					'pinned'    => true,
+				)
+			);
+		}
+		$read = function () use ( $content ) {
+			setup_postdata( get_post( $this->post_id ) );
+			$html = preg_replace( '/gaffr-(standings|key-events)-\d+/', '', do_blocks( $content ) );
+			return array( $html, wp_json_encode( $this->send( 'GET', '/updates', array( 'timeline' => 1 ) ) ) );
+		};
+
+		$without = $read();
+		$this->assertStringContainsString( 'Vale 9&#8242;', $without[0] );
+		add_filter( 'gaffr_kinds', $this->add_sport );
+		$this->add_everything();
+		$this->assertSame( $without, $read() );
+	}
 }

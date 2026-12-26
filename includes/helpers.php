@@ -120,6 +120,7 @@ function gaffr_get_built_in_kinds() {
 			'label'  => __( 'Goal', 'gaffr' ),
 			'icon'   => 'goal',
 			'points' => 1,
+			'sport'  => 'soccer',
 			'team'   => true,
 		),
 		'yellow-card'  => array(
@@ -146,6 +147,7 @@ function gaffr_get_built_in_kinds() {
 		'review'       => array(
 			'label' => __( 'VAR review', 'gaffr' ),
 			'icon'  => 'review',
+			'sport' => 'soccer',
 		),
 		'kick-off'     => array(
 			'label'  => __( 'Kick-off', 'gaffr' ),
@@ -184,7 +186,11 @@ function gaffr_get_kinds() {
 	 *                       "ends_match" also ends the match there, until play goes on.
 	 *                       One with "points" adds that many to the score of its team,
 	 *                       and lists the player as a scorer. A goal has 1. They are
-	 *                       saved with the entry, so a change is for new entries.
+	 *                       saved with the entry, so a change is for new entries. "short",
+	 *                       such as "con", goes after the minute of a scorer, and without a
+	 *                       player the label takes the place of the name. One with "lineup"
+	 *                       is shown by the player in a lineup. One with "sport" is offered
+	 *                       only in blocks for that sport, and one without in all of them.
 	 *
 	 *                       Start the slugs of your own kinds with the name of your
 	 *                       plugin, such as "rugby-try", and never remove or replace
@@ -241,6 +247,9 @@ function gaffr_clean_kinds( $kinds ) {
 				'optional'   => ! empty( $kind['optional'] ),
 				'team'       => $points > 0 || ! empty( $kind['team'] ),
 				'points'     => $points,
+				'short'      => isset( $kind['short'] ) ? (string) $kind['short'] : '',
+				'lineup'     => ! empty( $kind['lineup'] ),
+				'sport'      => isset( $kind['sport'] ) ? sanitize_key( $kind['sport'] ) : '',
 				'ends_match' => ! empty( $kind['ends_match'] ),
 				'period'     => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : ( empty( $kind['ends_match'] ) ? '' : 'end' ),
 			);
@@ -285,15 +294,18 @@ function gaffr_kind_label( $slug, $labels = array() ) {
 }
 
 /**
- * Get the label of every kind.
+ * Get the label of every kind, those of other sports only when they are used.
  *
  * @param string[] $labels Labels that replace the default ones, keyed by slug.
+ * @param string[] $used   Slugs of the kinds that a live blog uses.
  * @return string[] Labels keyed by kind slug.
  */
-function gaffr_kind_labels( $labels ) {
+function gaffr_kind_labels( $labels, $used ) {
 	$all = array();
-	foreach ( array_keys( gaffr_get_known_kinds() ) as $slug ) {
-		$all[ $slug ] = gaffr_kind_label( $slug, $labels );
+	foreach ( gaffr_get_known_kinds() as $slug => $kind ) {
+		if ( in_array( $kind['sport'], array( '', 'soccer' ), true ) || in_array( $slug, $used, true ) ) {
+			$all[ $slug ] = gaffr_kind_label( $slug, $labels );
+		}
 	}
 	return $all;
 }

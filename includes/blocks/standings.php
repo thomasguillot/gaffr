@@ -14,10 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Mirrored in src/standings/columns.js.
  *
+ * @param array|null $sport Sport of the table. See gaffr_get_block_sport().
  * @return array[] Short label and full name keyed by column.
  */
-function gaffr_get_standings_columns() {
-	return array(
+function gaffr_get_standings_columns( $sport ) {
+	return $sport && $sport['columns'] ? $sport['columns'] : array(
 		'played'     => array( _x( 'P', 'played', 'gaffr' ), __( 'Played', 'gaffr' ) ),
 		'won'        => array( _x( 'W', 'won', 'gaffr' ), __( 'Won', 'gaffr' ) ),
 		'drawn'      => array( _x( 'D', 'drawn', 'gaffr' ), __( 'Drawn', 'gaffr' ) ),
@@ -46,7 +47,7 @@ function gaffr_render_standings( $attributes ) {
 	}
 
 	$labels  = (array) $attributes['labels'];
-	$columns = array_diff_key( gaffr_get_standings_columns(), array_flip( array_filter( (array) $attributes['hiddenColumns'], 'is_string' ) ) );
+	$columns = array_diff_key( gaffr_get_standings_columns( gaffr_get_block_sport( $attributes ) ), array_flip( array_filter( (array) $attributes['hiddenColumns'], 'is_string' ) ) );
 	$caption = gaffr_field( $attributes, 'caption', __( 'Standings', 'gaffr' ) );
 	$zones   = array();
 	foreach ( gaffr_rows( $attributes, 'zones' ) as $index => $zone ) {

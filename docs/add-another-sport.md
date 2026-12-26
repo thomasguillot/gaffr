@@ -1,12 +1,14 @@
 # Add another sport
 
-How a small plugin adds the events and points of its sport.
+How a small plugin adds its sport to the blocks.
 
-Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline that follow it, are not tied to soccer though: another plugin can add the events of its sport with two filters. This page shows how, and says what does not work yet.
+Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline that follow it, are not tied to soccer though: another plugin can add a sport with three filters. Soccer posts stay exactly as they are. This page shows how, and says what does not work yet.
+
+For a complete plugin to read or copy, see [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby).
 
 ## Example: rugby
 
-A complete plugin. It adds three ways to score, with an icon of its own.
+It adds three ways to score, with an icon of its own, and a table with bonus points.
 
 ```php
 <?php
@@ -22,23 +24,52 @@ add_filter( 'gaffr_icons', function ( $icons ) {
 
 add_filter( 'gaffr_kinds', function ( $kinds ) {
 	return $kinds + array(
-		'rugby-try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5 ),
-		'rugby-conversion' => array( 'label' => 'Conversion', 'icon' => 'rugby-ball', 'points' => 2 ),
-		'rugby-penalty'    => array( 'label' => 'Penalty', 'icon' => 'rugby-ball', 'points' => 3 ),
+		'rugby-try'        => array( 'label' => 'Try', 'icon' => 'rugby-ball', 'points' => 5, 'lineup' => true, 'sport' => 'rugby' ),
+		'rugby-conversion' => array( 'label' => 'Conversion', 'icon' => 'rugby-ball', 'points' => 2, 'short' => 'con', 'sport' => 'rugby' ),
+		'rugby-penalty'    => array( 'label' => 'Penalty', 'icon' => 'rugby-ball', 'points' => 3, 'short' => 'pen', 'sport' => 'rugby' ),
 	);
 } );
+
+add_filter( 'gaffr_sports', function ( $sports ) {
+	$sports['rugby'] = array(
+		'columns' => array(
+			'played'      => array( 'P', 'Played' ),
+			'difference'  => array( 'PD', 'Points difference' ),
+			'rugby-bonus' => array( 'BP', 'Bonus points' ),
+			'points'      => array( 'Pts', 'Points' ),
+		),
+	);
+	return $sports;
+} );
+
+add_filter( 'get_block_type_variations', function ( $variations, $block_type ) {
+	if ( in_array( $block_type->name, array( 'gaffr/liveblog', 'gaffr/standings' ), true ) ) {
+		$variations[] = array(
+			'name'       => 'rugby',
+			'title'      => 'Rugby ' . $block_type->title,
+			'attributes' => array( 'sport' => 'rugby' ),
+			'isActive'   => array( 'sport' ),
+		);
+	}
+	return $variations;
+}, 10, 2 );
 ```
 
-Icons are drawn on a grid of 24 by 24. The same set is in `tests/php/extension-test.php`, which plays a match with it.
+The variations put a Rugby Live Blog and Rugby Standings in the block inserter. That is how an editor chooses the sport: there is no setting, and a block without one is for soccer.
 
-## Two rules
+Icons are drawn on a grid of 24 by 24. `tests/php/extension-test.php` plays a match with a set like this.
+
+## Rules
 
 - **Start every slug with the name of your plugin**, such as `rugby-try`. The slug is saved with every entry, so it cannot change later, and a plain `penalty` can clash with another plugin.
+- **Give your kinds a `sport`.** Without one they are offered in every live blog and timeline on the site, also those for soccer.
 - **Never remove or replace Gaffr's own kinds.** The filter is for the whole site, and other matches on it use them. If a site removes one anyway, entries that have it keep their mark and their result, but nobody can enter new ones.
 
 ## When your plugin is turned off
 
 The points are saved with an entry when it is published, so the score, the scorers and the timeline stay as they were. A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
+
+A lineup keeps its players and loses the markings. Players in places of your own go back to the rows of the formation. A table has the columns of soccer again, and keeps the numbers in yours for when the plugin is back. Save headings and labels that have to stay, such as "Points for and against", in the attributes of your variation.
 
 ## What a kind can say
 
@@ -50,7 +81,18 @@ The points are saved with an entry when it is published, so the score, the score
 | `team` | The entry has a team and a player, without points. For cards, for example. |
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
+| `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
+| `lineup` | Shown by the player in a lineup, with the icon. |
+| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and half-time, are there in every sport. |
 | `optional` | Offered only once an editor renames it. |
+
+## What a sport can say
+
+| Key | What it does |
+| --- | --- |
+| `columns` | Columns of a table after the team, in order: a heading and a full name, keyed by slug. Gaffr's own are `played`, `won`, `drawn`, `lost`, `goals`, `difference` and `points`. The last two sort the table, and `goals` takes two columns, for and against, from a table that is pasted. |
+| `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, also in right-to-left languages. The first one is the default. |
+| `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
 
 ## What works without more code
 
@@ -63,14 +105,9 @@ The points are saved with an entry when it is published, so the score, the score
 
 ## What an extension cannot change yet
 
-- **Field drawing.** A lineup has the soccer pitch, a plain area or none.
-- **Formations.** The choices are those of soccer. An editor can type any other numbers with hyphens, such as 3-4-3-1, but an extension cannot add to the list or place players freely.
-- **Table columns.** Standings has seven fixed columns: played, won, drawn, lost, goals, difference and points. They can be renamed and hidden, but none can be added.
-- **Marks in a lineup.** Only goals, own goals, yellow cards and red cards are shown there. The live blog passes other scores on, but nothing draws them.
-- **Kind of score.** The list of scorers has the minutes, but not whether it was a try or a penalty.
 - **Own goals.** Only the kind `goal` has them.
 - **Substitutions.** Only the kind `substitution` has a player who goes off.
 - **End of a period without a minute.** It is put after stoppage time at 45, 90, 105 and 120 minutes. In a sport with other periods, give that entry its minute.
-- **Words in the editor**, such as "Player" and "Not in the score", are the same for every sport.
+- **Words in the editor**, such as "Player", "Coach" and "Pitch", are the same for every sport. An editor can rename "Bench" and "Coach", and so can a variation.
 
 These need a change in Gaffr itself. Functions that start with `gaffr_` and are not in the [reference](reference.md) are private, and can change in any version.

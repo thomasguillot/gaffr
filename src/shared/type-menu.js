@@ -1,9 +1,10 @@
 import { DropdownMenu, ToolbarDropdownMenu } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
-import { getKindIcon, getKindLabel, getOfferedKinds } from './kinds';
+import { getKindIcon, getKindLabel } from './kinds';
+import { getOfferedKinds } from './sports';
 
-const getControls = ( { value, onChange, labels } ) => {
+const getControls = ( { value, onChange, labels, sport } ) => {
 	const getControl = ( slug, title ) => ( {
 		title,
 		icon: getKindIcon( slug ),
@@ -13,7 +14,7 @@ const getControls = ( { value, onChange, labels } ) => {
 	} );
 	return [
 		[ getControl( '', __( 'None', 'gaffr' ) ) ],
-		getOfferedKinds( labels, value ).map( ( { slug } ) =>
+		getOfferedKinds( labels, value, sport ).map( ( { slug } ) =>
 			getControl( slug, getKindLabel( slug, labels ) )
 		),
 	];
@@ -26,13 +27,14 @@ const getControls = ( { value, onChange, labels } ) => {
  * @param {string}   props.value    Kind slug, or an empty string.
  * @param {Function} props.onChange Called with the new slug.
  * @param {Object}   props.labels   Replacement labels, keyed by slug.
+ * @param {string}   props.sport    Slug of the sport.
  */
-export function TypeMenu( { value, onChange, labels, ...props } ) {
+export function TypeMenu( { value, onChange, labels, sport, ...props } ) {
 	return (
 		<ToolbarDropdownMenu
 			icon={ getKindIcon( value ) }
 			label={ __( 'Change type', 'gaffr' ) }
-			controls={ getControls( { value, onChange, labels } ) }
+			controls={ getControls( { value, onChange, labels, sport } ) }
 			{ ...props }
 		/>
 	);
@@ -45,14 +47,15 @@ export function TypeMenu( { value, onChange, labels, ...props } ) {
  * @param {string}   props.value    Kind slug, or an empty string.
  * @param {Function} props.onChange Called with the new slug.
  * @param {Object}   props.labels   Replacement labels, keyed by slug.
+ * @param {string}   props.sport    Slug of the sport.
  */
-export function TypeDropdown( { value, onChange, labels, ...props } ) {
+export function TypeDropdown( { value, onChange, labels, sport, ...props } ) {
 	return (
 		<DropdownMenu
 			icon={ getKindIcon( value ) }
 			text={ getKindLabel( value, labels ) || __( 'Type', 'gaffr' ) }
 			label={ __( 'Change type', 'gaffr' ) }
-			controls={ getControls( { value, onChange, labels } ) }
+			controls={ getControls( { value, onChange, labels, sport } ) }
 			toggleProps={ { __next40pxDefaultSize: true, showTooltip: true } }
 			{ ...props }
 		/>

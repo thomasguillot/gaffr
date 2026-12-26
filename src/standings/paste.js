@@ -1,6 +1,8 @@
 import { escapeHTML } from '@wordpress/escape-html';
 
-import { COLUMN_KEYS, getColumns } from './columns';
+import { getSoccerColumns } from './columns';
+
+const getKeys = ( columns ) => columns.map( ( [ key ] ) => key );
 
 const parse = ( html ) =>
 	new window.DOMParser().parseFromString( html, 'text/html' ).body;
@@ -83,9 +85,9 @@ const HEADINGS = {
 	drawn: 'd drawn draw draws t ties',
 	lost: 'l lost losses',
 	goals: 'g goals f:a gf:ga f-a gf-ga',
-	for: 'gf f for goals-for',
-	against: 'ga a against goals-against',
-	difference: 'gd diff dif +/- goal-difference',
+	for: 'gf pf f for goals-for',
+	against: 'ga pa a against goals-against',
+	difference: 'gd pd diff dif +/- goal-difference',
 	points: 'pts pt points',
 };
 
@@ -102,15 +104,16 @@ const toHeading = ( text ) =>
  *
  * @param {string[]} headings First row.
  * @param {Object}   labels   Headings of the block that were renamed.
+ * @param {Array[]}  columns  Columns of the block. See getColumns().
  * @return {?Object} Index of each column by key, or null when they say too little.
  */
-function readHeadings( headings, labels ) {
+function readHeadings( headings, labels, columns ) {
 	const known = Object.fromEntries(
 		Object.entries( HEADINGS ).flatMap( ( [ key, names ] ) =>
 			names.split( ' ' ).map( ( name ) => [ name, key ] )
 		)
 	);
-	for ( const [ key, short, name ] of getColumns() ) {
+	for ( const [ key, short, name ] of columns ) {
 		for ( const text of [ short, name, labels[ key ] ].filter( Boolean ) ) {
 			known[ toHeading( htmlToText( text ) ) ] = key;
 		}
@@ -144,37 +147,38 @@ function getDifference( scored, conceded ) {
  *
  * @param {string[][]} table         Cells from the team on.
  * @param {string[]}   hiddenColumns Keys of the columns that do not show.
+ * @param {string[]}   keys          Keys of all columns.
  * @return {{columns: string[], isSure: boolean}} Keys in order, and whether the
  *                                                numbers agree with them.
  */
-function guessColumns( table, hiddenColumns ) {
-	const [ played, won, drawn, lost ] = COLUMN_KEYS;
+function guessColumns( table, hiddenColumns, keys ) {
+	const soccerKeys = getKeys( getSoccerColumns() );
+	const isSoccer = String( keys ) === String( soccerKeys );
+	const [ played, won, drawn, lost ] = soccerKeys;
 	const separate = [ played, won, drawn, lost, 'for', 'against' ];
 	const size = Math.max( ...table.map( ( row ) => row.length ) ) - 1;
 	const isEvery = ( isTrue ) =>
 		table.every( ( [ , ...row ] ) => isTrue( row.map( toNumber ) ) );
 	const isSum = isEvery( ( [ all, a, b, c ] ) => all === a + b + c );
 
-	if ( size === COLUMN_KEYS.length + 1 ) {
+	if ( isSoccer && size === keys.length + 1 ) {
 		return {
 			columns: [ ...separate, 'difference', 'points' ],
 			isSure: isSum,
 		};
 	}
-	if ( size === COLUMN_KEYS.length ) {
+	if ( isSoccer && size === keys.length ) {
 		const isSeparate = isEvery(
 			( row ) => row[ 4 ] !== null && row[ 5 ] !== null
 		);
 		return {
-			columns: isSeparate ? [ ...separate, 'points' ] : COLUMN_KEYS,
+			columns: isSeparate ? [ ...separate, 'points' ] : keys,
 			isSure: isSum,
 		};
 	}
-	const shown = COLUMN_KEYS.filter(
-		( key ) => ! hiddenColumns.includes( key )
-	);
+	const shown = keys.filter( ( key ) => ! hiddenColumns.includes( key ) );
 	return {
-		columns: size > shown.length ? COLUMN_KEYS : shown,
+		columns: size > shown.length ? keys : shown,
 		isSure: size === shown.length,
 	};
 }
@@ -190,11 +194,15 @@ function guessColumns( table, hiddenColumns ) {
  * @param {Object}     options
  * @param {string[]}   options.hiddenColumns Keys of the columns that do not show.
  * @param {Object}     options.labels        Headings that were renamed.
+ * @param {Array[]}    options.allColumns    Columns of the block. See getColumns().
  * @return {?{teams: Object[], isSure: boolean}} A row for each team, and whether it is
  *                                               clear what the columns are. Null for a
  *                                               table without names.
  */
-export function readTeams( cells, { hiddenColumns = [], labels = {} } = {} ) {
+export function readTeams(
+	cells,
+	{ hiddenColumns = [], labels = {}, allColumns = getSoccerColumns() } = {}
+) {
 	const table = withoutHeadings( cells );
 	const teamColumn =
 		Math.max( ...table.map( ( row ) => row.length ) ) > 1
@@ -203,12 +211,14 @@ export function readTeams( cells, { hiddenColumns = [], labels = {} } = {} ) {
 	if ( teamColumn === -1 ) {
 		return null;
 	}
-	let found = table === cells ? null : readHeadings( cells[ 0 ], labels );
+	let found =
+		table === cells ? null : readHeadings( cells[ 0 ], labels, allColumns );
 	let isSure = true;
 	if ( ! found ) {
 		const guess = guessColumns(
 			table.map( ( row ) => row.slice( teamColumn ) ),
-			hiddenColumns
+			hiddenColumns,
+			getKeys( allColumns )
 		);
 		isSure = guess.isSure;
 		found = Object.fromEntries(
@@ -222,7 +232,7 @@ export function readTeams( cells, { hiddenColumns = [], labels = {} } = {} ) {
 
 	const teams = table.map( ( row ) => {
 		const values = { team: row[ team ] ?? '' };
-		for ( const key of COLUMN_KEYS ) {
+		for ( const key of getKeys( allColumns ) ) {
 			if ( key in columns && row[ columns[ key ] ] !== undefined ) {
 				values[ key ] = row[ columns[ key ] ];
 			}
@@ -289,9 +299,10 @@ export function fillRows(
 		return next;
 	}
 
-	const keys = [ 'team', ...COLUMN_KEYS ].filter(
-		( key ) => ! hiddenColumns.includes( key )
-	);
+	const keys = [
+		'team',
+		...getKeys( options.allColumns ?? getSoccerColumns() ),
+	].filter( ( key ) => ! hiddenColumns.includes( key ) );
 	const from = keys.indexOf( column );
 	withoutHeadings( cells ).forEach( ( values, offset ) =>
 		fill(

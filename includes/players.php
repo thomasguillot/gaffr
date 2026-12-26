@@ -74,8 +74,9 @@ function gaffr_own_goal_abbreviation() {
  *
  * @param array $entry Entry. See gaffr_prepare_entry().
  * @return array[] Events as in gaffr_get_player_event(), with the "minute". Those of
- *                 a substitution have the type "sub-on" and "sub-off". A kind that a
- *                 site added with points has "score", with its "kind" and "points".
+ *                 a substitution have the type "sub-on" and "sub-off". Kinds that
+ *                 another plugin adds have "mark" when lineups show them, and else
+ *                 "score" when they have points, with the "kind" and "points".
  */
 function gaffr_get_entry_player_events( $entry ) {
 	$events = array_filter( array( gaffr_get_player_event( $entry ) ) );
@@ -95,11 +96,13 @@ function gaffr_get_entry_player_events( $entry ) {
 		}
 	}
 	$points = gaffr_get_entry_points( $entry );
+	$kind   = gaffr_find_kind( $entry['kind'] );
+	$shows  = $kind && $kind['lineup'];
 	$name   = gaffr_split_player( $entry['player'] )[0];
-	if ( ! $events && $points && '' !== $name && in_array( $entry['team'], array( 'home', 'away' ), true ) ) {
+	if ( ! $events && ( $points || $shows ) && '' !== $name && in_array( $entry['team'], array( 'home', 'away' ), true ) ) {
 		$events[] = array(
 			'side'   => $entry['team'],
-			'type'   => 'score',
+			'type'   => $shows ? 'mark' : 'score',
 			'name'   => $name,
 			'kind'   => $entry['kind'],
 			'points' => $points,
@@ -295,7 +298,12 @@ function gaffr_count_marks( $events, $side, $names ) {
 			if ( ! isset( $counts[ $place ] ) ) {
 				$counts[ $place ] = array_fill_keys( array( 'goal', 'own-goal', 'yellow-card', 'red-card' ), 0 ) + array_fill_keys( array( 'sub-on', 'sub-off' ), null );
 			}
-			if ( in_array( $event['type'], array( 'sub-on', 'sub-off' ), true ) ) {
+			if ( 'mark' === $event['type'] ) {
+				$others = isset( $counts[ $place ]['others'] ) ? $counts[ $place ]['others'] : array();
+
+				$others[ $event['kind'] ]   = 1 + ( isset( $others[ $event['kind'] ] ) ? $others[ $event['kind'] ] : 0 );
+				$counts[ $place ]['others'] = $others;
+			} elseif ( in_array( $event['type'], array( 'sub-on', 'sub-off' ), true ) ) {
 				$counts[ $place ][ $event['type'] ] = $event['minute'];
 			} else {
 				++$counts[ $place ][ $event['type'] ];
@@ -320,7 +328,7 @@ function gaffr_count_marks( $events, $side, $names ) {
 				'card'     => $card,
 				'on'       => $count['sub-on'],
 				'off'      => $count['sub-off'],
-			);
+			) + array_intersect_key( $count, array( 'others' => true ) );
 		},
 		$counts
 	);
@@ -338,6 +346,8 @@ function gaffr_count_marks( $events, $side, $names ) {
  *     @type string|null $on  Minute in which the player came on, empty when it is not
  *                            known. Null for a player who did not.
  *     @type string|null $off The same for going off.
+ *     @type int[]       $others Number of each kind that another plugin adds. Only
+ *                               there when it has any.
  * }
  */
 function gaffr_get_typed_marks( $player ) {
@@ -348,13 +358,19 @@ function gaffr_get_typed_marks( $player ) {
 		return isset( $player[ $key ] ) && is_string( $player[ $key ] ) ? gaffr_match_minute( mb_substr( gaffr_field( $player, $key ), 0, 20 ) ) : null;
 	};
 	$card   = isset( $player['card'] ) ? $player['card'] : '';
+	$others = array();
+	foreach ( isset( $player['others'] ) && is_array( $player['others'] ) ? $player['others'] : array() as $kind => $number ) {
+		if ( is_numeric( $number ) && $number >= 1 ) {
+			$others[ $kind ] = (int) min( 99, $number );
+		}
+	}
 	return array(
 		'goals'    => $count( 'goals' ),
 		'ownGoals' => $count( 'ownGoals' ),
 		'card'     => in_array( $card, array( 'yellow', 'second-yellow', 'red', 'yellow-red' ), true ) ? $card : '',
 		'on'       => $minute( 'on' ),
 		'off'      => $minute( 'off' ),
-	);
+	) + array_filter( array( 'others' => $others ) );
 }
 
 /**
@@ -555,6 +571,11 @@ function gaffr_get_mark_icons() {
 	$icons['own-goal'] = $icons['goal'];
 	$icons['sub-on']   = gaffr_icon( 'sub-on' );
 	$icons['sub-off']  = gaffr_icon( 'sub-off' );
+	foreach ( $kinds as $slug => $kind ) {
+		if ( $kind['lineup'] && ! isset( $icons[ $slug ] ) ) {
+			$icons[ $slug ] = gaffr_icon( $kind['icon'] );
+		}
+	}
 	return $icons;
 }
 
@@ -585,10 +606,27 @@ function gaffr_render_marks( $marks ) {
 		/* translators: %s: number of goals. */
 		$texts = array( 'goal' => sprintf( _n( '%s goal', '%s goals', $marks['goals'], 'gaffr' ), number_format_i18n( $marks['goals'] ) ) ) + $texts;
 	}
+	$kinds  = array_filter( gaffr_get_known_kinds(), static fn( $kind ) => $kind['lineup'] );
+	$others = isset( $marks['others'] ) ? array_intersect_key( $marks['others'], $kinds ) : array();
+	$before = array();
+	$after  = array();
+	foreach ( array_intersect_key( $kinds, $others ) as $slug => $kind ) {
+		/* translators: 1: such as "Try", 2: how many. */
+		$text = $others[ $slug ] > 1 ? sprintf( __( '%1$s: %2$s', 'gaffr' ), $kind['label'], number_format_i18n( $others[ $slug ] ) ) : $kind['label'];
+		if ( $kind['points'] ) {
+			$before[ $slug ] = $text;
+		} else {
+			$after[ $slug ] = $text;
+		}
+	}
+	$texts  = $before + $texts + $after;
 	$labels = array(
 		'goal'     => array( '', $marks['goals'] ),
 		'own-goal' => array( gaffr_own_goal_abbreviation(), $marks['ownGoals'] ),
 	);
+	foreach ( $others as $slug => $count ) {
+		$labels[ $slug ] = array( '', $count );
+	}
 	foreach ( array(
 		/* translators: %s: minute, such as 64'. */
 		'on'  => array( __( 'came on', 'gaffr' ), __( 'came on %s', 'gaffr' ) ),
@@ -616,7 +654,7 @@ function gaffr_render_marks( $marks ) {
 		list( $label, $count ) = isset( $labels[ $type ] ) ? $labels[ $type ] : array( '', 1 );
 		$label                .= $count > 1 ? ' ×' . number_format_i18n( $count ) : '';
 
-		$html .= '<span class="gaffr-lineup__mark gaffr-lineup__mark--' . $type . '" aria-hidden="true">' . $icons[ $type ] . gaffr_minute( trim( $label ) ) . '</span>';
+		$html .= '<span class="gaffr-lineup__mark gaffr-lineup__mark--' . esc_attr( $type ) . '" aria-hidden="true">' . $icons[ $type ] . gaffr_minute( trim( $label ) ) . '</span>';
 	}
 	return $html;
 }

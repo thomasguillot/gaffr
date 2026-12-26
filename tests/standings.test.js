@@ -20,6 +20,31 @@ describe( 'standings', () => {
 		expect( getNamedZones( unnamed )[ 0 ].label ).toBe( 'Promotion' );
 	} );
 
+	it( 'pastes a table of another sport by its headings, or in the order of its columns', () => {
+		const allColumns = [
+			[ 'played', 'P', 'Played' ],
+			[ 'rugby-bonus', 'BP', 'Bonus points' ],
+			[ 'points', 'Pts', 'Points' ],
+		];
+		const team = {
+			team: 'Reds',
+			played: '9',
+			'rugby-bonus': '5',
+			points: '33',
+		};
+		const cells = [
+			[ 'Team', 'Pts', 'P', 'BP' ],
+			[ 'Reds', '33', '9', '5' ],
+		];
+		expect( fillRows( [], cells, { allColumns } ) ).toMatchObject( [
+			team,
+		] );
+		const plain = [ [ 'Reds', '9', '5', '33' ] ];
+		expect( fillRows( [], plain, { allColumns } ) ).toMatchObject( [
+			team,
+		] );
+	} );
+
 	it( 'sorts by points, then goal difference, and keeps ties in order', () => {
 		const rows = [
 			{ team: 'A', points: '10', difference: '−3' },

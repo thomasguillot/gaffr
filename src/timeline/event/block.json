@@ -35,7 +35,8 @@
 		"postId",
 		"gaffr/homeName",
 		"gaffr/awayName",
-		"gaffr/kindLabels"
+		"gaffr/kindLabels",
+		"gaffr/sport"
 	],
 	"supports": {
 		"html": false,

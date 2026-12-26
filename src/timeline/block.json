@@ -10,6 +10,10 @@
 	"keywords": [ "events", "goals", "minute", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"sport": {
+			"type": "string",
+			"default": "soccer"
+		},
 		"source": {
 			"type": "string",
 			"enum": [ "", "manual", "liveblog" ],
@@ -38,7 +42,8 @@
 	"providesContext": {
 		"gaffr/homeName": "homeName",
 		"gaffr/awayName": "awayName",
-		"gaffr/kindLabels": "labels"
+		"gaffr/kindLabels": "labels",
+		"gaffr/sport": "sport"
 	},
 	"supports": {
 		"html": false,

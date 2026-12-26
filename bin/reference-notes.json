@@ -65,6 +65,7 @@
 		],
 		"gaffr/lineup": [
 			"has-pitch-soccer",
+			"has-pitch-<sport>",
 			"has-pitch-plain",
 			"has-pitch-none"
 		]
@@ -87,7 +88,8 @@
 			"second-yellow-card",
 			"red-card",
 			"sub-on",
-			"sub-off"
+			"sub-off",
+			"<kind>"
 		],
 		"gaffr-chip--": [
 			"<kind>"
@@ -135,7 +137,8 @@
 			"lost",
 			"goals",
 			"difference",
-			"points"
+			"points",
+			"<column>"
 		]
 	},
 	"attributes": {
@@ -153,13 +156,14 @@
 			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
 			"side": "Side of the team in the live blog. Empty to find it by the team name, or else by the order of the lineups.",
 			"teamName": "Team.",
-			"formation": "Numbers separated by hyphens, such as 4-3-3.",
-			"hasKeeper": "Whether the first player stands alone at the back.",
+			"formation": "Numbers separated by hyphens, such as 4-3-3. Empty for the first one of the sport.",
+			"hasKeeper": "Whether the first player stands alone at the back. Only in soccer.",
 			"showFormation": "Whether to print the formation.",
 			"showBench": "Whether to print the bench.",
 			"showCoach": "Whether to print the coach.",
-			"pitch": "Markings on the pitch, or none for a list.",
-			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), and on and off (minutes).",
+			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter.",
+			"pitch": "Markings on the pitch, or none for a list. In another sport, soccer stands for the markings of that sport.",
+			"players": "Players, from the back line to the front: number, name, note, captain (true), goals, ownGoals, card (yellow, second-yellow, red or yellow-red), on and off (minutes), and others (how many of each kind that another plugin adds, keyed by kind).",
 			"bench": "Substitutes, with the same fields as players.",
 			"benchLabel": "Replaces \"Bench\".",
 			"coach": "Coach.",
@@ -172,7 +176,8 @@
 			"showKinds": "Whether to print the kind chips.",
 			"showKeyEvents": "Whether to print the list of pinned entries.",
 			"timeFormat": "The minute of the entry, or the time of publishing. The minute is free text: a number gets its prime and sets the order in a timeline, and other text, such as Lap 34, prints as typed and keeps the order of publishing.",
-			"interval": "Seconds between checks for updates."
+			"interval": "Seconds between checks for updates.",
+			"sport": "Slug of the sport, which decides the kinds that the editor offers."
 		},
 		"gaffr/match-stats": {
 			"homeName": "Home team. Empty for that of the scoreboard in the post.",
@@ -216,9 +221,10 @@
 		},
 		"gaffr/standings": {
 			"caption": "Title of the table.",
-			"rows": "Teams: team, crest, played, won, drawn, lost, goals, difference, points, zone (a slug) and highlight.",
+			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter, with its own columns.",
+			"rows": "Teams: team, crest, played, won, drawn, lost, goals, difference, points and other columns of the sport, zone (a slug) and highlight.",
 			"labels": "Headings, when they are renamed, keyed by column.",
-			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, goals, difference or points.",
+			"hiddenColumns": "Columns to leave out: played, won, drawn, lost, goals, difference, points or another column of the sport.",
 			"zones": "Up to four zones, each with a slug and a label."
 		},
 		"gaffr/timeline": {
@@ -226,7 +232,8 @@
 			"liveblogId": "ID of the live blog to follow. Empty for the first one in the post.",
 			"homeName": "Home team.",
 			"awayName": "Away team.",
-			"labels": "Kind labels, when they are renamed, keyed by kind."
+			"labels": "Kind labels, when they are renamed, keyed by kind.",
+			"sport": "Slug of the sport, which decides the kinds that the editor offers."
 		},
 		"gaffr/timeline-event": {
 			"minute": "Free text. A number, such as 13 or 45+2, is a minute and gets its prime. Other text, such as Lap 34, prints as typed.",

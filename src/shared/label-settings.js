@@ -2,7 +2,7 @@ import { InspectorControls } from '@wordpress/block-editor';
 import { BaseControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
-import { getKinds } from './kinds';
+import { getSportKinds } from './sports';
 
 /**
  * A group of text fields in the Advanced panel that rename things.
@@ -39,26 +39,25 @@ export function LabelSettings( { title, help, fields } ) {
  *
  * @param {Object}   props
  * @param {Object}   props.labels   Replacement labels, keyed by slug.
+ * @param {string}   props.sport    Slug of the sport.
  * @param {Function} props.onChange Called with a slug and its new label.
  * @param {Function} props.onBlur   Called with a slug when its field loses focus.
  *                                  Optional.
  * @param {string}   props.help     Text under the title. Optional.
  */
-export function TypeLabelSettings( { labels, onChange, onBlur, help } ) {
+export function TypeLabelSettings( { labels, sport, onChange, onBlur, help } ) {
 	return (
 		<LabelSettings
 			title={ __( 'Type labels', 'gaffr' ) }
 			help={ help }
-			fields={ getKinds()
-				.filter( ( { removed } ) => ! removed )
-				.map( ( { slug, label } ) => ( {
-					key: slug,
-					label,
-					placeholder: label,
-					value: labels[ slug ] ?? '',
-					onChange: ( value ) => onChange( slug, value ),
-					onBlur: onBlur && ( () => onBlur( slug ) ),
-				} ) ) }
+			fields={ getSportKinds( sport ).map( ( { slug, label } ) => ( {
+				key: slug,
+				label,
+				placeholder: label,
+				value: labels[ slug ] ?? '',
+				onChange: ( value ) => onChange( slug, value ),
+				onBlur: onBlur && ( () => onBlur( slug ) ),
+			} ) ) }
 		/>
 	);
 }

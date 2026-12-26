@@ -1,24 +1,7 @@
 import { tag } from '@wordpress/icons';
 import { G, SVG } from '@wordpress/primitives';
 
-/**
- * Entry kinds, printed by gaffr_editor_data() in PHP.
- */
-export const getKinds = () => window.gaffrEditor?.kinds ?? [];
-
-/**
- * Get the kinds to offer: optional ones only once they are renamed or used.
- *
- * @param {Object} labels  Replacement labels.
- * @param {string} current Kind that is selected.
- * @return {Object[]} Kinds.
- */
-export const getOfferedKinds = ( labels = {}, current = '' ) =>
-	getKinds().filter(
-		( { slug, optional, removed } ) =>
-			slug === current ||
-			( ! removed && ( ! optional || labels[ slug ] ) )
-	);
+import { getKinds } from './sports';
 
 /**
  * Whether entries of a kind can belong to a team and a player.

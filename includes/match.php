@@ -176,7 +176,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		$points = gaffr_get_entry_points( $entry );
 		if ( $points && isset( $goals[ $entry['team'] ] ) ) {
 			$score[ $entry['team'] ]  += $points;
-			$goals[ $entry['team'] ][] = array( gaffr_get_player_label( $entry ), $minute );
+			$goals[ $entry['team'] ][] = array( gaffr_get_scorer( $entry, $labels ), $minute );
 		}
 	}
 
@@ -192,6 +192,26 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		'awayScorers' => gaffr_join_scorers( $goals['away'] ),
 		'state'       => $is_over ? 'ended' : gaffr_scoreboard_state( $status ),
 	);
+}
+
+/**
+ * Get who scored in an entry, and how for a kind that says so.
+ *
+ * @param array    $entry  Entry. See gaffr_prepare_entry().
+ * @param string[] $labels Replacement kind labels.
+ * @return string Player, with a note in parentheses.
+ */
+function gaffr_get_scorer( $entry, $labels ) {
+	$player = gaffr_get_player_label( $entry );
+	$kind   = 'goal' === $entry['kind'] ? null : gaffr_find_kind( $entry['kind'] );
+	if ( ! $kind ) {
+		return $player;
+	}
+	if ( '' === $player ) {
+		return gaffr_kind_label( $entry['kind'], $labels );
+	}
+	$has_note = '' === $kind['short'] || '' !== gaffr_split_player( $player )[1];
+	return $has_note ? $player : $player . ' (' . $kind['short'] . ')';
 }
 
 /**

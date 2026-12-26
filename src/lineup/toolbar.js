@@ -34,6 +34,7 @@ import { describeMarks } from './marks';
 import ChoiceMenu from '../shared/choice-menu';
 import { getKindIcon } from '../shared/kinds';
 import { hasMarks } from '../shared/lineups';
+import { getSportKinds, SOCCER } from '../shared/sports';
 
 function FormPopover( { offset = 12, onClose, children, ...props } ) {
 	return (
@@ -69,6 +70,7 @@ function FieldPopover( { anchor, onClose, variant, ...props } ) {
  * Enters the goals, card and substitutions of a player, or shows those of the live blog.
  *
  * @param {Object}        props
+ * @param {string}        props.sport       Slug of the sport.
  * @param {Element}       props.anchor      Element of the player.
  * @param {Function}      props.onClose     Closes the popover.
  * @param {Object}        props.marks       See getTypedMarks().
@@ -78,6 +80,7 @@ function FieldPopover( { anchor, onClose, variant, ...props } ) {
  *                                          live blog in the post.
  */
 function MarksPopover( {
+	sport,
 	anchor,
 	onClose,
 	marks,
@@ -85,24 +88,26 @@ function MarksPopover( {
 	isFollowing,
 	onSource,
 } ) {
-	const getNumber = ( key, label ) => (
-		<FlexBlock>
+	const getNumber = ( key, label, value, change ) => (
+		<FlexBlock key={ key }>
 			<NumberControl
 				__next40pxDefaultSize
 				label={ label }
 				min={ 0 }
 				max={ 99 }
 				spinControls="custom"
-				value={ marks[ key ] }
-				onChange={ ( value ) =>
-					onChange( {
-						...marks,
-						[ key ]: Math.min( 99, parseInt( value, 10 ) || 0 ),
-					} )
+				value={ value }
+				onChange={ ( next ) =>
+					change( Math.min( 99, parseInt( next, 10 ) || 0 ) )
 				}
 			/>
 		</FlexBlock>
 	);
+	const getGoals = ( key, label ) =>
+		getNumber( key, label, marks[ key ], ( value ) =>
+			onChange( { ...marks, [ key ]: value } )
+		);
+	const others = getSportKinds( sport ).filter( ( { lineup } ) => lineup );
 	const getMinute = ( key, label ) => (
 		<FlexBlock>
 			<TextControl
@@ -147,13 +152,30 @@ function MarksPopover( {
 					</div>
 				) : (
 					<>
-						<Flex gap={ 3 }>
-							{ getNumber( 'goals', __( 'Goals', 'gaffr' ) ) }
-							{ getNumber(
-								'ownGoals',
-								__( 'Own goals', 'gaffr' )
-							) }
-						</Flex>
+						{ sport === SOCCER && (
+							<Flex gap={ 3 }>
+								{ getGoals( 'goals', __( 'Goals', 'gaffr' ) ) }
+								{ getGoals(
+									'ownGoals',
+									__( 'Own goals', 'gaffr' )
+								) }
+							</Flex>
+						) }
+						{ others.map( ( { slug, label } ) =>
+							getNumber(
+								slug,
+								label,
+								marks.others?.[ slug ] ?? 0,
+								( value ) =>
+									onChange( {
+										...marks,
+										others: {
+											...marks.others,
+											[ slug ]: value,
+										},
+									} )
+							)
+						) }
 						<SelectControl
 							__next40pxDefaultSize
 							label={ __( 'Card', 'gaffr' ) }
@@ -257,25 +279,33 @@ export function SideMenu( { value, teams, onChange } ) {
  * Changes the formation.
  *
  * @param {Object}   props
- * @param {string}   props.value    Numbers separated by hyphens.
- * @param {Function} props.onChange Called with the new formation.
+ * @param {string}   props.value      Numbers separated by hyphens.
+ * @param {Object[]} props.formations Those of another sport: value and label. Optional.
+ * @param {Function} props.onChange   Called with the new formation.
  */
-export function FormationMenu( { value, onChange } ) {
+export function FormationMenu( { value, formations = [], onChange } ) {
 	const [ anchor, setAnchor ] = useState( null );
 	const [ custom, setCustom ] = useState( null );
-	const isCustom = ! FORMATIONS.includes( value );
+	const choices = formations.length
+		? formations.map( ( formation ) => ( {
+				value: formation.value,
+				label: formation.label,
+			} ) )
+		: FORMATIONS.map( ( formation ) => ( {
+				value: formation,
+				label: formation,
+			} ) );
+	const current = choices.find( ( choice ) => choice.value === value );
+	const isCustom = ! current;
 	return (
 		<>
 			<BlockControls group="block">
 				<ChoiceMenu
 					toggleRef={ setAnchor }
-					text={ value }
+					text={ current?.label ?? value }
 					label={ __( 'Change formation', 'gaffr' ) }
 					value={ value }
-					choices={ FORMATIONS.map( ( formation ) => ( {
-						value: formation,
-						label: formation,
-					} ) ) }
+					choices={ choices }
 					onChange={ onChange }
 				>
 					{ ( onClose ) => (
@@ -326,6 +356,7 @@ export function FormationMenu( { value, onChange } ) {
  * Acts on the player that has focus.
  *
  * @param {Object}        props
+ * @param {string}        props.sport       Slug of the sport.
  * @param {Object}        props.player      Player.
  * @param {boolean}       props.isCaptain   Whether the player is the captain.
  * @param {Object|null}   props.previous    Player to swap with, if any.
@@ -342,6 +373,7 @@ export function FormationMenu( { value, onChange } ) {
  * @param {Element}       props.anchor      Element of the player.
  */
 export function PlayerMenu( {
+	sport,
 	player,
 	isCaptain,
 	previous,
@@ -357,6 +389,8 @@ export function PlayerMenu( {
 	onRemove,
 	anchor,
 } ) {
+	const isSoccer = sport === SOCCER;
+	const scoring = getSportKinds( sport ).find( ( { points } ) => points );
 	const [ openPopover, setOpenPopover ] = useState( '' );
 	const closePopover = () => setOpenPopover( '' );
 	const getToggleProps = ( name ) => ( {
@@ -424,11 +458,20 @@ export function PlayerMenu( {
 						onClick={ toggleCaptain }
 					/>
 					<ToolbarButton
-						icon={ getKindIcon( 'goal' ) }
-						label={ __(
-							'Goals, cards, and substitutions',
-							'gaffr'
+						icon={ getKindIcon(
+							isSoccer ? 'goal' : scoring?.slug
 						) }
+						label={
+							isSoccer
+								? __(
+										'Goals, cards, and substitutions',
+										'gaffr'
+									)
+								: __(
+										'Scores, cards, and substitutions',
+										'gaffr'
+									)
+						}
 						{ ...getToggleProps( 'marks' ) }
 					/>
 					<ToolbarButton
@@ -463,6 +506,7 @@ export function PlayerMenu( {
 			</BlockControls>
 			{ openPopover === 'marks' && (
 				<MarksPopover
+					sport={ sport }
 					anchor={ anchor }
 					onClose={ closePopover }
 					marks={ marks }

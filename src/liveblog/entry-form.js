@@ -82,6 +82,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {string}   props.label       Accessible name of the form.
  * @param {boolean}  props.isBusy      Whether a request is running.
  * @param {Object}   props.labels      Replacement kind labels.
+ * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
  * @param {Object}   props.contentRef  Ref for the text field.
@@ -95,6 +96,7 @@ export default function EntryForm( {
 	label,
 	isBusy,
 	labels,
+	sport,
 	teams,
 	lineups,
 	contentRef,
@@ -249,6 +251,7 @@ export default function EntryForm( {
 					value={ value.kind }
 					onChange={ changeKind }
 					labels={ labels }
+					sport={ sport }
 				/>
 				{ hasTeam( value.kind ) && ( teams || value.team ) && (
 					<>

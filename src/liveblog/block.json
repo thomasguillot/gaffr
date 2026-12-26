@@ -9,6 +9,10 @@
 	"keywords": [ "live", "coverage", "minute by minute", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"sport": {
+			"type": "string",
+			"default": "soccer"
+		},
 		"liveblogId": {
 			"type": "string",
 			"default": ""

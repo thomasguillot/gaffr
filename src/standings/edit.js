@@ -135,7 +135,7 @@ function TeamRow( { row, index, columns, zone, isPreview, update, ...props } ) {
 }
 
 export default function Edit( { attributes, setAttributes, isSelected } ) {
-	const { caption, rows, labels, hiddenColumns, zones } = attributes;
+	const { sport, caption, rows, labels, hiddenColumns, zones } = attributes;
 	// Previews leave out placeholders, and the page prints these ones.
 	const isPreview = useSelect(
 		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
@@ -148,7 +148,8 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	const activeRow = rows[ activeCell ];
 	const [ zoneColors, setZoneColors ] = useState( [] );
 	const [ wrapperRef, focusAfterRender ] = useFocusAfterRender();
-	const columns = getColumns().filter(
+	const allColumns = getColumns( sport );
+	const columns = allColumns.filter(
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
 
@@ -222,6 +223,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 			column: cell?.column,
 			hiddenColumns,
 			labels,
+			allColumns,
 		} );
 		if ( rows.length ) {
 			setRows( canEditRows ? filled : filled.slice( 0, rows.length ) );
@@ -241,7 +243,10 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 				filled.length
 			)
 		);
-		if ( readTeams( cells, { hiddenColumns, labels } )?.isSure === false ) {
+		if (
+			readTeams( cells, { hiddenColumns, labels, allColumns } )
+				?.isSure === false
+		) {
 			createNotice(
 				'warning',
 				__(

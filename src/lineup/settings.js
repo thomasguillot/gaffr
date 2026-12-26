@@ -2,10 +2,13 @@ import { SelectControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+import { getSport, SOCCER } from '../shared/sports';
 
 export default function Settings( { attributes, setAttributes } ) {
+	const isSoccer = attributes.sport === SOCCER;
+	const fieldLabel = getSport( attributes.sport )?.field.label;
 	const toggles = [
-		[
+		isSoccer && [
 			'hasKeeper',
 			__( 'Goalkeeper', 'gaffr' ),
 			__( 'Goalkeeper stands alone', 'gaffr' ),
@@ -25,7 +28,7 @@ export default function Settings( { attributes, setAttributes } ) {
 			__( 'Show substitutes', 'gaffr' ),
 		],
 		[ 'showCoach', __( 'Coach', 'gaffr' ), __( 'Show coach', 'gaffr' ) ],
-	];
+	].filter( Boolean );
 	return (
 		<SettingsPanel
 			attributes={ attributes }
@@ -59,7 +62,9 @@ export default function Settings( { attributes, setAttributes } ) {
 					options={ [
 						{
 							value: 'soccer',
-							label: __( 'Soccer markings', 'gaffr' ),
+							label: isSoccer
+								? __( 'Soccer markings', 'gaffr' )
+								: fieldLabel || __( 'Markings', 'gaffr' ),
 						},
 						{ value: 'plain', label: __( 'No markings', 'gaffr' ) },
 						{ value: 'none', label: __( 'Plain list', 'gaffr' ) },

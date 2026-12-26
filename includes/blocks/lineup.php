@@ -17,9 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string  $formation Numbers separated by hyphens, such as "4-3-3".
  * @param bool    $keeper    Whether the first player stands alone behind the lines.
  * @param array[] $players   Players, from the back line to the front.
+ * @param array[] $places    Places that a sport gives its players instead, as x and y.
+ *                           Not used when there are more players than places.
  * @return array[] Players with x and y, in percent of the pitch.
  */
-function gaffr_place_players( $formation, $keeper, $players ) {
+function gaffr_place_players( $formation, $keeper, $players, $places = array() ) {
 	$lines = array_values( array_filter( array_map( 'absint', explode( '-', $formation ) ) ) );
 	if ( $keeper ) {
 		array_unshift( $lines, 1 );
@@ -37,6 +39,17 @@ function gaffr_place_players( $formation, $keeper, $players ) {
 
 	// More players than places: the rest join the front line.
 	$lines[ count( $lines ) - 1 ] += max( 0, count( $players ) - $total );
+
+	if ( $places && count( $players ) <= count( $places ) ) {
+		foreach ( $players as $index => $player ) {
+			list( $x, $y ) = $places[ $index ];
+
+			// The styles count from the right there, but a left wing stays on the left.
+			$players[ $index ]['x'] = is_rtl() ? 100 - $x : $x;
+			$players[ $index ]['y'] = $y;
+		}
+		return $players;
+	}
 
 	$placed = array();
 	$count  = count( $players );
@@ -139,8 +152,15 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 		return '' !== gaffr_field( $player, 'name' );
 	};
 	$team      = gaffr_field( $attributes, 'teamName' );
-	$formation = '' === $attributes['formation'] ? '4-3-3' : $attributes['formation'];
-	$players   = gaffr_place_players( $formation, $attributes['hasKeeper'], gaffr_rows( $attributes, 'players' ) );
+	$is_soccer = 'soccer' === $attributes['sport'];
+	$sport     = gaffr_get_block_sport( $attributes );
+	$formation = '' === $attributes['formation'] ? (string) key( $sport ? $sport['formations'] : array() ) : $attributes['formation'];
+	$formation = '' === $formation ? '4-3-3' : $formation;
+	$layout    = isset( $sport['formations'][ $formation ] ) ? $sport['formations'][ $formation ] : array(
+		'label'  => $formation,
+		'places' => array(),
+	);
+	$players   = gaffr_place_players( $formation, $is_soccer && $attributes['hasKeeper'], gaffr_rows( $attributes, 'players' ), $layout['places'] );
 	$players   = array_filter( $players, $has_name );
 	$bench     = $attributes['showBench'] ? array_filter( gaffr_rows( $attributes, 'bench' ), $has_name ) : array();
 	$coach     = $attributes['showCoach'] ? gaffr_field( $attributes, 'coach' ) : '';
@@ -181,11 +201,17 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 		$substitutes .= $render_player( 'class="gaffr-lineup__substitute"', $player, $first + $place );
 	}
 
-	$markings = 'soccer' === $attributes['pitch']
-		? '<svg class="gaffr-lineup__markings" viewBox="0 0 300 380" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0"/><circle cx="150" cy="190" r="38"/></svg>'
-		: '';
+	$pitch  = $attributes['pitch'];
+	$shapes = '';
+	if ( 'soccer' === $pitch && $is_soccer ) {
+		$shapes = '<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0"/><circle cx="150" cy="190" r="38"/>';
+	} elseif ( 'soccer' === $pitch ) {
+		$shapes = $sport ? $sport['field']['shapes'] : '';
+		$pitch  = '' === $shapes ? 'plain' : $attributes['sport'];
+	}
+	$markings = '' === $shapes ? '' : '<svg class="gaffr-lineup__markings" viewBox="0 0 300 380" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">' . $shapes . '</svg>';
 
-	$extra = array( 'class' => 'has-pitch-' . sanitize_html_class( $attributes['pitch'] ) );
+	$extra = array( 'class' => 'has-pitch-' . sanitize_html_class( $pitch ) );
 	if ( $is_linked ) {
 		$extra['data-gaffr-follows'] = $followed['key'];
 	}
@@ -194,7 +220,7 @@ function gaffr_render_lineup( $attributes, $content, $block ) {
 		'<div %1$s><div class="gaffr-lineup__header">%2$s%3$s</div>%4$s%5$s%6$s</div>',
 		get_block_wrapper_attributes( $extra ),
 		gaffr_element( 'p', 'gaffr-lineup__team', $team ),
-		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $formation ) : '',
+		$attributes['showFormation'] ? gaffr_element( 'p', 'gaffr-lineup__formation', $layout['label'] ) : '',
 		'' === $starters ? '' : sprintf(
 			'<div class="gaffr-lineup__pitch">%1$s<ol class="gaffr-lineup__players" role="list" aria-label="%2$s">%3$s</ol></div>',
 			$markings,

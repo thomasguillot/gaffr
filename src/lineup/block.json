@@ -9,6 +9,10 @@
 	"keywords": [ "formation", "team", "players", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"sport": {
+			"type": "string",
+			"default": "soccer"
+		},
 		"source": {
 			"type": "string",
 			"enum": [ "", "manual" ],

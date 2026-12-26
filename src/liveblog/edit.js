@@ -150,7 +150,7 @@ const useIsInPattern = ( clientId ) =>
 		[ clientId ]
 	);
 
-function KindLabels( { labels, onSave } ) {
+function KindLabels( { labels, sport, onSave } ) {
 	// Only what is being typed: the rest may be renamed by someone else meanwhile.
 	const [ edits, setEdits ] = useState( {} );
 	const save = async ( slug ) => {
@@ -173,6 +173,7 @@ function KindLabels( { labels, onSave } ) {
 	return (
 		<TypeLabelSettings
 			labels={ { ...labels, ...edits } }
+			sport={ sport }
 			help={ __(
 				'Changes apply at once, without saving the post.',
 				'gaffr'
@@ -375,6 +376,7 @@ function LiveBlog( {
 	blockProps,
 } ) {
 	const {
+		sport,
 		liveblogId,
 		order,
 		perPage,
@@ -754,6 +756,7 @@ function LiveBlog( {
 			{ ! isLoading && (
 				<KindLabels
 					labels={ labels }
+					sport={ sport }
 					onSave={ ( value ) =>
 						updateState( { labels: value } ).then(
 							() => true,
@@ -862,6 +865,7 @@ function LiveBlog( {
 							submitLabel={ __( 'Publish Entry', 'gaffr' ) }
 							isBusy={ isPublishing }
 							labels={ labels }
+							sport={ sport }
 							teams={ teams }
 							lineups={ lineups }
 							contentRef={ contentRef }
@@ -892,6 +896,7 @@ function LiveBlog( {
 								key={ entry.id }
 								entry={ entry }
 								labels={ labels }
+								sport={ sport }
 								teams={ teams }
 								lineups={ lineups }
 								showKinds={ showKinds }

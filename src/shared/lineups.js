@@ -122,7 +122,7 @@ export function countMarks( events, side, names ) {
 	const words = getWords( names );
 	const found = new Map();
 	const counts = {};
-	for ( const { type, name, minute } of events.filter(
+	for ( const { type, name, minute, kind } of events.filter(
 		( event ) => event.side === side && event.type !== 'score'
 	) ) {
 		if ( ! found.has( name ) ) {
@@ -131,9 +131,14 @@ export function countMarks( events, side, names ) {
 		const [ place, ...others ] = found.get( name );
 		if ( place !== undefined && ! others.length ) {
 			counts[ place ] ??= {};
-			counts[ place ][ type ] = type.startsWith( 'sub-' )
-				? minute
-				: ( counts[ place ][ type ] ?? 0 ) + 1;
+			if ( type === 'mark' ) {
+				const added = ( counts[ place ].others ??= {} );
+				added[ kind ] = ( added[ kind ] ?? 0 ) + 1;
+			} else {
+				counts[ place ][ type ] = type.startsWith( 'sub-' )
+					? minute
+					: ( counts[ place ][ type ] ?? 0 ) + 1;
+			}
 		}
 	}
 	return Object.fromEntries(
@@ -148,6 +153,7 @@ export function countMarks( events, side, names ) {
 				} ),
 				on: count[ 'sub-on' ] ?? null,
 				off: count[ 'sub-off' ] ?? null,
+				...( count.others && { others: count.others } ),
 			},
 		] )
 	);
@@ -156,27 +162,37 @@ export function countMarks( events, side, names ) {
 /**
  * Get what was entered for a player by hand: goals, a card, and the minutes in which
  * the player came on and went off. Those are empty when they are not known, and null
- * for a player who did not.
+ * for a player who did not. `others` has the number of each kind that another plugin
+ * adds, and is only there when it has any.
  *
  * @param {Object} player Player.
- * @return {{goals: number, ownGoals: number, card: string, on: ?string, off: ?string}} Marks.
+ * @return {{goals: number, ownGoals: number, card: string, on: ?string, off: ?string, others: ?Object}} Marks.
  */
 export function getTypedMarks( player ) {
 	const count = ( value ) =>
 		[ 'number', 'string' ].includes( typeof value )
 			? Math.trunc( Math.min( 99, Math.max( 0, Number( value ) || 0 ) ) )
 			: 0;
+	const others = Object.entries( player?.others ?? {} )
+		.map( ( [ kind, number ] ) => [ kind, count( number ) ] )
+		.filter( ( [ , number ] ) => number );
 	return {
 		goals: count( player?.goals ),
 		ownGoals: count( player?.ownGoals ),
 		card: CARDS.includes( player?.card ) ? player.card : '',
 		on: typeof player?.on === 'string' ? player.on : null,
 		off: typeof player?.off === 'string' ? player.off : null,
+		...( others.length && { others: Object.fromEntries( others ) } ),
 	};
 }
 
-export const hasMarks = ( { goals, ownGoals, card, on, off } ) =>
-	goals > 0 || ownGoals > 0 || card !== '' || on !== null || off !== null;
+export const hasMarks = ( { goals, ownGoals, card, on, off, others } ) =>
+	goals > 0 ||
+	ownGoals > 0 ||
+	card !== '' ||
+	on !== null ||
+	off !== null ||
+	!! others;
 
 export const getPlayers = ( { players = [], bench = [] } ) => [
 	...players,
@@ -238,7 +254,7 @@ export function getLineupSides( lineups, names ) {
  */
 export function getPlayerProblem( entry, lineups ) {
 	const { kind, team, player, playerOff } = entry;
-	// Points of another sport are not shown in a lineup.
+	// Lineups do not show these.
 	const marks = ( entry.marks ?? [] ).filter(
 		( { type } ) => type !== 'score'
 	);

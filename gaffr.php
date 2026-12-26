@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/sports.php';
 require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/match.php';
 require_once __DIR__ . '/includes/players.php';
@@ -75,7 +76,30 @@ function gaffr_block_category( $categories ) {
 add_filter( 'block_categories_all', 'gaffr_block_category' );
 
 /**
- * Pass the entry kinds, and the icons of a lineup, to the editor scripts.
+ * Write a sport as lists, because JavaScript does not keep the order of keys that
+ * are numbers.
+ *
+ * @param array $sport See gaffr_get_sports().
+ * @return array
+ */
+function gaffr_prepare_editor_sport( $sport ) {
+	$columns    = array();
+	$formations = array();
+	foreach ( $sport['columns'] as $key => $column ) {
+		$columns[] = array_merge( array( (string) $key ), $column );
+	}
+	foreach ( $sport['formations'] as $key => $formation ) {
+		$formations[] = array( 'value' => (string) $key ) + $formation;
+	}
+	return array(
+		'columns'    => $columns,
+		'formations' => $formations,
+		'field'      => $sport['field'],
+	);
+}
+
+/**
+ * Pass the entry kinds, the icons of a lineup and the sports to the editor scripts.
  */
 function gaffr_editor_data() {
 	$kinds   = array();
@@ -90,14 +114,17 @@ function gaffr_editor_data() {
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],
+			'sport'    => $kind['sport'],
+			'lineup'   => $kind['lineup'],
 		);
 	}
 	$data = array(
-		'kinds' => $kinds,
-		'marks' => gaffr_get_mark_icons(),
+		'kinds'  => $kinds,
+		'marks'  => gaffr_get_mark_icons(),
+		'sports' => array_map( 'gaffr_prepare_editor_sport', gaffr_get_sports() ),
 	);
 	$data = 'window.gaffrEditor = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
-	foreach ( array( 'liveblog', 'timeline', 'timeline-event', 'lineup' ) as $block ) {
+	foreach ( array( 'liveblog', 'timeline', 'timeline-event', 'lineup', 'standings' ) as $block ) {
 		wp_add_inline_script( 'gaffr-' . $block . '-editor-script', $data, 'before' );
 	}
 }

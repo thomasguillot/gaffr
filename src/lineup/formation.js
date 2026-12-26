@@ -1,3 +1,5 @@
+import { isRTL } from '@wordpress/i18n';
+
 /**
  * Formations offered in the editor. Any other can be typed.
  */
@@ -39,9 +41,18 @@ export function getLines( formation, hasKeeper ) {
  * @param {string}  formation Numbers separated by hyphens.
  * @param {boolean} hasKeeper Whether the first player stands alone.
  * @param {number}  count     Number of players.
+ * @param {Array[]} places    Places that a sport gives its players instead, as x and
+ *                            y. Not used when there are more players than places.
  * @return {Object[]} x and y, in percent of the pitch.
  */
-export function getPlaces( formation, hasKeeper, count ) {
+export function getPlaces( formation, hasKeeper, count, places = [] ) {
+	if ( places.length && count <= places.length ) {
+		// The styles count from the right there, but a left wing stays on the left.
+		return places
+			.slice( 0, count )
+			.map( ( [ x, y ] ) => ( { x: isRTL() ? 100 - x : x, y } ) );
+	}
+
 	let lines = getLines( formation, hasKeeper );
 	if ( ! lines.length ) {
 		lines = [ Math.max( 1, count ) ];

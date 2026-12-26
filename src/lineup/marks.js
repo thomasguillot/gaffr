@@ -1,5 +1,6 @@
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
 
+import { getKinds } from '../shared/sports';
 import { getPlayers, getTypedMarks } from '../shared/lineups';
 
 // Shows a minute as gaffr_match_minute() and gaffr_minute() do in PHP.
@@ -20,9 +21,10 @@ const toMinute = ( text ) =>
  * @param {string}  marks.card     Card.
  * @param {?string} marks.on       Minute in which the player came on.
  * @param {?string} marks.off      Minute in which the player went off.
+ * @param {?Object} marks.others   Number of each kind that another plugin adds.
  * @return {Object[]} Parts: type, text, and the label next to the icon.
  */
-export function getParts( { goals, ownGoals, card, on, off } ) {
+export function getParts( { goals, ownGoals, card, on, off, others } ) {
 	const yellow = {
 		type: 'yellow-card',
 		text: __( 'yellow card', 'gaffr' ),
@@ -46,7 +48,27 @@ export function getParts( { goals, ownGoals, card, on, off } ) {
 			text: minute ? sprintf( withMinute, toMinute( minute ) ) : text,
 			label: toMinute( minute ),
 		};
+	const getOthers = ( hasPoints ) =>
+		( others ? getKinds() : [] )
+			.filter(
+				( { slug, points, lineup } ) =>
+					lineup && others[ slug ] && !! points === hasPoints
+			)
+			.map( ( { slug, label } ) => ( {
+				type: slug,
+				text:
+					others[ slug ] > 1
+						? sprintf(
+								/* translators: 1: such as "Try", 2: how many. */
+								__( '%1$s: %2$s', 'gaffr' ),
+								label,
+								others[ slug ]
+							)
+						: label,
+				label: times( others[ slug ] ),
+			} ) );
 	return [
+		...getOthers( true ),
 		goals > 0 && {
 			type: 'goal',
 			text: sprintf(
@@ -71,6 +93,7 @@ export function getParts( { goals, ownGoals, card, on, off } ) {
 				.join( ' ' ),
 		},
 		...( cards[ card ] ?? [] ),
+		...getOthers( false ),
 		getMinute(
 			'sub-on',
 			on,
@@ -108,11 +131,12 @@ export const describeMarks = ( marks ) =>
  * @return {Object} Player.
  */
 export function setMarks( player, marks ) {
-	const { goals, ownGoals, card, on, off, ...others } = player;
+	const { goals, ownGoals, card, on, off, others, ...rest } = player;
+	const counted = getTypedMarks( { others: marks.others } ).others;
 	return {
-		...others,
+		...rest,
 		...Object.fromEntries(
-			Object.entries( marks ).filter(
+			Object.entries( { ...marks, others: counted } ).filter(
 				( [ key, value ] ) =>
 					value || ( value === '' && key !== 'card' )
 			)

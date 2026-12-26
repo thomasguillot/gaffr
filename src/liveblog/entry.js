@@ -82,6 +82,7 @@ function getHint( entry, teams, lineups ) {
  * @param {Object}   props
  * @param {Object}   props.entry       Entry.
  * @param {Object}   props.labels      Replacement kind labels.
+ * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away, if known.
  * @param {Object[]} props.lineups     Lineups in the post.
  * @param {boolean}  props.showKinds   Whether to show the chip.
@@ -97,6 +98,7 @@ function getHint( entry, teams, lineups ) {
 export default function Entry( {
 	entry,
 	labels,
+	sport,
 	teams,
 	lineups,
 	showKinds,
@@ -267,6 +269,7 @@ export default function Entry( {
 					}
 					isBusy={ isBusy }
 					labels={ labels }
+					sport={ sport }
 					teams={ teams }
 					lineups={ lineups }
 					contentRef={ contentRef }

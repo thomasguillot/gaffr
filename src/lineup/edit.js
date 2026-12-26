@@ -42,6 +42,7 @@ import {
 	toText,
 } from '../shared/lineups';
 import SourceMenu, { useLiveblogIds } from '../shared/source-menu';
+import { getSport, SOCCER } from '../shared/sports';
 import { Text } from '../shared/text';
 import useActiveCell from '../shared/use-active-cell';
 import useFocusAfterRender from '../shared/use-focus-after-render';
@@ -208,8 +209,8 @@ function PlayerFields( {
 export default function Edit( props ) {
 	const { attributes, setAttributes, isSelected } = props;
 	const {
+		sport: sportSlug,
 		teamName,
-		hasKeeper,
 		showFormation,
 		pitch,
 		benchLabel,
@@ -224,7 +225,16 @@ export default function Edit( props ) {
 	const showBench =
 		attributes.showBench && ( ! isPreview || attributes.bench.length > 0 );
 	const showCoach = attributes.showCoach && ( ! isPreview || !! coach );
-	const formation = attributes.formation || DEFAULT_FORMATION;
+	const isSoccer = sportSlug === SOCCER;
+	const sport = getSport( sportSlug );
+	const hasKeeper = isSoccer && attributes.hasKeeper;
+	const formation =
+		attributes.formation ||
+		sport?.formations[ 0 ]?.value ||
+		DEFAULT_FORMATION;
+	const layout = sport?.formations.find(
+		( { value } ) => value === formation
+	);
 	const canEditBench = useBlockEditingMode() === 'default';
 	const { ids, followedId, isLinked, side, teams, marks, setSource } =
 		useMarks( props );
@@ -241,7 +251,12 @@ export default function Edit( props ) {
 	);
 	const players = fitPlayers( attributes.players, size );
 	const bench = fitBench( attributes.bench );
-	const places = getPlaces( formation, hasKeeper, players.length );
+	const places = getPlaces(
+		formation,
+		hasKeeper,
+		players.length,
+		layout?.places
+	);
 	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
 	const captain = getCaptain( everyone );
 	const getMarks = ( place ) =>
@@ -358,10 +373,15 @@ export default function Edit( props ) {
 			};
 		}, [] ),
 	] );
-	const isNew = ! attributes.formation && ! attributes.players.length;
+	const isNew =
+		isSoccer && ! attributes.formation && ! attributes.players.length;
+	const shapes = sport?.field.shapes;
+	const drawnPitch = shapes ? sportSlug : 'plain';
 	const blockProps = useBlockProps( {
 		ref,
-		className: 'has-pitch-' + pitch,
+		className:
+			'has-pitch-' +
+			( pitch === SOCCER && ! isSoccer ? drawnPitch : pitch ),
 	} );
 
 	if ( isNew ) {
@@ -398,6 +418,7 @@ export default function Edit( props ) {
 			{ canEditBench && (
 				<FormationMenu
 					value={ formation }
+					formations={ sport?.formations }
 					onChange={ set( 'formation' ) }
 				/>
 			) }
@@ -414,6 +435,7 @@ export default function Edit( props ) {
 			) }
 			{ activePlayer && (
 				<PlayerMenu
+					sport={ sportSlug }
 					player={ activePlayer }
 					isCaptain={ activeCell === captain }
 					previous={
@@ -487,7 +509,9 @@ export default function Edit( props ) {
 						onChange={ set( 'teamName' ) }
 					/>
 					{ showFormation && (
-						<p className="gaffr-lineup__formation">{ formation }</p>
+						<p className="gaffr-lineup__formation">
+							{ layout?.label ?? formation }
+						</p>
 					) }
 				</div>
 				{ isLinked && ! side && ! isPreview && (
@@ -499,7 +523,7 @@ export default function Edit( props ) {
 					</p>
 				) }
 				<div className="gaffr-lineup__pitch">
-					{ pitch === 'soccer' && (
+					{ pitch === SOCCER && ( isSoccer || shapes ) && (
 						<svg
 							className="gaffr-lineup__markings"
 							viewBox="0 0 300 380"
@@ -510,8 +534,18 @@ export default function Edit( props ) {
 							aria-hidden="true"
 							focusable="false"
 						>
-							<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0" />
-							<circle cx="150" cy="190" r="38" />
+							{ isSoccer ? (
+								<>
+									<path d="M0 190h300M75 380v-55h150v55M75 0v55h150V0M115 380v-20h70v20M115 0v20h70V0" />
+									<circle cx="150" cy="190" r="38" />
+								</>
+							) : (
+								<g
+									dangerouslySetInnerHTML={ {
+										__html: shapes,
+									} }
+								/>
+							) }
 						</svg>
 					) }
 					<ol
