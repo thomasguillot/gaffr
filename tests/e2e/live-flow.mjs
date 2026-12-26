@@ -1340,7 +1340,7 @@ await run( async () => {
 		hasText: 'Finch',
 	} );
 	const chooseTeam = ( form, name ) =>
-		form.getByRole( 'button', { name, exact: true } ).click();
+		form.getByRole( 'radio', { name, exact: true } ).click();
 	const checkMatch = async ( label, expected ) => {
 		const shown = await readMatch();
 		check( label, shown === expected, shown );
@@ -1514,7 +1514,7 @@ await run( async () => {
 	await startForm.getByLabel( 'Minute or time' ).fill( '64' );
 	await chooseOption( start.page, startForm, 'Change type', 'Substitution' );
 	await startForm
-		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.getByRole( 'radio', { name: 'Home Side', exact: true } )
 		.click();
 	await startForm.getByLabel( 'Player on' ).fill( 'Hartigan' );
 	await startForm.getByLabel( 'Player off' ).fill( 'Marsh' );
@@ -1574,7 +1574,7 @@ await run( async () => {
 			.isVisible()
 	);
 	await startEdit
-		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.getByRole( 'radio', { name: 'Home Side', exact: true } )
 		.click();
 	await startEdit.getByRole( 'button', { name: 'Save' } ).click();
 	await startEdit.waitFor( { state: 'detached' } );

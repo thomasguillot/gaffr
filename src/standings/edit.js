@@ -90,8 +90,11 @@ function NewTable( { onCreate } ) {
  */
 function FormCell( { value, onChange, isPreview, ...props } ) {
 	const { createNotice } = useDispatch( noticesStore );
-	// Letters that are not taken change nothing, and still have to leave the field.
-	const [ , setTyped ] = useState( '' );
+	// What is typed stays as it is until the field is left, with spaces and more than
+	// five letters. Undo replaces it.
+	const [ typed, setTyped ] = useState( null );
+	const isTyped =
+		typed !== null && readForm( typed ).form === ( value || '' );
 	const results = getForm( value );
 	const letters = getResults();
 	return (
@@ -111,12 +114,15 @@ function FormCell( { value, onChange, isPreview, ...props } ) {
 			{ ! isPreview && (
 				<Text
 					{ ...props }
-					value={ toLetters( value ) }
+					value={ isTyped ? typed : toLetters( value ) }
+					onBlur={ () => setTyped( null ) }
 					placeholder="–"
-					onChange={ ( typed ) => {
-						const { form, isClear } = readForm( typed );
-						setTyped( typed );
-						onChange( form );
+					onChange={ ( next ) => {
+						const { form, isClear } = readForm( next );
+						setTyped( next );
+						if ( form !== ( value || '' ) ) {
+							onChange( form );
+						}
 						if ( ! isClear ) {
 							createNotice( 'info', getFormHint(), {
 								id: 'gaffr-form',

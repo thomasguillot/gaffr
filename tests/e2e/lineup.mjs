@@ -303,7 +303,7 @@ async function checkMatch( context, { post, url } ) {
 
 	await chooseOption( page, form, 'Change type', 'Goal' );
 	await form
-		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.getByRole( 'radio', { name: 'Home Side', exact: true } )
 		.click();
 	const playerField = form.getByRole( 'combobox', { name: 'Player' } );
 	await playerField.focus();
@@ -337,7 +337,7 @@ async function checkMatch( context, { post, url } ) {
 	);
 	await playerField.fill( '' );
 	await form
-		.getByRole( 'button', { name: 'Home Side', exact: true } )
+		.getByRole( 'radio', { name: 'Home Side', exact: true } )
 		.click();
 
 	await publish( {
@@ -380,7 +380,7 @@ async function checkMatch( context, { post, url } ) {
 	await chooseOption( page, getRow( 'R. Finch' ), 'Options', 'Edit' );
 	const edit = canvas.getByRole( 'group', { name: 'Edit entry' } );
 	await edit
-		.getByRole( 'button', { name: 'Away Side', exact: true } )
+		.getByRole( 'radio', { name: 'Away Side', exact: true } )
 		.click();
 	await edit.getByLabel( 'Player' ).fill( 'Finch' );
 	await edit.getByRole( 'button', { name: 'Save' } ).click();

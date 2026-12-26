@@ -40,7 +40,7 @@ They need the [WordPress test library](https://make.wordpress.org/core/handbook/
 
 ### Browser test
 
-Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then runs the live flow with a reader and an editor side by side. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
+Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then checks league tables and a live match on a phone. Then runs the live flow with a reader and an editor side by side. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
 
 ```bash
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" npm run test:e2e
