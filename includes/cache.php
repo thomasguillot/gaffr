@@ -196,6 +196,7 @@ function gaffr_read_past_cache( $post_id, $callback, $args ) {
 		}
 	};
 	wp_cache_delete( $post_id, 'post_meta' );
+	wp_cache_delete( $post_id, 'gaffr_entries' );
 	add_action( 'pre_get_posts', $skip_cache );
 	$result = call_user_func_array( $callback, $args );
 	remove_action( 'pre_get_posts', $skip_cache );

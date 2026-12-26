@@ -164,6 +164,55 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * All parts of an answer come from one list of entries, next to the latest
+	 * changes, and so does everything on a page that follows the live blog, next to
+	 * the time of the last change. A change in the same request is not missed.
+	 */
+	public function test_entries_are_read_once() {
+		$lineup = '<!-- wp:gaffr/lineup {"players":[{"name":"Pellwick"}]} /-->';
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => '<!-- wp:gaffr/scoreboard /-->' . get_post( $this->post_id )->post_content . '<!-- wp:gaffr/timeline /-->' . $lineup . $lineup,
+			)
+		);
+		$goal = function () {
+			gaffr_save_entry(
+				$this->post_id,
+				self::ID,
+				array(
+					'kind'   => 'goal',
+					'team'   => 'home',
+					'player' => 'Pellwick',
+					'pinned' => true,
+				)
+			);
+		};
+		$goal();
+		$GLOBALS['post'] = get_post( $this->post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$html = '';
+		$page = static function () use ( &$html ) {
+			$html = do_blocks( $GLOBALS['post']->post_content );
+		};
+		$data = array();
+		$poll = function () use ( &$data ) {
+			$data = $this->poll( array( 'timeline' => 1 ) )->get_data();
+		};
+		foreach ( array( 1, 2 ) as $goals ) {
+			wp_cache_flush();
+			$this->assertSame( 2, $this->count_entry_queries( $page ) );
+			$this->assertStringContainsString( '__digits">' . $goals . '<', $html );
+			wp_cache_flush();
+			$this->assertSame( 2, $this->count_entry_queries( $poll ) );
+			$this->assertSame( (string) $goals, $data['score']['home'] );
+			$this->assertSame( $goals, substr_count( $data['timeline'], '<li' ) );
+			$this->assertCount( $goals, $data['ids'] );
+			$goal();
+		}
+	}
+
+	/**
 	 * A poll without news makes no queries for entries, also on a site without
 	 * an object cache, where every request starts with an empty one.
 	 */

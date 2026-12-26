@@ -422,8 +422,8 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		'updated'     => $updated,
 		'entries'     => $entries,
 		'deleted'     => $deleted,
-		// Read after the entries: one published in between is then listed here
-		// but missing above, and the page asks again instead of losing it.
+		// Read after the latest changes: one published in between is then listed
+		// here but missing above, and the page asks again instead of losing it.
 		'ids'         => gaffr_get_entry_ids( $post_id, $liveblog_id ),
 		'labels'      => (object) gaffr_kind_labels( $state['labels'] ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),

@@ -295,7 +295,51 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 	if ( ! $post_id || ! gaffr_is_liveblog_id( $liveblog_id ) ) {
 		return array();
 	}
+	if ( ! empty( $args['since'] ) || ! empty( $args['latest'] ) ) {
+		$entries = gaffr_query_entries( $post_id, $liveblog_id, $args );
+	} else {
+		$lists = (array) wp_cache_get( $post_id, 'gaffr_entries' );
+		if ( ! isset( $lists[ $liveblog_id ] ) ) {
+			$lists[ $liveblog_id ] = gaffr_query_entries( $post_id, $liveblog_id );
+			wp_cache_set( $post_id, $lists, 'gaffr_entries' );
+		}
+		$entries = $lists[ $liveblog_id ];
+	}
 
+	if ( ! empty( $args['pinned'] ) ) {
+		$entries = array_values( array_filter( $entries, static fn( $entry ) => $entry['pinned'] ) );
+	}
+	return isset( $args['order'] ) && 'asc' === $args['order'] ? $entries : array_reverse( $entries );
+}
+
+/**
+ * Keep the entries of a live blog for the rest of the request only. All that follows
+ * it on a page, and all parts of an answer, are made from the same list.
+ */
+wp_cache_add_non_persistent_groups( 'gaffr_entries' );
+
+/**
+ * Forget the entries kept for a request when one of them changes.
+ *
+ * @param int     $entry_id Entry ID.
+ * @param WP_Post $entry    Entry post.
+ */
+function gaffr_forget_entries( $entry_id, $entry ) {
+	if ( 'gaffr_entry' === $entry->post_type ) {
+		wp_cache_delete( $entry->post_parent, 'gaffr_entries' );
+	}
+}
+add_action( 'clean_post_cache', 'gaffr_forget_entries', 10, 2 );
+
+/**
+ * Read a live blog's entries.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @param array  $args        "since" or "latest". See gaffr_get_entries().
+ * @return array[] Entries, oldest first.
+ */
+function gaffr_query_entries( $post_id, $liveblog_id, $args = array() ) {
 	$query = array(
 		'post_type'              => 'gaffr_entry',
 		'post_parent'            => $post_id,
@@ -314,13 +358,6 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 			),
 		),
 	);
-
-	if ( ! empty( $args['pinned'] ) ) {
-		$query['meta_query'][] = array(
-			'key'   => '_gaffr_pinned',
-			'value' => '1',
-		);
-	}
 
 	if ( ! empty( $args['since'] ) ) {
 		$after                = max( 0, (int) $args['since'] - GAFFR_CURSOR_OVERLAP );
@@ -368,11 +405,10 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 
 	// Not in the query, which can only sort by local time: that runs through
 	// the same hour twice when daylight saving time ends.
-	$direction = isset( $args['order'] ) && 'asc' === $args['order'] ? 1 : -1;
 	usort(
 		$entries,
-		static function ( $a, $b ) use ( $direction ) {
-			return $direction * ( array( $a['date'], $a['id'] ) <=> array( $b['date'], $b['id'] ) );
+		static function ( $a, $b ) {
+			return array( $a['date'], $a['id'] ) <=> array( $b['date'], $b['id'] );
 		}
 	);
 	return $entries;
@@ -389,6 +425,12 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
  * @return int[]
  */
 function gaffr_get_entry_ids( $post_id, $liveblog_id ) {
+	$lists = wp_cache_get( $post_id, 'gaffr_entries' );
+	if ( isset( $lists[ $liveblog_id ] ) ) {
+		$ids = array_column( $lists[ $liveblog_id ], 'id' );
+		sort( $ids );
+		return $ids;
+	}
 	return array_map(
 		'intval',
 		get_posts(
