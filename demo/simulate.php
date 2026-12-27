@@ -13,19 +13,19 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 
 $gaffr_demo_seconds = max( 1, isset( $args[0] ) ? (int) $args[0] : 20 );
 $gaffr_demo_count   = max( 1, isset( $args[1] ) ? (int) $args[1] : 10 );
-$gaffr_demo_post    = get_page_by_path( 'tarrow-bay-lantern-falls-live', OBJECT, 'post' );
+$gaffr_demo_post    = get_page_by_path( 'lakemont-athletic-port-ellery-live', OBJECT, 'post' );
 if ( ! $gaffr_demo_post ) {
 	WP_CLI::error( 'Run demo/seed.php first.' );
 }
 
 $gaffr_demo_lines = array(
-	array( '', 'Wrenfield turns away from two and wins a corner.' ),
-	array( '', 'Cleared at the near post. Fairlark has not lost a header all night.' ),
-	array( 'yellow-card', 'Castellow takes one for the team.', 'home', 'Castellow' ),
-	array( '', 'Osterby shoots early and Brisgrove holds on at the second attempt.' ),
-	array( 'substitution', 'Stannick on for Rushmere, who gets a warm hand on the way off.', 'home', 'Stannick', 'Rushmere' ),
-	array( '', 'Long spell for the visitors now. Tarrow Bay are sitting very deep.' ),
-	array( 'goal', '<strong>Tarrow Bay 3–1 Lantern Falls.</strong> A scramble in the box, and Kestrelby gets the last touch.', 'home', 'Kestrelby' ),
+	array( '', 'Obi-Lund warms up in front of the home end, who have advice for him.' ),
+	array( '', 'Ten players, two lines of four, and Harker alone up front for Lakemont.' ),
+	array( 'yellow-card', 'Dembinski takes one for the team.', 'away', 'Dembinski' ),
+	array( '', 'Delacroix shoots early and Wexley holds on at the second attempt.' ),
+	array( 'substitution', 'Tran on for Pryor, who gets a warm hand on the way off.', 'home', 'Tran', 'Pryor' ),
+	array( '', 'Long spell for Lakemont now, a player short. Port Ellery are sitting very deep.' ),
+	array( 'goal', '<strong>Lakemont Athletic 2–2 Port Ellery.</strong> A scramble in the box, and Harker gets the last touch.', 'home', 'Harker' ),
 	array( '', 'The referee has a word with both benches. Everyone breathes.' ),
 );
 

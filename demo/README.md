@@ -1,6 +1,6 @@
 # Demo site
 
-A match day in a made-up soccer league, the Meridian Coast League. Use it to check the blocks and to retake screenshots after a change. The clubs, players and grounds are invented, and the drawings were made for this demo.
+A match day in a made-up soccer league, the Seaboard League. Use it to check the blocks and to retake screenshots after a change. The clubs, players and grounds are invented, and the drawings were made for this demo.
 
 Nothing here ships: `bin/build-archive.js` copies only a fixed list of plugin files into the release.
 
@@ -16,11 +16,11 @@ In a Docker environment, replace `<container>` with the container name:
 docker exec <container> sh -c "cd /var/www/html && wp plugin activate gaffr --allow-root && wp eval-file wp-content/plugins/gaffr/demo/seed.php --allow-root"
 ```
 
-It is safe to run again. Pages and posts are matched by slug and updated, and the live blog goes back to its 26 entries, with times counted back from now.
+It is safe to run again. Pages and posts are matched by slug and updated, and the live blog goes back to its 21 entries, with times counted back from now.
 
 ## Watch it update
 
-Open `/tarrow-bay-lantern-falls-live/`, then publish an entry every 20 seconds, 10 times:
+Open `/lakemont-athletic-port-ellery-live/`, then publish an entry every 20 seconds, 10 times:
 
 ```bash
 docker exec <container> sh -c "cd /var/www/html && wp eval-file wp-content/plugins/gaffr/demo/simulate.php 20 10 --allow-root"
@@ -43,9 +43,9 @@ npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mou
 | Page | URL | Shows |
 | --- | --- | --- |
 | Home | `/` | Tonight's scoreboard, the live scores of the matchday and the table that follows them. |
-| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 26 entries, a scoreboard, live scores, the table, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
-| Report | `/port-sable-dunmarrow-report/` | A finished match, with a timeline typed by hand. |
+| Live match | `/lakemont-athletic-port-ellery-live/` | A live blog with 21 entries, a scoreboard, live scores, the table, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
+| Report | `/port-ellery-fort-adeline-report/` | A finished match, with a timeline typed by hand. |
 | Table | `/table/` | The table of the league and two form guides. |
-| Competition | Competitions in the menu of WordPress | The league: the table before matchday 19, a match from the live blog, a finished one, a live one that is typed, and a postponed one. |
+| Competition | Competitions in the menu of WordPress | The league: the table before matchday 18, a match from the live blog, a finished one, a live one that is typed, and a postponed one. |
 | Player | `/player/` | A player card. |
 | Matches | `/news/` | The posts. |

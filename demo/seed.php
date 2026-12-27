@@ -195,32 +195,27 @@ function gaffr_demo_players( $lines, $captain = '' ) {
  */
 function gaffr_demo_entries() {
 	return array(
-		array( '', 'update', 'Good evening from Saltlight Field. A dry night, a light wind off the water and a full house for first against second.', false, 98 ),
-		array( '', 'update', 'Team news: <strong>Tarrow Bay are unchanged</strong>. Lantern Falls bring in Quenby on the left.', false, 92 ),
-		array( '', 'update', 'The teams are out. Lantern Falls won the toss and will play toward the harbor end.', false, 84 ),
-		array( "1'", 'kick-off', 'We are under way.', false, 82 ),
-		array( "4'", '', 'Early pressure from the home side. Two corners already, both headed clear by Thornquay.', false, 78 ),
-		array( "9'", '', 'Sorrelund tries his luck from 25 yards. Always rising.', false, 73 ),
-		array( "13'", 'goal', '<strong>Tarrow Bay 1–0 Lantern Falls.</strong> Pellwick peels off at the back post and heads in the third corner of the night.', true, 69, 'home', 'Pellwick' ),
-		array( "17'", '', 'Lantern Falls have not had a touch in the box yet. Their coach is asking for calm.', false, 65 ),
-		array( "22'", 'yellow-card', 'Underhay, late on Duskwell near the halfway line.', false, 60, 'home', 'Underhay' ),
-		array( "26'", '', 'Better from the visitors. Hollowmere finds space between the lines and wins a free kick.', false, 56 ),
-		array( "31'", '', 'Off the bar! Quenby curls it over the wall and the whole stand holds its breath.', false, 51 ),
-		array( "38'", 'goal', '<strong>1–1.</strong> It was coming. Hollowmere slides a pass through and Vintner finishes low to the left.', true, 44, 'away', 'Vintner' ),
-		array( "44'", '', 'Fairlark gets a boot to the ball just before Vintner can. That is as good as a goal.', false, 38 ),
-		array( "45+2'", 'half-time', 'Level at the break, and nobody could argue with that.', false, 35 ),
-		array( '', 'update', 'Halftime numbers: 54% of the ball for Tarrow Bay, seven shots to five.', false, 28 ),
-		array( "46'", 'kick-off', 'Back under way. No changes.', false, 21 ),
-		array( "49'", '', 'Marrowby drives forward from the back and draws a foul. The home crowd wakes up.', false, 18 ),
-		array( "52'", 'substitution', 'Tarrow Bay change first, and she goes straight up front.', false, 15, 'home', 'Kestrelby', 'Sorrelund' ),
-		array( "55'", '', 'Kestrelby is straight into it, crossing low for Pellwick. Inches away.', false, 12 ),
-		array( "58'", 'goal', '<strong>Tarrow Bay 2–1 Lantern Falls.</strong> Kestrelby, six minutes after coming on. She picks up a loose ball, takes one touch and buries it.', true, 9, 'home', 'Kestrelby' ),
-		array( "60'", '', 'Lantern Falls push both fullbacks up. This is wide open now.', false, 7 ),
-		array( "62'", 'yellow-card', 'Thornquay stops a break and knows it.', false, 5, 'away', 'Thornquay' ),
-		array( "64'", 'substitution', 'The first of a double change for the visitors.', false, 4, 'away', 'Wrenfield', 'Duskwell' ),
-		array( "64'", 'substitution', '', false, 3, 'away', 'Osterby', 'Quenby' ),
-		array( "65'", '', 'Brisgrove saves with his legs. Wrenfield had a clear sight of goal.', false, 2 ),
-		array( "67'", '', 'Tarrow Bay slow it down and take the ball to the corner. Early for that, but the crowd approves.', false, 1 ),
+		array( '', 'update', 'Good afternoon from Mill Reach, where the river is higher than the visitors’ bench. The champions are three points clear. Lakemont Athletic would like that to stop.', false, 98 ),
+		array( '', 'update', 'Team news: Mateus Quill is back from suspension and goes straight in for Sandoval. <strong>Lakemont are unchanged.</strong>', false, 91 ),
+		array( "1'", 'kick-off', 'We are off. Lakemont are playing toward the mill in the first half.', false, 83 ),
+		array( "6'", '', 'Garrity shoots from so far out that Wexley has time to change his mind about how to catch it.', false, 78 ),
+		array( "14'", '', 'A corner for Lakemont, and there it is: nobody on either post. Dembinski heads it clear.', false, 70 ),
+		array( "19'", 'yellow-card', 'Osei-Hart, for a pull on Brandvold’s shirt that could be seen from the parking lot.', false, 65, 'home', 'Osei-Hart' ),
+		array( "23'", 'goal', '<strong>Lakemont Athletic 0–1 Port Ellery.</strong> Venn passes right! Marsh has been making that run since August, and his low cross goes in off Molina-Tate.', true, 61, 'away', 'Molina-Tate (og)' ),
+		array( "29'", '', 'Marsh is still pointing at Venn. Venn is still laughing. Molina-Tate is not.', false, 55 ),
+		array( "35'", '', 'Lakemont’s best spell. Pryor hits the side netting, and half the ground celebrates before the other half can explain.', false, 49 ),
+		array( "41'", 'goal', '<strong>1–1.</strong> Kerrigan, the captain, at the back post, from a corner. The question about the posts will be asked again.', true, 43, 'home', 'Kerrigan' ),
+		array( "45+2'", 'half-time', 'Level. The line for soup is longer than the one for coffee, which tells you about the wind.', false, 38 ),
+		array( '', 'update', 'Halftime numbers: Lakemont have had 58% of the ball and one more shot. Port Ellery have had the better ones.', false, 31 ),
+		array( "46'", 'kick-off', 'Back under way, no changes.', false, 22 ),
+		array( "51'", '', 'Wexley, low to his left. That was going in.', false, 17 ),
+		array( "58'", 'goal', '<strong>Lakemont Athletic 1–2 Port Ellery.</strong> Osterman takes the throw quickly, Brandvold rolls the defender, and you have read this report before.', true, 10, 'away', 'Brandvold' ),
+		array( "60'", 'substitution', 'A defender for a midfielder, and Lakemont go to three at the back.', false, 8, 'home', 'Solano', 'Fenn' ),
+		array( "62'", 'yellow-card', 'Ahlgren stops a break near halfway and does not argue.', false, 6, 'away', 'Ahlgren' ),
+		array( "64'", 'substitution', 'Marsh gets a hand from Venn and a look that says dinner.', false, 4, 'away', 'Hartigan', 'Marsh' ),
+		array( "65'", 'review', 'Kerrigan catches Venn late. The referee is asked to come and look at the screen. He looks for a long time.', false, 3 ),
+		array( "66'", 'red-card', 'Kerrigan, studs up on Venn, and it is a straight red. The equalizer and the early shower, 25 minutes apart. <strong>Lakemont are down to ten.</strong>', true, 2, 'home', 'Kerrigan' ),
+		array( "67'", '', 'Rosa Whitfield is rearranging her defense with a water bottle and two cones.', false, 1 ),
 	);
 }
 
@@ -235,7 +230,7 @@ function gaffr_demo_team( $team ) {
 }
 
 /**
- * Create the league, with the table before matchday 19 and three of its four matches. The
+ * Create the league, with the table before matchday 18 and three of its four matches. The
  * live blog adds its own.
  *
  * @return int Post ID.
@@ -243,14 +238,14 @@ function gaffr_demo_team( $team ) {
 function gaffr_demo_seed_competition() {
 	$teams = array();
 	foreach ( array(
-		array( 'Tarrow Bay', 18, 12, 3, 3, 34, 15, 39 ),
-		array( 'Lantern Falls', 18, 11, 4, 3, 31, 16, 37 ),
-		array( 'Port Sable', 18, 9, 5, 4, 26, 19, 32 ),
-		array( 'Vellum Heights', 18, 8, 5, 5, 26, 20, 29 ),
-		array( 'Dunmarrow', 18, 7, 5, 6, 25, 23, 26 ),
-		array( 'Quillport', 18, 5, 6, 7, 19, 25, 21 ),
-		array( 'Copperwick', 18, 3, 5, 10, 15, 33, 14 ),
-		array( 'Ashmere Vale', 18, 1, 5, 12, 11, 36, 8 ),
+		array( 'Port Ellery', 17, 11, 4, 2, 36, 18, 37 ),
+		array( 'Lakemont Athletic', 17, 10, 4, 3, 30, 15, 34 ),
+		array( 'Fort Adeline', 17, 10, 2, 5, 31, 20, 32 ),
+		array( 'Bell River', 17, 7, 5, 5, 24, 18, 26 ),
+		array( 'Quarry Town', 17, 6, 5, 6, 22, 20, 23 ),
+		array( 'Three Pines', 17, 4, 6, 7, 17, 20, 18 ),
+		array( 'Saltmarsh', 17, 3, 4, 10, 13, 27, 13 ),
+		array( 'Ashgrove', 17, 1, 2, 14, 8, 43, 5 ),
 	) as $row ) {
 		$name    = array_shift( $row );
 		$teams[] = array(
@@ -262,13 +257,13 @@ function gaffr_demo_seed_competition() {
 	}
 	$zones = array(
 		array(
-			'label' => 'Promotion',
+			'label' => 'Champions',
 			'from'  => 1,
-			'to'    => 2,
+			'to'    => 1,
 		),
 		array(
-			'label' => 'Promotion playoff',
-			'from'  => 3,
+			'label' => 'Coast Cup',
+			'from'  => 2,
 			'to'    => 3,
 		),
 		array(
@@ -280,8 +275,8 @@ function gaffr_demo_seed_competition() {
 	$id    = gaffr_demo_upsert(
 		array(
 			'post_type'    => 'gaffr_competition',
-			'post_name'    => 'meridian-coast-league',
-			'post_title'   => 'Meridian Coast League',
+			'post_name'    => 'seaboard-league',
+			'post_title'   => 'Seaboard League',
 			'post_content' => trim( gaffr_demo_block( 'competition', compact( 'teams', 'zones' ) ) ),
 		)
 	);
@@ -299,9 +294,9 @@ function gaffr_demo_seed_competition() {
 		wp_delete_post( $match_id, true );
 	}
 	foreach ( array(
-		array( 'Port Sable', 'Dunmarrow', 28 * HOUR_IN_SECONDS, 'full-time', 3, 2 ),
-		array( 'Vellum Heights', 'Quillport', 82 * MINUTE_IN_SECONDS, 'live', 1, 1 ),
-		array( 'Copperwick', 'Ashmere Vale', 82 * MINUTE_IN_SECONDS, 'postponed', 0, 0 ),
+		array( 'Fort Adeline', 'Bell River', 4 * HOUR_IN_SECONDS, 'full-time', 1, 0 ),
+		array( 'Saltmarsh', 'Quarry Town', 82 * MINUTE_IN_SECONDS, 'live', 1, 1 ),
+		array( 'Three Pines', 'Ashgrove', 82 * MINUTE_IN_SECONDS, 'postponed', 0, 0 ),
 	) as list( $home, $away, $ago, $status, $home_score, $away_score ) ) {
 		$added = gaffr_create_match(
 			$id,
@@ -309,7 +304,7 @@ function gaffr_demo_seed_competition() {
 				'home'    => gaffr_demo_team( $home ),
 				'away'    => gaffr_demo_team( $away ),
 				'kickoff' => time() - $ago,
-				'round'   => 19,
+				'round'   => 18,
 			)
 		);
 		if ( is_wp_error( $added ) ) {
@@ -371,39 +366,39 @@ function gaffr_demo_seed_live_match( $competition_id ) {
 	$liveblog_id = 'gaffr-demo-live-match';
 
 	$home = array(
-		'teamName'  => 'Tarrow Bay',
-		'formation' => '4-3-3',
-		'players'   => gaffr_demo_players( array( '1 Brisgrove', '2 Marrowby', '5 Fairlark', '4 Underhay', '3 Ambleside', '8 Sorrelund', '6 Castellow', '10 Ferndale', '7 Pellwick', '9 Rushmere', '11 Lindqvale' ), 'Fairlark' ),
-		'bench'     => gaffr_demo_players( array( '13 Holloway-Reed', '14 Kestrelby', '16 Stannick', '18 Appledown' ) ),
-		'coach'     => 'Marta Greyling',
+		'teamName'  => 'Lakemont Athletic',
+		'formation' => '4-4-2',
+		'players'   => gaffr_demo_players( array( '1 Stroud', '2 Abney', '4 Kerrigan', '5 Molina-Tate', '3 Whitlock', '7 Fenn', '8 Garrity', '6 Osei-Hart', '11 Pryor', '9 Harker', '10 Delacroix' ), 'Kerrigan' ),
+		'bench'     => gaffr_demo_players( array( '12 Mabry', '15 Solano', '16 Tran' ) ),
+		'coach'     => 'Rosa Whitfield',
 	);
 	$away = array(
-		'teamName'  => 'Lantern Falls',
-		'formation' => '4-4-2',
-		'players'   => gaffr_demo_players( array( '1 Tidewell', '2 Corrander', '4 Thornquay', '5 Maplesden', '3 Ironbrook', '7 Duskwell', '8 Hollowmere', '6 Pennywhistle', '11 Quenby', '9 Vintner', '10 Sable-Hart' ), 'Thornquay' ),
-		'bench'     => gaffr_demo_players( array( '12 Oakensley', '15 Wrenfield', '17 Osterby' ) ),
-		'coach'     => 'Ellis Vandermoor',
+		'teamName'  => 'Port Ellery',
+		'formation' => '4-3-3',
+		'players'   => gaffr_demo_players( array( '1 Wexley', '2 Osterman', '5 Quill', '6 Dembinski', '3 Lowe', '8 Ahlgren', '4 Castellan', '7 Marsh', '10 Venn', '11 Ito-Reyes', '9 Brandvold' ), 'Osterman' ),
+		'bench'     => gaffr_demo_players( array( '13 Adair', '14 Obi-Lund', '15 Sandoval', '19 Hartigan' ) ),
+		'coach'     => 'Hal Dunmore',
 	);
 
 	$content = gaffr_demo_block(
 		'scoreboard',
 		array(
-			'homeName'  => 'Tarrow Bay',
-			'awayName'  => 'Lantern Falls',
-			'homeCrest' => gaffr_demo_image( 'tarrow-bay' ),
-			'awayCrest' => gaffr_demo_image( 'lantern-falls' ),
-			'venue'     => 'Saltlight Field',
+			'homeName'  => 'Lakemont Athletic',
+			'awayName'  => 'Port Ellery',
+			'homeCrest' => gaffr_demo_image( 'lakemont-athletic' ),
+			'awayCrest' => gaffr_demo_image( 'port-ellery' ),
+			'venue'     => 'Mill Reach, Lakemont',
 		)
 	)
-	. gaffr_demo_text( 'First against second, two points apart, with the season past its halfway mark. Follow it here.' )
+	. gaffr_demo_text( 'First against second, three points apart. Follow it here.' )
 	. gaffr_demo_league( $competition_id )
 	. gaffr_demo_block(
 		'liveblog',
 		array(
 			'liveblogId'  => $liveblog_id,
 			'competition' => $competition_id,
-			'homeTeam'    => gaffr_demo_team( 'Tarrow Bay' ),
-			'awayTeam'    => gaffr_demo_team( 'Lantern Falls' ),
+			'homeTeam'    => gaffr_demo_team( 'Lakemont Athletic' ),
+			'awayTeam'    => gaffr_demo_team( 'Port Ellery' ),
 			'kickoff'     => time() - 82 * MINUTE_IN_SECONDS,
 		)
 	)
@@ -413,34 +408,34 @@ function gaffr_demo_seed_live_match( $competition_id ) {
 	. gaffr_demo_block(
 		'match-stats',
 		array(
-			'homeName' => 'Tarrow Bay',
-			'awayName' => 'Lantern Falls',
+			'homeName' => 'Lakemont Athletic',
+			'awayName' => 'Port Ellery',
 		),
 		array(
 			array(
 				'label' => 'Possession',
-				'home'  => '54%',
-				'away'  => '46%',
+				'home'  => '55%',
+				'away'  => '45%',
 			),
 			array(
 				'label' => 'Shots',
-				'home'  => '11',
-				'away'  => '8',
+				'home'  => '9',
+				'away'  => '11',
 			),
 			array(
 				'label' => 'On target',
-				'home'  => '5',
-				'away'  => '4',
+				'home'  => '4',
+				'away'  => '6',
 			),
 			array(
 				'label' => 'Corners',
 				'home'  => '6',
-				'away'  => '2',
+				'away'  => '3',
 			),
 			array(
 				'label' => 'Fouls',
-				'home'  => '7',
-				'away'  => '9',
+				'home'  => '8',
+				'away'  => '10',
 			),
 		),
 		'match-stat'
@@ -451,9 +446,9 @@ function gaffr_demo_seed_live_match( $competition_id ) {
 	$post_id = gaffr_demo_upsert(
 		array(
 			'post_type'    => 'post',
-			'post_name'    => 'tarrow-bay-lantern-falls-live',
-			'post_title'   => 'Live: Tarrow Bay v Lantern Falls',
-			'post_excerpt' => 'First against second at Saltlight Field. Follow it minute by minute.',
+			'post_name'    => 'lakemont-athletic-port-ellery-live',
+			'post_title'   => 'Live: Lakemont Athletic v Port Ellery',
+			'post_excerpt' => 'First against second at Mill Reach. Follow it minute by minute.',
 			'post_content' => $content,
 			'post_date'    => wp_date( 'Y-m-d H:i:s', time() - 100 * MINUTE_IN_SECONDS ),
 		)
@@ -514,7 +509,7 @@ function gaffr_demo_seed_live_match( $competition_id ) {
  * Create a finished match report.
  */
 function gaffr_demo_seed_report() {
-	$goal = static function ( $minute, $text, $side, $kind = 'goal' ) {
+	$event = static function ( $minute, $kind, $text = '', $side = '' ) {
 		return array(
 			'minute' => $minute,
 			'kind'   => $kind,
@@ -522,91 +517,73 @@ function gaffr_demo_seed_report() {
 			'text'   => $text,
 		);
 	};
+	$stat  = static function ( $label, $home, $away ) {
+		return array(
+			'label' => $label,
+			'home'  => $home,
+			'away'  => $away,
+		);
+	};
+	$teams = array(
+		'homeName' => 'Port Ellery',
+		'awayName' => 'Fort Adeline',
+	);
 
 	gaffr_demo_upsert(
 		array(
 			'post_type'    => 'post',
-			'post_name'    => 'port-sable-dunmarrow-report',
-			'post_title'   => 'Port Sable hold on after a wild finish',
-			'post_excerpt' => 'Three goals in nine minutes, one red card and a very relieved coach.',
-			'post_date'    => wp_date( 'Y-m-d H:i:s', time() - 26 * HOUR_IN_SECONDS ),
+			'post_name'    => 'port-ellery-fort-adeline-report',
+			'post_title'   => 'Brandvold wins it late for Port Ellery',
+			'post_excerpt' => 'Two leads, two equalizers and a goal in the 88th minute.',
+			'post_date'    => wp_date( 'Y-m-d H:i:s', time() - 6 * DAY_IN_SECONDS ),
 			'post_content' => gaffr_demo_block(
 				'scoreboard',
-				array(
-					'homeName'    => 'Port Sable',
-					'awayName'    => 'Dunmarrow',
-					'homeCrest'   => gaffr_demo_image( 'port-sable' ),
-					'awayCrest'   => gaffr_demo_image( 'dunmarrow' ),
+				$teams + array(
+					'homeCrest'   => gaffr_demo_image( 'port-ellery' ),
+					'awayCrest'   => gaffr_demo_image( 'fort-adeline' ),
 					'homeScore'   => '3',
 					'awayScore'   => '2',
 					'status'      => 'FT',
-					'competition' => 'Meridian Coast League, matchday 19',
-					'venue'       => 'Ropewalk Ground',
-					'homeScorers' => array( array( 'text' => "Calloway-Finch 24', 81'" ), array( 'text' => "Yarrowby 74'" ) ),
-					'awayScorers' => array( array( 'text' => "Grenshaw 77'" ), array( 'text' => "Ottoline 83'" ) ),
+					'competition' => 'Seaboard League, matchday 17',
+					'venue'       => 'Lantern Yard',
+					'homeScorers' => array( array( 'text' => "Brandvold 12', 88'" ), array( 'text' => "Venn 54'" ) ),
+					'awayScorers' => array( array( 'text' => "Ruiz-Hale 31'" ), array( 'text' => "Okonski 76' (pen)" ) ),
 				)
 			)
 			. gaffr_demo_text(
-				'For an hour this was a match about not making mistakes. Port Sable led through an early strike, Dunmarrow kept the ball without hurting anyone, and the loudest cheer was for a dog on the field.',
-				'Then came nine minutes that will be argued about all week.'
+				'Port Ellery led twice and were caught twice. The second time it took a penalty, and nobody at Lantern Yard will tell you it was one.',
+				'Then Brandvold found a yard of space in the 88th minute, which is a yard more than anybody should give him.'
 			)
 			. gaffr_demo_heading( 'How it unfolded' )
 			. gaffr_demo_block(
 				'timeline',
+				$teams,
 				array(
-					'homeName' => 'Port Sable',
-					'awayName' => 'Dunmarrow',
-				),
-				array(
-					$goal( "24'", 'Calloway-Finch, 1–0', 'home' ),
-					$goal( '45+1\'', '', '', 'half-time' ),
-					$goal( "61'", 'Grenshaw for Pell', 'away', 'substitution' ),
-					$goal( "74'", 'Yarrowby, 2–0', 'home' ),
-					$goal( "77'", 'Grenshaw, 2–1', 'away' ),
-					$goal( "81'", 'Calloway-Finch, 3–1', 'home' ),
-					$goal( "83'", 'Ottoline, 3–2', 'away' ),
-					$goal( "88'", 'Harrowgate-Lyle', 'home', 'red-card' ),
-					$goal( '90+5\'', '', '', 'full-time' ),
+					$event( "12'", 'goal', 'Brandvold, 1–0', 'home' ),
+					$event( "31'", 'goal', 'Ruiz-Hale, 1–1', 'away' ),
+					$event( "45+1'", 'half-time' ),
+					$event( "54'", 'goal', 'Venn, 2–1', 'home' ),
+					$event( "63'", 'substitution', 'Crewe for Lindgren', 'away' ),
+					$event( "76'", 'goal', 'Okonski, penalty, 2–2', 'away' ),
+					$event( "88'", 'goal', 'Brandvold, 3–2', 'home' ),
+					$event( "90+5'", 'full-time' ),
 				),
 				'timeline-event'
 			)
 			. gaffr_demo_heading( 'By the numbers' )
 			. gaffr_demo_block(
 				'match-stats',
+				$teams,
 				array(
-					'homeName' => 'Port Sable',
-					'awayName' => 'Dunmarrow',
-				),
-				array(
-					array(
-						'label' => 'Possession',
-						'home'  => '41%',
-						'away'  => '59%',
-					),
-					array(
-						'label' => 'Shots',
-						'home'  => '9',
-						'away'  => '15',
-					),
-					array(
-						'label' => 'On target',
-						'home'  => '6',
-						'away'  => '5',
-					),
-					array(
-						'label' => 'Passes',
-						'home'  => '312',
-						'away'  => '468',
-					),
-					array(
-						'label' => 'Saves',
-						'home'  => '3',
-						'away'  => '3',
-					),
+					$stat( 'Possession', '58%', '42%' ),
+					$stat( 'Shots', '17', '9' ),
+					$stat( 'On target', '8', '5' ),
+					$stat( 'Corners', '7', '4' ),
+					$stat( 'Fouls', '9', '14' ),
 				),
 				'match-stat'
 			)
-			. gaffr_demo_text( 'The win keeps Port Sable in the promotion places. Dunmarrow stay fifth, and will wonder how.' ),
+			. gaffr_demo_text( 'Port Ellery go to Lakemont Athletic next, first against second. Fort Adeline host Bell River.' ),
 		)
 	);
 }
@@ -648,15 +625,15 @@ function gaffr_demo_seed_pages( $live_id, $competition_id ) {
 			. gaffr_demo_block(
 				'scoreboard',
 				array(
-					'homeName'    => 'Tarrow Bay',
-					'awayName'    => 'Lantern Falls',
-					'homeCrest'   => gaffr_demo_image( 'tarrow-bay' ),
-					'awayCrest'   => gaffr_demo_image( 'lantern-falls' ),
-					'homeScore'   => '2',
-					'awayScore'   => '1',
+					'homeName'    => 'Lakemont Athletic',
+					'awayName'    => 'Port Ellery',
+					'homeCrest'   => gaffr_demo_image( 'lakemont-athletic' ),
+					'awayCrest'   => gaffr_demo_image( 'port-ellery' ),
+					'homeScore'   => '1',
+					'awayScore'   => '2',
 					'state'       => 'live',
 					'status'      => "67'",
-					'competition' => 'Meridian Coast League',
+					'competition' => 'Seaboard League',
 				)
 			)
 			. gaffr_demo_text( '<a href="' . esc_url( get_permalink( $live_id ) ) . '">Follow the match live</a>' )
@@ -667,19 +644,19 @@ function gaffr_demo_seed_pages( $live_id, $competition_id ) {
 			'Table',
 			gaffr_demo_table( $competition_id )
 			. gaffr_demo_heading( 'Form' )
-			. gaffr_demo_form( 'Tarrow Bay', array( array( 'win', 'Quillport', '2–0' ), array( 'draw', 'Port Sable', '1–1' ), array( 'win', 'Copperwick', '3–1' ), array( 'win', 'Ashmere Vale', '4–0' ), array( 'loss', 'Dunmarrow', '0–1' ) ) )
-			. gaffr_demo_form( 'Lantern Falls', array( array( 'win', 'Dunmarrow', '2–1' ), array( 'win', 'Vellum Heights', '1–0' ), array( 'loss', 'Port Sable', '1–2' ), array( 'draw', 'Quillport', '0–0' ), array( 'win', 'Copperwick', '3–0' ) ) ),
+			. gaffr_demo_form( 'Port Ellery', array( array( 'draw', 'Three Pines', '1–1' ), array( 'win', 'Ashgrove', '4–0' ), array( 'draw', 'Saltmarsh', '0–0' ), array( 'win', 'Bell River', '1–0' ), array( 'win', 'Fort Adeline', '3–2' ) ) )
+			. gaffr_demo_form( 'Lakemont Athletic', array( array( 'win', 'Ashgrove', '3–0' ), array( 'loss', 'Quarry Town', '0–1' ), array( 'win', 'Bell River', '1–0' ), array( 'win', 'Fort Adeline', '2–1' ), array( 'win', 'Saltmarsh', '2–0' ) ) ),
 		),
 		'player' => array(
 			'Player to watch',
 			gaffr_demo_block(
 				'player-card',
 				array(
-					'photo'    => gaffr_demo_image( 'player', 'Drawing of a player in a blue number 14 shirt' ),
-					'name'     => 'Romy Kestrelby',
-					'number'   => '14',
-					'position' => 'Forward',
-					'team'     => 'Tarrow Bay',
+					'photo'    => gaffr_demo_image( 'player', 'Drawing of a player in a blue number 2 shirt' ),
+					'name'     => 'Cal Osterman',
+					'number'   => '2',
+					'position' => 'Right back',
+					'team'     => 'Port Ellery',
 				),
 				array(
 					array(
@@ -688,17 +665,17 @@ function gaffr_demo_seed_pages( $live_id, $competition_id ) {
 					),
 					array(
 						'label' => 'Goals',
-						'value' => '9',
+						'value' => '1',
 					),
 					array(
 						'label' => 'Assists',
-						'value' => '4',
+						'value' => '6',
 					),
 				),
 				'player-stat'
 			)
-			. gaffr_demo_text( 'Nine goals, seven of them after coming off the bench. Nobody in the league changes a match faster than Romy Kestrelby, and nobody seems less bothered about starting one.' )
-			. gaffr_demo_form( 'Last five', array( array( 'win', 'Quillport', '2–0' ), array( 'draw', 'Port Sable', '1–1' ), array( 'win', 'Copperwick', '3–1' ), array( 'win', 'Ashmere Vale', '4–0' ), array( 'loss', 'Dunmarrow', '0–1' ) ) ),
+			. gaffr_demo_text( 'Six assists from right back, and he has not missed a match. Cal Osterman takes his throws before the other team has turned around, and has the captain’s armband to stop anybody from telling him not to.' )
+			. gaffr_demo_form( 'Last five', array( array( 'draw', 'Three Pines', '1–1' ), array( 'win', 'Ashgrove', '4–0' ), array( 'draw', 'Saltmarsh', '0–0' ), array( 'win', 'Bell River', '1–0' ), array( 'win', 'Fort Adeline', '3–2' ) ) ),
 		),
 		'news'   => array( 'Matches', '' ),
 	);
@@ -725,7 +702,7 @@ function gaffr_demo_seed_pages( $live_id, $competition_id ) {
  */
 function gaffr_demo_configure( $pages ) {
 	update_option( 'blogname', 'Gaffr' );
-	update_option( 'blogdescription', 'Match day on the Meridian Coast' );
+	update_option( 'blogdescription', 'Match day in the Seaboard League' );
 	update_option( 'show_on_front', 'page' );
 	update_option( 'page_on_front', $pages['home'] );
 	update_option( 'page_for_posts', $pages['news'] );
@@ -769,8 +746,11 @@ function gaffr_demo_configure( $pages ) {
 	}
 
 	foreach ( array(
-		'hello-world' => 'post',
-		'sample-page' => 'page',
+		'hello-world'                   => 'post',
+		'sample-page'                   => 'page',
+		// From before the demo had the Seaboard League.
+		'tarrow-bay-lantern-falls-live' => 'post',
+		'port-sable-dunmarrow-report'   => 'post',
 	) as $slug => $type ) {
 		$sample = get_page_by_path( $slug, OBJECT, $type );
 		if ( $sample ) {
