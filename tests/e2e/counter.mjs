@@ -49,6 +49,7 @@ await run( async () => {
 		} );
 	} );
 	let number = 41;
+	let until = 0;
 	let answer = 'at once';
 	const sent = [];
 	await context.route(
@@ -72,7 +73,7 @@ await run( async () => {
 				}
 				number = count.number;
 				return route.fulfill( {
-					json: { count: { number, until: 0 } },
+					json: { count: { number, until } },
 				} );
 			}
 			const response = await route.fetch();
@@ -80,7 +81,7 @@ await run( async () => {
 				response,
 				json: {
 					...( await response.json() ),
-					count: { number, until: 0 },
+					count: { number, until },
 					followers: {},
 				},
 			} );
@@ -149,6 +150,107 @@ await run( async () => {
 	check(
 		'An empty field goes back to the published lap',
 		sent.length === 3 && ( await field.inputValue() ) === '44'
+	);
+
+	// A new entry starts with the lap, for as long as readers see it.
+	const form = canvas.locator(
+		'.gaffr-liveblog__composer .gaffr-entry-form'
+	);
+	const lap = form.getByRole( 'textbox', { name: 'Lap or time' } );
+	const text = form.getByRole( 'textbox', { name: 'Entry text' } );
+	const published = [];
+	page.on( 'request', ( request ) => {
+		const { minute } = request.postDataJSON?.() ?? {};
+		if ( request.url().includes( 'entries' ) && minute !== undefined ) {
+			published.push( minute );
+		}
+	} );
+	const publish = async () => {
+		const saved = page.waitForResponse(
+			( response ) =>
+				response.url().includes( 'entries' ) &&
+				response.request().method() === 'POST'
+		);
+		await form.getByRole( 'button', { name: 'Publish Entry' } ).click();
+		await saved;
+	};
+	const lasts = async ( value, seconds ) => {
+		until = Math.floor( Date.now() / 1000 ) + seconds;
+		await field.fill( String( value ) );
+		await field.press( 'Enter' );
+		await see( 'Published' );
+	};
+	const waitUntilOld = () => see( 'Readers see “Live” now' );
+	await lasts( 45, 60 );
+	const start = await lap.inputValue();
+	await text.click();
+	await page.keyboard.type( 'Right after the lap' );
+	await publish();
+	check(
+		'An entry gets the lap that readers see',
+		start === '45' && published.join() === '45',
+		start + ' ' + published.join()
+	);
+
+	await lasts( 46, 5 );
+	await text.click();
+	await page.keyboard.type( 'Written slowly' );
+	const during = await lap.inputValue();
+	await waitUntilOld();
+	await page.waitForTimeout( 100 );
+	const after = [
+		await lap.inputValue(),
+		await lap.getAttribute( 'placeholder' ),
+		await field.inputValue(),
+	].join();
+	await publish();
+	check(
+		'A lap that gets old while somebody writes goes out of the entry, and stays in the counter',
+		during === '46' && after === ',Lap,46' && published.at( -1 ) === '',
+		during + ' ' + after + ' ' + published.at( -1 )
+	);
+
+	await lasts( 47, 5 );
+	await text.click();
+	await page.keyboard.type( 'One' );
+	await page.waitForTimeout( 700 );
+	await page.keyboard.type( ' two' );
+	await waitUntilOld();
+	await page.keyboard.press( 'ControlOrMeta+z' );
+	await page.waitForTimeout( 100 );
+	check(
+		'Undo does not bring an old lap back',
+		( await lap.inputValue() ) === '',
+		await lap.inputValue()
+	);
+	await lap.press( 'ArrowUp' );
+	const counted = await lap.inputValue();
+	await publish();
+	check(
+		'The arrow keys still count from it, and a chosen lap is published',
+		counted === '48' && published.at( -1 ) === '48',
+		counted + ' ' + published.at( -1 )
+	);
+
+	await lasts( 49, 5 );
+	await lap.fill( '' );
+	await lap.fill( '49' );
+	await text.click();
+	await page.keyboard.type( 'Typed' );
+	await waitUntilOld();
+	await publish();
+	check(
+		'A lap that was typed stays, however old it is',
+		published.at( -1 ) === '49',
+		published.at( -1 )
+	);
+	until = 0;
+	await more.click();
+	await see( 'Published' );
+	check(
+		'Plus counts from the last lap',
+		sent.at( -1 ) === 50,
+		sent.at( -1 )
 	);
 
 	const measure = () =>

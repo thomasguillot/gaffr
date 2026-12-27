@@ -62,6 +62,7 @@ import {
 import { TypeLabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
 import { getSport, getUnit } from '../shared/sports';
+import { getServerTime } from '../shared/server-time';
 import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
 
@@ -476,11 +477,36 @@ function LiveBlog( {
 	const lastNumber = isCounting
 		? String( ( waiting ?? count.number ) || '' )
 		: '';
-	// A new entry starts with the latest lap, until somebody types another one.
-	const composed =
-		draft.hasMinute || draft.minute
-			? draft
-			: { ...draft, minute: lastNumber };
+	// A new entry starts with the latest lap, until somebody types another one or readers no
+	// longer see it. An old lap would be a mistake that nobody has made.
+	const compose = () => {
+		if ( draft.hasMinute || draft.minute ) {
+			return draft;
+		}
+		const isOld =
+			waiting === null &&
+			count?.until > 0 &&
+			getServerTime() >= count.until;
+		return {
+			...draft,
+			minute: isOld ? '' : lastNumber,
+			hasMinute: false,
+		};
+	};
+	const composed = compose();
+	const [ , setExpired ] = useState( 0 );
+	const until = isCounting ? count.until : 0;
+	useEffect( () => {
+		if ( ! until ) {
+			return;
+		}
+		// The field shows it at once, and not with the next answer from the server.
+		const timer = setTimeout(
+			() => setExpired( until ),
+			Math.max( 0, until - getServerTime() ) * 1000 + 500
+		);
+		return () => clearTimeout( timer );
+	}, [ until ] );
 	// Without a choice, one of the two has the key events, as on the page.
 	const hasTimeline = useHasTimeline( liveblogId );
 	const showKeyEvents = attributes.showKeyEvents ?? ! hasTimeline;
@@ -541,9 +567,13 @@ function LiveBlog( {
 			return;
 		}
 		setIsAsked( false );
+		// Again, since the lap can have become old after the field was drawn.
+		const ready = compose();
 		const sent = {
 			id: String( Date.now() ),
-			entry: isEmpty( draft ) ? draft : composed,
+			entry: isEmpty( draft )
+				? draft
+				: { ...ready, hasMinute: !! ready.minute },
 			after:
 				isLoading || error
 					? null
@@ -1043,6 +1073,10 @@ function LiveBlog( {
 								setDraft( ( current ) => ( {
 									...current,
 									...changes,
+									// Undo sends whole entries, also with a lap that nobody typed.
+									...( changes.hasMinute === false && {
+										minute: '',
+									} ),
 								} ) )
 							}
 							onSubmit={ submit }
