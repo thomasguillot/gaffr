@@ -42,7 +42,7 @@ export const returns = ( code ) =>
 export const cleanUp = () =>
 	php( `
 	require_once ABSPATH . 'wp-admin/includes/user.php';
-	foreach ( get_posts( array( 'post_type' => 'post', 'post_status' => 'any', 'numberposts' => -1 ) ) as $post ) { if ( 0 === strpos( $post->post_title, 'E2E ' ) ) { wp_delete_post( $post->ID, true ); } }
+	foreach ( get_posts( array( 'post_type' => array( 'post', 'page', 'gaffr_competition' ), 'post_status' => array( 'any', 'trash' ), 'numberposts' => -1 ) ) as $post ) { if ( 0 === strpos( $post->post_title, 'E2E ' ) ) { wp_delete_post( $post->ID, true ); } }
 	foreach ( get_users( array( 'search' => 'gaffr-e2e-*' ) ) as $user ) { wp_delete_user( $user->ID ); }
 	echo '@@1';
 	` );

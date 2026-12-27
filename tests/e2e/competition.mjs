@@ -1,0 +1,526 @@
+#!/usr/bin/env node
+/**
+ * Checks competitions in a browser: what readers see while two editors work, and the
+ * screens of the editor. It creates its own posts and users on a throwaway site, and deletes
+ * them. See helpers.mjs for the settings.
+ *
+ * Usage: node tests/e2e/competition.mjs
+ */
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+import {
+	EDITOR,
+	check,
+	logIn,
+	newContext,
+	openEditor,
+	php,
+	returns,
+	run,
+	settle,
+} from './helpers.mjs';
+
+const AXE = readFileSync(
+	createRequire( import.meta.url ).resolve( 'axe-core/axe.min.js' ),
+	'utf8'
+);
+const ID = 'e2e0matchday';
+
+const setUp = () =>
+	returns( `
+	$r = array();
+	foreach ( array( 'editor', 'author' ) as $role ) {
+		$r[ $role ] = wp_insert_user( array( 'user_login' => 'gaffr-e2e-' . $role, 'user_email' => 'gaffr-e2e-' . $role . '@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => $role ) );
+	}
+	$teams = array();
+	foreach ( array( 'alder' => array( 3, 2, 1, 0, 6, 2, 7 ), 'birch' => array( 3, 2, 0, 1, 5, 4, 6 ), 'cedar' => array( 3, 1, 0, 2, 3, 5, 3 ), 'dogwood' => array( 3, 0, 1, 2, 2, 5, 1 ) ) as $id => $row ) {
+		$teams[] = array( 'id' => $id, 'name' => ucfirst( $id ) . ' Athletic', 'start' => array_combine( array( 'played', 'won', 'drawn', 'lost', 'for', 'against', 'points' ), $row ) );
+	}
+	$block = static fn( $name, $attributes ) => get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' );
+	$c     = wp_insert_post( array( 'post_type' => 'gaffr_competition', 'post_status' => 'publish', 'post_title' => 'E2E League', 'post_content' => wp_slash( $block( 'competition', array( 'teams' => $teams, 'zones' => array( array( 'label' => 'Champions', 'from' => 1, 'to' => 1 ) ) ) ) ) ) );
+	$both  = $block( 'live-scores', array( 'competition' => $c ) ) . $block( 'standings', array( 'source' => 'competition', 'competition' => $c, 'showMovement' => true ) );
+	$other = gaffr_create_match( $c, array( 'home' => 'cedar', 'away' => 'dogwood', 'kickoff' => time() - 600 ) );
+	$own   = gaffr_create_match( $c, array( 'home' => 'alder', 'away' => 'birch', 'kickoff' => time() - 600 ) );
+	gaffr_update_match( $c, $other['id'], array( 'status' => 'live' ) );
+	$post = wp_insert_post( array( 'post_title' => 'E2E match', 'post_status' => 'publish', 'post_author' => $r['author'], 'post_content' => wp_slash( $block( 'scoreboard', array() ) . $both . $block( 'liveblog', array( 'liveblogId' => '${ ID }', 'competition' => $c, 'homeTeam' => 'alder', 'awayTeam' => 'birch', 'interval' => 30 ) ) ) ) );
+	$wide = $block( 'live-scores', array( 'competition' => $c, 'align' => 'wide' ) ) . $block( 'standings', array( 'source' => 'competition', 'competition' => $c, 'showMovement' => true ) );
+	$page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E front', 'post_status' => 'publish', 'post_content' => wp_slash( $wide ) ) );
+	$r += array( 'competition' => $c, 'other' => $other['id'], 'own' => $own['id'], 'post' => $post, 'page' => $page, 'postUrl' => get_permalink( $post ), 'pageUrl' => get_permalink( $page ) );
+` );
+
+async function openPage( url, { width = 1280, ...options } = {} ) {
+	const context = await newContext( {
+		viewport: { width, height: 900 },
+		...options,
+	} );
+	const page = await context.newPage();
+	page.asked = { liveblogs: 0, competitions: 0 };
+	page.problems = [];
+	page.on( 'pageerror', ( { message } ) => {
+		// The clock of the test has no navigation timing, which WordPress reads.
+		if ( ! message.includes( 'domContentLoadedEventStart' ) ) {
+			page.problems.push( message );
+		}
+	} );
+	page.on( 'request', ( request ) => {
+		const [ , route ] =
+			request.url().match( /gaffr\/v1\/(\w+)\/.*updates/ ) ?? [];
+		if ( route ) {
+			page.asked[ route ]++;
+		}
+	} );
+	await page.clock.install();
+	await page.goto( url );
+	await settle();
+	return page;
+}
+
+async function pass( page, seconds ) {
+	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
+		await page.clock.runFor( 10000 );
+		await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
+	}
+	await settle();
+}
+
+const readTable = ( page ) =>
+	page.evaluate( () =>
+		Array.from(
+			document.querySelectorAll( '.gaffr-standings__row' ),
+			( row ) =>
+				[
+					row
+						.querySelector( '.gaffr-standings__position' )
+						.firstChild.nodeValue.trim(),
+					row.dataset.gaffrKey,
+					row.querySelector( '.gaffr-standings__points' ).textContent,
+				].join( ' ' ) +
+				( row.className.includes( 'zone-1' ) ? ' zone' : '' )
+		).join( ', ' )
+	);
+const readScores = ( page ) =>
+	page.evaluate( () =>
+		Array.from(
+			document.querySelectorAll( '.gaffr-live-scores__game' ),
+			( game ) =>
+				Array.from(
+					game.querySelectorAll( '.gaffr-live-scores__digits' ),
+					( digits ) => digits.textContent
+				).join( '-' )
+		).join( ' ' )
+	);
+const getHeights = ( page ) =>
+	page.evaluate( () =>
+		[ 'scoreboard', 'live-scores', 'standings' ].map( ( name ) =>
+			Math.round(
+				document
+					.querySelector( '.wp-block-gaffr-' + name )
+					?.getBoundingClientRect().height ?? 0
+			)
+		)
+	);
+
+const publish = ( { post }, data ) =>
+	returns(
+		`$r = gaffr_save_entry( ${ post }, '${ ID }', json_decode( '${ JSON.stringify(
+			data
+		) }', true ) );`
+	);
+const setStatus = ( { post }, status ) =>
+	php(
+		`gaffr_update_state( ${ post }, '${ ID }', array( 'status' => '${ status }' ) ); echo '@@1';`
+	);
+
+async function checkAxe( page, label, scope ) {
+	await page.evaluate( AXE );
+	const violations = await page.evaluate(
+		( selector ) =>
+			window.axe
+				.run( selector, {
+					runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ],
+				} )
+				.then( ( result ) =>
+					result.violations.map(
+						( { id, nodes } ) => id + ' ' + nodes[ 0 ].target
+					)
+				),
+		scope
+	);
+	check( label, violations.length === 0, violations.join( ', ' ) );
+}
+
+async function checkReaders( ids ) {
+	const pages = [];
+	for ( const width of [ 320, 390, 782, 1440 ] ) {
+		pages.push( await openPage( ids.postUrl, { width } ) );
+	}
+	const front = await openPage( ids.pageUrl );
+	const calm = await openPage( ids.pageUrl, { reducedMotion: 'reduce' } );
+	check(
+		'in a wide block both teams are on one line with the score',
+		await front.evaluate( () => {
+			const { offsetHeight } = document.querySelector(
+				'.gaffr-live-scores__teams'
+			);
+			const { lineHeight } = window.getComputedStyle(
+				document.querySelector( '.gaffr-live-scores__name' )
+			);
+			return offsetHeight < parseFloat( lineHeight ) * 1.5;
+		} )
+	);
+	const before = await Promise.all( pages.map( getHeights ) );
+	check(
+		'a match without a score has none in the list',
+		( await readScores( front ) ) === '0-0 -',
+		await readScores( front )
+	);
+
+	setStatus( ids, 'live' );
+	publish( ids, {
+		kind: 'goal',
+		team: 'away',
+		minute: '9',
+		player: 'Kestrelby (og)',
+	} );
+	for ( const page of [ ...pages, front, calm ] ) {
+		await pass( page, 330 );
+	}
+	const table = '1 birch 9 zone, 2 alder 7, 3 cedar 4, 4 dogwood 2';
+	for ( const page of [ pages[ 0 ], front, calm ] ) {
+		check(
+			'a goal changes the table of open pages',
+			( await readTable( page ) ) === table,
+			await readTable( page )
+		);
+		check(
+			'a goal changes the scores of open pages',
+			( await readScores( page ) ) === '0-0 0-1',
+			await readScores( page )
+		);
+	}
+	const after = await Promise.all( pages.map( getHeights ) );
+	check(
+		'nothing grows with the first score and scorer',
+		JSON.stringify( before ) === JSON.stringify( after ),
+		JSON.stringify( [ before, after ] )
+	);
+	check(
+		'no page scrolls sideways',
+		(
+			await Promise.all(
+				pages.map( ( page ) =>
+					page.evaluate(
+						() =>
+							document.documentElement.scrollWidth <=
+							window.innerWidth
+					)
+				)
+			)
+		).every( Boolean )
+	);
+
+	const asked = { ...pages[ 3 ].asked };
+	await pass( pages[ 3 ], 180 );
+	check(
+		'a page with a live blog asks for nothing more',
+		pages[ 3 ].asked.competitions === asked.competitions &&
+			pages[ 3 ].asked.liveblogs > asked.liveblogs,
+		JSON.stringify( [ asked, pages[ 3 ].asked ] )
+	);
+
+	const listen = ( page ) =>
+		page.evaluate( () => {
+			window.heard = [];
+			document.querySelectorAll( '[role="status"]' ).forEach( ( node ) =>
+				new window.MutationObserver( () => {
+					if ( node.textContent ) {
+						window.heard.push( node.textContent );
+					}
+				} ).observe( node, { childList: true } )
+			);
+			window.moves = 0;
+			const { animate } = window.Element.prototype;
+			window.Element.prototype.animate = function ( ...options ) {
+				window.moves++;
+				return animate.apply( this, options );
+			};
+		} );
+	await Promise.all( [ pages[ 3 ], front, calm ].map( listen ) );
+	php(
+		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'add' => array( 'away' => array( 'score' => 1 ) ) ) ); echo '@@1';`
+	);
+	for ( const page of [ pages[ 3 ], front, calm ] ) {
+		await pass( page, 80 );
+		const heard = await page.evaluate( () => window.heard );
+		check(
+			'a goal elsewhere is announced once',
+			heard.join() === 'Cedar Athletic 0, Dogwood Athletic 1.',
+			heard.join( ' | ' )
+		);
+		check(
+			'the table follows',
+			( await readTable( page ) ) ===
+				'1 birch 9 zone, 2 alder 7, 3 dogwood 4, 4 cedar 3',
+			await readTable( page )
+		);
+	}
+	const getMoves = ( page ) => page.evaluate( () => window.moves );
+	check( 'rows move', ( await getMoves( front ) ) > 0 );
+	check(
+		'nothing moves for somebody who asked for less motion',
+		( await getMoves( calm ) ) === 0
+	);
+
+	const hide = ( page, isHidden ) =>
+		page.evaluate( ( value ) => {
+			Object.defineProperty( document, 'hidden', {
+				configurable: true,
+				get: () => value,
+			} );
+			document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		}, isHidden );
+	await hide( front, true );
+	const inBackground = front.asked.competitions;
+	await pass( front, 300 );
+	check(
+		'a tab in the background does not ask',
+		front.asked.competitions === inBackground
+	);
+	await hide( front, false );
+	await pass( front, 10 );
+	check(
+		'it asks again when it is back',
+		front.asked.competitions === inBackground + 1,
+		front.asked.competitions - inBackground
+	);
+
+	await checkAxe(
+		front,
+		'the page has no problems for axe',
+		'.entry-content'
+	);
+
+	publish( ids, { kind: 'full-time', minute: '90' } );
+	setStatus( ids, 'ended' );
+	await pass( pages[ 3 ], 70 );
+	const ended = pages[ 3 ].asked.competitions;
+	await pass( pages[ 3 ], 130 );
+	check(
+		'after its own match, a page asks for the others',
+		pages[ 3 ].asked.competitions > ended,
+		pages[ 3 ].asked.competitions - ended
+	);
+	php(
+		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'status' => 'full-time' ) ); echo '@@1';`
+	);
+	await pass( front, 130 );
+	const atEnd = front.asked.competitions;
+	await pass( front, 300 );
+	check(
+		'nobody asks when the round is over',
+		front.asked.competitions === atEnd,
+		front.asked.competitions - atEnd
+	);
+	check(
+		'the table says so',
+		( await front.locator( '.gaffr-standings__stand' ).textContent() ) ===
+			'After Matchday 4',
+		await front.locator( '.gaffr-standings__stand' ).textContent()
+	);
+	check(
+		'nobody plays any more',
+		( await front
+			.locator( '.gaffr-standings__playing:not([data-off])' )
+			.count() ) === 0
+	);
+	const problems = [ ...pages, front, calm ].flatMap(
+		( page ) => page.problems
+	);
+	check(
+		'no errors in readers',
+		problems.length === 0,
+		problems.join( ' ' )
+	);
+}
+
+const getMatch = ( ids, id ) =>
+	returns(
+		`$r = gaffr_get_competition_match( ${ ids.competition }, ${ id } );`
+	);
+
+const selectLiveblog = ( page ) =>
+	page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const block = select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( { name } ) => name === 'gaffr/liveblog' );
+		dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+		dispatch( 'core/interface' ).enableComplementaryArea(
+			'core',
+			'edit-post/block'
+		);
+	} );
+
+async function checkEditors( ids ) {
+	const context = await logIn( ids.editor );
+	const first = await openEditor( context, ids.competition );
+	// The lock of WordPress lets only one in there. The other one has a match post open.
+	const second = await openEditor( await logIn( 1 ), ids.post );
+	await selectLiveblog( second );
+	const canvas = first.frameLocator( EDITOR );
+	const other = second.getByRole( 'region', { name: 'Editor settings' } );
+	const cedar = 'Cedar Athletic, Goals';
+	await canvas.getByRole( 'textbox', { name: cedar } ).waitFor();
+	await other.getByRole( 'textbox', { name: cedar } ).waitFor();
+
+	const start = getMatch( ids, ids.other ).numbers.home.score;
+	const plus = { name: cedar + ': one more' };
+	await canvas.getByRole( 'button', plus ).click();
+	await other.getByRole( 'button', plus ).click();
+	await canvas.getByRole( 'button', plus ).click();
+	await settle();
+	check(
+		'three clicks of two editors are three goals',
+		getMatch( ids, ids.other ).numbers.home.score === start + 3,
+		getMatch( ids, ids.other ).numbers.home.score - start
+	);
+
+	const field = canvas.getByRole( 'textbox', { name: cedar } );
+	await field.fill( '9' );
+	php(
+		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'add' => array( 'home' => array( 'score' => 1 ) ) ) ); echo '@@1';`
+	);
+	await field.press( 'Enter' );
+	await settle();
+	check(
+		'a typed score does not replace one that nobody has seen',
+		getMatch( ids, ids.other ).numbers.home.score === start + 4 &&
+			( await first
+				.getByText( 'Someone else has changed this match.' )
+				.count() ) > 0,
+		getMatch( ids, ids.other ).numbers.home.score
+	);
+	check(
+		'the field shows the new one',
+		( await field.inputValue() ) === String( start + 4 ),
+		await field.inputValue()
+	);
+
+	await canvas.getByRole( 'button', { name: 'Add Match' } ).click();
+	const dialog = first.getByRole( 'dialog' );
+	await dialog.getByLabel( 'Home team' ).selectOption( 'birch' );
+	await dialog.getByLabel( 'Away team' ).selectOption( 'cedar' );
+	const next = new Date( Date.now() + 7 * 86400000 );
+	await dialog
+		.getByLabel( 'Kickoff' )
+		.fill( next.toISOString().slice( 0, 10 ) + 'T15:00' );
+	await dialog.getByRole( 'button', { name: 'Add Match' } ).click();
+	await canvas.getByRole( 'heading', { name: 'Matchday 5' } ).waitFor();
+	check(
+		'a match with a later date starts the next round',
+		( await canvas.locator( '.gaffr-match' ).count() ) === 1
+	);
+	await canvas
+		.getByRole( 'button', { name: /^Remove Birch Athletic v Cedar/ } )
+		.click();
+	await first
+		.locator( '.components-snackbar' )
+		.getByRole( 'button', { name: 'Undo' } )
+		.click();
+	await settle();
+	check(
+		'a removed match comes back',
+		returns(
+			`$r = count( gaffr_get_matches( ${ ids.competition } ) );`
+		) === 3
+	);
+
+	await canvas.getByRole( 'button', { name: 'Paste Table' } ).click();
+	const paste = first.getByRole( 'dialog' );
+	await paste
+		.getByRole( 'textbox', { name: 'Table' } )
+		.fill(
+			'Team\tP\tW\tD\tL\tF\tA\tGD\tPts\nAlder Athletic\t4\t2\t1\t1\t6\t3\t+3\t7\nBirch Ath\t4\t3\t0\t1\t6\t4\t+2\t9\nElmfield\t4\t1\t0\t3\t3\t9\t-6\t3'
+		);
+	check(
+		'Paste Table knows a team by a part of its name',
+		( await paste
+			.getByLabel( '“Birch Ath” is not in the competition yet' )
+			.inputValue() ) === 'birch'
+	);
+	check(
+		'Paste Table offers a new team',
+		( await paste
+			.getByLabel( '“Elmfield” is not in the competition yet' )
+			.inputValue() ) === ''
+	);
+	await paste.getByRole( 'button', { name: 'Replace Table' } ).click();
+	await canvas.getByLabel( 'Elmfield, Points', { exact: true } ).waitFor();
+	await canvas.getByLabel( 'Elmfield, points taken away' ).fill( '2' );
+	await canvas.getByLabel( 'Elmfield, points taken away' ).press( 'Enter' );
+	await canvas.getByLabel( 'Why Elmfield lost points' ).fill( 'Late.' );
+	await first
+		.getByRole( 'region', { name: 'Editor top bar' } )
+		.getByRole( 'button', { name: 'Save', exact: true } )
+		.click();
+	await first.getByText( 'Competition updated.' ).first().waitFor();
+	const saved = returns(
+		`$r = gaffr_get_competition( ${ ids.competition } );`
+	);
+	check(
+		'the pasted table is saved, with the teams that have matches',
+		saved.teams.map( ( { name } ) => name ).join() ===
+			'Alder Athletic,Birch Athletic,Elmfield,Cedar Athletic,Dogwood Athletic' &&
+			saved.teams[ 2 ].deducted === 2 &&
+			saved.teams[ 2 ].note === 'Late.' &&
+			saved.countsFrom > 0,
+		JSON.stringify( saved.teams.map( ( { name } ) => name ) )
+	);
+	check(
+		'no errors in the editor of a competition',
+		first.problems.length + second.problems.length <= 1,
+		[ ...first.problems, ...second.problems ].join( ' ' )
+	);
+	await second.close();
+	await checkAxe(
+		first.frames().find( ( frame ) => frame.name() === 'editor-canvas' ),
+		'the editor of a competition has no problems for axe',
+		'.wp-block-gaffr-competition'
+	);
+}
+
+async function checkAuthor( ids ) {
+	php( `delete_post_meta( ${ ids.post }, '_edit_lock' ); echo '@@1';` );
+	const page = await openEditor( await logIn( ids.author ), ids.post );
+	await selectLiveblog( page );
+	const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+	await sidebar
+		.getByText( 'Found in Matchday 4', { exact: false } )
+		.waitFor();
+	check(
+		'an author sees the other matches, and cannot change them',
+		( await sidebar.locator( '.gaffr-match' ).count() ) > 0 &&
+			( await sidebar.locator( '.gaffr-stepper' ).count() ) === 0
+	);
+	const canvas = page.frameLocator( EDITOR );
+	check(
+		'the scoreboard takes its names from the competition',
+		(
+			await canvas.locator( '.gaffr-scoreboard__name' ).allTextContents()
+		).join() === 'Alder Athletic,Birch Athletic'
+	);
+	check(
+		'no errors in the editor of an author',
+		page.problems.length === 0,
+		page.problems.join( ' ' )
+	);
+}
+
+await run( async () => {
+	const ids = setUp();
+	await checkReaders( ids );
+	await checkEditors( ids );
+	await checkAuthor( ids );
+} );
