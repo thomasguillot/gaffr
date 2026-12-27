@@ -156,6 +156,21 @@ class Gaffr_Count_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * All numbers are known, also those that were published without an entry.
+	 */
+	public function test_steps() {
+		$this->enter( '40', 100 );
+		foreach ( array( 41, 42, 41 ) as $number ) {
+			$this->send( array( 'number' => $number ) );
+		}
+		$last = $this->enter( '43' );
+		$this->assertSame( array( 40, 41, 42, 41, 43 ), array_column( gaffr_get_count( $this->post_id, self::LIVEBLOG )['steps'], 'number' ) );
+		gaffr_set_entry_deleted( $this->post_id, self::LIVEBLOG, $last, true );
+		$this->assertSame( 41, $this->get_number() );
+		$this->assertArrayNotHasKey( 'steps', $this->send( array( 'number' => 42 ) )->get_data()['count'] );
+	}
+
+	/**
 	 * A number is as old as the first time that it was given.
 	 */
 	public function test_lasts() {

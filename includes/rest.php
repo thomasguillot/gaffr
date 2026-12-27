@@ -569,7 +569,7 @@ function gaffr_rest_get_liveblog( $request ) {
  */
 function gaffr_rest_count( $post_id, $liveblog_id ) {
 	$count = gaffr_get_count( $post_id, $liveblog_id );
-	return $count ? array( 'count' => array_diff_key( $count, array( 'entry' => true ) ) ) : array();
+	return $count ? array( 'count' => array_intersect_key( $count, array_flip( array( 'number', 'since', 'until' ) ) ) ) : array();
 }
 
 /**

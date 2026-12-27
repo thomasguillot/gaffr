@@ -50,9 +50,9 @@ function gaffr_get_followers() {
 	 *                           new "attributes", and "problems": messages for the editor,
 	 *                           keyed by the ID of an entry that could change nothing. The
 	 *                           function also gets a third array: the "status" of the live
-	 *                           blog, its "unit", such as "lap", the
-	 *                           "count" with its "number", "since", "until" and "entry", or
-	 *                           null for minutes, and all "entries".
+	 *                           blog, its "unit", such as "lap", the "count" with its
+	 *                           "number", "since", "until", "entry" and "steps", or null for
+	 *                           minutes, and all "entries".
 	 *                           "fields" are the names of the attributes that an editor can
 	 *                           update without saving the post. "players" is optional: a
 	 *                           function that gets the attributes and returns whom or what an

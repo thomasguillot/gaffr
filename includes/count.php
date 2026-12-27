@@ -64,6 +64,7 @@ function gaffr_read_number( $text, $unit ) {
  *     @type int        $since  When it was first given, as a Unix timestamp.
  *     @type int        $until  When it is too old to be shown, or 0 for never.
  *     @type array|null $entry  Entry that has it. Null when it was published without one.
+ *     @type array[]    $steps  All numbers, oldest first: "number" and "time" of each.
  * }
  */
 function gaffr_get_count( $post_id, $liveblog_id ) {
@@ -79,10 +80,10 @@ function gaffr_get_count( $post_id, $liveblog_id ) {
 		}
 	}
 	$stored = get_post_meta( $post_id, '_gaffr_liveblog_count_' . $liveblog_id, true );
-	if ( is_array( $stored ) && isset( $stored['number'], $stored['time'], $stored['entry'] ) ) {
-		$steps[] = array( $stored['time'], $stored['entry'], 1, $stored['number'], null );
-		usort( $steps, static fn( $a, $b ) => array_slice( $a, 0, 3 ) <=> array_slice( $b, 0, 3 ) );
+	foreach ( array_filter( (array) $stored, 'is_array' ) as $index => list( $number, $time, $entry_id ) ) {
+		$steps[] = array( $time, $entry_id, 1 + $index, $number, null );
 	}
+	usort( $steps, static fn( $a, $b ) => array_slice( $a, 0, 3 ) <=> array_slice( $b, 0, 3 ) );
 	$last = end( $steps );
 	if ( ! $last ) {
 		return array(
@@ -90,6 +91,7 @@ function gaffr_get_count( $post_id, $liveblog_id ) {
 			'since'  => 0,
 			'until'  => 0,
 			'entry'  => null,
+			'steps'  => array(),
 		);
 	}
 	$since = $last[0];
@@ -106,6 +108,13 @@ function gaffr_get_count( $post_id, $liveblog_id ) {
 		'since'  => $since,
 		'until'  => $unit['lasts'] ? $since + $unit['lasts'] : 0,
 		'entry'  => $entry,
+		'steps'  => array_map(
+			static fn( $step ) => array(
+				'number' => $step[3],
+				'time'   => $step[0],
+			),
+			$steps
+		),
 	);
 }
 
@@ -129,15 +138,11 @@ function gaffr_update_count( $post_id, $liveblog_id, $number, $from = null ) {
 	if ( $number === $count['number'] || ( null !== $from && $from !== $count['number'] ) ) {
 		return true;
 	}
-	$ids = gaffr_get_entry_ids( $post_id, $liveblog_id );
-	update_post_meta(
-		$post_id,
-		'_gaffr_liveblog_count_' . $liveblog_id,
-		array(
-			'number' => max( 1, min( 9999, $number ) ),
-			'time'   => time(),
-			'entry'  => $ids ? max( $ids ) : 0,
-		)
-	);
+	$ids      = gaffr_get_entry_ids( $post_id, $liveblog_id );
+	$key      = '_gaffr_liveblog_count_' . $liveblog_id;
+	$stored   = array_filter( (array) get_post_meta( $post_id, $key, true ), 'is_array' );
+	$stored[] = array( max( 1, min( 9999, $number ) ), time(), $ids ? max( $ids ) : 0 );
+	// Enough for a long race. Older ones only say what is long over.
+	update_post_meta( $post_id, $key, array_slice( $stored, -200 ) );
 	return true;
 }
