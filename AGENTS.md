@@ -130,6 +130,9 @@ These are the same for Gunnr, Gaffr and its extensions, Base Layr, Plastc and Si
 
 - Show the product as it is on your branch, in WordPress 7.2, in US English.
 - Use light mode and the default style, unless the page is about another one.
+- One size for all: a window of 1280 x 900, and 390 x 844 for a phone, both at density 2. When something is higher than the window, make the window higher, never wider. When something is small, crop closer.
+- PNG for the editor and WP Admin. JPEG, quality 86, for public pages with photos or drawings, and PNG for the others.
+- Many pictures are older than these two rules. When you retake one, use the size and format above, whatever it had.
 - Take public pages signed out. Take the editor and WP Admin signed in, without the admin bar.
 - When the admin bar has to show, the user is James Smith, with a plain blue dot (`#003da5`) as avatar. Only the listing on WordPress.org shows it, because those pictures are of a whole window.
 - When an author shows, it is one of the demo. Never your own name or face.
@@ -140,9 +143,8 @@ These are the same for Gunnr, Gaffr and its extensions, Base Layr, Plastc and Si
 - Point something out with WordPress itself: select the block, open the menu or hover over the choice. Draw no arrow, circle, number or highlight, and blur nothing.
 - Leave out the browser window, the cursor, notices, welcome guides, plugin offers and the messages at the bottom of the editor. A message shows only when the page is about it.
 - Add no border, shadow, background or rounded corner. The website adds its own frame.
-- Do not scale a picture after you took it. Change the window or the density.
+- Do not scale a picture after you took it.
 - Wait for typefaces and images, and ask for reduced motion.
-- PNG for the editor and WP Admin.
 - Retake only the pictures that your change makes untrue.
 - The page has to make sense without the picture. A picture shows no fact that the text leaves out.
 
@@ -155,10 +157,12 @@ Alternative text:
 
 ### Pictures of Gaffr
 
-- **Files:** `docs/images/`, PNG. GitHub shows them in the docs, so commit yours. The website has a copy of its own, which a maintainer takes again after the release.
+- **Files:** the website is the source of every picture. `docs/images/` has copies, which GitHub shows in the docs. A maintainer puts new copies there after a release.
+- **A picture that changes:** attach it to the pull request, and do not commit it.
+- **A new picture:** commit it to `docs/images/` with its page, or GitHub shows a gap until the release. The copy from the website replaces it.
 - **Site:** a new post in the editor, or a page of the demo.
 - **Theme:** Ipsum, which the demo has. Twenty Twenty-Five where the page is about themes. Never Gunnr or another theme with styles for Gaffr, because a picture shows what everybody gets.
-- **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. The demo has an older league, the Meridian Coast League. Do not use that one in a new picture.
+- **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. When the demo or an older picture shows another league, do not use it in a new one.
 - **Match:** Lakemont Athletic v Port Ellery, matchday 18, at Mill Reach, Lakemont.
 - **People:** only players from the lists below.
 
@@ -212,11 +216,11 @@ A table takes these, copied from this page, with the headings:
 | Shots | 9 | 11 |
 | On target | 4 | 6 |
 
-| Shows | Window and density | Crop |
+| Shows | Window | Crop |
 | --- | --- | --- |
-| A block in the editor | 1280 x 900, 2, settings closed | The block with its toolbar and menus, 24 pixels around, at least 800 pixels wide with the block in the middle |
-| What readers see | As wide as the picture has to be, 2 | The block, 16 to 24 pixels around |
-| A phone beside a wide screen | 358 and 685 pixels wide, 2 | Side by side, on the background of the theme |
+| A block in the editor | 1280 x 900, settings closed | The block with its toolbar and menus, 24 pixels around, at least 800 pixels wide with the block in the middle |
+| What readers see | 1280 x 900 | The block, 24 pixels around |
+| A phone beside a wide screen | 390 x 844, and 1280 x 900 | The block in both, side by side, on the background of the theme |
 
 File names: `<block>-new.png` for a block as it comes out of the inserter or with its first content, `<block>-<subject>.png` for the rest, such as `live-blog-goal.png`. A picture that is on two pages has one file.
 
@@ -243,7 +247,7 @@ import { chromium } from 'playwright';
 
 const site = 'http://127.0.0.1:9484';
 const path = '/wp-admin/post-new.php';
-const file = 'docs/images/player-card-new.png';
+const file = 'release/player-card-new.png';
 const [ width, height, scale ] = [ 1280, 900, 2 ];
 const show = [ '.wp-block-gaffr-player-card', '.block-editor-block-contextual-toolbar' ]; // What to crop to. Empty for the whole window.
 const [ edge, least ] = [ 24, 800 ]; // Room around it, and the least width of the crop.
@@ -331,8 +335,8 @@ By hand: only what needs two people or a moment that passes, such as an entry th
 1. Look at it at full size, and at 700 pixels wide, which is how wide a page shows it. The labels that the step names can be read.
 2. Compare every label with the text of the page and with the alternative text.
 3. Go through the rules above, from the first to the last.
-4. Compare the size: `file docs/images/player-card-new.png` says how many pixels it has. The width of the window times the density is the most it can be.
-5. Put it beside its neighbors on the same page of the website. Same window, same style, same people.
+4. Compare the size: `file release/player-card-new.png` says how many pixels it has. The width of the window times the density is the most it can be.
+5. Put it beside its neighbors on the same page of the website. Same style, same site, same people.
 
 ### For maintainers
 
@@ -345,6 +349,14 @@ npm run build    # fails on a picture that is missing
 ```
 
 The script says which pictures it could not take. It does not see an ugly crop, so check each one as above.
+
+After a release, copy the pictures into this repository, so that both show the same. In the folder of the website:
+
+```sh
+for picture in /path/to/gaffr/docs/images/*.png; do cp "images/$(basename "$picture")" "$picture"; done
+```
+
+Commit them as `docs: take the pictures of the website`.
 
 ### Pictures for WordPress.org
 
