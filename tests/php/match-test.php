@@ -389,6 +389,24 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Nobody reads a synced pattern with a password, so it is not searched.
+	 */
+	public function test_protected_pattern_is_not_searched() {
+		$found = static function ( $password ) {
+			$id = self::factory()->post->create(
+				array(
+					'post_type'     => 'wp_block',
+					'post_content'  => self::LIVEBLOG,
+					'post_password' => $password,
+				)
+			);
+			return count( gaffr_get_liveblog_ids( '<!-- wp:block {"ref":' . $id . '} /-->' ) );
+		};
+		$this->assertSame( 1, $found( '' ) );
+		$this->assertSame( 0, $found( 'sesame' ) );
+	}
+
+	/**
 	 * Readers see the player and the team next to the kind, whatever the text starts
 	 * with.
 	 */

@@ -310,6 +310,22 @@ class Gaffr_Standings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * There are four looks for zones, and every further zone has the last one.
+	 */
+	public function test_fifth_zone_looks_like_the_fourth() {
+		$zones = array_map(
+			static fn( $slug ) => array(
+				'slug'  => $slug,
+				'label' => strtoupper( $slug ),
+			),
+			array( 'a', 'b', 'c', 'd', 'e' )
+		);
+		$html  = self::render( array( 'zone' => 'e' ), array( 'zones' => $zones ) );
+		$this->assertStringContainsString( 'gaffr-standings__row--zone-4', $html );
+		$this->assertStringNotContainsString( 'zone-5', $html );
+	}
+
+	/**
 	 * A table without the column and the line has no trace of them.
 	 */
 	public function test_form_and_last_updated_are_off() {

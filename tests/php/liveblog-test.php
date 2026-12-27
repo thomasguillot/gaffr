@@ -692,6 +692,41 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Live blog entries are published content, so a plain uninstall keeps them.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_uninstall_keeps_entries() {
+		define( 'WP_UNINSTALL_PLUGIN', 'gaffr/gaffr.php' );
+		$entry = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Kept' ) );
+		gaffr_update_state( $this->post_id, self::ID, array( 'status' => 'live' ) );
+
+		require dirname( __DIR__, 2 ) . '/uninstall.php';
+
+		wp_cache_flush();
+		$this->assertSame( 'Kept', get_post( $entry['id'] )->post_content );
+		$this->assertSame( 'live', gaffr_get_state( $this->post_id, self::ID )['status'] );
+	}
+
+	/**
+	 * Search engines get the live blog of the page's own post only.
+	 */
+	public function test_structured_data_of_own_post_only() {
+		$entry   = gaffr_save_entry( $this->post_id, self::ID, array( 'content' => 'Text' ) );
+		$collect = function () use ( $entry ) {
+			$GLOBALS['gaffr_schema'] = array();
+			gaffr_collect_schema( $this->post_id, self::ID, gaffr_get_state( $this->post_id, self::ID ), array( $entry ), array( 'labels' => array() ) );
+			return array_keys( $GLOBALS['gaffr_schema'] );
+		};
+		$this->go_to( get_permalink( $this->make_post() ) );
+		$this->assertSame( array(), $collect() );
+		$this->go_to( get_permalink( $this->post_id ) );
+		$this->assertSame( array( self::ID ), $collect() );
+		$GLOBALS['gaffr_schema'] = array();
+	}
+
+	/**
 	 * Uninstalling removes the data of every site.
 	 *
 	 * @runInSeparateProcess

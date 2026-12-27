@@ -164,6 +164,16 @@ class Gaffr_Cache_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A revision that was read before a change is not what is read after it.
+	 */
+	public function test_meta_cache_has_the_raised_revision() {
+		gaffr_raise_revision( $this->post_id );
+		$before = (int) get_post_meta( $this->post_id, GAFFR_REVISION_KEY, true );
+		gaffr_raise_revision( $this->post_id );
+		$this->assertSame( $before + 1, (int) get_post_meta( $this->post_id, GAFFR_REVISION_KEY, true ) );
+	}
+
+	/**
 	 * All parts of an answer come from one list of entries, next to the latest
 	 * changes, and so does everything on a page that follows the live blog, next to
 	 * the time of the last change. A change in the same request is not missed.
