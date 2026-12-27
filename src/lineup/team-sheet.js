@@ -12,6 +12,8 @@ const isBenchHeading = ( line ) => {
 	].includes( text );
 };
 
+const ONLY_NUMBER = /^#?(\p{Nd}{1,3})[.):]?$/u;
+
 function readPlayer( line ) {
 	const captain = /\s*\((?:c|captain)\)/i;
 	const text = line.replace( captain, '' ).trim();
@@ -31,6 +33,7 @@ function readPlayer( line ) {
  * @param {string} text Text from the clipboard.
  * @return {?{players: Object[], bench: Object[]}} Players: number, name and captain. The
  *                                                 bench has those after a heading for it.
+ *                                                 A sheet of numbers alone has no names.
  *                                                 Null for less than two lines.
  */
 export function readTeamSheet( text ) {
@@ -40,8 +43,18 @@ export function readTeamSheet( text ) {
 		.filter( Boolean );
 	const heading = lines.findIndex( isBenchHeading );
 	const split = heading < 0 ? lines.length : heading;
+	// A column of shirt numbers is for the players who are there.
+	const isNumbers = lines.every(
+		( line ) => ONLY_NUMBER.test( line ) || isBenchHeading( line )
+	);
 	const read = ( list ) =>
-		list.map( readPlayer ).filter( ( { name } ) => name );
+		isNumbers
+			? list
+					.filter( ( line ) => ONLY_NUMBER.test( line ) )
+					.map( ( line ) => ( {
+						number: line.match( ONLY_NUMBER )[ 1 ],
+					} ) )
+			: list.map( readPlayer ).filter( ( { name } ) => name );
 	return lines.length > 1
 		? {
 				players: read( lines.slice( 0, split ) ),
@@ -73,6 +86,10 @@ export function fillLineup( players, bench, sheet, start, canAddMore ) {
 				return;
 			}
 			const current = all[ place ] ?? {};
+			if ( player.name === undefined ) {
+				all[ place ] = { name: '', note: '', ...current, number };
+				return;
+			}
 			all[ place ] = {
 				number: number || ( current.number ?? '' ),
 				note: '',

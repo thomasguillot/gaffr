@@ -104,6 +104,29 @@ describe( 'a team sheet pasted in a lineup', () => {
 		expect( players[ 0 ] ).toEqual( { number, name } );
 	} );
 
+	it( 'takes a list of numbers for the shirts of the players who are there', () => {
+		const current = [
+			{ name: 'A', number: '1', goals: 1 },
+			{ name: 'B', note: 'on loan', captain: true },
+		];
+		const sheet = readTeamSheet( '21\n#22.\n23' );
+		expect( fillLineup( current, [], sheet, 0, true ) ).toMatchObject( {
+			players: [
+				{ name: 'A', number: '21', goals: 1 },
+				{ name: 'B', number: '22', note: 'on loan', captain: true },
+			],
+			bench: [ { name: '', number: '23', note: '' } ],
+		} );
+	} );
+
+	it( 'reads numbers as before when the list has names too', () => {
+		const { players } = readTeamSheet( '21\n22 Ann' );
+		expect( players.map( ( { name } ) => name ) ).toEqual( [
+			'21',
+			'Ann',
+		] );
+	} );
+
 	it( 'leaves a single line to the field', () => {
 		expect( readTeamSheet( '1 Pip Stone\n' ) ).toBeNull();
 	} );

@@ -28,7 +28,9 @@ Substitutes
 19 Hartigan
 ```
 
-Start with the goalkeeper, then go line by line toward the attack, from left to right. The number can be before or after the name. **(C)** marks the captain, and what comes after **Substitutes** goes there.
+Start with the goalkeeper, then go line by line toward the attack, from left to right. The number can be before or after the name. **(C)** marks the captain, and what comes after **Substitutes** goes there. A list with only numbers fills the shirt numbers and keeps the names.
+
+The page leaves out a player without a name, also one with a number.
 
 ## Change a player
 
