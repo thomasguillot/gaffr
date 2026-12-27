@@ -35,6 +35,7 @@ function gaffr_register_routes() {
 		),
 		'player'    => array( 'type' => 'string' ),
 		'playerOff' => array( 'type' => 'string' ),
+		'value'     => array( 'type' => 'string' ),
 		'date'      => array(
 			'type'        => 'integer',
 			'minimum'     => 1,
@@ -87,7 +88,7 @@ function gaffr_register_routes() {
 					'counted' => array(
 						'type'        => 'boolean',
 						'default'     => false,
-						'description' => __( 'Whether to include the minute, score and scorers counted from the entries, and the goals and cards of players.', 'gaffr' ),
+						'description' => __( 'Whether to include the minute, score and scorers counted from the entries, the goals and cards of players, and the blocks of other plugins that follow.', 'gaffr' ),
 					),
 				),
 			),
@@ -96,15 +97,30 @@ function gaffr_register_routes() {
 				'callback'            => 'gaffr_rest_update_liveblog',
 				'permission_callback' => 'gaffr_rest_can_edit',
 				'args'                => $target + array(
-					'status' => array(
+					'status'   => array(
 						'type' => 'string',
 						'enum' => array_keys( gaffr_get_statuses() ),
 					),
-					'labels' => array(
+					'labels'   => array(
 						'type'                 => 'object',
 						'additionalProperties' => array( 'type' => 'string' ),
 					),
-					'score'  => gaffr_rest_score_schema(),
+					'score'    => gaffr_rest_score_schema(),
+					'follower' => array(
+						'type'        => 'object',
+						'description' => __( 'What a block of another plugin that follows the live blog shows from now on.', 'gaffr' ),
+						'properties'  => array(
+							'name'       => array(
+								'type'     => 'string',
+								'required' => true,
+							),
+							'attributes' => array(
+								'type'     => 'object',
+								'required' => true,
+							),
+							'version'    => array( 'type' => array( 'string', 'null' ) ),
+						),
+					),
 				),
 			),
 		)
@@ -467,6 +483,10 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 	if ( null !== $lineups ) {
 		$data['lineups'] = (object) $lineups;
 	}
+	$followers = gaffr_render_followers( $post_id, $liveblog_id, $content );
+	if ( $followers ) {
+		$data['blocks'] = $followers;
+	}
 	return $data;
 }
 
@@ -510,8 +530,9 @@ function gaffr_rest_get_liveblog( $request ) {
 		'score'   => gaffr_get_score( $post_id, $liveblog_id ),
 	);
 	if ( $request['counted'] ) {
-		$data['counted'] = gaffr_get_counted_match( $post_id, $liveblog_id );
-		$data['players'] = gaffr_get_player_events( $post_id, $liveblog_id );
+		$data['counted']   = gaffr_get_counted_match( $post_id, $liveblog_id );
+		$data['players']   = gaffr_get_player_events( $post_id, $liveblog_id );
+		$data['followers'] = (object) gaffr_get_follower_states( $post_id, $liveblog_id );
 	}
 	return $data;
 }
@@ -557,19 +578,26 @@ function gaffr_rest_saved_entry( $entry, $request ) {
  * Change a live blog's status or kind labels.
  *
  * @param WP_REST_Request $request Request.
- * @return array
+ * @return array|WP_Error
  */
 function gaffr_rest_update_liveblog( $request ) {
 	$post_id     = (int) $request['post'];
 	$liveblog_id = $request['liveblog'];
-	$changes     = array_intersect_key( $request->get_params(), array_flip( array( 'status', 'labels' ) ) );
-	$state       = $changes ? gaffr_update_state( $post_id, $liveblog_id, $changes ) : gaffr_get_state( $post_id, $liveblog_id );
-	$score       = isset( $request['score'] ) ? gaffr_update_score( $post_id, $liveblog_id, $request['score'] ) : gaffr_get_score( $post_id, $liveblog_id );
+	if ( isset( $request['follower'] ) ) {
+		$follower = $request['follower'];
+		$saved    = gaffr_update_follower( $post_id, $liveblog_id, $follower['name'], (array) $follower['attributes'], $follower['version'] ?? null );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+	}
+	$changes = array_intersect_key( $request->get_params(), array_flip( array( 'status', 'labels' ) ) );
+	$state   = $changes ? gaffr_update_state( $post_id, $liveblog_id, $changes ) : gaffr_get_state( $post_id, $liveblog_id );
+	$score   = isset( $request['score'] ) ? gaffr_update_score( $post_id, $liveblog_id, $request['score'] ) : gaffr_get_score( $post_id, $liveblog_id );
 	return array(
 		'status' => $state['status'],
 		'labels' => (object) $state['labels'],
 		'score'  => $score,
-	);
+	) + ( isset( $follower ) ? array( 'followers' => (object) gaffr_get_follower_states( $post_id, $liveblog_id ) ) : array() );
 }
 
 /**
@@ -582,7 +610,7 @@ function gaffr_rest_update_liveblog( $request ) {
  * @return array|WP_Error
  */
 function gaffr_rest_entry_data( $request, $current_image = 0 ) {
-	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player', 'playerOff', 'date' ) ) );
+	$data = array_intersect_key( $request->get_params(), array_flip( array( 'minute', 'kind', 'content', 'image', 'pinned', 'team', 'player', 'playerOff', 'value', 'date' ) ) );
 	if ( isset( $data['image'] ) && (int) $data['image'] === $current_image ) {
 		unset( $data['image'] );
 	}

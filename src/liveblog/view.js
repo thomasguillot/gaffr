@@ -5,6 +5,7 @@
  * has no directive to insert, so this is a plain module without dependencies.
  */
 
+import { updateBlocks } from './blocks';
 import {
 	dropOldMinute,
 	hasTimeline,
@@ -392,6 +393,11 @@ function setUp( root ) {
 		let scores = [];
 		keepPosition( () => {
 			scores = updateFollowers( root, config.key, data );
+			updateBlocks(
+				config.key,
+				data.blocks ?? {},
+				isFirst || prefersReducedMotion()
+			);
 		} );
 		if ( ! isFirst ) {
 			messages.push( ...scores.map( ( score ) => score + '.' ) );

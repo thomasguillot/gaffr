@@ -495,13 +495,14 @@ function gaffr_prepare_entry( $post ) {
 		'team'      => (string) get_post_meta( $post->ID, '_gaffr_team', true ),
 		'player'    => (string) get_post_meta( $post->ID, '_gaffr_player', true ),
 		'playerOff' => (string) get_post_meta( $post->ID, '_gaffr_player_off', true ),
+		'value'     => (string) get_post_meta( $post->ID, '_gaffr_value', true ),
 		'points'    => is_numeric( $points ) ? (int) $points : null,
 		'date'      => (int) get_post_time( 'U', true, $post ),
 		'modified'  => (int) get_post_modified_time( 'U', true, $post ),
 		'deleted'   => 'trash' === $post->post_status,
 	);
 
-	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'], $entry['playerOff'], $entry['date'] ) ) ), 0, 10 );
+	$entry['version'] = substr( md5( wp_json_encode( array( $entry['minute'], $entry['kind'], $entry['content'], $entry['image'], $entry['pinned'], $entry['team'], $entry['player'], $entry['playerOff'], $entry['date'], ...array_filter( array( $entry['value'] ), 'strlen' ) ) ) ), 0, 10 );
 	return $entry;
 }
 
@@ -542,8 +543,8 @@ function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
  * @param int    $post_id     ID of the post that contains the block.
  * @param string $liveblog_id Live blog ID.
  * @param array  $data        Any of minute, kind, content, image, pinned, team
- *                            ("home" or "away"), player, playerOff and date (a Unix
- *                            timestamp).
+ *                            ("home" or "away"), player, playerOff, value and date (a
+ *                            Unix timestamp).
  * @param int    $entry_id    Entry to update. A new one is created without it.
  * @return array|WP_Error The saved entry.
  */
@@ -557,6 +558,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 		'team'      => '',
 		'player'    => '',
 		'playerOff' => '',
+		'value'     => '',
 	);
 	if ( $entry_id ) {
 		$existing = gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id );
@@ -575,14 +577,15 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$is_same = '' !== $current['kind'] && $data['kind'] === $current['kind'];
 	// The plugin that added the kind can be turned off for now. The entry keeps all it has.
 	$kind    = $is_same || isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
-	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
+	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ! empty( $kinds[ $kind ]['subject'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
 	$known   = gaffr_find_kind( $kind );
 	$points  = '' === $kind || $known ? (int) ( $known['points'] ?? 0 ) : '';
 	$points  = $is_same && isset( $saved_points ) ? $saved_points : $points;
-	$team    = $is_side && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
+	$team    = $is_side && empty( $kinds[ $kind ]['subject'] ) && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
 	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
 	$player  = 'goal' === $kind ? gaffr_store_own_goal( $player ) : $player;
 	$off     = 'substitution' === $kind ? mb_substr( sanitize_text_field( $data['playerOff'] ), 0, 80 ) : '';
+	$value   = ! empty( $kinds[ $kind ]['value'] ) || ( $is_same && '' !== $current['value'] ) ? mb_substr( sanitize_text_field( $data['value'] ), 0, 80 ) : '';
 	$image   = absint( $data['image'] );
 	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );
@@ -614,6 +617,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 			'_gaffr_team'       => $team,
 			'_gaffr_player'     => $player,
 			'_gaffr_player_off' => $off,
+			'_gaffr_value'      => $value,
 			'_gaffr_points'     => $points,
 		),
 	);

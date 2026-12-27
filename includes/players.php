@@ -152,13 +152,19 @@ function gaffr_get_player_label( $entry ) {
 }
 
 /**
- * Say who an entry is about: the player of a goal or card, or the substitution.
+ * Say who an entry is about: the player of a goal or card, or the substitution, or the
+ * subject of a kind from another plugin with its value.
  *
  * @param array $entry Entry. See gaffr_prepare_entry().
  * @return string Unescaped text.
  */
 function gaffr_describe_players( $entry ) {
 	$player = gaffr_get_player_label( $entry );
+	if ( '' !== $entry['value'] ) {
+		$kind  = gaffr_find_kind( $entry['kind'] );
+		$value = str_replace( '%s', $entry['value'], $kind ? $kind['value_text'] : '%s' );
+		return '' === $player ? $value : $player . ' · ' . $value;
+	}
 	if ( '' === $entry['playerOff'] ) {
 		return $player;
 	}

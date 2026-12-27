@@ -95,6 +95,46 @@ function findFollower( select, liveblogId, name, isWanted = () => true ) {
 }
 
 /**
+ * Get the block of one name, from another plugin, that follows a live blog.
+ *
+ * Mirrors gaffr_find_block_follower() in PHP.
+ *
+ * @param {Function} select     The registry's select.
+ * @param {string}   liveblogId Live blog ID.
+ * @param {string}   name       Block name.
+ * @return {string|undefined} Client ID.
+ */
+export function findBlockFollower( select, liveblogId, name ) {
+	const { getBlockAttributes } = select( blockEditorStore );
+	const ids = getLiveblogIds( select );
+	const followers = getBlocksInPost( select, name ).filter(
+		( clientId ) =>
+			ids.includes( liveblogId ) &&
+			getFollowedId( getBlockAttributes( clientId ), ids ) === liveblogId
+	);
+	return (
+		followers.find(
+			( clientId ) => getBlockAttributes( clientId ).source === 'liveblog'
+		) ?? followers[ 0 ]
+	);
+}
+
+/**
+ * Whether a block of another plugin in the post follows a live blog.
+ *
+ * @param {string} liveblogId Live blog ID.
+ * @return {boolean} Whether one does.
+ */
+export const useHasBlockFollower = ( liveblogId ) =>
+	useSelect(
+		( select ) =>
+			( window.gaffrEditor?.followers ?? [] ).some(
+				( name ) => !! findBlockFollower( select, liveblogId, name )
+			),
+		[ liveblogId ]
+	);
+
+/**
  * Whether neither a block nor one around it is hidden, everywhere or on some screens.
  *
  * @param {Function} select   The registry's select.

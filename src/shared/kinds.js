@@ -22,6 +22,18 @@ export const hasPoints = ( slug ) =>
 	getKinds().find( ( kind ) => kind.slug === slug )?.points > 0;
 
 /**
+ * Get what entries of a kind ask for besides a team and a player, for a block of another
+ * plugin that follows the live blog.
+ *
+ * @param {string} slug Kind slug.
+ * @return {{subject: string, value: string}} Labels of the fields. Empty for none.
+ */
+export const getExtraFields = ( slug ) => {
+	const kind = getKinds().find( ( item ) => item.slug === slug );
+	return { subject: kind?.subject ?? '', value: kind?.value ?? '' };
+};
+
+/**
  * Whether play starts with an entry of a kind, such as a kickoff.
  *
  * @param {string} slug Kind slug.

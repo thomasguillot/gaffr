@@ -102,7 +102,8 @@
 		padding: 7px;
 	}
 
-	.gaffr-entry-form__player {
+	.gaffr-entry-form__player,
+	.gaffr-entry-form__value {
 		flex: 1 1 96px;
 		max-inline-size: 192px;
 		position: relative;
@@ -276,7 +277,8 @@
 			grid-row: 1;
 		}
 
-		.gaffr-entry-form__player {
+		.gaffr-entry-form__player,
+		.gaffr-entry-form__value {
 			flex-basis: 100%;
 			max-inline-size: none;
 		}

@@ -45,11 +45,17 @@ import useLiveblog from './use-liveblog';
 import useLiveblogId from './use-liveblog-id';
 import useRemovalNotice from './use-removal-notice';
 import ChoiceMenu from '../shared/choice-menu';
-import { useHasTimeline, useLineups, useTeams } from '../shared/follow';
+import {
+	useHasBlockFollower,
+	useHasTimeline,
+	useLineups,
+	useTeams,
+} from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
 import { KindChip, getKindLabel, startsPlay } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
 
 const EMPTY = {
@@ -63,6 +69,7 @@ const EMPTY = {
 	team: '',
 	player: '',
 	playerOff: '',
+	value: '',
 };
 
 const getStatuses = () => ( {
@@ -428,6 +435,21 @@ function LiveBlog( {
 	const isInPattern = useIsInPattern( clientId );
 	const teams = useTeams( liveblogId );
 	const lineups = useLineups( liveblogId );
+	// Blocks of other plugins, which say what an entry can be about.
+	const hasFollower = useHasBlockFollower( liveblogId );
+	const { data: counted } = useLiveblogData(
+		postId,
+		hasFollower ? liveblogId : '',
+		'counted'
+	);
+	const followers = Object.values( counted?.followers ?? {} );
+	const subjects = hasFollower
+		? followers.flatMap( ( follower ) => follower.subjects )
+		: null;
+	const problems = Object.assign(
+		{},
+		...followers.map( ( follower ) => follower.problems )
+	);
 	// Without a choice, one of the two has the key events, as on the page.
 	const hasTimeline = useHasTimeline( liveblogId );
 	const showKeyEvents = attributes.showKeyEvents ?? ! hasTimeline;
@@ -918,6 +940,7 @@ function LiveBlog( {
 							sport={ sport }
 							teams={ teams }
 							lineups={ lineups }
+							subjects={ subjects }
 							entries={ entries }
 							contentRef={ contentRef }
 						/>
@@ -950,6 +973,8 @@ function LiveBlog( {
 								sport={ sport }
 								teams={ teams }
 								lineups={ lineups }
+								subjects={ subjects }
+								problem={ problems[ entry.id ] }
 								entries={ entries }
 								showKinds={ showKinds }
 								timeFormat={ timeFormat }

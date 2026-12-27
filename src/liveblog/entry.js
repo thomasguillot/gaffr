@@ -33,6 +33,7 @@ const FIELDS = [
 	'team',
 	'player',
 	'playerOff',
+	'value',
 	'date',
 	'version',
 ];
@@ -85,6 +86,8 @@ function getHint( entry, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away, if known.
  * @param {Object[]} props.lineups     Lineups in the post.
+ * @param {?Array}   props.subjects    What an entry can be about. See EntryForm.
+ * @param {string}   props.problem     Why the entry changes nothing in a block that follows.
  * @param {Object[]} props.entries     Published entries.
  * @param {boolean}  props.showKinds   Whether to show the chip.
  * @param {string}   props.timeFormat  "label" or "clock".
@@ -102,6 +105,8 @@ export default function Entry( {
 	sport,
 	teams,
 	lineups,
+	subjects,
+	problem,
 	entries,
 	showKinds,
 	timeFormat,
@@ -274,6 +279,7 @@ export default function Entry( {
 					sport={ sport }
 					teams={ teams }
 					lineups={ lineups }
+					subjects={ subjects }
 					entries={ entries.filter(
 						( { id: other } ) => other !== entry.id
 					) }
@@ -283,7 +289,7 @@ export default function Entry( {
 		);
 	}
 
-	const hint = getHint( entry, teams, lineups );
+	const hint = problem || getHint( entry, teams, lineups );
 	const who = getWho( entry, teams );
 	const time = timeFormat === 'clock' ? entry.clock : entry.label;
 

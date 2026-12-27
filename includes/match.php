@@ -368,14 +368,17 @@ function gaffr_get_key_entries( $post_id, $liveblog_id ) {
  *
  * @param string $content Post content.
  * @param int[]  $seen    Patterns that were already searched.
- * @return array[] Name without the namespace, attributes, and whether there are blocks
- *                 inside, in the order of the content.
+ * @return array[] Name, without the namespace for those of Gaffr, attributes, and whether
+ *                 there are blocks inside, in the order of the content.
  */
 function gaffr_find_match_blocks( $content, &$seen = array() ) {
 	$blocks = array();
-	preg_match_all( '/<!--\s+wp:(?:gaffr\/(liveblog|scoreboard|timeline|lineup)|(?:core\/)?block)(?:\s+(\{.*?\}))?\s+(\/?)-->/s', $content, $matches, PREG_SET_ORDER );
-	foreach ( $matches as list( , $name, $json, $slash ) ) {
+	$others = implode( '|', array_map( 'preg_quote', array_keys( gaffr_get_followers() ) ) );
+	$others = '' === $others ? '(?!)' : $others;
+	preg_match_all( '~<!--\s+wp:(?:gaffr/(liveblog|scoreboard|timeline|lineup)|(' . $others . ')|(?:core/)?block)(?:\s+(\{.*?\}))?\s+(/?)-->~s', $content, $matches, PREG_SET_ORDER );
+	foreach ( $matches as list( , $name, $other, $json, $slash ) ) {
 		$attributes = (array) json_decode( $json, true );
+		$name       = '' === $name ? $other : $name;
 		if ( '' !== $name ) {
 			$blocks[] = array( $name, $attributes, '' === $slash );
 			continue;

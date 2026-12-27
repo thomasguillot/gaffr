@@ -24,6 +24,7 @@ require_once __DIR__ . '/includes/sports.php';
 require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/match.php';
 require_once __DIR__ . '/includes/players.php';
+require_once __DIR__ . '/includes/followers.php';
 require_once __DIR__ . '/includes/cache.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
@@ -116,6 +117,8 @@ function gaffr_editor_data() {
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],
+			'subject'  => $kind['subject'],
+			'value'    => $kind['value'],
 			'sport'    => $kind['sport'],
 			'own'      => isset( $own[ $slug ] ),
 		);
@@ -125,6 +128,7 @@ function gaffr_editor_data() {
 		'marks'     => gaffr_get_mark_icons(),
 		'sports'    => array_map( 'gaffr_prepare_editor_sport', gaffr_get_sports() ),
 		'movements' => array_map( 'gaffr_icon', gaffr_get_movement_icons() ),
+		'followers' => array_keys( gaffr_get_followers() ),
 	);
 	$data = 'window.gaffrEditor = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';';
 	foreach ( array( 'liveblog', 'timeline', 'timeline-event', 'lineup', 'standings' ) as $block ) {

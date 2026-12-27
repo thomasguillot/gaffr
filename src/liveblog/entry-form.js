@@ -25,7 +25,7 @@ import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
 import PlayerField from './player-field';
 import PublishTime from './publish-time';
-import { hasPoints, hasTeam } from '../shared/kinds';
+import { getExtraFields, hasPoints, hasTeam } from '../shared/kinds';
 import { isSecondYellow } from '../shared/lineups';
 import { TypeDropdown } from '../shared/type-menu';
 
@@ -93,6 +93,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
+ * @param {?Array}   props.subjects    What an entry can be about, from a block of another plugin that follows. Null without one.
  * @param {Object[]} props.entries     Published entries, without this one.
  * @param {Object}   props.contentRef  Ref for the text field.
  */
@@ -108,6 +109,7 @@ export default function EntryForm( {
 	sport,
 	teams,
 	lineups,
+	subjects,
 	entries,
 	contentRef,
 } ) {
@@ -163,6 +165,9 @@ export default function EntryForm( {
 	);
 	const isSubstitution = value.kind === 'substitution';
 	const suggestions = getSuggestions( value, teams, lineups );
+	const extra = getExtraFields( value.kind );
+	const hasSubject = extra.subject && ( subjects || value.player );
+	const hasValue = extra.value && ( subjects || value.value );
 
 	const onSubmit = () => {
 		if ( onFormSubmit() !== false ) {
@@ -258,6 +263,27 @@ export default function EntryForm( {
 					labels={ labels }
 					sport={ sport }
 				/>
+				{ hasSubject && (
+					<PlayerField
+						label={ extra.subject }
+						value={ value.player }
+						onChange={ ( player ) => onChange( { player } ) }
+						suggestions={ subjects ?? [] }
+					/>
+				) }
+				{ hasValue && (
+					<TextControl
+						__next40pxDefaultSize
+						className="gaffr-entry-form__value"
+						label={ extra.value }
+						hideLabelFromVision
+						placeholder={ extra.value }
+						maxLength={ 80 }
+						autoComplete="off"
+						value={ value.value ?? '' }
+						onChange={ ( text ) => onChange( { value: text } ) }
+					/>
+				) }
 				{ hasTeam( value.kind ) && ( teams || value.team ) && (
 					<>
 						<ToggleGroupControl

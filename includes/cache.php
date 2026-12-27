@@ -236,7 +236,7 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 	// Before the entries are read. The other way around, a change in between
 	// would be missing from an answer that is stored as up to date.
 	$revision = gaffr_get_revision( $post_id );
-	$context  = array( $post_id, $liveblog_id, $options, $since, get_current_user_id(), get_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string(), gaffr_get_kinds() );
+	$context  = array( $post_id, $liveblog_id, $options, $since, get_current_user_id(), get_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string(), gaffr_get_kinds(), array_keys( gaffr_get_followers() ) );
 	$key      = 'gaffr_updates_' . md5( wp_json_encode( $context ) );
 	$is_main  = null === $since;
 
