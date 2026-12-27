@@ -23,6 +23,42 @@ describe( 'standings', () => {
 		expect( getNamedZones( unnamed )[ 0 ].label ).toBe( 'Promotion' );
 	} );
 
+	it( 'reads a column with text next to the names', () => {
+		const allColumns = [
+			[ 'racing-team', 'Team', 'Team', 20, true ],
+			[ 'racing-wins', 'Wins', 'Wins', 80 ],
+			[ 'points', 'Pts', 'Points', null ],
+		];
+		const labels = { team: 'Driver' };
+		const expected = [
+			{ team: 'Ann', 'racing-team': 'Quillgate', points: '9' },
+			{ team: 'Bob', 'racing-team': 'Varrick', points: '8' },
+		];
+		for ( const [ headings, ...cells ] of [
+			[
+				[ 'Driver', 'Team', 'Pts' ],
+				[ 'Ann', 'Quillgate', '9' ],
+				[ 'Bob', 'Varrick', '8' ],
+			],
+			[
+				[ 'Team', 'Driver', 'Pts' ],
+				[ 'Quillgate', 'Ann', '9' ],
+				[ 'Varrick', 'Bob', '8' ],
+			],
+		] ) {
+			expect(
+				fillRows( [], [ headings, ...cells ], { allColumns, labels } )
+			).toMatchObject( expected );
+		}
+		expect(
+			fillRows( expected, [ [ 'Sunderly' ], [ 'Pellworth' ] ], {
+				allColumns,
+				labels,
+				column: 'racing-team',
+			} )?.map( ( row ) => row[ 'racing-team' ] )
+		).toEqual( [ 'Sunderly', 'Pellworth' ] );
+	} );
+
 	it( 'keeps a column that is not in the paste with its team, and a zone with its position', () => {
 		const rows = [
 			{ team: 'Reds', points: '9', 'rugby-bonus': '5', zone: 'zone-1' },

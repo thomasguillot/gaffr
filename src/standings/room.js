@@ -43,6 +43,33 @@ export function getWidth( count, { movement, crests, form } = {} ) {
 }
 
 /**
+ * Count for how many columns with a number each one with text takes room.
+ *
+ * Mirrors gaffr_get_text_sizes() in includes/blocks/standings.php.
+ *
+ * @param {Array[]}  columns Columns that are on. See getColumns().
+ * @param {Object[]} rows    Rows of the table.
+ * @param {Object}   labels  Headings that were renamed.
+ * @param {Function} toText  Turns a saved value into text.
+ * @return {Object} Numbers keyed by column.
+ */
+export const getTextSizes = ( columns, rows, labels, toText ) =>
+	Object.fromEntries(
+		columns
+			.filter( ( [ , , , , isText ] ) => isText )
+			.map( ( [ key, short ] ) => {
+				const texts = [
+					toText( labels[ key ] ) || short,
+					...rows.map( ( row ) => toText( row[ key ] ) ),
+				];
+				const longest = Math.max(
+					...texts.map( ( text ) => [ ...text ].length )
+				);
+				return [ key, Math.max( 1, Math.ceil( 0.24 * longest ) ) ];
+			} )
+	);
+
+/**
  * Get the classes that hide each column until the table has room for it.
  *
  * Mirrors gaffr_get_standings_room() and gaffr_render_standings() in
@@ -50,10 +77,11 @@ export function getWidth( count, { movement, crests, form } = {} ) {
  *
  * @param {Array[]} columns Columns that are on, without the last results. See getColumns().
  * @param {Object}  extras  What else takes room. See getWidth().
- * @return {{columns: Object, form: string}} Classes keyed by column, and the one for a
- *         table with the last results.
+ * @param {Object}  sizes   For how many columns one with text takes room. See getTextSizes().
+ * @return {{columns: Object, form: string, widths: Object}} Classes keyed by column, the one
+ *         for a table with the last results, and the widths behind the first. 0 for always.
  */
-export function getRoomClasses( columns, extras ) {
+export function getRoomClasses( columns, extras, sizes = {} ) {
 	const priorities = columns.map( ( [ key, , , priority ], index ) => [
 		key,
 		key === 'points'
@@ -61,22 +89,26 @@ export function getRoomClasses( columns, extras ) {
 			: ( priority ?? PRIORITIES[ key ] ?? 60 - index / 100 ),
 	] );
 	const classes = {};
+	const widths = {};
 	let room = 0;
 	priorities.forEach( ( [ key, priority ] ) => {
 		const count = priorities
 			.filter( ( [ , other ] ) => other >= priority )
 			.reduce(
-				( sum, [ other ] ) => sum + ( other === 'goals' ? 2 : 1 ),
+				( sum, [ other ] ) =>
+					sum + ( sizes[ other ] ?? ( other === 'goals' ? 2 : 1 ) ),
 				0
 			);
 		room = Math.max( room, count );
+		widths[ key ] = count > 1 ? getWidth( count, extras ) : 0;
 		classes[ key ] =
-			count > 1
-				? ' gaffr-standings__room--' + getWidth( count, extras )
-				: '';
+			( widths[ key ]
+				? ' gaffr-standings__room--' + widths[ key ]
+				: '' ) + ( key in sizes ? ' is-text' : '' );
 	} );
 	return {
 		columns: classes,
+		widths,
 		form:
 			' gaffr-standings__table--form-' +
 			getWidth( room, { ...extras, form: true } ),

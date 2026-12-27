@@ -138,6 +138,10 @@ function readHeadings( headings, labels, columns ) {
 			known[ toHeading( htmlToText( text ) ) ] = key;
 		}
 	}
+	// Such as Driver, in a table that also has a column for the team.
+	if ( labels.team ) {
+		known[ toHeading( htmlToText( labels.team ) ) ] = 'team';
+	}
 	const found = {};
 	headings.forEach( ( text, index ) => {
 		const key = known[ toHeading( text ) ];
@@ -415,7 +419,13 @@ export function fillRows(
 			: split.map( ( value, index ) => [ keys[ from + index ], value ] );
 	};
 	const all = table.map( getValues );
+	const texts = allColumns
+		.filter( ( [ , , , , isText ] ) => isText )
+		.map( ( [ key ] ) => key );
 	const isClear = ( [ key, value ] ) => {
+		if ( texts.includes( key ) ) {
+			return true;
+		}
 		if ( key === 'form' ) {
 			return readForm( value ).isClear;
 		}

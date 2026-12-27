@@ -379,6 +379,49 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A column with text has room for its longest one, and before that the text is under
+	 * the name.
+	 */
+	public function test_column_with_text() {
+		add_filter(
+			'gaffr_sports',
+			static fn( $sports ) => $sports + array(
+				'racing' => array(
+					'columns' => array(
+						'racing-team' => array(
+							'label'    => 'Team',
+							'priority' => 20,
+							'text'     => true,
+						),
+						'points'      => array( 'label' => 'Points' ),
+					),
+				),
+			)
+		);
+		$table = array(
+			'sport' => 'racing',
+			'rows'  => array(
+				array(
+					'team'        => 'Ann',
+					'racing-team' => 'Brown &amp; Sons <b>',
+					'points'      => '9',
+				),
+				array(
+					'team'   => 'Bob',
+					'points' => '8',
+				),
+			),
+		);
+		$width = gaffr_get_standings_width( 4, array() );
+		$html  = $this->render( 'standings', $table );
+		$this->assertStringContainsString( '<th scope="col" class="gaffr-standings__column--racing-team gaffr-standings__room--' . $width . ' is-text">', $html );
+		$this->assertStringContainsString( '<td class="gaffr-standings__column--racing-team gaffr-standings__room--' . $width . ' is-text">Brown &amp; Sons</td>', $html );
+		$this->assertStringContainsString( '<span>Ann<span class="gaffr-standings__detail gaffr-standings__detail--' . $width . '"><span class="gaffr-visually-hidden">, </span>Brown &amp; Sons</span></span>', $html );
+		$this->assertStringContainsString( '<span>Bob</span>', $html );
+		$this->assertStringNotContainsString( 'gaffr-standings__detail', $this->render( 'standings', array( 'hiddenColumns' => array( 'racing-team' ) ) + $table ) );
+	}
+
+	/**
 	 * A lineup and a table for another sport, and without the plugin that adds it.
 	 */
 	public function test_lineup_and_table_of_a_sport() {

@@ -54,9 +54,10 @@ function gaffr_get_column_class( $key ) {
  * Mirrored in src/standings/room.js.
  *
  * @param array[] $columns Columns that are on. See gaffr_get_standings_columns().
+ * @param int[]   $sizes   For how many columns one with text takes room, keyed by column.
  * @return int[] Number of columns, keyed by column.
  */
-function gaffr_get_standings_room( $columns ) {
+function gaffr_get_standings_room( $columns, $sizes = array() ) {
 	$own        = array(
 		'difference' => 90,
 		'played'     => 80,
@@ -77,11 +78,36 @@ function gaffr_get_standings_room( $columns ) {
 		$room[ $key ] = 0;
 		foreach ( $priorities as $other => $others ) {
 			if ( $others >= $priority ) {
-				$room[ $key ] += 'goals' === $other ? 2 : 1;
+				$room[ $key ] += $sizes[ $other ] ?? ( 'goals' === $other ? 2 : 1 );
 			}
 		}
 	}
 	return $room;
+}
+
+/**
+ * Count for how many columns with a number each one with text takes room, from its longest
+ * text.
+ *
+ * Mirrored in src/standings/room.js.
+ *
+ * @param array[] $columns Columns that are on. See gaffr_get_standings_columns().
+ * @param array[] $rows    Rows of the table.
+ * @param array   $labels  Headings that were renamed.
+ * @return int[] Keyed by column.
+ */
+function gaffr_get_text_sizes( $columns, $rows, $labels ) {
+	$sizes = array();
+	foreach ( $columns as $key => $column ) {
+		if ( empty( $column[3] ) ) {
+			continue;
+		}
+		$texts   = array_map( static fn( $row ) => gaffr_field( $row, $key ), array_values( $rows ) );
+		$texts[] = gaffr_field( $labels, $key, $column[0] );
+
+		$sizes[ $key ] = max( 1, (int) ceil( 0.24 * max( array_map( 'mb_strlen', $texts ) ) ) );
+	}
+	return $sizes;
 }
 
 /**
@@ -326,7 +352,8 @@ function gaffr_render_standings( $attributes ) {
 		'movement' => (bool) $movements,
 		'crests'   => (bool) array_filter( $rows, static fn( $row ) => ! empty( $row['crest']['url'] ) ),
 	);
-	$room  = gaffr_get_standings_room( $columns );
+	$sizes = gaffr_get_text_sizes( $columns, $rows, $labels );
+	$room  = gaffr_get_standings_room( $columns, $sizes );
 	$table = 'gaffr-standings__table';
 	if ( $attributes['showForm'] ) {
 		$form   = _x( 'Form', 'last results', 'gaffr' );
@@ -344,6 +371,9 @@ function gaffr_render_standings( $attributes ) {
 		if ( isset( $room[ $key ] ) && $room[ $key ] > 1 ) {
 			$classes[ $key ] .= ' gaffr-standings__room--' . gaffr_get_standings_width( $room[ $key ], $with );
 		}
+		if ( isset( $sizes[ $key ] ) ) {
+			$classes[ $key ] .= ' is-text';
+		}
 		$head .= sprintf(
 			'<th scope="col" class="%1$s"%4$s><span aria-hidden="true">%2$s</span><span class="gaffr-visually-hidden">%3$s</span></th>',
 			esc_attr( $classes[ $key ] ),
@@ -353,9 +383,11 @@ function gaffr_render_standings( $attributes ) {
 		);
 	}
 
-	$body = '';
-	$used = array();
-	$rows = array_values( $rows );
+	// In a table without room for it, the first text goes under the name.
+	$detail = (string) array_key_first( $sizes );
+	$body   = '';
+	$used   = array();
+	$rows   = array_values( $rows );
 	foreach ( $rows as $index => $row ) {
 		$zone = isset( $row['zone'] ) && is_string( $row['zone'] ) && isset( $zones[ $row['zone'] ] ) ? $zones[ $row['zone'] ] : null;
 		if ( $zone ) {
@@ -374,6 +406,15 @@ function gaffr_render_standings( $attributes ) {
 				$roles[ $key ][1] ?? ''
 			);
 		}
+		$name = esc_html( gaffr_field( $row, 'team' ) );
+		$more = '' === $detail ? '' : gaffr_field( $row, $detail );
+		if ( '' !== $more && $room[ $detail ] > 1 ) {
+			$name .= sprintf(
+				'<span class="gaffr-standings__detail gaffr-standings__detail--%1$d"><span class="gaffr-visually-hidden">, </span>%2$s</span>',
+				gaffr_get_standings_width( $room[ $detail ], $with ),
+				esc_html( $more )
+			);
+		}
 		$row_classes = array( 'gaffr-standings__row' );
 		if ( $zone ) {
 			$row_classes[] = 'gaffr-standings__row--zone-' . $zone[0];
@@ -386,7 +427,7 @@ function gaffr_render_standings( $attributes ) {
 			esc_attr( implode( ' ', $row_classes ) ),
 			esc_html( number_format_i18n( $index + 1 ) ) . ( $movements ? gaffr_render_movement( $movements[ $index ] ?? null ) : '' ),
 			gaffr_image( isset( $row['crest'] ) ? $row['crest'] : null, 'gaffr-standings__crest', 'thumbnail', true ),
-			esc_html( gaffr_field( $row, 'team' ) ),
+			$name,
 			$zone ? '<span class="gaffr-visually-hidden">, ' . esc_html( $zone[1] ) . '</span>' : '',
 			$cells
 		);

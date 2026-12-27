@@ -106,6 +106,19 @@
 		object-fit: contain;
 	}
 
+	th.is-text,
+	td.is-text {
+		font-family: inherit;
+		text-align: start;
+	}
+
+	.gaffr-standings__detail {
+		color: var(--_muted);
+		display: none;
+		font-size: var(--_small);
+		font-weight: 400;
+	}
+
 	td.gaffr-standings__points {
 		font-weight: 800;
 	}
@@ -274,6 +287,10 @@ $widths: list.join((11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23), (24, 26
 			overflow: hidden;
 			padding: 0;
 			visibility: hidden;
+		}
+
+		.wp-block-gaffr-standings:not(.has-all-columns) .gaffr-standings__detail--#{$width} {
+			display: block;
 		}
 	}
 

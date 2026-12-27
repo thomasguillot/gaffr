@@ -68,6 +68,8 @@ A table shows the columns that fit in its place. On a phone those are the positi
 
 In the editor, a narrow table looks the same until you click it. Then it shows all columns, so that you can type in each one, and scrolls sideways.
 
+A sport from another plugin can have a column with words, such as the team of a driver. Where there is no room for it, the text goes under the name.
+
 Readers cannot sort the table.
 
 

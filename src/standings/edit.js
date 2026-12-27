@@ -16,7 +16,7 @@ import { store as noticesStore } from '@wordpress/notices';
 
 import { getColumnClass, getColumns } from './columns';
 import { getGoalDifference } from './difference';
-import { fillRows, hasTeams, readTable } from './paste';
+import { fillRows, hasTeams, htmlToText, readTable } from './paste';
 import {
 	changePlayed,
 	getMovementLabel,
@@ -24,7 +24,7 @@ import {
 	readMovement,
 	toMovementText,
 } from './movement';
-import { getRoomClasses } from './room';
+import { getRoomClasses, getTextSizes } from './room';
 import { createRows, insertRow } from './rows';
 import {
 	getForm,
@@ -253,6 +253,7 @@ function TeamRow( {
 	index,
 	columns,
 	classes,
+	detail,
 	zone,
 	movement,
 	isPreview,
@@ -308,10 +309,22 @@ function TeamRow( {
 							alt=""
 						/>
 					) }
-					<Text
-						{ ...getProps( 'team' ) }
-						label={ __( 'Team', 'gaffr' ) }
-					/>
+					<span>
+						<Text
+							{ ...getProps( 'team' ) }
+							label={ __( 'Team', 'gaffr' ) }
+						/>
+						{ detail?.text && (
+							<span
+								className={
+									'gaffr-standings__detail gaffr-standings__detail--' +
+									detail.width
+								}
+							>
+								{ detail.text }
+							</span>
+						) }
+					</span>
 				</span>
 				{ zone && (
 					<span className="gaffr-visually-hidden">
@@ -384,12 +397,20 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 		( [ key ] ) => ! hiddenColumns.includes( key )
 	);
 
-	const { columns: classes, form: formClass } = getRoomClasses(
+	const sizes = getTextSizes( columns, rows, labels, htmlToText );
+	// In a table without room for it, the first text goes under the name.
+	const [ detail ] = Object.keys( sizes );
+	const {
+		columns: classes,
+		form: formClass,
+		widths,
+	} = getRoomClasses(
 		columns.filter( ( [ key ] ) => ! ( showForm && key === 'form' ) ),
 		{
 			movement: showMovement,
 			crests: rows.some( ( { crest } ) => crest?.url ),
-		}
+		},
+		sizes
 	);
 
 	const playedCell = useRef( {} );
@@ -710,6 +731,16 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									index={ index }
 									columns={ columns }
 									classes={ classes }
+									detail={
+										widths[ detail ]
+											? {
+													text: htmlToText(
+														row[ detail ]
+													),
+													width: widths[ detail ],
+												}
+											: null
+									}
 									zone={ getZone( row.zone ) }
 									movement={
 										showMovement &&

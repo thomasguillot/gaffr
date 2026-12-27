@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getSoccerColumns } from '../src/standings/columns';
-import { getRoomClasses, getWidth } from '../src/standings/room';
+import { getRoomClasses, getTextSizes, getWidth } from '../src/standings/room';
 
 const read = ( columns ) =>
 	Object.fromEntries(
@@ -44,6 +44,28 @@ describe( 'room for the columns of a table', () => {
 			0
 		);
 		expect( getRoomClasses( [] ).columns ).toEqual( {} );
+	} );
+
+	it( 'takes the longest text for the size of a column with text', () => {
+		const columns = [
+			[ 'sport-team', 'Team', 'Team', 20, true ],
+			[ 'played', 'P', 'Played', null ],
+			[ 'points', 'Pts', 'Points', null ],
+		];
+		const rows = [ { 'sport-team': 'Quillgate Racing' }, {} ];
+		const sizes = getTextSizes( columns, rows, {}, ( text ) => text ?? '' );
+		expect( sizes ).toEqual( { 'sport-team': 4 } );
+		const { columns: classes, widths } = getRoomClasses(
+			columns,
+			{},
+			sizes
+		);
+		expect( widths[ 'sport-team' ] ).toBe( getWidth( 6 ) );
+		expect( classes ).toEqual( {
+			'sport-team': ` gaffr-standings__room--${ getWidth( 6 ) } is-text`,
+			played: ` gaffr-standings__room--${ getWidth( 2 ) }`,
+			points: '',
+		} );
 	} );
 
 	it( 'follows the priority of a column of another sport', () => {
