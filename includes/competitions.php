@@ -109,7 +109,9 @@ add_filter( 'block_editor_settings_all', 'gaffr_competition_editor_settings', 20
  *     @type array[] $zones      "label", and "from" and "to", the places.
  *     @type array[] $teams      "id", "name", "crest", "start" with numbers keyed by column,
  *                               "deducted" for points taken away, and a "note" about them.
- *     @type int     $tableUntil Kickoff of the last match that the starting table has, or 0.
+ *     @type int     $tableUntil  Up to which kickoff the starting table has the results, or 0.
+ *     @type int     $tableBefore Number of the round that it is from before, or 0. A match of that
+ *                                round counts also when it was played some days earlier.
  * }
  */
 function gaffr_clean_competition( $attributes ) {
@@ -117,13 +119,14 @@ function gaffr_clean_competition( $attributes ) {
 	$rules   = gaffr_get_table_rules( $sport ) ?? gaffr_get_table_rules( 'soccer' );
 	$integer = static fn( $value, $low, $high ) => is_numeric( $value ) ? max( $low, min( $high, (int) $value ) ) : null;
 	$clean   = array(
-		'sport'      => $sport,
-		'rules'      => array(),
-		'options'    => array(),
-		'ties'       => 'hand' === ( $attributes['ties'] ?? '' ) ? 'hand' : 'sport',
-		'zones'      => array(),
-		'teams'      => array(),
-		'tableUntil' => max( 0, (int) $integer( $attributes['tableUntil'] ?? 0, 0, PHP_INT_MAX ) ),
+		'sport'       => $sport,
+		'rules'       => array(),
+		'options'     => array(),
+		'ties'        => 'hand' === ( $attributes['ties'] ?? '' ) ? 'hand' : 'sport',
+		'zones'       => array(),
+		'teams'       => array(),
+		'tableUntil'  => (int) $integer( $attributes['tableUntil'] ?? 0, 0, PHP_INT_MAX ),
+		'tableBefore' => (int) $integer( $attributes['tableBefore'] ?? 0, 0, PHP_INT_MAX ),
 	);
 	foreach ( array( 'win', 'draw', 'loss' ) as $result ) {
 		$clean['rules'][ $result ] = $integer( $attributes['rules'][ $result ] ?? null, 0, 99 ) ?? $rules[ $result ];

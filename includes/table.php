@@ -168,12 +168,16 @@ function gaffr_is_match_counted( $matchup ) {
 /**
  * Check whether a match is added to the starting table, and not in it already.
  *
+ * The date decides, and not whether the match has a score: a result that somebody types late
+ * is in the table of the league all the same.
+ *
  * @param array $competition See gaffr_clean_competition().
  * @param array $matchup     Match. See gaffr_prepare_match().
  * @return bool
  */
 function gaffr_is_match_added( $competition, $matchup ) {
-	return $matchup['kickoff'] > $competition['tableUntil'];
+	$early = $competition['tableUntil'] - $matchup['kickoff'];
+	return $early < 0 || ( $early <= GAFFR_ROUND_SPAN && $matchup['round'] === $competition['tableBefore'] );
 }
 
 /**
@@ -199,11 +203,18 @@ function gaffr_group_matches( $matches ) {
 	foreach ( $matches as $matchup ) {
 		$rounds[ $matchup['round'] ][] = $matchup;
 	}
+	ksort( $rounds );
 	$groups = array();
 	$moved  = array();
+	$last   = 0;
 	foreach ( $rounds as $round => $all ) {
 		$middle = $all[ intdiv( count( $all ) - 1, 2 ) ]['kickoff'];
-		$near   = array();
+		if ( $middle < $last ) {
+			// Of two halves far apart, the one before an earlier round was played early.
+			$middle = $all[ intdiv( count( $all ), 2 ) ]['kickoff'];
+		}
+		$last = $middle;
+		$near = array();
 		foreach ( $all as $matchup ) {
 			if ( abs( $matchup['kickoff'] - $middle ) <= GAFFR_ROUND_SPAN ) {
 				$near[] = $matchup;
@@ -219,11 +230,13 @@ function gaffr_group_matches( $matches ) {
 			'alone'   => false,
 		);
 	}
-	// What is left of an earlier round, played after a bigger one has begun, was moved too. A
-	// competition that starts in mid-season has no other matches of that round.
+	// What is left of an earlier round, played after a later one has begun, was moved too. A
+	// competition that starts in mid-season has no other matches of that round. More than half
+	// as many matches as the later round are a round that was moved as a whole.
 	foreach ( $groups as $index => $group ) {
 		foreach ( $groups as $other ) {
-			if ( $other['round'] > $group['round'] && $other['start'] < $group['start'] && count( $other['matches'] ) > count( $group['matches'] ) ) {
+			$size = count( $group['matches'] );
+			if ( $other['round'] > $group['round'] && $other['start'] < $group['start'] && count( $other['matches'] ) > ( 1 === $size ? 1 : 2 * $size ) ) {
 				$moved = array_merge( $moved, $group['matches'] );
 				unset( $groups[ $index ] );
 				break;

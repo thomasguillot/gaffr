@@ -148,8 +148,8 @@ export function AddMatch( { data, kickoff: proposed, onAdd, onClose } ) {
  * @param {Array[]}  props.columns   Columns of the sport.
  * @param {string[]} props.busy      IDs of teams with matches.
  * @param {Object[]} props.rounds    Rounds that have matches.
- * @param {Function} props.onReplace Gets the teams, and the round from which on results count,
- *                                   or 0 for all.
+ * @param {Function} props.onReplace Gets the teams, and what the table is from before: the
+ *                                   number of a round, "today" or "now".
  * @param {Function} props.onClose   Closes the dialog.
  */
 export function PasteTable( {
@@ -163,7 +163,11 @@ export function PasteTable( {
 	const [ text, setText ] = useState( '' );
 	const [ chosen, setChosen ] = useState( {} );
 	const [ from, setFrom ] = useState( () =>
-		String( rounds.find( ( { isOver } ) => ! isOver )?.number ?? 0 )
+		rounds.length
+			? String(
+					rounds.find( ( { isOver } ) => ! isOver )?.number ?? 'now'
+				)
+			: 'today'
 	);
 	const { rows, missed, isSure } = useMemo(
 		() => readPastedTable( text, columns ),
@@ -177,6 +181,7 @@ export function PasteTable( {
 	const unknown = teams.length
 		? rows.filter( ( { name } ) => nameOf( choices[ name ] ) !== name )
 		: [];
+	const on = from === 'now' && rounds.find( ( { isOn } ) => isOn );
 	const used = Object.values( choices ).filter( Boolean );
 	const isTwice =
 		new Set( used ).size !== used.length ||
@@ -270,27 +275,45 @@ export function PasteTable( {
 						{ __( 'A team is in the table twice.', 'gaffr' ) }
 					</Notice>
 				) }
-				{ rounds.length > 0 && (
-					<SelectControl
-						__next40pxDefaultSize
-						label={ __( 'This is the table before', 'gaffr' ) }
-						help={ __(
-							'Results from then on are added to it. Earlier ones are in it already.',
-							'gaffr'
+				<SelectControl
+					__next40pxDefaultSize
+					label={ __( 'This is the table before', 'gaffr' ) }
+					help={ __(
+						'Results from then on are added to it. Earlier ones are in it already, also those that you type later.',
+						'gaffr'
+					) }
+					value={ from }
+					options={ [
+						...rounds.map( ( { number, name } ) => ( {
+							value: String( number ),
+							label: name,
+						} ) ),
+						...( rounds.length
+							? []
+							: [
+									{
+										value: 'today',
+										label: __( 'Today’s matches', 'gaffr' ),
+									},
+								] ),
+						{
+							value: 'now',
+							label: __( 'The next round', 'gaffr' ),
+						},
+					] }
+					onChange={ setFrom }
+				/>
+				{ on && (
+					<Notice status="warning" isDismissible={ false }>
+						{ sprintf(
+							/* translators: %s: round, such as "Matchday 18". */
+							__(
+								'A match is on. Its score is only added to the table if you choose %s.',
+								'gaffr'
+							),
+							on.name
 						) }
-						value={ from }
-						options={ [
-							...rounds.map( ( { number, name } ) => ( {
-								value: String( number ),
-								label: name,
-							} ) ),
-							{
-								value: '0',
-								label: __( 'The next round', 'gaffr' ),
-							},
-						] }
-						onChange={ setFrom }
-					/>
+					</Notice>
 				) }
 				<HStack justify="right">
 					<Button
@@ -308,7 +331,7 @@ export function PasteTable( {
 						onClick={ () => {
 							onReplace(
 								replaceTable( teams, rows, choices, busy ),
-								Number( from )
+								from
 							);
 							onClose();
 						} }

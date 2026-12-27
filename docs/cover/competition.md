@@ -11,7 +11,7 @@ You need to be able to edit the posts of others, as editors can, to set it up an
 <!-- site: Shot name="competition-1" alt="The screen of a competition, with the matches of a round above the starting table, and the settings beside them" -->
 
 1. Go to **Competitions** in the menu of WordPress and choose **Add Competition**. Give it the name that readers know.
-2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. No table yet? Choose **Add Team** for each team.
+2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. Under **This is the table before**, choose **Today’s matches** or **The next round**: earlier matches are in the table, and adding one later does not count it twice. No table yet? Choose **Add Team** for each team.
 3. Check **Points** and **Teams Level on Points** in the settings. If your league puts head-to-head results first, choose **By hand**.
 4. Name the **Zones**, such as Promotion or Relegation, and type their places: `1`, or `2-3`. A zone belongs to the places, so teams move in and out of it.
 5. Publish it. Readers see nothing yet: a competition has no page of its own.
@@ -85,7 +85,12 @@ They keep the order of the starting table. A notice offers to put the other one 
 
 ### The table does not agree with the league
 
-Paste the official one, and say under **This is the table before** from which round on results are added. A match that is in the table already says so in its row.
+Paste the official one, and choose under **This is the table before**:
+
+- **The next round**, for a table from today. It has all matches that began until now, also those whose score you type later.
+- **A round**, such as Matchday 18, for a table from before it. All its matches are added, also one that was played a day or two before the others.
+
+A match that is in the table already says so in its row, and shows its score without changing the table. While a match is on, choose its round and not the next one, or its goals are not added.
 
 ### The live blog is unpublished or deleted
 

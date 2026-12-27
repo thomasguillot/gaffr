@@ -333,17 +333,25 @@ function gaffr_rest_get_competition( $request ) {
 			'number' => $round,
 			'name'   => gaffr_get_round_name( $competition, $round ),
 			'start'  => $matchup['kickoff'],
-			'end'    => $matchup['kickoff'],
 			'isOver' => true,
+			'isOn'   => false,
 		);
 
-		$rounds[ $round ]['end']    = $matchup['kickoff'];
-		$rounds[ $round ]['isOver'] = $rounds[ $round ]['isOver'] && in_array( $matchup['status'], array( 'full-time', 'abandoned', 'postponed' ), true );
+		$is_closed = in_array( $matchup['status'], array( 'full-time', 'abandoned', 'postponed' ), true ) || gaffr_get_match_end( $matchup, $rules ) <= time();
+
+		$rounds[ $round ]['isOver'] = $rounds[ $round ]['isOver'] && $is_closed;
+		$rounds[ $round ]['isOn']   = $rounds[ $round ]['isOn'] || ( ! $is_closed && $matchup['kickoff'] <= time() );
 	}
-	// Up to where a table goes that is from before a round, or from now.
-	$counted = array_column( array_filter( $matches, 'gaffr_is_match_counted' ), 'kickoff' );
+	// Without the matches that were moved far away from their round.
+	foreach ( array_reverse( $groups ) as $group ) {
+		if ( ! $group['alone'] ) {
+			$own                                = array_filter( $group['matches'], static fn( $matchup ) => $matchup['round'] === $group['round'] );
+			$rounds[ $group['round'] ]['start'] = min( array_column( $own, 'kickoff' ) );
+		}
+	}
+	// What a table has that somebody pastes now, and that is from before the round.
 	foreach ( $rounds as $number => $round ) {
-		$rounds[ $number ]['tableUntil'] = max( 0, 0, ...array_filter( $counted, static fn( $kickoff ) => $kickoff < $round['start'] ) );
+		$rounds[ $number ]['tableUntil'] = min( time(), $round['start'] - 1 );
 	}
 	$now   = null === $current ? 0 : $groups[ $current ]['round'];
 	$shown = $request['number'] ? $request['number'] : $now;
@@ -368,7 +376,7 @@ function gaffr_rest_get_competition( $request ) {
 		'number'   => $shown,
 		'round'    => $shown ? gaffr_get_round_name( $competition, $shown ) : '',
 		'rounds'   => array_values( $rounds ),
-		'played'   => max( 0, 0, ...$counted ),
+		'today'    => ( new DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp(),
 		'busy'     => array_values( array_unique( array_merge( array_column( $matches, 'home' ), array_column( $matches, 'away' ) ) ) ),
 		'matches'  => array_map( static fn( $matchup ) => gaffr_rest_prepare_match( $competition, $matchup ), $listed ),
 	);

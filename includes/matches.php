@@ -216,7 +216,8 @@ function gaffr_announce_match( $competition_id, $match_id, $previous ) {
 function gaffr_find_round( $competition, $matches, $home, $away, $kickoff ) {
 	if ( ! $matches ) {
 		$played = array_map( static fn( $team ) => $team['start']['played'] ?? array_sum( array_intersect_key( $team['start'], array_flip( array( 'won', 'drawn', 'lost' ) ) ) ), $competition['teams'] );
-		return 1 + ( $played ? max( 0, max( $played ) ) : 0 );
+		// One from before the starting table is of the last round in it.
+		return max( 1, ( $kickoff > $competition['tableUntil'] ? 1 : 0 ) + ( $played ? max( $played ) : 0 ) );
 	}
 	$busy = array();
 	foreach ( $matches as $matchup ) {
@@ -299,10 +300,12 @@ function gaffr_get_match_title( $competition, $matchup ) {
  */
 function gaffr_with_matches_locked( $competition_id, $callback ) {
 	global $wpdb;
-	$name = 'gaffr_adding_' . $competition_id;
+	$name   = 'gaffr_adding_' . $competition_id;
+	$is_own = false;
 	for ( $try = 0; $try < 60; $try++ ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, %d, 'off' )", $name, time() ) ) ) {
+		$is_own = (bool) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, %d, 'off' )", $name, time() ) );
+		if ( $is_own ) {
 			break;
 		}
 		// One that failed in between must not keep everybody out.
@@ -314,8 +317,10 @@ function gaffr_with_matches_locked( $competition_id, $callback ) {
 		gaffr_read_past_cache( $competition_id, 'gaffr_get_matches', array( $competition_id ) );
 		return $callback();
 	} finally {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+		if ( $is_own ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+		}
 	}
 }
 

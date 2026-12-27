@@ -23,7 +23,7 @@ import Match, { isLastOne } from './match';
 import { AddMatch, PasteTable } from './modals';
 import Settings from './settings';
 import StartingTable from './starting-table';
-import { createTeamId } from './teams';
+import { createTeamId, getTableTime } from './teams';
 import { getColumns } from '../standings/columns';
 import { getRules, useCompetition } from '../shared/competitions';
 import useServerHTML from '../shared/server-html';
@@ -149,7 +149,7 @@ function Matches( { competition, hasUnsavedTeams } ) {
 }
 
 function Table( { attributes, setAttributes, postId, data } ) {
-	const { sport, teams, rules: given, tableUntil } = attributes;
+	const { sport, teams, rules: given, tableUntil, tableBefore } = attributes;
 	const rules = getRules( sport );
 	const columns = useMemo( () => getColumns( sport ), [ sport ] );
 	const [ which, setWhich ] = useState( 'now' );
@@ -162,7 +162,9 @@ function Table( { attributes, setAttributes, postId, data } ) {
 		teams.length > 0 && which === 'now'
 	);
 	const busy = data?.busy ?? [];
-	const first = data?.rounds.find( ( { end } ) => end > tableUntil );
+	const first = data?.rounds.find( ( { number, start } ) =>
+		tableBefore ? number === tableBefore : start > tableUntil
+	);
 	const missing = busy.some(
 		( id ) => ! teams.some( ( team ) => team.id === id )
 	);
@@ -355,14 +357,9 @@ function Table( { attributes, setAttributes, postId, data } ) {
 					busy={ busy }
 					rounds={ data?.rounds ?? [] }
 					onReplace={ ( value, from ) => {
-						const round = data?.rounds.find(
-							( { number } ) => number === from
-						);
 						setAttributes( {
 							teams: value,
-							tableUntil: round
-								? round.tableUntil
-								: ( data?.played ?? 0 ),
+							...getTableTime( from, data ),
 						} );
 						setWhich( 'before' );
 						createNotice(

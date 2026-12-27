@@ -365,6 +365,42 @@ class Gaffr_Table_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A whole round that is played after a later one is the round that is on, for the scores
+	 * and for the table. What is left of a round with many matches is not.
+	 */
+	public function test_round_played_after_a_later_one() {
+		$league = self::league();
+		$play   = static fn( $round, $days, $count, $status ) => array_map(
+			static fn( $number ) => array( 'id' => 100 * $round + $number ) + self::play(
+				'alder',
+				'birch',
+				'1-0',
+				array(
+					'round'   => $round,
+					'status'  => $status,
+					'kickoff' => self::KICKOFF + $days * DAY_IN_SECONDS + $number,
+				)
+			),
+			range( 1, $count )
+		);
+		$rules  = gaffr_get_table_rules( 'soccer' );
+		foreach ( array(
+			array( 2, 3, 3 ),
+			array( 5, 5, 3 ),
+			array( 2, 10, 4 ),
+			array( 1, 2, 4 ),
+		) as list( $late, $early, $expected ) ) {
+			$matches = array_merge( $play( 4, 0, $early, 'full-time' ), $play( 3, 7, $late, 'live' ) );
+			$now     = self::KICKOFF + 7 * DAY_IN_SECONDS + HOUR_IN_SECONDS;
+			$this->assertSame( $expected, gaffr_get_live_table( $league, $matches, $rules, $now )['round'], "$late after $early" );
+			if ( 3 === $expected ) {
+				$groups = gaffr_group_matches( $matches );
+				$this->assertSame( 3, $groups[ gaffr_get_current_group( $groups, $rules, $now ) ]['round'], "$late after $early" );
+			}
+		}
+	}
+
+	/**
 	 * A sport cannot count a column twice.
 	 */
 	public function test_numbers_that_are_taken() {

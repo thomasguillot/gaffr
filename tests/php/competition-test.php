@@ -571,18 +571,26 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * What the editor saves for a table that is from before a round.
+	 * Somebody who has waited in vain for the others leaves their lock alone.
 	 */
-	public function test_how_far_a_table_goes() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$first = $this->add( 'alder', 'birch', -8 * DAY_IN_SECONDS );
-		$this->add( 'cedar', 'dogwood', -8 * DAY_IN_SECONDS );
-		$last = $this->add( 'birch', 'cedar', -DAY_IN_SECONDS );
-		gaffr_update_match( $this->competition, $first['id'], array( 'status' => 'full-time' ) );
-		gaffr_update_match( $this->competition, $last['id'], array( 'status' => 'full-time' ) );
-		$data = $this->request( 'GET' )->get_data();
-		$this->assertSame( array( 0, $first['kickoff'] ), array_column( $data['rounds'], 'tableUntil' ) );
-		$this->assertSame( $last['kickoff'], $data['played'] );
+	public function test_lock_of_somebody_else() {
+		global $wpdb;
+		$name = 'gaffr_adding_' . $this->competition;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->insert(
+			$wpdb->options,
+			array(
+				'option_name'  => $name,
+				'option_value' => time() + MINUTE_IN_SECONDS,
+			)
+		);
+		$count = static fn() => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertNotWPError( $this->add( 'alder', 'birch' ) );
+		$this->assertSame( 1, $count() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+		$this->add( 'cedar', 'dogwood' );
+		$this->assertSame( 0, $count() );
 	}
 
 	/**

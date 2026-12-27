@@ -36,6 +36,10 @@
 		"tableUntil": {
 			"type": "number",
 			"default": 0
+		},
+		"tableBefore": {
+			"type": "number",
+			"default": 0
 		}
 	},
 	"usesContext": [ "postId", "postType" ],

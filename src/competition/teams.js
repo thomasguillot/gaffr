@@ -192,3 +192,26 @@ export function getOddPoints( team, given, bonus ) {
 		( team.start[ bonus ] ?? 0 )
 	);
 }
+
+/**
+ * Get which matches a table has that somebody pastes now.
+ *
+ * @param {string}  from What it is from before: the number of a round, "today" or "now".
+ * @param {?Object} data See useCompetition(). Null before the first answer.
+ * @return {{tableUntil: number, tableBefore: number}} Attributes.
+ */
+export function getTableTime( from, data ) {
+	const round = data?.rounds.find(
+		( { number } ) => String( number ) === from
+	);
+	if ( round ) {
+		return { tableUntil: round.tableUntil, tableBefore: round.number };
+	}
+	return {
+		tableUntil:
+			from === 'today' && data
+				? data.today - 1
+				: ( data?.time ?? Math.floor( Date.now() / 1000 ) ),
+		tableBefore: 0,
+	};
+}

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	findClosest,
 	getOddPoints,
+	getTableTime,
 	matchNames,
 	readPastedTable,
 	replaceTable,
@@ -264,5 +265,34 @@ describe( 'a change that the server has not answered yet', () => {
 				seen: { status: 'live' },
 			} )
 		).toEqual( { ...matchup, status: 'full-time' } );
+	} );
+} );
+
+describe( 'which matches a pasted table has', () => {
+	const data = {
+		time: 5000,
+		today: 4000,
+		rounds: [ { number: 17, tableUntil: 1000 } ],
+	};
+
+	it( 'goes up to a round, whose matches all count', () => {
+		expect( getTableTime( '17', data ) ).toEqual( {
+			tableUntil: 1000,
+			tableBefore: 17,
+		} );
+	} );
+
+	it( 'goes up to today or to now', () => {
+		expect( getTableTime( 'today', data ).tableUntil ).toBe( 3999 );
+		expect( getTableTime( 'now', data ) ).toEqual( {
+			tableUntil: 5000,
+			tableBefore: 0,
+		} );
+	} );
+
+	it( 'takes the clock of the device before the first answer', () => {
+		expect( getTableTime( 'today', null ).tableUntil ).toBeGreaterThan(
+			1e9
+		);
 	} );
 } );
