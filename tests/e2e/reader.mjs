@@ -37,6 +37,10 @@ await run( async () => {
 			}
 			$r[ $name ] = get_permalink( $post );
 		}
+		$post = wp_insert_post( array( 'post_title' => 'E2E Reader', 'post_status' => 'publish', 'post_content' => '<!-- wp:gaffr/liveblog {"liveblogId":"e2e-reader-ended"} /-->' ) );
+		gaffr_save_entry( $post, 'e2e-reader-ended', array( 'content' => 'Over.', 'date' => time() - 60 ) );
+		gaffr_update_state( $post, 'e2e-reader-ended', array( 'status' => 'ended' ) );
+		$r['ended'] = get_permalink( $post );
 	` );
 	const readStatus = ( page ) =>
 		page.locator( '.gaffr-scoreboard__status-text' ).innerText();
@@ -120,6 +124,17 @@ await run( async () => {
 			'A wrong clock does not age the last update',
 			! updated.includes( 'hour' ),
 			updated
+		);
+		await other.goto( urls.ended );
+		await settle();
+		await other.clock.runFor( 31000 );
+		const over = await other
+			.locator( '.gaffr-liveblog__updated time' )
+			.textContent();
+		check(
+			'A wrong clock does not age an ended live blog',
+			! over.includes( 'hour' ),
+			over
 		);
 		await context.close();
 	}

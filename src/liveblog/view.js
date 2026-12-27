@@ -256,6 +256,10 @@ function setUp( root ) {
 			: Date.now() + offset;
 
 	function updateTime() {
+		// An ended one never learns the server's time, and this device can be wrong.
+		if ( status === 'ended' && offset === undefined ) {
+			return;
+		}
 		const time = part( 'updated' ).querySelector( 'time' );
 		const seconds = ( new Date( time.dateTime ) - getNow() ) / 1000;
 		if ( Number.isNaN( seconds ) ) {
