@@ -43,6 +43,13 @@ foreach ( $gaffr_sites as $gaffr_site ) {
 		delete_post_meta_by_key( $gaffr_key );
 	}
 
+	// Answers for open pages, on a site without an object cache.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$gaffr_answers = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( '_transient_gaffr_updates_' ) . '%' ) );
+	foreach ( $gaffr_answers as $gaffr_answer ) {
+		delete_transient( substr( $gaffr_answer, strlen( '_transient_' ) ) );
+	}
+
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}
