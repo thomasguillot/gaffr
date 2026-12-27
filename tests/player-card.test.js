@@ -7,6 +7,13 @@ vi.mock( '@wordpress/blocks', () => ( {
 	isUnmodifiedDefaultBlock: () => false,
 } ) );
 
+describe( 'player card made from an image', () => {
+	it( 'is wide from a full-width one, which the card does not offer', () => {
+		const card = transforms.from[ 1 ].transform( { align: 'full' } );
+		expect( card.attributes.align ).toBe( 'wide' );
+	} );
+} );
+
 describe( 'player card made from Media & Text', () => {
 	it( 'takes the photo and the heading, and keeps the other blocks', () => {
 		const heading = {

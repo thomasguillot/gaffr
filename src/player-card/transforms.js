@@ -1,11 +1,11 @@
 import { createBlock, isUnmodifiedDefaultBlock } from '@wordpress/blocks';
 import { escapeHTML } from '@wordpress/escape-html';
 
-const ALIGNMENTS = [ 'wide', 'full' ];
+const ALIGNMENTS = { wide: 'wide', full: 'wide' };
 
 const createCard = ( { align, anchor }, photo, name = '' ) =>
 	createBlock( 'gaffr/player-card', {
-		align: ALIGNMENTS.includes( align ) ? align : undefined,
+		align: ALIGNMENTS[ align ],
 		anchor,
 		name,
 		photo: photo.url ? photo : {},
