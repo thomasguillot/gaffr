@@ -1,5 +1,6 @@
 import { speak } from '@wordpress/a11y';
 import { Button, TextControl } from '@wordpress/components';
+import { useRefEffect } from '@wordpress/compose';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { lineSolid, plus } from '@wordpress/icons';
@@ -12,6 +13,9 @@ const PAUSE = 1000;
 
 /**
  * Counts laps, or what else the sport has, without an entry.
+ *
+ * A number that is typed is published with Enter, and when the field is left. Escape goes
+ * back to the published one.
  *
  * @param {Object}   props
  * @param {Object}   props.count   Published number, and until when it shows.
@@ -28,6 +32,7 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 	const latest = useRef();
 	latest.current = { count, draft, onSave };
 	const timer = useRef();
+	const sending = useRef( null );
 	const number = String( ( draft ? draft.text : count.number ) || '' );
 	latest.current.say = ( value ) => unit.text.replace( '%s', () => value );
 
@@ -41,20 +46,24 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 	const publish = useCallback( async () => {
 		clearTimeout( timer.current );
 		const { draft: sent, count: published, onSave: save } = latest.current;
-		if ( ! sent ) {
+		// Leaving the field after Enter is not another lap.
+		if ( ! sent || sent === sending.current ) {
 			return;
 		}
 		const value = Number( sent.text );
 		if ( value > 0 && value !== published.number ) {
 			setProgress( 'publishing' );
+			sending.current = sent;
 			try {
 				await save( value, sent.from );
 			} catch {
+				sending.current = null;
 				if ( latest.current.draft === sent ) {
 					setProgress( 'failed' );
 				}
 				return;
 			}
+			sending.current = null;
 			if ( latest.current.draft === sent ) {
 				speak(
 					sprintf(
@@ -93,6 +102,26 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 	);
 	const ref = useArrowSteps( press );
 
+	// The block editor hears Escape before React does, and takes the focus away. Leaving the
+	// field would then publish what was typed by mistake.
+	const groupRef = useRefEffect( ( element ) => {
+		const onEscape = ( event ) => {
+			const { draft: current } = latest.current;
+			if (
+				event.key === 'Escape' &&
+				current &&
+				current !== sending.current
+			) {
+				event.preventDefault();
+				event.stopPropagation();
+				clearTimeout( timer.current );
+				change( null );
+			}
+		};
+		element.addEventListener( 'keydown', onEscape );
+		return () => element.removeEventListener( 'keydown', onEscape );
+	}, [] );
+
 	const isOld = count.until > 0 && getServerTime() >= count.until;
 	const states = {
 		waiting: __( 'Not published yet', 'gaffr' ),
@@ -110,6 +139,7 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 
 	return (
 		<div
+			ref={ groupRef }
 			className="gaffr-ui gaffr-counter"
 			role="group"
 			aria-label={ unit.label }
@@ -151,10 +181,6 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 							event.preventDefault();
 							event.stopPropagation();
 							publish();
-						} else if ( event.key === 'Escape' && draft ) {
-							event.stopPropagation();
-							clearTimeout( timer.current );
-							change( null );
 						}
 					} }
 				/>

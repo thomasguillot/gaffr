@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+/**
+ * Checks the buttons that count laps, on a throwaway site with the plugin active. The
+ * plugin has no sport with laps, so the page and the answers of the server get one here.
+ * It creates its own post and user, and deletes them. See helpers.mjs for the settings.
+ *
+ * Usage: node tests/e2e/counter.mjs
+ */
+
+import { EDITOR, check, logIn, openEditor, returns, run } from './helpers.mjs';
+
+const LIVEBLOG = 'counter-e2e-1';
+
+await run( async () => {
+	const { user, post } = returns( `
+	$user = wp_insert_user( array( 'user_login' => 'gaffr-e2e-author', 'user_email' => 'gaffr-e2e-author@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => 'author' ) );
+	$post = wp_insert_post( array( 'post_title' => 'E2E counter', 'post_status' => 'publish', 'post_author' => $user, 'post_content' => '<!-- wp:gaffr/liveblog {"liveblogId":"${ LIVEBLOG }","sport":"laps"} /--><!-- wp:spacer --><div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div><!-- /wp:spacer -->' ) );
+	gaffr_update_state( $post, '${ LIVEBLOG }', array( 'status' => 'live' ) );
+	$r = array( 'user' => $user, 'post' => $post );
+	` );
+	const context = await logIn( user );
+	await context.addInitScript( () => {
+		let data;
+		Object.defineProperty( window, 'gaffrEditor', {
+			get: () => data,
+			set: ( value ) => {
+				data = {
+					...value,
+					sports: {
+						laps: {
+							kinds: [],
+							units: {
+								lap: {
+									label: 'Lap',
+									text: 'Lap %s',
+									help: '',
+									lasts: 0,
+								},
+							},
+							columns: [],
+							formations: [],
+							field: {},
+						},
+					},
+					// Any block will do as the one that follows.
+					followers: [ 'core/spacer' ],
+				};
+			},
+		} );
+	} );
+	let number = 41;
+	let answer = 'at once';
+	const sent = [];
+	await context.route(
+		( { href } ) =>
+			decodeURIComponent( href ).includes( '/' + LIVEBLOG ) &&
+			! href.includes( '/entries' ),
+		async ( route ) => {
+			const { count } = route.request().postDataJSON() ?? {};
+			if ( count ) {
+				sent.push( count.number );
+				if ( answer === 'never' ) {
+					return route.fulfill( {
+						status: 500,
+						json: { code: 'broken', message: 'Broken' },
+					} );
+				}
+				if ( answer === 'late' ) {
+					await new Promise( ( resolve ) =>
+						setTimeout( resolve, 1200 )
+					);
+				}
+				number = count.number;
+				return route.fulfill( {
+					json: { count: { number, until: 0 } },
+				} );
+			}
+			const response = await route.fetch();
+			return route.fulfill( {
+				response,
+				json: {
+					...( await response.json() ),
+					count: { number, until: 0 },
+					followers: {},
+				},
+			} );
+		}
+	);
+
+	const page = await openEditor( context, post );
+	const canvas = page.frameLocator( EDITOR );
+	const counter = canvas.getByRole( 'group', { name: 'Lap', exact: true } );
+	const field = counter.getByRole( 'textbox' );
+	const more = counter.getByRole( 'button', { name: 'Lap: one more' } );
+	const see = ( state ) =>
+		counter.getByText( state, { exact: true } ).waitFor();
+	await see( 'Published' );
+
+	// Longer than the wait after a click.
+	const pause = () => page.waitForTimeout( 1400 );
+	const isFocused = ( locator ) =>
+		locator.evaluate( ( element ) => element.matches( ':focus' ) );
+	await field.fill( '33' );
+	await see( 'Not published yet' );
+	await field.press( 'Escape' );
+	const stayed = await isFocused( field );
+	await pause();
+	check(
+		'Escape goes back to the published lap, and publishes nothing',
+		sent.length === 0 && ( await field.inputValue() ) === '41' && stayed,
+		sent.join() + ' ' + ( await field.inputValue() )
+	);
+	await more.click();
+	await more.press( 'Escape' );
+	await pause();
+	check(
+		'Escape also takes back a click',
+		sent.length === 0 && ( await field.inputValue() ) === '41'
+	);
+
+	answer = 'late';
+	await field.fill( '42' );
+	await field.press( 'Enter' );
+	await see( 'Publishing…' );
+	const isStill = await isFocused( field );
+	await field.press( 'Tab' );
+	await see( 'Published' );
+	answer = 'at once';
+	check(
+		'Enter publishes once and stays in the field, and Tab after it adds nothing',
+		sent.join() === '42' && isStill,
+		sent.join()
+	);
+	await field.fill( '43' );
+	await field.press( 'Tab' );
+	await see( 'Published' );
+	const isNext = await isFocused( more );
+	await field.fill( '44' );
+	await canvas.getByRole( 'textbox', { name: 'Entry text' } ).click();
+	await see( 'Published' );
+	check(
+		'Tab goes to the next button and publishes, and so does a click elsewhere',
+		sent.join() === '42,43,44' && isNext,
+		sent.join()
+	);
+	await field.fill( '' );
+	await field.press( 'Enter' );
+	await pause();
+	check(
+		'An empty field goes back to the published lap',
+		sent.length === 3 && ( await field.inputValue() ) === '44'
+	);
+
+	const measure = () =>
+		counter.evaluate( ( element ) =>
+			[ 'button:first-of-type', 'input', 'button:last-of-type' ]
+				.map( ( selector ) => {
+					const { x, y, width } = element
+						.querySelector( selector )
+						.getBoundingClientRect();
+					return [ x, y, width ].join();
+				} )
+				.join( ' ' )
+		);
+	const moved = [];
+	for ( const [ width, dir ] of [
+		[ 1280, 'ltr' ],
+		[ 390, 'ltr' ],
+		[ 320, 'rtl' ],
+	] ) {
+		await page.setViewportSize( { width, height: 900 } );
+		await canvas.locator( 'body' ).evaluate( ( body, direction ) => {
+			body.ownerDocument.documentElement.dir = direction;
+		}, dir );
+		for ( const from of [ 9, 99 ] ) {
+			const places = [];
+			const look = async ( state ) => {
+				await see( state );
+				places.push( await measure() );
+			};
+			await field.fill( String( from ) );
+			await field.press( 'Enter' );
+			await look( 'Published' );
+			answer = 'late';
+			await more.click();
+			await look( 'Not published yet' );
+			await look( 'Publishing…' );
+			await look( 'Published' );
+			answer = 'never';
+			await more.click();
+			await look( 'Could not be published' );
+			answer = 'at once';
+			await field.press( 'Enter' );
+			await look( 'Published' );
+			if ( new Set( places ).size > 1 ) {
+				moved.push( width + ': ' + places.join( ' | ' ) );
+			}
+		}
+	}
+	check(
+		'The buttons and the number never move, whatever the state says',
+		moved.length === 0,
+		moved.join( ' ' )
+	);
+	await context.unrouteAll( { behavior: 'ignoreErrors' } );
+} );
