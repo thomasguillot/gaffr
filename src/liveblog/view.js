@@ -5,7 +5,7 @@
  * has no directive to insert, so this is a plain module without dependencies.
  */
 
-import { updateBlocks } from './blocks';
+import { rememberBlocks, updateBlocks } from './blocks';
 import {
 	dropOldMinute,
 	hasTimeline,
@@ -589,4 +589,5 @@ function setUp( root ) {
 	}
 }
 
+rememberBlocks();
 document.querySelectorAll( '[data-gaffr-liveblog]' ).forEach( setUp );

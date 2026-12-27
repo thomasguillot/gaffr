@@ -108,6 +108,86 @@ await run( async () => {
 		same.changes + other.changes === 0
 	);
 
+	await start( getHTML( [ [ 'Ann', 'a' ], [ 'Ann', 'b' ], [ 'Bob' ] ] ) );
+	const twins = await update(
+		getHTML( [ [ 'Bob' ], [ 'Ann', 'a' ], [ 'Ann', 'b' ] ] )
+	);
+	check(
+		'Two parts with the same key stay two',
+		twins.rows === 'Bob=bob Anna=anna Annb=annb',
+		twins.rows
+	);
+
+	await start( before.replace( '<b>Cy</b>', '<b><a href="#cy">Cy</a></b>' ) );
+	await page.locator( 'a' ).focus();
+	await update( after.replace( '<b>Cy</b>', '<b><a href="#cy">Cy</a></b>' ) );
+	check(
+		'The focus stays in a part that moves',
+		await page
+			.locator( 'a' )
+			.evaluate( ( link ) => link.matches( ':focus' ) )
+	);
+
+	const getOwn = ( rows, share, title = 'Laps' ) =>
+		getHTML( rows )
+			.replace(
+				'class="block"',
+				`class="block share-${ share }" style="--share:${ share }"`
+			)
+			.replace(
+				'<ol>',
+				`<details><summary title="${ title }">More</summary></details><ol>`
+			);
+	await start( getOwn( [ [ 'Ann' ], [ 'Bob' ] ], 1 ) );
+	await page.evaluate( ( source ) => {
+		// As the page does when it opens.
+		return import(
+			'data:text/javascript;charset=utf-8,' + encodeURIComponent( source )
+		).then( ( { rememberBlocks } ) => {
+			rememberBlocks();
+			window.isRemembered = true;
+			document.querySelector( 'details' ).open = true;
+			document.querySelector( '.block' ).classList.add( 'is-dark' );
+		} );
+	}, SOURCE );
+	const readOwn = () =>
+		page.evaluate( () => [
+			document.querySelector( 'details' ).open,
+			document.querySelector( '.block' ).className,
+			document.querySelector( '.block' ).style.cssText,
+			document.querySelector( 'summary' ).title,
+		] );
+	const unchanged = await update( getOwn( [ [ 'Ann' ], [ 'Bob' ] ], 1 ) );
+	const first = await readOwn();
+	await update( getOwn( [ [ 'Bob' ], [ 'Ann' ] ], 2, 'Gaps' ) );
+	const second = await readOwn();
+	check(
+		'What a reader or a script changed stays, and the rest follows the server',
+		unchanged.changes === 0 &&
+			first.join() === 'true,block share-1 is-dark,--share: 1;,Laps' &&
+			second.join() === 'true,block is-dark share-2,--share: 2;,Gaps',
+		JSON.stringify( [ unchanged.changes, first, second ] )
+	);
+
+	const nested = ( names ) =>
+		`<div data-gaffr-follows="7/abc" data-gaffr-block="${ NAME }">` +
+		names
+			.map(
+				( name ) =>
+					`<section data-gaffr-key="${ name }"><p data-gaffr-key="${ name }-1">${ name }</p></section>`
+			)
+			.join( '' ) +
+		'</div>';
+	await start( nested( [ 'Ann', 'Bob' ] ) );
+	const inside = await update( nested( [ 'Bob', 'Ann' ] ), {
+		isStill: false,
+	} );
+	check(
+		'A part inside another one slides only once',
+		inside.sliding === 2,
+		inside.sliding
+	);
+
 	await start(
 		`<div hidden data-gaffr-follows="7/abc" data-gaffr-block="${ NAME }"></div>`
 	);

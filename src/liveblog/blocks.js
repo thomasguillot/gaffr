@@ -15,36 +15,120 @@ const KEPT_ATTRIBUTES = [
 	'aria-labelledby',
 ];
 
+// WordPress numbers these for each page, and the page has the styles for its own.
+const NUMBERED_CLASS =
+	/^(is-style-.+--|wp-(container|elements|custom-css)-)[\w-]+$/;
+
 const getKey = ( node ) => node.getAttribute?.( KEY ) ?? null;
 
-function syncAttributes( element, next ) {
-	for ( const { name, value } of [ ...next.attributes ] ) {
-		if (
-			! KEPT_ATTRIBUTES.includes( name ) &&
-			element.getAttribute( name ) !== value
-		) {
-			element.setAttribute( name, value );
+const getClasses = ( value ) =>
+	( value ?? '' )
+		.split( /\s+/ )
+		.filter( ( name ) => name && ! NUMBERED_CLASS.test( name ) );
+
+// What the server last sent for a node: attributes of an element, or the text. Scripts and
+// readers can have changed the node itself since, such as by opening details.
+const served = new WeakMap();
+
+const read = ( node ) =>
+	node.nodeType === window.Node.ELEMENT_NODE
+		? new Map(
+				Array.from( node.attributes, ( { name, value } ) => [
+					name,
+					value,
+				] )
+			)
+		: node.nodeValue;
+
+function remember( node ) {
+	served.set( node, read( node ) );
+	node.childNodes.forEach( remember );
+}
+
+/**
+ * Get the markup of a node without what differs from one answer to the next.
+ *
+ * @param {Node} node Node.
+ * @return {string} Markup to compare.
+ */
+function getMarkup( node ) {
+	const copy = node.cloneNode( true );
+	for ( const element of [ copy, ...copy.querySelectorAll( '*' ) ] ) {
+		KEPT_ATTRIBUTES.forEach( ( name ) => element.removeAttribute( name ) );
+		if ( element.hasAttribute( 'class' ) ) {
+			element.setAttribute(
+				'class',
+				getClasses( element.getAttribute( 'class' ) ).join( ' ' )
+			);
 		}
 	}
-	for ( const { name } of [ ...element.attributes ] ) {
+	return copy.outerHTML;
+}
+
+const markups = new WeakMap();
+
+function rememberBlock( root ) {
+	remember( root );
+	markups.set( root, getMarkup( root ) );
+}
+
+/**
+ * Remember the blocks that follow a live blog as the server printed them, before anything
+ * on the page changes them.
+ */
+export const rememberBlocks = () =>
+	document
+		.querySelectorAll( '[data-gaffr-block]' )
+		.forEach( ( root ) => rememberBlock( root ) );
+
+function syncAttributes( element, next ) {
+	const before = served.get( element ) ?? read( element );
+	const after = read( next );
+	served.set( element, after );
+	for ( const name of new Set( [ ...before.keys(), ...after.keys() ] ) ) {
+		const value = after.get( name );
 		if (
-			! KEPT_ATTRIBUTES.includes( name ) &&
-			! next.hasAttribute( name )
+			KEPT_ATTRIBUTES.includes( name ) ||
+			before.get( name ) === value
 		) {
+			continue;
+		}
+		if ( name === 'class' ) {
+			const old = getClasses( before.get( name ) );
+			const current = getClasses( value );
+			element.classList.remove(
+				...old.filter( ( item ) => ! current.includes( item ) )
+			);
+			element.classList.add(
+				...current.filter( ( item ) => ! old.includes( item ) )
+			);
+		} else if ( value === undefined ) {
 			element.removeAttribute( name );
+		} else {
+			element.setAttribute( name, value );
 		}
 	}
 }
 
 function syncNode( node, next ) {
-	if ( node.nodeType !== window.Node.ELEMENT_NODE ) {
-		if ( node.nodeValue !== next.nodeValue ) {
-			node.nodeValue = next.nodeValue;
-		}
+	if ( node.nodeType === window.Node.ELEMENT_NODE ) {
+		syncAttributes( node, next );
+		syncChildren( node, next );
 		return;
 	}
-	syncAttributes( node, next );
-	syncChildren( node, next );
+	if ( ( served.get( node ) ?? node.nodeValue ) !== next.nodeValue ) {
+		node.nodeValue = next.nodeValue;
+	}
+	served.set( node, next.nodeValue );
+}
+
+function move( parent, node, before ) {
+	// Keeps the focus, where the browser has it.
+	if ( parent.moveBefore ) {
+		parent.moveBefore( node, before );
+	} else {
+		parent.insertBefore( node, before );
+	}
 }
 
 /**
@@ -56,16 +140,18 @@ function syncNode( node, next ) {
  * @param {Element} element What is on the page.
  * @param {Element} next    What it should be like.
  */
-export function syncChildren( element, next ) {
-	const keyed = new Map(
-		Array.from( element.children )
-			.filter( ( child ) => getKey( child ) !== null )
-			.map( ( child ) => [ getKey( child ), child ] )
-	);
+function syncChildren( element, next ) {
+	const keyed = new Map();
+	for ( const child of element.children ) {
+		const key = getKey( child );
+		if ( key !== null ) {
+			keyed.set( key, [ ...( keyed.get( key ) ?? [] ), child ] );
+		}
+	}
 	let current = element.firstChild;
 	for ( const child of [ ...next.childNodes ] ) {
 		const key = getKey( child );
-		let match = key === null ? current : keyed.get( key );
+		let match = key === null ? current : keyed.get( key )?.shift();
 		if (
 			match?.nodeName !== child.nodeName ||
 			( key === null && getKey( match ) !== null )
@@ -73,13 +159,14 @@ export function syncChildren( element, next ) {
 			match = null;
 		}
 		if ( ! match ) {
+			remember( child );
 			element.insertBefore( child, current );
 			continue;
 		}
 		if ( match === current ) {
 			current = current.nextSibling;
 		} else {
-			element.insertBefore( match, current );
+			move( element, match, current );
 		}
 		syncNode( match, child );
 	}
@@ -107,8 +194,13 @@ function slide( root, change ) {
 		);
 	const before = getTops();
 	change();
+	const distances = new Map();
 	for ( const [ part, top ] of getTops() ) {
-		const distance = ( before.get( part ) ?? top ) - top;
+		const total = ( before.get( part ) ?? top ) - top;
+		distances.set( part, total );
+		// A part inside another one moves along with it.
+		const around = part.parentElement.closest( '[' + KEY + ']' );
+		const distance = total - ( distances.get( around ) ?? 0 );
 		if ( distance ) {
 			part.animate?.(
 				[
@@ -142,16 +234,37 @@ export function updateBlocks( key, blocks, isStill ) {
 		if ( ! next ) {
 			continue;
 		}
+		if ( ! markups.has( root ) ) {
+			rememberBlock( root );
+		}
+		const markup = getMarkup( next );
+		if ( markup === markups.get( root ) ) {
+			continue;
+		}
 		// Empty until now, or from now on.
-		if ( root.hidden || next.hidden || root.nodeName !== next.nodeName ) {
+		if (
+			served.get( root ).has( 'hidden' ) !==
+				next.hasAttribute( 'hidden' ) ||
+			root.nodeName !== next.nodeName
+		) {
+			rememberBlock( next );
 			root.replaceWith( next );
 			continue;
 		}
-		const change = () => syncChildren( root, next );
+		markups.set( root, markup );
+		const { ownerDocument } = root;
+		const { activeElement } = ownerDocument;
+		const change = () => syncNode( root, next );
 		if ( isStill ) {
 			change();
 		} else {
 			slide( root, change );
+		}
+		if (
+			activeElement !== ownerDocument.activeElement &&
+			root.contains( activeElement )
+		) {
+			activeElement.focus( { preventScroll: true } );
 		}
 	}
 }
