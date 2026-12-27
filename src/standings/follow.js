@@ -82,6 +82,56 @@ export function SourceSettings( { attributes, setAttributes } ) {
 	);
 }
 
+// An example for the inserter, where there is no live blog to follow yet.
+function Preview() {
+	const rows = [
+		[ 'Port Ellery', '17', '+18', '37' ],
+		[ 'Lakemont Athletic', '17', '+15', '34' ],
+		[ 'Fort Adeline', '17', '+11', '32' ],
+	];
+	const shown = getColumns().filter( ( [ key ] ) =>
+		[ 'played', 'difference', 'points' ].includes( key )
+	);
+	return (
+		<table className="gaffr-standings__table">
+			<caption className="gaffr-standings__caption">
+				Seaboard League
+			</caption>
+			<thead>
+				<tr>
+					<th className="gaffr-standings__position" />
+					<th className="gaffr-standings__team">
+						{ __( 'Team', 'gaffr' ) }
+					</th>
+					{ shown.map( ( [ key, short ] ) => (
+						<th key={ key } className={ 'gaffr-standings__' + key }>
+							{ short }
+						</th>
+					) ) }
+				</tr>
+			</thead>
+			<tbody>
+				{ rows.map( ( [ team, ...numbers ], index ) => (
+					<tr key={ team } className="gaffr-standings__row">
+						<td className="gaffr-standings__position">
+							{ index + 1 }
+						</td>
+						<th className="gaffr-standings__team">{ team }</th>
+						{ shown.map( ( [ key ], place ) => (
+							<td
+								key={ key }
+								className={ 'gaffr-standings__' + key }
+							>
+								{ numbers[ place ] }
+							</td>
+						) ) }
+					</tr>
+				) ) }
+			</tbody>
+		</table>
+	);
+}
+
 /**
  * A table that follows a competition, as readers see it.
  *
@@ -124,6 +174,13 @@ export default function FollowingTable( { attributes, setAttributes } ) {
 		competition > 0
 	);
 	const blockProps = useBlockProps();
+	if ( isPreview && ! element ) {
+		return (
+			<div { ...blockProps }>
+				<Preview />
+			</div>
+		);
+	}
 	return (
 		<>
 			{ ! isPreview && (
