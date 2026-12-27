@@ -330,9 +330,16 @@ function build() {
 			.map( ( file ) => folder + '/' + file )
 	);
 	const php = files.map( read ).join( '\n' );
-	const classes = findClasses( php );
-	const open = classes.filter( ( name ) => /[-_]$/.test( name ) );
-	assertSame( 'class', Object.keys( notes.modifiers ), open );
+	const found = findClasses( php );
+	const open = found.filter( ( name ) => /[-_]$/.test( name ) );
+	assertSame(
+		'class',
+		[ ...Object.keys( notes.modifiers ), ...notes.private ],
+		open
+	);
+	const classes = found.filter(
+		( name ) => ! notes.private.includes( name )
+	);
 	for ( const part of Object.keys( notes.parts ) ) {
 		if ( ! classes.includes( part ) ) {
 			throw new Error( 'Not in the source any more: class ' + part );
@@ -494,6 +501,11 @@ function build() {
 					classList( block.name.replace( '/', '-' ) + '__' ),
 				] )
 			),
+			'The plugin sets ' +
+				notes.private
+					.map( ( name ) => code( '.' + name + '<number>' ) )
+					.join( ' and ' ) +
+				' itself, to fit a table in its place. Do not style them.',
 			'Kind chips, in the live blog and the timeline: ' +
 				classList( 'gaffr-chip' ) +
 				'. Icons: ' +
