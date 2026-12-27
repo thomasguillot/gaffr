@@ -1,0 +1,50 @@
+# One page for the match
+
+Everything about a match in one post: the score, the live blog, the other scores, the table, stats and lineups. Gaffr has two patterns for it.
+
+| Pattern | What readers get |
+| --- | --- |
+| **Live Match** | One page to scroll. The other scores and the table are next to each other above the live blog, and under each other on a phone. |
+| **Live Match with Tabs** | The scoreboard, and under it the tabs Live, Stats, Lineups, Table and Scores. |
+
+Choose the first one if you are not sure. Everything is in sight, and a reader can search the page. Tabs keep a long live blog short to get around on a phone, but some readers never open them.
+
+## Add it
+
+<!-- picture: the category Soccer in the inserter, with both patterns -->
+
+1. Create a post, open the inserter and choose **Patterns**, then **Soccer**.
+2. Choose **Live Match** or **Live Match with Tabs**.
+3. Type the teams in the scoreboard and the lineups.
+4. Select the live blog, and choose the [competition](competition.md) and both teams in its settings. Live Scores and the table show the same competition. You do not have to choose it again.
+
+No competition? Remove Live Scores and the table, and their tabs. Readers see neither until there is one.
+
+A pattern is a start. Move, add and remove blocks as you like.
+
+## What readers notice in the tabs
+
+<!-- picture: the tabs on a phone, with a 3 after Live and a 1 after Scores -->
+
+- **A number after the name** says how much is new in a closed tab: entries after **Live**, and other matches with a new score after **Scores**. It goes when the tab opens. Nothing moves for it.
+- **New entries are there** when a reader comes back to the live blog, marked for a moment. There is no button to press.
+- **The score is always in sight** in the scoreboard above the tabs, and screen readers hear a goal in every tab.
+- **A link to an entry** opens the tab that has it, also when the entry is an old one.
+- **On paper** all tabs are printed under each other.
+
+Without JavaScript the tabs are printed under each other too.
+
+## If you build the tabs yourself
+
+Use the **Tabs** block of WordPress and put any block in a tab. For the numbers, add the class `gaffr-tabs` under **Advanced** > **Additional CSS class(es)** of the Tabs block. It also sets the space between the tabs and how the open one looks.
+
+Leave the **HTML anchor** of the Tabs block empty. With one, WordPress 7.2 handles each arrow key twice, and a keyboard skips every second tab. The tabs themselves can have an anchor. The patterns use `live`, `stats`, `lineups`, `table` and `scores`, so a link that ends in `#table` opens the table.
+
+Keep the names short. Five short ones fit in one row on a phone. Longer ones take a second row. The tabs have the font of the text around them, and the Tab List block has a setting for another one.
+
+This was tested with a keyboard and with automated checks, not with a screen reader.
+
+## Next
+
+- [Cover a match live](live.md)
+- [Cover a whole matchday](competition.md)

@@ -34,7 +34,7 @@
 		[ "version", "string", "Changes with every edit." ]
 	],
 	"properties": {
-		"accent": "The edge and star of pinned entries, the player number, the home side in match stats and zone 2 in the standings.",
+		"accent": "The edge and star of pinned entries, the player number, the home side in match stats and zone 2 in the standings. Also the number after the name of a tab.",
 		"ink": "Text. Better left alone: set the text color of the block or the group instead.",
 		"muted": "Secondary text, such as the venue, notes and table headings.",
 		"surface": "Key events, pinned entries, the pitch and highlighted rows. Keep it see-through, so that it works on every background.",
@@ -203,7 +203,7 @@
 			"kickoff": "Kickoff as a Unix timestamp, for a match that the competition does not have yet. 0 for when the live blog starts."
 		},
 		"gaffr/live-scores": {
-			"competition": "ID of the competition to show.",
+			"competition": "ID of the competition to show, or 0 for that of the live blog in the post.",
 			"showPostponed": "Whether to show postponed matches.",
 			"showLinks": "Whether to link to the live blogs of other matches."
 		},
@@ -249,7 +249,7 @@
 		},
 		"gaffr/standings": {
 			"source": "Set to competition to follow one. Empty for the rows that are typed in the block.",
-			"competition": "ID of the competition to follow. It has the teams, the numbers and the zones.",
+			"competition": "ID of the competition to follow, or 0 for that of the live blog in the post. It has the teams, the numbers and the zones.",
 			"showPlaying": "Whether to mark the teams that play now. Only in a table that follows a competition.",
 			"caption": "Title of the table. Empty for the name of the competition, in a table that follows one.",
 			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter, with its own columns.",

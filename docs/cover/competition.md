@@ -42,8 +42,9 @@ From then on, every goal, correction and final whistle in the live blog changes 
 
 ## Show it to readers
 
-- Add **Live Scores** to the match posts and the home page, and choose the competition. It shows the round that is on. A round that is over stays for two days, and then the next one takes its place.
-- Add **Standings**, choose **Follow a competition** under **Source**, and pick it.
+- Add **Live Scores** to the match posts and the home page. In a post with a live blog it shows the competition of that live blog. Elsewhere, choose one. It shows the round that is on. A round that is over stays for two days, and then the next one takes its place.
+- Add **Standings**, choose **Follow a competition** under **Source**. The same goes for its competition.
+- Or start the match post with a [pattern that has it all](match-page.md).
 
 ## During the matches
 

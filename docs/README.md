@@ -10,6 +10,7 @@ These pages are also on [the site of Gaffr](https://gaffr.space.fast/docs/), wit
 ## Cover
 
 - [Cover a match live](cover/live.md)
+- [One page for the match](cover/match-page.md)
 - [Write a match report](cover/report.md)
 - [Cover a whole matchday](cover/competition.md)
 - [Work with other editors](cover/together.md)

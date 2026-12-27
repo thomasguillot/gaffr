@@ -77,6 +77,8 @@ To edit it as text, or to keep it without the plugin, choose **Convert to blocks
 
 The feed is one column, so it fits any screen. New entries are announced with one short message, such as the score and the number of updates, not read out one by one. The page does not jump while somebody is reading: they get a button to the new entries. The pulsing dot stops for people who ask their device for less motion.
 
+In a [closed tab](../cover/match-page.md#what-readers-notice-in-the-tabs), new entries go in at once, and the tab says how many there are.
+
 This was tested with a keyboard and with automated checks, not with a screen reader. If you use one, [a report](https://github.com/thomasguillot/gaffr/issues) helps.
 
 ## See it in Gunnr

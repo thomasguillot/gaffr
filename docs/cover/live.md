@@ -6,7 +6,7 @@ This page uses four blocks in one post. If you have not used the live blog yet, 
 
 ## The day before
 
-Create a post and add the blocks in the order you like. This one works well:
+Create a post and add the pattern **Live Match**, or its version with tabs. [One page for the match](match-page.md) says which to choose. You can also add the blocks one by one, in the order you like. This one works well:
 
 1. **[Scoreboard](../blocks/scoreboard.md).** Type the two teams, the competition and the venue. Add the crests if you have them.
 2. **[Live Blog](../blocks/live-blog.md).** Leave it at **Not started**.

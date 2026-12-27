@@ -7,7 +7,7 @@ The scores of all matches of a round, up to date while they are played.
 ## Add it
 
 1. Set up a [competition](../cover/competition.md) with its matches.
-2. Add the **Live Scores** block to a post, a page or a template, and choose the competition.
+2. Add the **Live Scores** block to a post, a page or a template, and choose the competition. In a post with a live blog, it starts with that of the live blog.
 
 There is nothing to type in the block. The scores come from live blogs and from the competition.
 

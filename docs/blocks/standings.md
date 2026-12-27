@@ -10,7 +10,7 @@ A table is typed in the block, or it follows a [competition](../cover/competitio
 
 <!-- picture: Standings that follow a competition while matches are on, with dots beside the teams that play -->
 
-Choose **Follow a competition** under **Source** in the sidebar, then the competition. What you typed before stays in the block, in case you go back.
+Choose **Follow a competition** under **Source** in the sidebar, then the competition. In a post with a live blog, it starts with that of the live blog. What you typed before stays in the block, in case you go back.
 
 - The line under the title says **As it stands** while matches are on, and **After Matchday 18** when they are over.
 - A dot marks the teams that play. Turn it off with **Playing now**.

@@ -35,6 +35,10 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Standings**: a league table with zones for promotion and relegation. Goal difference is worked out. Turn on the last five results, a mark for teams that went up or down, and a line that says when the table last changed. Paste one from a spreadsheet, or transform a Table block.
 * **Live Scores**: all matches of a round, with links to their live blogs.
 
+= A match page in one step =
+
+Two patterns put it all in a post: one page to scroll, or a scoreboard with tabs for the live blog, stats, lineups, table and scores. A tab says how much is new in it, and all tabs are printed.
+
 = A table that follows every match =
 
 Make a competition with the teams and the table of your league. A goal in a live blog then changes the scores and the table on every page that shows them, while readers watch. Matches without a live blog get their score typed in one place. Postponed and abandoned matches, corrections and points taken away are part of it. Head-to-head results are not worked out, but you can set the order by hand.
@@ -111,5 +115,6 @@ No. Entries and competitions are kept unless you add `define( 'GAFFR_REMOVE_DATA
 * Scoreboard, Match Timeline and Lineup follow the live blog in the same post: a goal, card or substitution is typed once.
 * Match Stats, Form Guide, Player Card and Standings, and every block also works by hand.
 * Competitions, with Live Scores and a table that follow all matches of a round.
+* Two patterns for a match page, one of them with tabs.
 * The blocks take their colors and type from any block theme.
 * Other plugins can add a sport, and blocks that follow the live blog.

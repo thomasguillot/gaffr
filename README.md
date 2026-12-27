@@ -28,6 +28,8 @@ npm run lint     # JavaScript, CSS and PHP
 | `src/liveblog/view.js` | Keeps a live blog up to date on open pages, with `followers.js` and `polling.js`. |
 | `src/live-scores/view.js` | Does the same for live scores and tables that follow a competition. |
 | `src/competition/` | The screen of a competition. |
+| `src/shared/tabs.js`, `src/shared/announcer.js` | What both scripts on open pages share: closed tabs, and the one place that screen readers hear news from. |
+| `includes/patterns.php` | The patterns for a match page. |
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
@@ -42,7 +44,7 @@ They need the [WordPress test library](https://make.wordpress.org/core/handbook/
 
 ### Browser test
 
-Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then checks league tables and a live match on a phone. Then runs the live flow with a reader and an editor side by side, and a round of a league with several of both. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
+Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then checks league tables and a live match on a phone. Then runs the live flow with a reader and an editor side by side, a round of a league with several of both, and a match page in tabs. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
 
 ```bash
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" npm run test:e2e
@@ -243,6 +245,14 @@ add_filter( 'gaffr_updates_max_age', function () {
 
 Entries arrive as HTML from the server, and the Interactivity API has no directive that inserts HTML. The script would have had to work around it for its main job, so it is a small module without dependencies instead.
 
+### Patterns and tabs
+
+`gaffr/live-match` and `gaffr/live-match-tabs` are in the category Soccer. In both, Live Scores and Standings have no competition of their own (`competition` is 0) and show that of the first live blog in the post.
+
+The tabs are the Tabs block of WordPress with the class `gaffr-tabs`. WordPress has no place for a number in a tab, so the script puts a `.gaffr-tabs__count` into the button. It takes no space of its own: it sits in the padding, so no tab moves. The Tabs block must not have an anchor. WordPress 7.2 then has two controllers for the same tabs, and each arrow key counts twice.
+
+All news of a page goes through `#gaffr-announcer`, an element at the end of the body, because nothing in a closed tab is read out. A goal in the live blog and the table that follows it make one message.
+
 ### Hooks
 
 | Filter | Changes |
@@ -360,7 +370,7 @@ For theme developers:
 
 Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light and dark, and on all blocks in the editor. Tested by keyboard in the editor and for the live updates. Not tested with a screen reader.
 
-- New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates".
+- New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates", also when they are in a closed tab.
 - Kinds, results and table zones have a label, letter or pattern as well as a color. A red card has a cross.
 - Goals and cards in a lineup are read out with the player, such as "2 goals, yellow card". A new one there is not announced again.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
