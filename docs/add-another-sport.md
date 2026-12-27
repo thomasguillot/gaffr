@@ -67,6 +67,81 @@ The variations put a Rugby Live Blog and Rugby Standings in the block inserter. 
 
 Icons are drawn on a grid of 24 by 24. `tests/php/extension-test.php` plays a match with a set like this.
 
+## Choose Gaffr's Types for your sport
+
+Without more code, the **Type** menu of your sport has your own Types and most of Gaffr's. It shows Yellow card, Red card, Substitution, Kickoff, Halftime and Full time, because Gaffr does not know that your sport has none of them. A live blog of a sailing race would offer **Yellow card**.
+
+The `kinds` key of your sport says which of Gaffr's Types to offer instead. It takes their slugs:
+
+```php
+$sports['sailing'] = array(
+	'kinds' => array( 'update', 'full-time' ),
+);
+```
+
+Without the key, all of them are offered, and the optional ones once an editor renames them. With an empty array, none is.
+
+These are the Types you can list:
+
+| Slug | Label | What it is for |
+| --- | --- | --- |
+| `update` | Update | Any news. It is optional: unlisted, it shows only once renamed. |
+| `yellow-card` | Yellow card | A warning for a player. |
+| `red-card` | Red card | A player sent off. |
+| `card` | Card | A card of another color, under a new name. It is optional. |
+| `substitution` | Substitution | One player comes on for another. |
+| `kick-off` | Kickoff | The start of a period. |
+| `half-time` | Halftime | The end of a period. |
+| `full-time` | Full time | The end of the match. The scoreboard no longer shows it as live. |
+
+A listed Type is offered even if it is optional, with no need to rename it.
+
+`goal` and `review` belong to soccer and cannot be listed. If you list one of them, misspell a slug or name a Type of another sport, Gaffr ignores that slug without a warning. The other slugs in your list still work. If a Type you listed is not in the menu, compare it with the table.
+
+Your own Types need no listing. A Type with your `sport` is always offered, unless it is optional and not renamed. So are Types that other plugins add without a sport.
+
+The list only changes the menus of the editor. An entry that already has another Type keeps it, with its chip on the page, and its menu still shows it. An editor who picks another Type for that entry cannot go back.
+
+### A complete example
+
+A sailing race with two Types of its own, and two of Gaffr's:
+
+```php
+<?php
+/**
+ * Plugin Name:      Sailing for Gaffr
+ * Requires Plugins: gaffr
+ */
+
+add_filter( 'gaffr_kinds', function ( $kinds ) {
+	return $kinds + array(
+		'sailing-start' => array( 'label' => 'Start', 'icon' => 'play', 'sport' => 'sailing' ),
+		'sailing-mark'  => array( 'label' => 'Mark rounding', 'icon' => 'update', 'sport' => 'sailing' ),
+	);
+} );
+
+add_filter( 'gaffr_sports', function ( $sports ) {
+	$sports['sailing'] = array(
+		'kinds' => array( 'update', 'full-time' ),
+	);
+	return $sports;
+} );
+
+add_filter( 'get_block_type_variations', function ( $variations, $block_type ) {
+	if ( 'gaffr/liveblog' === $block_type->name ) {
+		$variations[] = array(
+			'name'       => 'sailing',
+			'title'      => 'Sailing Live Blog',
+			'attributes' => array( 'sport' => 'sailing' ),
+			'isActive'   => array( 'sport' ),
+		);
+	}
+	return $variations;
+}, 10, 2 );
+```
+
+Save it as `wp-content/plugins/sailing-for-gaffr/sailing-for-gaffr.php`, activate it and add a **Sailing Live Blog** to a post. **Type** in a new entry then offers **None**, **Update**, **Full time**, **Start** and **Mark rounding**.
+
 ## Rules
 
 - **Start the slugs of kinds, icons and columns with the name of your plugin**, such as `rugby-try`. They are saved with entries and tables, so they cannot change later, and a plain `penalty` can clash with another plugin. Gaffr's own columns keep their names. `team`, `crest`, `zone`, `highlight`, `form`, `movement`, `was` and `position` are not free: a column with one of these names is left out.
@@ -92,14 +167,14 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
-| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#what-a-sport-can-say). |
-| `optional` | Offered only once an editor renames it, or when a sport [lists it](#what-a-sport-can-say). |
+| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#choose-gaffrs-types-for-your-sport). |
+| `optional` | Offered only once an editor renames it, or when a sport [lists it](#choose-gaffrs-types-for-your-sport). |
 
 ## What a sport can say
 
 | Key | What it does |
 | --- | --- |
-| `kinds` | Slugs of Gaffr's own kinds without a `sport` that its live blogs and timelines offer, such as `array( 'update', 'full-time' )`. A listed kind that is optional, such as `update`, is offered without a new name. `goal` and `review` are for soccer only, so listing them does nothing. Without the key the kinds are all offered, the optional ones once renamed, and with an empty array none. Kinds that plugins add are not affected. It changes the menus of the editor only: an entry that has another kind keeps it. |
+| `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |

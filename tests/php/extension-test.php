@@ -292,6 +292,26 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The documentation names every kind of Gaffr that a sport can list, and every one
+	 * that it cannot.
+	 */
+	public function test_documented_kinds() {
+		$page = file_get_contents( dirname( __DIR__, 2 ) . '/docs/add-another-sport.md' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		preg_match_all( '/^\| `([a-z-]+)` \| ([^|]+) \| [^|]+ \|$/m', $page, $rows );
+		$listable = array();
+		$soccer   = array();
+		foreach ( gaffr_get_built_in_kinds() as $slug => $kind ) {
+			if ( empty( $kind['sport'] ) ) {
+				$listable[ $slug ] = $kind['label'];
+			} else {
+				$soccer[] = '`' . $slug . '`';
+			}
+		}
+		$this->assertSame( $listable, array_combine( $rows[1], $rows[2] ) );
+		$this->assertStringContainsString( implode( ' and ', $soccer ) . ' belong to soccer', $page );
+	}
+
+	/**
 	 * Add all that an extension can: a sport, and kinds with every key.
 	 */
 	private function add_everything() {
