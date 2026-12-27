@@ -329,7 +329,7 @@ Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light an
 - Kinds, results and table zones have a label, letter or pattern as well as a color. A red card has a cross.
 - Goals and cards in a lineup are read out with the player, such as "2 goals, yellow card". A new one there is not announced again.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.
-- The standings are not sortable for readers. In blocks narrower than 480 pixels each team is above its numbers. When the numbers do not fit, they scroll sideways, also with the keyboard, while the position and team stay in view.
+- The standings are not sortable for readers. A table shows the columns that fit in its place, on one line for each team. On a phone those are the position, the team, P, GD and Pts, with the last results under the name. It leaves out W, D, L, F and A, and nothing brings them back for a reader.
 
 ## Releasing
 

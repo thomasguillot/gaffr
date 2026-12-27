@@ -30,7 +30,7 @@ Change it at the top of the block or with **Change status** in the toolbar. It t
 An entry can have:
 
 - **A minute.** A number, such as 45+2, gets its prime. Any other text is shown as you type it. Without one, the entry shows the time.
-- **Text**, with bold, italic, strikethrough, code and links.
+- **Text**, with bold, italic and links.
 - **An image** from the Media Library. Embeds, such as a video, do not work.
 - **A type**, such as Goal or VAR review. Goals, cards and substitutions also take a **team** and a **player**.
 - **A star**, which makes it a key event.

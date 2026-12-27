@@ -64,7 +64,7 @@ A cached page is fine. It knows how old it is and asks for what it missed. Gaffr
 Ask twice within 10 seconds, with the address from your browser's network panel:
 
 ```sh
-curl -sI "https://example.com/wp-json/gaffr/v1/liveblogs/240/67451aec53d9938114b4/updates?time=label&kinds=1"
+curl -s -D - -o /dev/null "https://example.com/wp-json/gaffr/v1/liveblogs/240/67451aec53d9938114b4/updates?time=label&kinds=1"
 ```
 
 Your cache should say that the second answer came from it. How it says so depends on the cache, often with a header such as `X-Cache: HIT`.

@@ -64,7 +64,7 @@ The short headings are read out in full: Pts is read as Points. If you rename a 
 
 ![The table on a phone, with the last results under the names, and at the width of a post](../images/standings-phone.png)
 
-A table shows the columns that fit in its place. On a phone those are the position, the team, **P**, **GD** and **Pts**, on one line for each team. As the place gets wider, **W**, **D** and **L** come back, then **F** and **A**, and then **Form** as a column of its own. If you turn off **GD** or **P**, the next ones have room sooner. The points always show.
+A table shows the columns that fit in its place. On a phone those are the position, the team, **P**, **GD** and **Pts**, on one line for each team. **W**, **D**, **L**, **F** and **A** are left out, and nothing on the page brings them back. As the place gets wider, **W**, **D** and **L** come back, then **F** and **A**, and then **Form** as a column of its own. If you turn off **GD** or **P**, the next ones have room sooner. The points always show.
 
 In the editor, a narrow table looks the same until you click it. Then it shows all columns, so that you can type in each one, and scrolls sideways.
 

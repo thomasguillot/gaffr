@@ -19,7 +19,7 @@ The numbers are the ones you type. The card does not add a goal by itself when t
 
 ## On small screens, and with a screen reader
 
-The photo goes above the text. Screen readers hear the name first, and each figure with its label.
+The photo goes above the text. Screen readers hear the photo's alternative text, the number and then the name, and each figure with its label.
 
 ## See it in Gunnr
 

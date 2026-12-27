@@ -43,7 +43,7 @@ curl -u "marisol:xxxx xxxx xxxx xxxx" \
 
 ## Start and stop
 
-Send `{ "status": "live" }` to `/` with PUT. The others are `scheduled`, `paused` and `ended`.
+Send `{ "status": "live" }` to `/` with PUT. The others are `not-started`, `paused` and `ended`.
 
 ## When two people change the same entry
 
