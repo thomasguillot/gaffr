@@ -42,8 +42,9 @@ function gaffr_get_sports() {
 	 *                        and those with the same one go together. "for",
 	 *                        "against", "goals" for both in one
 	 *                        column, "difference" and "points" have a meaning when
-	 *                        a table is pasted or sorted, and "team", "crest", "zone" and
-	 *                        "highlight" are not free. "formations" are arrays with a "label" and
+	 *                        a table is pasted or sorted, and "team", "crest", "zone",
+	 *                        "highlight", "form", "movement", "was" and "position"
+	 *                        are not free. "formations" are arrays with a "label" and
 	 *                        "places", keyed by numbers with hyphens that add up to the
 	 *                        players. The places are x and y of each player, in percent of
 	 *                        the field from the top left. "field" has a "label" and
@@ -71,8 +72,8 @@ function gaffr_get_sports() {
 		foreach ( (array) $sport['columns'] as $key => $column ) {
 			$key   = sanitize_key( $key );
 			$label = $text( $column, 'label' );
-			// A row keeps these next to its columns.
-			if ( '' !== $label && ! in_array( $key, array( '', 'team', 'crest', 'zone', 'highlight' ), true ) ) {
+			// Standings keeps these in a row, or has a column of its own with the name.
+			if ( '' !== $label && ! in_array( $key, array( '', 'team', 'crest', 'zone', 'highlight', 'form', 'movement', 'was', 'position' ), true ) ) {
 				$clean[ $slug ]['columns'][ $key ] = array(
 					$text( $column, 'short', $label ),
 					$label,

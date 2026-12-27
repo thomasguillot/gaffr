@@ -382,6 +382,10 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 				'rugby'  => array(
 					'columns'    => array(
 						'zone'        => array( 'label' => 'Zone' ),
+						'form'        => array( 'label' => 'Rating' ),
+						'movement'    => array( 'label' => 'Metres gained' ),
+						'was'         => array( 'label' => 'Was' ),
+						'position'    => array( 'label' => 'Grid position' ),
 						'old'         => array( 'O', 'Old shape' ),
 						'rugby-bonus' => array(
 							'label'    => 'Bonus points',
@@ -405,6 +409,13 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 				'players' => array( array( 'name' => 'Vale' ), array( 'name' => 'Marsh' ) ),
 			)
 		);
+		$this->assertSame( array( 'rugby-bonus' ), array_keys( gaffr_get_sports()['rugby']['columns'] ) );
+		gaffr_editor_data();
+		$data = (string) wp_scripts()->get_inline_script_data( 'gaffr-standings-editor-script', 'before' );
+		$this->assertStringContainsString( '["rugby-bonus",', $data );
+		foreach ( array( 'form', 'movement', 'was', 'position' ) as $key ) {
+			$this->assertStringNotContainsString( '["' . $key . '",', $data );
+		}
 		$this->assertStringContainsString( '--gaffr-x:50.00%;--gaffr-y:90.00%', $lineup );
 		$this->assertStringContainsString( 'has-pitch-plain', $lineup );
 
