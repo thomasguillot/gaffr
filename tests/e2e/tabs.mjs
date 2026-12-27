@@ -179,6 +179,31 @@ await run( async () => {
 		await open( other, 'Table' );
 		await other.evaluate( () => window.scrollTo( 0, 500 ) );
 	}
+	check(
+		'the dot of a team stays with the last word of a long name',
+		await pages[ 0 ].evaluate( () => {
+			const row = [
+				...document.querySelectorAll( '.gaffr-standings__row' ),
+			].find( ( { textContent } ) => textContent.includes( 'Cedar' ) );
+			const name = row.querySelector( '.gaffr-standings__name' );
+			const dot = row.querySelector( '.gaffr-standings__playing' );
+			const root = row.closest( '.wp-block-gaffr-standings' );
+			const text = name.textContent;
+			name.textContent = 'Cedar Athletic Union';
+			let isWithIt = true;
+			for ( let width = 200; width <= 360; width++ ) {
+				root.style.inlineSize = width + 'px';
+				const lines = [ ...name.getClientRects() ];
+				isWithIt &&=
+					Math.abs(
+						lines.at( -1 ).top - dot.getBoundingClientRect().top
+					) < 4;
+			}
+			root.style.inlineSize = '';
+			name.textContent = text;
+			return isWithIt;
+		} )
+	);
 	const places = await Promise.all( pages.map( getPlaces ) );
 	check(
 		'the tabs are in one row, also at 390 pixels',

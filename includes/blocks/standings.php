@@ -497,8 +497,9 @@ function gaffr_render_standings( $attributes, $content = '', $block = null, $pre
 			);
 		}
 		if ( $has_dots ) {
+			// The word joiner keeps the dot on the line of the last word.
 			$name .= sprintf(
-				'<span class="gaffr-standings__playing"%1$s><span class="gaffr-visually-hidden">, %2$s</span></span>',
+				'<span class="gaffr-standings__playing"%1$s>&#8288;<span class="gaffr-visually-hidden">, %2$s</span></span>',
 				$row['playing'] ? '' : ' data-off',
 				esc_html__( 'playing now', 'gaffr' )
 			);
