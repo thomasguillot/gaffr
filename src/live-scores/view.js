@@ -12,6 +12,8 @@ import {
 	getDelay,
 	getPause,
 } from '../liveblog/polling';
+import { announce, getAnnouncer } from '../shared/announcer';
+import { isInClosedTab, onTabOpen, setTabCount } from '../shared/tabs';
 import { describe, getWait } from './news';
 
 const DAY = 86400;
@@ -221,7 +223,6 @@ function apply( competition, data, isFirst ) {
 	}
 	if ( competition.data && ! isFirst ) {
 		announce(
-			competition,
 			describe( competition.data, data, competition.here, strings )
 		);
 	}
@@ -229,15 +230,44 @@ function apply( competition, data, isFirst ) {
 	competition.revision = data.revision;
 	competition.from = data.from;
 	competition.until = data.until;
+	updateTabs( competition );
 }
 
-// Once for all blocks that show the competition.
-function announce( competition, text ) {
-	if ( text ) {
-		competition.announcer.textContent = '';
-		setTimeout( () => {
-			competition.announcer.textContent = text;
-		}, 100 );
+/**
+ * Get the scores of the other matches, to tell which of them are new to a reader.
+ *
+ * @param {Object} competition Competition.
+ * @return {Map<string,string>} Scores by match.
+ */
+const getOtherScores = ( competition ) =>
+	new Map(
+		Object.entries( competition.data?.games ?? {} )
+			.filter( ( [ id ] ) => ! competition.here.includes( Number( id ) ) )
+			.map( ( [ id, { home, away } ] ) => [
+				id,
+				( home ?? 0 ) + '-' + ( away ?? 0 ),
+			] )
+	);
+
+/**
+ * Count the scores that have changed since the tab with them was open.
+ *
+ * @param {Object} competition Competition.
+ */
+function updateTabs( competition ) {
+	const now = getOtherScores( competition );
+	for ( const root of getRoots( competition.id ) ) {
+		if ( ! root.classList.contains( 'wp-block-gaffr-live-scores' ) ) {
+			continue;
+		}
+		if ( ! competition.seen.has( root ) || ! isInClosedTab( root ) ) {
+			competition.seen.set( root, now );
+		}
+		const seen = competition.seen.get( root );
+		const changed = [ ...now ].filter(
+			( [ id, score ] ) => seen.has( id ) && seen.get( id ) !== score
+		);
+		setTabCount( root, changed.length, strings.tabNew );
 	}
 }
 
@@ -320,11 +350,6 @@ async function poll( competition ) {
 
 function setUp( { id, revision, from, until, interval, here, time } ) {
 	printed = Math.max( printed, time ?? 0 );
-	const root = getRoots( id )[ 0 ];
-	const announcer = document.createElement( 'div' );
-	announcer.className = 'gaffr-visually-hidden';
-	announcer.setAttribute( 'role', 'status' );
-	root.append( announcer );
 	const hasLiveblog = document.querySelector(
 		'[data-gaffr-liveblog][data-status="live"]'
 	);
@@ -335,8 +360,9 @@ function setUp( { id, revision, from, until, interval, here, time } ) {
 		until,
 		interval,
 		here: here ?? [],
-		announcer,
 		data: null,
+		// The scores that a reader has seen in each block.
+		seen: new Map(),
 		errors: 0,
 		took: 0,
 		lastTry: 0,
@@ -345,10 +371,14 @@ function setUp( { id, revision, from, until, interval, here, time } ) {
 	};
 	competition.poll = () => poll( competition );
 	followed.set( id, competition );
+	getRoots( id ).forEach( ( root ) =>
+		onTabOpen( root, () => updateTabs( competition ) )
+	);
 	schedule( competition );
 }
 
 if ( apiRoot ) {
+	getAnnouncer();
 	const roots = document.querySelectorAll( '[data-gaffr-competition]' );
 	document
 		.querySelectorAll( '.gaffr-live-scores__games' )

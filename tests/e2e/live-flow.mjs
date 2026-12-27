@@ -230,7 +230,7 @@ await run( async () => {
 	);
 	check(
 		'Announced once, politely',
-		( await reader.locator( '.gaffr-liveblog__announcer' ).innerText() ) ===
+		( await reader.locator( '#gaffr-announcer' ).innerText() ) ===
 			'1 new update'
 	);
 	await reader.close();
@@ -639,9 +639,7 @@ await run( async () => {
 	);
 	await fan.evaluate( () => {
 		window.announced = [];
-		const announcer = document.querySelector(
-			'.gaffr-liveblog__announcer'
-		);
+		const announcer = document.querySelector( '#gaffr-announcer' );
 		new window.MutationObserver( () => {
 			if ( announcer.textContent ) {
 				window.announced.push( announcer.textContent );
@@ -1307,9 +1305,7 @@ await run( async () => {
 	await settle();
 	await watcher.evaluate( () => {
 		window.announced = [];
-		const announcer = document.querySelector(
-			'.gaffr-liveblog__announcer'
-		);
+		const announcer = document.querySelector( '#gaffr-announcer' );
 		new window.MutationObserver( () => {
 			if ( announcer.textContent ) {
 				window.announced.push( announcer.textContent );

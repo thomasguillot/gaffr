@@ -349,6 +349,29 @@ function gaffr_render_stand( $competition, $live ) {
 }
 
 /**
+ * Get the competition that a block shows: the one that was chosen, or else that of the first
+ * live blog in the post that has one.
+ *
+ * Mirrored by useLiveblogCompetition() in src/shared/follow.js.
+ *
+ * @param array  $attributes Block attributes.
+ * @param string $content    Content of the post.
+ * @return int ID, or 0.
+ */
+function gaffr_get_block_competition( $attributes, $content ) {
+	$chosen = (int) ( $attributes['competition'] ?? 0 );
+	if ( $chosen || ! str_contains( $content, '"competition"' ) ) {
+		return $chosen;
+	}
+	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $found ) ) {
+		if ( 'liveblog' === $name && ! empty( $found['competition'] ) ) {
+			return (int) $found['competition'];
+		}
+	}
+	return 0;
+}
+
+/**
  * Get the competitions that blocks in a post show.
  *
  * @param string $content Content of the post.
@@ -358,7 +381,7 @@ function gaffr_get_shown_competitions( $content ) {
 	$ids = array();
 	foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
 		if ( 'live-scores' === $name || ( 'standings' === $name && 'competition' === gaffr_field( $attributes, 'source' ) ) ) {
-			$ids[] = (int) ( $attributes['competition'] ?? 0 );
+			$ids[] = gaffr_get_block_competition( $attributes, $content );
 		}
 	}
 	return array_values( array_filter( array_unique( $ids ), 'gaffr_is_competition_public' ) );
@@ -444,6 +467,8 @@ function gaffr_competition_script_data( $data ) {
 		'many'      => __( 'The scores of several matches have changed.', 'gaffr' ),
 		/* translators: %s: team. */
 		'leader'    => __( 'Now first in the table: %s.', 'gaffr' ),
+		/* translators: Heard after the name of a tab. %s: number of new scores. */
+		'tabNew'    => __( ', %s new', 'gaffr' ),
 	);
 	return $data;
 }

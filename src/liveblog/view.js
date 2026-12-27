@@ -12,6 +12,8 @@ import {
 	setHTML,
 	updateFollowers,
 } from './followers';
+import { announce, getAnnouncer } from '../shared/announcer';
+import { isInClosedTab, onTabOpen, setTabCount } from '../shared/tabs';
 import {
 	createTimer,
 	getClockOffset,
@@ -54,10 +56,11 @@ function setUp( root ) {
 	const feed = part( 'feed' );
 	const newButton = part( 'new' );
 	const moreButton = part( 'more' );
-	const announcer = part( 'announcer' );
 	const keyEvents = part( 'key-events' );
 
 	const pending = new Map();
+	// Entries that came while the live blog was in a closed tab.
+	const unread = new Set();
 	const isNewestFirst = config.order === 'desc';
 	let status = root.dataset.status;
 	let shown = config.perPage || Infinity;
@@ -95,6 +98,7 @@ function setUp( root ) {
 	function keepPosition( change ) {
 		if (
 			window.CSS?.supports( 'overflow-anchor', 'auto' ) ||
+			isInClosedTab( root ) ||
 			feed.getBoundingClientRect().top >= 0
 		) {
 			change();
@@ -220,6 +224,9 @@ function setUp( root ) {
 	}
 
 	function isReadingFeed() {
+		if ( isInClosedTab( root ) ) {
+			return false;
+		}
 		const { top, bottom } = feed.getBoundingClientRect();
 		return isNewestFirst
 			? top < 0
@@ -238,13 +245,20 @@ function setUp( root ) {
 		}
 	}
 
-	function announce( messages ) {
-		announcer.textContent = '';
-		if ( messages.length ) {
-			setTimeout( () => {
-				announcer.textContent = messages.join( ' ' );
-			}, 100 );
+	const updateTab = () =>
+		setTabCount( root, unread.size, config.strings.tabNew ?? '%s' );
+
+	function readTab() {
+		if ( ! unread.size ) {
+			return;
 		}
+		if ( ! isNewestFirst ) {
+			shown = Infinity;
+		}
+		updateVisibility();
+		highlight( Array.from( unread, find ).filter( Boolean ) );
+		unread.clear();
+		updateTab();
 	}
 
 	// Without an answer, it is at least as late as when the page was made.
@@ -347,6 +361,7 @@ function setUp( root ) {
 		}
 		for ( const id of findGone( data ) ) {
 			pending.delete( id );
+			unread.delete( id );
 			const existing = find( id );
 			if ( existing ) {
 				changes.push( () => {
@@ -366,7 +381,9 @@ function setUp( root ) {
 		}
 		if ( pending.size && ! isReadingFeed() ) {
 			const inserted = insertPending();
-			if ( ! isFirst ) {
+			if ( ! isFirst && isInClosedTab( root ) ) {
+				inserted.forEach( ( item ) => unread.add( idOf( item ) ) );
+			} else if ( ! isFirst ) {
 				highlight( inserted );
 			}
 		}
@@ -405,6 +422,10 @@ function setUp( root ) {
 				messages.push( newUpdatesLabel( added ) );
 			}
 		}
+		updateVisibility();
+		updateNewButton();
+		updateTab();
+		announce( messages.join( ' ' ) );
 		if ( data.competitions ) {
 			// Scores of the round and the table came along. See live-scores/view.js.
 			document.dispatchEvent(
@@ -413,9 +434,6 @@ function setUp( root ) {
 				} )
 			);
 		}
-		updateVisibility();
-		updateNewButton();
-		announce( messages );
 		cursor = data.cursor;
 		revision = data.revision;
 	}
@@ -553,6 +571,16 @@ function setUp( root ) {
 		}
 	} );
 
+	// A link to an older entry, from anywhere on the page. A tab opens first.
+	window.addEventListener( 'hashchange', () =>
+		setTimeout( () => {
+			if ( find( Number( window.location.hash.split( '-' ).pop() ) ) ) {
+				revealTarget( window.location.hash );
+			}
+		} )
+	);
+	onTabOpen( root, readTab );
+
 	keyEvents?.addEventListener( 'click', ( event ) => {
 		const link = event.target.closest( 'a' );
 		if ( link ) {
@@ -607,5 +635,6 @@ function setUp( root ) {
 	}
 }
 
+getAnnouncer();
 rememberBlocks();
 document.querySelectorAll( '[data-gaffr-liveblog]' ).forEach( setUp );

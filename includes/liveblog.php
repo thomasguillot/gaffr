@@ -214,6 +214,8 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 			'perPage' => $limit,
 			'strings' => array(
 				'newUpdates' => gaffr_new_updates_labels(),
+				/* translators: Heard after the name of a tab. %s: number of new entries. */
+				'tabNew'     => __( ', %s new', 'gaffr' ),
 			),
 		);
 		if ( gaffr_is_liveblog_public( $post_id, $liveblog_id ) ) {
@@ -235,7 +237,7 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 		$extra['data-gaffr-liveblog'] = wp_json_encode( $config );
 		$extra['data-status']         = $state['status'];
 
-		$controls = '<div class="gaffr-liveblog__announcer gaffr-visually-hidden" role="status"></div><div class="gaffr-liveblog__new-wrap"><button type="button" class="gaffr-liveblog__new wp-element-button" hidden></button></div>';
+		$controls = '<div class="gaffr-liveblog__new-wrap"><button type="button" class="gaffr-liveblog__new wp-element-button" hidden></button></div>';
 		$more     = sprintf(
 			'<div class="gaffr-liveblog__more-wrap"><button type="button" class="gaffr-liveblog__more wp-element-button"%1$s>%2$s</button></div>',
 			$limit && count( $entries ) > $limit ? '' : ' hidden',

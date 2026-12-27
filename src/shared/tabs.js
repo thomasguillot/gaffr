@@ -1,0 +1,81 @@
+/**
+ * What blocks need to know when they are in the Tabs block of WordPress.
+ */
+
+const PANEL = '.wp-block-tab-panel';
+const COUNT = 'gaffr-tabs__count';
+
+/**
+ * Whether nobody can see an element, because it is in a closed tab.
+ *
+ * @param {Element} element Element.
+ * @return {boolean} Whether it is.
+ */
+export const isInClosedTab = ( element ) =>
+	!! element.closest( PANEL + '[hidden]' );
+
+/**
+ * Do something each time that a tab around an element opens.
+ *
+ * @param {Element}  element  Element.
+ * @param {Function} callback Function.
+ */
+export function onTabOpen( element, callback ) {
+	const panel = element.closest( PANEL );
+	if ( ! panel ) {
+		return;
+	}
+	new window.MutationObserver( () => {
+		if ( ! panel.hidden ) {
+			callback();
+		}
+	} ).observe( panel, { attributeFilter: [ 'hidden' ] } );
+}
+
+/**
+ * Show after the name of a tab how much is new in it. The number takes the space that is
+ * there anyway, so nothing moves.
+ *
+ * WordPress has no place for this, so it goes into the button. Only tabs with the class
+ * "gaffr-tabs" have the space.
+ *
+ * @param {Element} element Element in the tab.
+ * @param {number}  count   Number, 0 for nothing.
+ * @param {string}  text    What is heard after the name, with "%s".
+ */
+export function setTabCount( element, count, text ) {
+	const panel = element.closest( '.gaffr-tabs ' + PANEL );
+	const tab =
+		panel &&
+		document.getElementById( panel.getAttribute( 'aria-labelledby' ) );
+	let mark = tab?.querySelector( '.' + COUNT );
+	if ( ! tab || ( ! mark && ! count ) ) {
+		return;
+	}
+	if ( ! mark ) {
+		mark = document.createElement( 'span' );
+		mark.className = COUNT;
+		mark.dataset.off = '';
+		const [ shown, heard ] = [ 'span', 'span' ].map( ( name ) =>
+			document.createElement( name )
+		);
+		shown.setAttribute( 'aria-hidden', 'true' );
+		heard.className = 'screen-reader-text';
+		mark.append( shown, heard );
+		tab.append( mark );
+	}
+	mark.toggleAttribute( 'data-off', ! count );
+	mark.lastChild.textContent = count ? text.replace( '%s', () => count ) : '';
+	if ( count ) {
+		// Themes set it on the blocks, and the tab is outside of them.
+		mark.style.setProperty(
+			'--gaffr-accent',
+			window
+				.getComputedStyle( element )
+				.getPropertyValue( '--gaffr-accent' )
+		);
+		// The old number stays while it fades out.
+		mark.firstChild.textContent = count > 9 ? '9+' : count;
+		mark.toggleAttribute( 'data-many', count > 9 );
+	}
+}
