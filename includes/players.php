@@ -257,7 +257,7 @@ function gaffr_get_short_form( $entry, $labels = array() ) {
 }
 
 /**
- * Write an entry on one line: "Goal · Pellwick (Tarrow Bay)".
+ * Write an entry on one line: "Goal · Brandvold (Port Ellery)".
  *
  * Mirrored in src/liveblog/who.js.
  *

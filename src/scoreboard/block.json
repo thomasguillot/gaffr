@@ -149,18 +149,18 @@
 	},
 	"example": {
 		"attributes": {
-			"homeName": "Tarrow Bay",
-			"awayName": "Lantern Falls",
-			"homeScore": "2",
-			"awayScore": "1",
+			"homeName": "Lakemont Athletic",
+			"awayName": "Port Ellery",
+			"homeScore": "1",
+			"awayScore": "2",
 			"status": "FT",
-			"competition": "Meridian Coast League",
-			"venue": "Saltlight Field",
-			"homeScorers": [
-				{ "text": "Pellwick 13’" },
-				{ "text": "Kestrelby 58’" }
-			],
-			"awayScorers": [ { "text": "Vintner 38’" } ]
+			"competition": "Seaboard League",
+			"venue": "Mill Reach, Lakemont",
+			"homeScorers": [ { "text": "Kerrigan 41’" } ],
+			"awayScorers": [
+				{ "text": "Molina-Tate 23’ (og)" },
+				{ "text": "Brandvold 58’" }
+			]
 		}
 	},
 	"editorScript": "file:./index.js",

@@ -17,7 +17,7 @@ export default function getWho( entry, teams ) {
 }
 
 /**
- * Write an entry on one line: "Goal · Pellwick (Tarrow Bay)".
+ * Write an entry on one line: "Goal · Brandvold (Port Ellery)".
  *
  * Mirrors gaffr_get_entry_line() in PHP.
  *

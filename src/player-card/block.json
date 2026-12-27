@@ -91,24 +91,24 @@
 	},
 	"example": {
 		"attributes": {
-			"name": "Player Name",
-			"number": "10",
-			"position": "Midfielder",
-			"team": "Tarrow Bay"
+			"name": "Cal Osterman",
+			"number": "2",
+			"position": "Right back",
+			"team": "Port Ellery"
 		},
 		"innerBlocks": [
 			{
 				"name": "gaffr/player-stat",
 				"attributes": {
 					"label": "Games",
-					"value": "21"
+					"value": "17"
 				}
 			},
 			{
 				"name": "gaffr/player-stat",
 				"attributes": {
 					"label": "Goals",
-					"value": "8"
+					"value": "1"
 				}
 			}
 		]

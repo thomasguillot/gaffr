@@ -23,14 +23,14 @@ import useServerHTML from '../shared/server-html';
 // An example for the inserter and for the styles of the site.
 function Preview() {
 	const games = [
-		[ __( 'FT', 'gaffr' ), 'Tarrow Bay', 2, 'Lantern Falls', 1 ],
-		[ '71′', 'Port Sable', 0, 'Quillport', 0 ],
+		[ __( 'FT', 'gaffr' ), 'Fort Adeline', 1, 'Bell River', 0 ],
+		[ '71′', 'Lakemont Athletic', 1, 'Port Ellery', 2 ],
 	];
 	return (
 		<>
 			<p className="gaffr-live-scores__caption">
 				<span className="gaffr-live-scores__title">
-					Meridian Coast League
+					Seaboard League
 				</span>
 				<span className="gaffr-live-scores__round">Matchday 18</span>
 			</p>

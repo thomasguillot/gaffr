@@ -370,7 +370,7 @@ For theme developers:
 
 Tested with axe-core on every demo page at 320 and 1280 pixels wide, in light and dark, and on all blocks in the editor. Tested by keyboard in the editor and for the live updates. Not tested with a screen reader.
 
-- New entries and a changed score are announced with one polite message, such as "Tarrow Bay 2, Lantern Falls 1. 3 new updates", also when they are in a closed tab.
+- New entries and a changed score are announced with one polite message, such as "Lakemont Athletic 1, Port Ellery 2. 3 new updates", also when they are in a closed tab.
 - Kinds, results and table zones have a label, letter or pattern as well as a color. A red card has a cross.
 - Goals and cards in a lineup are read out with the player, such as "2 goals, yellow card". A new one there is not announced again.
 - The pulsing dot and the highlight of new entries stop when a device asks for reduced motion.

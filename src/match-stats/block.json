@@ -81,24 +81,24 @@
 	},
 	"example": {
 		"attributes": {
-			"homeName": "Tarrow Bay",
-			"awayName": "Lantern Falls"
+			"homeName": "Lakemont Athletic",
+			"awayName": "Port Ellery"
 		},
 		"innerBlocks": [
 			{
 				"name": "gaffr/match-stat",
 				"attributes": {
 					"label": "Possession",
-					"home": "58%",
-					"away": "42%"
+					"home": "55%",
+					"away": "45%"
 				}
 			},
 			{
 				"name": "gaffr/match-stat",
 				"attributes": {
 					"label": "Shots",
-					"home": "14",
-					"away": "9"
+					"home": "9",
+					"away": "11"
 				}
 			}
 		]
