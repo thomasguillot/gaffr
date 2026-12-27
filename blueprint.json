@@ -38,7 +38,7 @@
 			"filesTree": {
 				"resource": "git:directory",
 				"url": "https://github.com/thomasguillot/gaffr",
-				"ref": "main",
+				"ref": "release",
 				"refType": "branch",
 				"path": "demo"
 			}
