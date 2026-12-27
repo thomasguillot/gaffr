@@ -257,7 +257,7 @@ function setUp( root ) {
 
 	function updateTime() {
 		const time = part( 'updated' ).querySelector( 'time' );
-		const seconds = ( new Date( time.dateTime ) - Date.now() ) / 1000;
+		const seconds = ( new Date( time.dateTime ) - getNow() ) / 1000;
 		if ( Number.isNaN( seconds ) ) {
 			return;
 		}

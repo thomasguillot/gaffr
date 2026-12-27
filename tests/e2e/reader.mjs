@@ -112,6 +112,15 @@ await run( async () => {
 			( await readStatus( other ) ) === '63′',
 			await readStatus( other )
 		);
+		const updated = await other
+			.locator( '.gaffr-liveblog__updated time' )
+			.first()
+			.textContent();
+		check(
+			'A wrong clock does not age the last update',
+			! updated.includes( 'hour' ),
+			updated
+		);
 		await context.close();
 	}
 	await browser.close();
