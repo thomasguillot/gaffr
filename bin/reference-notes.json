@@ -19,6 +19,11 @@
 		],
 		[ "playerOff", "string", "The player who goes off in a substitution." ],
 		[
+			"value",
+			"string",
+			"What else a kind of another plugin asks for, such as a new place."
+		],
+		[
 			"points",
 			"int|null",
 			"What the entry adds to the score of its team."
@@ -99,7 +104,11 @@
 		"gaffr-liveblog__entry": [ "is-pinned", "is-new", "is-beyond" ],
 		"gaffr-standings__row": [ "is-highlighted" ]
 	},
-	"private": [ "gaffr-standings__room--", "gaffr-standings__table--form-" ],
+	"private": [
+		"gaffr-standings__room--",
+		"gaffr-standings__detail--",
+		"gaffr-standings__table--form-"
+	],
 	"modifiers": {
 		"gaffr-lineup__mark--": [
 			"goal",

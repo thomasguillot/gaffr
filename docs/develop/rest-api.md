@@ -37,6 +37,7 @@ curl -u "marisol:xxxx xxxx xxxx xxxx" \
 | `kind` | The type, such as `goal`. The [reference](../reference.md#class-names) lists them. |
 | `team` | `home` or `away` |
 | `player`, `playerOff` | Names. In a substitution, the first comes on and the second goes off. |
+| `value` | What else a type of another plugin asks for, such as a new place |
 | `pinned` | Whether it is a key event |
 | `image` | The ID of a picture in the Media Library |
 | `date` | When it was published, for an entry from the past |
@@ -44,6 +45,16 @@ curl -u "marisol:xxxx xxxx xxxx xxxx" \
 ## Start and stop
 
 Send `{ "status": "live" }` to `/` with PUT. The others are `not-started`, `paused` and `ended`.
+
+## Update a block of another plugin
+
+For a block that [follows the live blog](../add-another-sport.md#let-a-block-of-yours-follow-the-live-blog), such as the results of a race, send PUT to `/`:
+
+```json
+{ "follower": { "name": "gaffr-racing/results", "attributes": { "rows": [ { "name": "Ilse Varnholt" } ] }, "version": null } }
+```
+
+The attributes are the state from now on, and only later entries change it. With a `version`, from `/?counted=1`, the answer is a 409 when the block has changed since.
 
 ## When two people change the same entry
 

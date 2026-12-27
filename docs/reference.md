@@ -104,16 +104,26 @@ The plugin sets `--gaffr-share`, `--gaffr-x`, `--gaffr-y` itself. Leave those al
 | Match Stats | `.wp-block-gaffr-match-stats` | `.gaffr-match-stats__bar`, `.gaffr-match-stats__label`, `.gaffr-match-stats__row`, `.gaffr-match-stats__rows`, `.gaffr-match-stats__side`, `.gaffr-match-stats__side--away`, `.gaffr-match-stats__side--home`, `.gaffr-match-stats__sides`, `.gaffr-match-stats__value`, `.gaffr-match-stats__values` |
 | Player Card | `.wp-block-gaffr-player-card` | `.gaffr-player-card__body`, `.gaffr-player-card__heading`, `.gaffr-player-card__name`, `.gaffr-player-card__number`, `.gaffr-player-card__photo`, `.gaffr-player-card__position`, `.gaffr-player-card__stat`, `.gaffr-player-card__stats` |
 | Scoreboard | `.wp-block-gaffr-scoreboard`, `.is-scheduled`, `.is-live`, `.is-ended` | `.gaffr-scoreboard__board`, `.gaffr-scoreboard__competition`, `.gaffr-scoreboard__crest`, `.gaffr-scoreboard__details`, `.gaffr-scoreboard__digits`, `.gaffr-scoreboard__dot`, `.gaffr-scoreboard__live`, `.gaffr-scoreboard__middle`, `.gaffr-scoreboard__name`, `.gaffr-scoreboard__score`, `.gaffr-scoreboard__scorers`, `.gaffr-scoreboard__scorers--away`, `.gaffr-scoreboard__scorers--home`, `.gaffr-scoreboard__sentence`, `.gaffr-scoreboard__separator`, `.gaffr-scoreboard__side`, `.gaffr-scoreboard__side--away`, `.gaffr-scoreboard__side--home`, `.gaffr-scoreboard__status`, `.gaffr-scoreboard__status-text`, `.gaffr-scoreboard__venue`, `.gaffr-scoreboard__versus` |
-| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__against`, `.gaffr-standings__caption`, `.gaffr-standings__column--<column>`, `.gaffr-standings__crest`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__for`, `.gaffr-standings__goals`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__movement`, `.gaffr-standings__movement--down`, `.gaffr-standings__movement--same`, `.gaffr-standings__movement--up`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__results`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__updated`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
+| Standings | `.wp-block-gaffr-standings` | `.gaffr-standings__against`, `.gaffr-standings__caption`, `.gaffr-standings__column--<column>`, `.gaffr-standings__crest`, `.gaffr-standings__detail`, `.gaffr-standings__difference`, `.gaffr-standings__drawn`, `.gaffr-standings__for`, `.gaffr-standings__goals`, `.gaffr-standings__legend`, `.gaffr-standings__lost`, `.gaffr-standings__movement`, `.gaffr-standings__movement--down`, `.gaffr-standings__movement--same`, `.gaffr-standings__movement--up`, `.gaffr-standings__played`, `.gaffr-standings__points`, `.gaffr-standings__position`, `.gaffr-standings__results`, `.gaffr-standings__row` with `.is-highlighted`, `.gaffr-standings__row--zone-1`, `.gaffr-standings__row--zone-2`, `.gaffr-standings__row--zone-3`, `.gaffr-standings__row--zone-4`, `.gaffr-standings__scroll`, `.gaffr-standings__table`, `.gaffr-standings__team`, `.gaffr-standings__team-inner`, `.gaffr-standings__updated`, `.gaffr-standings__won`, `.gaffr-standings__zone`, `.gaffr-standings__zone--1`, `.gaffr-standings__zone--2`, `.gaffr-standings__zone--3`, `.gaffr-standings__zone--4` |
 | Match Timeline | `.wp-block-gaffr-timeline`, `.has-sides`, `.has-no-sides` | `.gaffr-timeline__body`, `.gaffr-timeline__event`, `.gaffr-timeline__event--away`, `.gaffr-timeline__event--home`, `.gaffr-timeline__event--none`, `.gaffr-timeline__events`, `.gaffr-timeline__minute`, `.gaffr-timeline__side`, `.gaffr-timeline__sides`, `.gaffr-timeline__team`, `.gaffr-timeline__text` |
 
-The plugin sets `.gaffr-standings__room--<number>` and `.gaffr-standings__table--form-<number>` itself, to fit a table in its place. Do not style them.
+The plugin sets `.gaffr-standings__room--<number>`, `.gaffr-standings__detail--<number>`, `.gaffr-standings__table--form-<number>` itself, to fit a table in its place. Do not style them.
 
 Kind chips, in the live blog and the timeline: `.gaffr-chip--<kind>`, `.gaffr-chip__label`. Icons: `.gaffr-icon--<icon>`, `.gaffr-icon__fill`, `.gaffr-icon__red`.
 
 Kinds: `update`, `goal`, `yellow-card`, `red-card`, `card`, `substitution`, `review`, `kick-off`, `half-time`, `full-time`. Icon names: `update`, `goal`, `yellow-card`, `second-yellow-card`, `red-card`, `card`, `substitution`, `sub-on`, `sub-off`, `review`, `whistle`, `play`, `pause`, `stop`, `moved-up`, `moved-down`, `not-moved`, `star`.
 
 ## Filters
+
+### `gaffr_followers`
+
+Filters the blocks of other plugins that follow a live blog. Such a block has the attributes "source", which is empty, "manual" or "liveblog", "liveblogId", both strings and empty by default, and "followsSince", a number that is 0 by default: entries until that time do not count. In a post with a live blog, the first block that has "liveblog" follows it, or else the first with an empty source. Its render callback gets the attributes as the entries have changed them, also for pages that are open. There an element with "data-gaffr-key", such as a row of a table, is moved when its place changes, and IDs stay as they were.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$followers` | `array[]` | Arrays keyed by block name, with these keys. "follow" is a function that gets the attributes and the entries since they were last updated, oldest first. It returns an array with the new "attributes", and "problems": messages for the editor, keyed by the ID of an entry that could change nothing. An entry has its subject in "player" and its value in "value". "fields" are the names of the attributes that an editor can update without saving the post. "subjects" is optional: a function that gets the attributes and returns whom or what an entry can be about, as arrays with a "value" and an optional "label" that says more. |
+
+In `includes/followers.php`.
 
 ### `gaffr_icons`
 
@@ -131,7 +141,7 @@ Filters the kinds offered for live blog entries and timeline events.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from `gaffr_icons` or SVG markup. An optional kind is offered only once it is renamed or used, or when a sport lists it. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. They are saved with the entry, so a change is for new entries. "short", such as "con", goes after the minute of a scorer, and without a player the label takes the place of the name. One with "sport" is offered only in blocks for that sport, and one without in all of them. Start the slugs of your own kinds with the name of your plugin, such as "rugby-try", and never remove or replace those of Gaffr, which other matches on the site use. |
+| `$kinds` | `array[]` | Arrays with a label and an icon, keyed by slug. The icon is a name from `gaffr_icons` or SVG markup. An optional kind is offered only once it is renamed or used, or when a sport lists it. One with "team" can belong to a team and a player. One with "period" set to "start" or "end" shows its label in place of the minute on scoreboards. One with "ends_match" also ends the match there, until play goes on. One with "points" adds that many to the score of its team, and lists the player as a scorer. A goal has 1. They are saved with the entry, so a change is for new entries. "short", such as "con", goes after the minute of a scorer, and without a player the label takes the place of the name. One with "sport" is offered only in blocks for that sport, and one without in all of them. One with "subject", the label of a field, asks whom or what it is about when a block in the post follows the live blog and has a list of them. "value" is the label of a second field next to it, for a short text such as a new place, and "value_text", such as "P%s", says how it is printed. See the gaffr_followers filter. Start the slugs of your own kinds with the name of your plugin, such as "rugby-try", and never remove or replace those of Gaffr, which other matches on the site use. |
 
 In `includes/helpers.php`.
 
@@ -177,7 +187,7 @@ Filters the sports, besides soccer, that blocks can be for. A block uses one onl
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
-| `$sports` | `array[]` | Arrays keyed by slug, with any of these keys. "columns" are those of a table after the team, in order: arrays keyed by slug, with a "short" heading and a "label" for the full name. On a narrow screen some columns do not show. An optional "priority" from 1 to 99 says which: the lowest goes first, and those with the same one go together. "for", "against", "goals" for both in one column, "difference" and "points" have a meaning when a table is pasted or sorted, and "team", "crest", "zone", "highlight", "form", "movement", "was" and "position" are not free. "formations" are arrays with a "label" and "places", keyed by numbers with hyphens that add up to the players. The places are x and y of each player, in percent of the field from the top left. "field" has a "label" and "shapes": the markings in SVG, on a field of 300 by 380. "kinds" are the slugs of Gaffr's own kinds without a sport, such as "update", that its live blogs and timelines offer: all of them by default, and none with an empty array. A listed optional one needs no new name. Kinds of other plugins are not affected. Other keys are ignored. |
+| `$sports` | `array[]` | Arrays keyed by slug, with any of these keys. "columns" are those of a table after the team, in order: arrays keyed by slug, with a "short" heading and a "label" for the full name. On a narrow screen some columns do not show. An optional "priority" from 1 to 99 says which: the lowest goes first, and those with the same one go together. One with "text" set to true has words, such as the team of a driver, and not a number. On a narrow screen the first of them goes under the name. "for", "against", "goals" for both in one column, "difference" and "points" have a meaning when a table is pasted or sorted, and "team", "crest", "zone", "highlight", "form", "movement", "was" and "position" are not free. "formations" are arrays with a "label" and "places", keyed by numbers with hyphens that add up to the players. The places are x and y of each player, in percent of the field from the top left. "field" has a "label" and "shapes": the markings in SVG, on a field of 300 by 380. "kinds" are the slugs of Gaffr's own kinds without a sport, such as "update", that its live blogs and timelines offer: all of them by default, and none with an empty array. A listed optional one needs no new name. Kinds of other plugins are not affected. Other keys are ignored. |
 
 In `includes/sports.php`.
 
@@ -227,6 +237,19 @@ Fires after a live blog entry is published, edited or restored.
 | `$is_new` | `bool` | Whether the entry was just created. |
 
 In `includes/entries.php`.
+
+### `gaffr_follower_saved`
+
+Fires after attributes of a block that follows a live blog are published without saving the post, not when an entry changes what it shows.
+
+| Parameter | Type | What it is |
+| --- | --- | --- |
+| `$fields` | `array` | Attributes. |
+| `$post_id` | `int` | ID of the post that contains the block. |
+| `$liveblog_id` | `string` | Live blog ID. |
+| `$name` | `string` | Block name. |
+
+In `includes/followers.php`.
 
 ### `gaffr_liveblog_status_changed`
 
@@ -279,6 +302,7 @@ What the actions above pass as `$entry`:
 | `team` | `string` | `home`, `away` or empty. |
 | `player` | `string` | Player, or the one who comes on in a substitution. |
 | `playerOff` | `string` | The player who goes off in a substitution. |
+| `value` | `string` | What else a kind of another plugin asks for, such as a new place. |
 | `points` | `int\|null` | What the entry adds to the score of its team. |
 | `date` | `int` | When it was published, as a Unix timestamp. |
 | `modified` | `int` | When it last changed, as a Unix timestamp. |

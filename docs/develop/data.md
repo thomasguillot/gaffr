@@ -7,7 +7,7 @@ Where Gaffr keeps what you type, and what happens when it is gone.
 | What | Where |
 | --- | --- |
 | Entries of a live blog | One post each, of the type `gaffr_entry`. They belong to the post with the block and have no page of their own. |
-| The status, type labels and scores typed into a scoreboard that follows | Fields of the post with the block |
+| The status, type labels, scores typed into a scoreboard that follows, and what is published for a block of another plugin without saving the post | Fields of the post with the block |
 | Everything else you type in a block | In the content of the post, like any block |
 
 Nothing leaves your site. Gaffr has no account, no tracking and no server of its own.

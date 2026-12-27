@@ -142,6 +142,78 @@ add_filter( 'get_block_type_variations', function ( $variations, $block_type ) {
 
 Save it as `wp-content/plugins/sailing-for-gaffr/sailing-for-gaffr.php`, activate it and add a **Sailing Live Blog** to a post. **Type** in a new entry then offers **None**, **Update**, **Full time**, **Start** and **Mark rounding**.
 
+## Let a block of yours follow the live blog
+
+Some sports have no score of two sides. A race has a ranking, so [Gaffr Racing](https://github.com/thomasguillot/gaffr-extensions/tree/main/racing) has a block of its own for it. Such a block can follow the live blog in the same post, as the Scoreboard does: an entry changes it, and open pages get the change with the request that they make anyway.
+
+You write one function. It gets the attributes of your block and the entries, and returns the attributes as they are now:
+
+```php
+add_filter( 'gaffr_followers', function ( $followers ) {
+	$followers['darts/order'] = array(
+		// Attributes that an editor can update without saving the post.
+		'fields'   => array( 'names' ),
+		// Whom an entry can be about.
+		'subjects' => fn( $attributes ) => array_map( fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
+		'follow'   => function ( $attributes, $entries ) {
+			$problems = array();
+			foreach ( $entries as $entry ) {
+				if ( 'darts-lead' !== $entry['kind'] ) {
+					continue;
+				}
+				if ( ! in_array( $entry['player'], $attributes['names'], true ) ) {
+					$problems[ $entry['id'] ] = 'Nobody in the list has this name.';
+					continue;
+				}
+				$others              = array_diff( $attributes['names'], array( $entry['player'] ) );
+				$attributes['names'] = array_merge( array( $entry['player'] ), array_values( $others ) );
+			}
+			return array(
+				'attributes' => $attributes,
+				'problems'   => $problems,
+			);
+		},
+	);
+	return $followers;
+} );
+```
+
+The kind asks for the name with `subject`, and for a second short text with `value`:
+
+```php
+'darts-lead' => array( 'label' => 'New leader', 'subject' => 'Player', 'value' => 'Average', 'value_text' => 'average %s', 'sport' => 'darts' ),
+```
+
+**The block.** It is dynamic, with a render callback, and has the attributes `source` and `liveblogId`, both strings, and `followsSince`, a number. Its callback gets the attributes that your function returned. Gaffr marks the outer element, so there has to be one. Give each part that can change its place, such as a row, a `data-gaffr-key` that stays the same. Open pages then move the row in place of making a new one, and it slides unless the reader asks for less motion.
+
+**Which one follows.** One block of each name for a live blog: the first with the source `liveblog`, or else the first with an empty one. `manual` never follows.
+
+**The state.** It is worked out from the start each time: the attributes in the post, or what was last published for the block, and then every later entry in the order of publishing. A corrected or deleted entry needs no code of yours. Do nothing when an entry is not clear, and say why in `problems`. The editor shows that next to the entry.
+
+**The editor.** `window.gaffr.useFollower()` is there for scripts that depend on `gaffr-liveblog-editor-script`:
+
+```js
+const { liveblogId, status, state, follow, publish } = window.gaffr.useFollower( {
+	name: 'darts/order',
+	clientId,
+	postId: context.postId,
+	attributes,
+	// The live blog was removed: keep what shows now. Return a function that takes that back.
+	keep: ( current ) => { setAttributes( current ); return () => setAttributes( attributes ); },
+} );
+```
+
+| It returns | What it is |
+| --- | --- |
+| `liveblogs`, `liveblogId` | The live blogs in the post, and the one that this block follows, or an empty string |
+| `status` | Status of that live blog. Empty until it is known. |
+| `state` | `attributes` as they are now, those `before` any entry, their `version`, and `isUpdated` once something was published without saving the post. Null until the post is saved with the block. |
+| `publish( attributes, version )` | Publishes attributes at once. Resolves to null, or to an error. Its code is `gaffr_follower_changed` when they have changed since that version. |
+| `follow( id )` | Follows a live blog, or none with an empty string |
+| `isPublishing`, `error` | Whether a request is running, and the last message |
+
+When your plugin is off, the block prints what it saved, and the entries keep their text.
+
 ## Rules
 
 - **Start the slugs of kinds, icons and columns with the name of your plugin**, such as `rugby-try`. They are saved with entries and tables, so they cannot change later, and a plain `penalty` can clash with another plugin. Gaffr's own columns keep their names. `team`, `crest`, `zone`, `highlight`, `form`, `movement`, `was` and `position` are not free: a column with one of these names is left out.
@@ -167,6 +239,8 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
+| `subject` | Label of a field for whom or what the entry is about, such as "Driver". It shows when a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog) the live blog. |
+| `value`, `value_text` | Label of a second field for a short text, such as "New place", and how it is printed, such as `P%s`. |
 | `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#choose-gaffrs-types-for-your-sport). |
 | `optional` | Offered only once an editor renames it, or when a sport [lists it](#choose-gaffrs-types-for-your-sport). |
 
@@ -175,7 +249,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | Key | What it does |
 | --- | --- |
 | `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
-| `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. |
+| `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. A column with `text` set to true has words, such as the team of a driver. It starts at the same side as the names and has room for its longest text. Where a table has no room for it, the first one goes in small letters under the name. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
 

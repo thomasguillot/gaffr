@@ -102,4 +102,4 @@ No. Entries are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp
 * Scoreboard, Match Timeline and Lineup follow the live blog in the same post: a goal, card or substitution is typed once.
 * Match Stats, Form Guide, Player Card and Standings, and every block also works by hand.
 * The blocks take their colors and type from any block theme.
-* Other plugins can add a sport.
+* Other plugins can add a sport, and blocks that follow the live blog.

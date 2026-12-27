@@ -6,7 +6,7 @@ A site needs none of this set up. It works with an ordinary page cache and an or
 
 ## What open pages do
 
-Each open page asks the same address for news, at the interval set in the block: every 30, 60 or 120 seconds. The scoreboard, timeline and lineups come in the same answer.
+Each open page asks the same address for news, at the interval set in the block: every 30, 60 or 120 seconds. The scoreboard, timeline and lineups come in the same answer, and so do blocks of other plugins that follow.
 
 - **Without news, the answer is empty.** Browsers get a 304.
 - **WordPress makes an answer once**, and keeps it until something changes. Asking again runs no query for entries.

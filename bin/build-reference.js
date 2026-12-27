@@ -504,7 +504,7 @@ function build() {
 			'The plugin sets ' +
 				notes.private
 					.map( ( name ) => code( '.' + name + '<number>' ) )
-					.join( ' and ' ) +
+					.join( ', ' ) +
 				' itself, to fit a table in its place. Do not style them.',
 			'Kind chips, in the live blog and the timeline: ' +
 				classList( 'gaffr-chip' ) +
