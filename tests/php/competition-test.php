@@ -1,0 +1,778 @@
+<?php
+/**
+ * Tests competitions, their matches, and what pages show of them.
+ *
+ * @package gaffr
+ */
+
+/**
+ * Competitions.
+ */
+class Gaffr_Competition_Test extends WP_UnitTestCase {
+
+	const ID = 'aaaa1111bbbb2222cccc';
+
+	/**
+	 * Competition.
+	 *
+	 * @var int
+	 */
+	private $competition;
+
+	/**
+	 * Create a competition with four teams, and be nobody.
+	 */
+	public function set_up() {
+		parent::set_up();
+		do_action( 'rest_api_init', rest_get_server() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		$this->competition = $this->create_competition();
+	}
+
+	/**
+	 * Create a competition.
+	 *
+	 * @param array $changes Attributes to replace.
+	 * @param array $post    Fields of the post to replace.
+	 * @return int
+	 */
+	private function create_competition( $changes = array(), $post = array() ) {
+		$teams = array();
+		foreach ( array(
+			'alder'   => array( 3, 2, 1, 0, 6, 2, 7 ),
+			'birch'   => array( 3, 2, 0, 1, 5, 4, 6 ),
+			'cedar'   => array( 3, 1, 0, 2, 3, 5, 3 ),
+			'dogwood' => array( 3, 0, 1, 2, 2, 5, 1 ),
+		) as $id => $row ) {
+			$teams[] = array(
+				'id'    => $id,
+				'name'  => ucfirst( $id ) . ' & Co',
+				'start' => array_combine( array( 'played', 'won', 'drawn', 'lost', 'for', 'against', 'points' ), $row ),
+			);
+		}
+		$attributes = $changes + array(
+			'teams' => $teams,
+			'zones' => array(
+				array(
+					'label' => 'Champions',
+					'from'  => 1,
+					'to'    => 1,
+				),
+				array(
+					'label' => 'Relegation',
+					'from'  => 4,
+					'to'    => 4,
+				),
+			),
+		);
+		return self::factory()->post->create(
+			$post + array(
+				'post_type'    => 'gaffr_competition',
+				'post_title'   => 'Meridian Coast League',
+				'post_content' => wp_slash( get_comment_delimited_block_content( 'gaffr/competition', $attributes, '' ) ),
+			)
+		);
+	}
+
+	/**
+	 * Create a post with a live blog and all that follows.
+	 *
+	 * @param array $changes Attributes of the live blog.
+	 * @param array $post    Fields of the post.
+	 * @return int
+	 */
+	private function create_post( $changes = array(), $post = array() ) {
+		return self::factory()->post->create(
+			$post + array(
+				'post_title'   => 'Secret title',
+				'post_content' => wp_slash( $this->get_content( $changes ) ),
+			)
+		);
+	}
+
+	/**
+	 * Get the content of a post with a live blog.
+	 *
+	 * @param array $changes Attributes of the live blog.
+	 * @return string
+	 */
+	private function get_content( $changes = array() ) {
+		return get_comment_delimited_block_content( 'gaffr/scoreboard', array(), '' )
+			. get_comment_delimited_block_content(
+				'gaffr/liveblog',
+				$changes + array(
+					'liveblogId'  => self::ID,
+					'competition' => $this->competition,
+					'homeTeam'    => 'alder',
+					'awayTeam'    => 'birch',
+				),
+				''
+			)
+			. $this->get_blocks();
+	}
+
+	/**
+	 * Get the blocks that follow the competition.
+	 *
+	 * @return string
+	 */
+	private function get_blocks() {
+		return get_comment_delimited_block_content( 'gaffr/live-scores', array( 'competition' => $this->competition ), '' )
+			. get_comment_delimited_block_content(
+				'gaffr/standings',
+				array(
+					'source'       => 'competition',
+					'competition'  => $this->competition,
+					'showMovement' => true,
+				),
+				''
+			);
+	}
+
+	/**
+	 * Add a match.
+	 *
+	 * @param string $home    Home team.
+	 * @param string $away    Away team.
+	 * @param int    $kickoff Seconds from now.
+	 * @return array
+	 */
+	private function add( $home, $away, $kickoff = 0 ) {
+		return gaffr_create_match(
+			$this->competition,
+			array(
+				'home'    => $home,
+				'away'    => $away,
+				'kickoff' => time() + $kickoff,
+			)
+		);
+	}
+
+	/**
+	 * Publish an entry.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $kind    Kind.
+	 * @param string $team    Team.
+	 * @param array  $more    Other fields.
+	 * @return array
+	 */
+	private function publish( $post_id, $kind, $team = '', $more = array() ) {
+		return gaffr_save_entry(
+			$post_id,
+			self::ID,
+			$more + array(
+				'kind'   => $kind,
+				'team'   => $team,
+				'minute' => '12',
+			)
+		);
+	}
+
+	/**
+	 * Send a request.
+	 *
+	 * @param string $method Method.
+	 * @param string $path   Path after the competition.
+	 * @param array  $params Parameters.
+	 * @return WP_REST_Response
+	 */
+	private function request( $method, $path = '', $params = array() ) {
+		$request = new WP_REST_Request( $method, '/gaffr/v1/competitions/' . $this->competition . $path );
+		if ( 'GET' === $method ) {
+			$request->set_query_params( $params );
+		} else {
+			$request->set_header( 'Content-Type', 'application/json' );
+			$request->set_body( wp_json_encode( $params ) );
+		}
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Get the only match, or none.
+	 *
+	 * @return array|null
+	 */
+	private function match() {
+		wp_cache_delete( $this->competition, 'gaffr_matches' );
+		$matches = gaffr_get_matches( $this->competition );
+		$this->assertLessThan( 2, count( $matches ) );
+		return $matches[0] ?? null;
+	}
+
+	/**
+	 * Get the score of the only match as text.
+	 *
+	 * @return string
+	 */
+	private function score() {
+		$matchup = $this->match();
+		return $matchup['status'] . ' ' . $matchup['numbers']['home']['score'] . '-' . $matchup['numbers']['away']['score'];
+	}
+
+	/**
+	 * Entries change the match, and so does taking one back.
+	 */
+	public function test_entries_change_the_match() {
+		$this->add( 'alder', 'birch' );
+		$post_id = $this->create_post();
+		$this->assertSame( $post_id . '/' . self::ID, $this->match()['liveblog'] );
+		$this->assertSame( 'scheduled 0-0', $this->score() );
+
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertSame( 'live 0-0', $this->score() );
+		$goal = $this->publish( $post_id, 'goal', 'home' );
+		$this->assertSame( 'live 1-0', $this->score() );
+		$this->assertSame( "12'", $this->match()['minute'][0] );
+		$own = $this->publish( $post_id, 'goal', 'away', array( 'player' => 'Kestrelby (og)' ) );
+		$this->assertSame( 'live 1-1', $this->score(), 'An own goal counts for the team in the entry.' );
+		$this->publish( $post_id, 'half-time', '', array( 'minute' => '45' ) );
+		$this->assertSame( 'half-time 1-1', $this->score() );
+		gaffr_set_entry_deleted( $post_id, self::ID, $goal['id'], true );
+		$this->assertSame( 'half-time 0-1', $this->score() );
+		$this->publish( $post_id, 'kick-off', '', array( 'minute' => '46' ) );
+		$this->publish( $post_id, 'full-time', '', array( 'minute' => '90' ) );
+		$this->assertSame( 'full-time 0-1', $this->score() );
+
+		gaffr_save_entry( $post_id, self::ID, array( 'team' => 'home' ), $own['id'] );
+		$this->assertSame( 'full-time 1-0', $this->score(), 'A correction after the end.' );
+		gaffr_update_score( $post_id, self::ID, array( 'homeScore' => '4 (2)' ) );
+		$this->assertSame( 'full-time 4-0', $this->score(), 'A score that was typed over.' );
+	}
+
+	/**
+	 * A match that is not there is added when the post is public, and not before.
+	 */
+	public function test_match_is_added_when_the_post_is_public() {
+		$post_id = $this->create_post( array( 'kickoff' => 1796482800 ), array( 'post_status' => 'draft' ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->assertNull( $this->match() );
+		wp_publish_post( $post_id );
+		$this->assertSame( 'live 1-0', $this->score() );
+		$this->assertSame( 4, $this->match()['round'], 'The teams have played three.' );
+		wp_update_post( array( 'ID' => $post_id ) );
+		$this->assertSame( 'live 1-0', $this->score() );
+	}
+
+	/**
+	 * Ways in which a live blog stops being public.
+	 *
+	 * @return array[]
+	 */
+	public function data_no_longer_public() {
+		return array(
+			'draft'    => array( array( 'post_status' => 'draft' ) ),
+			'private'  => array( array( 'post_status' => 'private' ) ),
+			'password' => array( array( 'post_password' => 'sesame' ) ),
+			'trash'    => array( array( 'post_status' => 'trash' ) ),
+			'no block' => array( array( 'post_content' => 'Nothing' ) ),
+			'deleted'  => array( null ),
+		);
+	}
+
+	/**
+	 * The last score stays and can be typed. Nothing says where it came from, and what is
+	 * published there later does not get out. A post that is public again takes over.
+	 *
+	 * @dataProvider data_no_longer_public
+	 *
+	 * @param array|null $change Fields of the post, or null to delete it.
+	 */
+	public function test_live_blog_goes_away( $change ) {
+		$this->add( 'alder', 'birch' );
+		$post_id = $this->create_post();
+		$before  = get_post( $post_id, ARRAY_A );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->assertStringContainsString( 'gaffr-live-scores__link', gaffr_get_competition_updates( $this->competition )['data']['scores'] );
+
+		if ( $change ) {
+			wp_update_post( array( 'ID' => $post_id ) + $change );
+			$this->publish( $post_id, 'goal', 'home' );
+		} else {
+			wp_delete_post( $post_id, true );
+		}
+		$this->assertSame( 'live 1-0', $this->score() );
+		$this->assertSame( '', $this->match()['liveblog'] );
+		$sent = wp_json_encode( gaffr_get_competition_updates( $this->competition )['data'] );
+		$this->assertStringNotContainsString( '__link', $sent );
+		$this->assertStringNotContainsString( 'secret', strtolower( $sent ) );
+		$this->assertSame( 'live 2-0', $this->type( array( 'add' => array( 'home' => array( 'score' => 1 ) ) ) ) );
+
+		if ( $change ) {
+			$this->type( array( 'add' => array( 'home' => array( 'score' => 1 ) ) ) );
+			wp_update_post( wp_slash( $before ) );
+			$this->assertSame( 'live 2-0', $this->score(), 'The live blog has two goals.' );
+			$this->assertNotSame( '', $this->match()['liveblog'] );
+		}
+	}
+
+	/**
+	 * Change the only match as an editor.
+	 *
+	 * @param array $changes See gaffr_update_match().
+	 * @return string Score, or the code of an error.
+	 */
+	private function type( $changes ) {
+		$saved = gaffr_update_match( $this->competition, $this->match()['id'], $changes );
+		return is_wp_error( $saved ) ? $saved->get_error_code() : $this->score();
+	}
+
+	/**
+	 * A live blog that is on before the kickoff changes nothing, and neither does one that
+	 * ends without a match.
+	 */
+	public function test_before_the_kickoff() {
+		$this->add( 'alder', 'birch', HOUR_IN_SECONDS );
+		$post_id = $this->create_post();
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->publish( $post_id, '', '', array( 'content' => 'Rain.', 'minute' => 'Team news' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertSame( 'scheduled 0-0', $this->score() );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'ended' ) );
+		$this->assertSame( 'scheduled 0-0', $this->score() );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$kickoff = $this->publish( $post_id, 'kick-off' );
+		$this->assertSame( 'live 0-0', $this->score() );
+
+		$goal = $this->publish( $post_id, 'goal', 'home' );
+		$this->assertSame( 'live 1-0', $this->score() );
+		gaffr_set_entry_deleted( $post_id, self::ID, $goal['id'], true );
+		gaffr_set_entry_deleted( $post_id, self::ID, $kickoff['id'], true );
+		$this->assertSame( 'scheduled 0-0', $this->score(), 'All of it was a mistake.' );
+	}
+
+	/**
+	 * Without an entry about the kickoff, the match is on once its time has come.
+	 */
+	public function test_kickoff_without_an_entry() {
+		$this->add( 'alder', 'birch', -60 );
+		$post_id = $this->create_post();
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertSame( 'live 0-0', $this->score() );
+	}
+
+	/**
+	 * Hosts hear about a competition, also when it is gone.
+	 */
+	public function test_purge_action() {
+		$heard = array();
+		add_action(
+			'gaffr_competition_changed',
+			static function ( $id, $url ) use ( &$heard ) {
+				$heard[] = $url;
+			},
+			10,
+			2
+		);
+		add_action(
+			'gaffr_updates_changed',
+			function () {
+				$this->fail( 'A competition is no live blog.' );
+			}
+		);
+		$url = rest_url( 'gaffr/v1/competitions/' . $this->competition . '/' );
+		$this->add( 'alder', 'birch' );
+		wp_update_post( array( 'ID' => $this->competition, 'post_status' => 'draft' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		wp_delete_post( $this->competition, true );
+		$this->assertSame( array( $url, $url, $url ), $heard );
+	}
+
+	/**
+	 * A typed score stays until the live blog has one.
+	 */
+	public function test_typed_score_stays_until_the_live_blog_starts() {
+		$this->add( 'alder', 'birch' );
+		$this->type( array( 'add' => array( 'away' => array( 'score' => 1 ) ) ) );
+		$post_id = $this->create_post();
+		wp_update_post( array( 'ID' => $post_id ) );
+		$this->assertSame( 'live 0-1', $this->score() );
+		$this->assertSame( 'gaffr_match_has_liveblog', $this->type( array( 'add' => array( 'home' => array( 'score' => 1 ) ) ) ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->assertSame( 'live 1-0', $this->score() );
+	}
+
+	/**
+	 * A match that a live blog has added with the wrong team does not stay in the table. One
+	 * that was there before does.
+	 */
+	public function test_wrong_team() {
+		$post_id = $this->create_post( array( 'awayTeam' => 'cedar' ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $this->get_content() ),
+			)
+		);
+		$this->assertSame( 'birch', $this->match()['away'] );
+		$this->assertSame( 'live 1-0', $this->score() );
+
+		$other = $this->add( 'cedar', 'dogwood' );
+		wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash(
+					$this->get_content(
+						array(
+							'homeTeam' => 'cedar',
+							'awayTeam' => 'dogwood',
+						)
+					)
+				),
+			)
+		);
+		$this->assertSame( $other['id'], $this->match()['id'] );
+	}
+
+	/**
+	 * Two live blogs for one match, a match that was typed the other way around, and a team
+	 * that already plays.
+	 */
+	public function test_one_match_only() {
+		$this->add( 'alder', 'birch' );
+		$first  = $this->create_post();
+		$second = $this->create_post( array( 'liveblogId' => 'dddd1111bbbb2222cccc' ) );
+		$this->publish( $first, 'goal', 'home' );
+		gaffr_save_entry(
+			$second,
+			'dddd1111bbbb2222cccc',
+			array(
+				'kind' => 'goal',
+				'team' => 'away',
+			)
+		);
+		$this->assertSame( 'live 1-0', $this->score() );
+		$link = array(
+			'competition' => $this->competition,
+			'home'        => 'alder',
+			'away'        => 'birch',
+			'kickoff'     => 0,
+		);
+		$this->assertSame( 'taken', gaffr_look_up_match( $link, $second . '/dddd1111bbbb2222cccc' )['state'] );
+		$swapped = array(
+			'home' => 'birch',
+			'away' => 'alder',
+		) + $link;
+		$this->assertSame( 'busy', gaffr_look_up_match( $swapped, $second . '/dddd1111bbbb2222cccc' )['state'] );
+		$this->assertSame( 'gaffr_team_busy', $this->add( 'cedar', 'alder', HOUR_IN_SECONDS )->get_error_code() );
+		$this->assertSame( 'gaffr_unknown_team', $this->add( 'cedar', 'elm' )->get_error_code() );
+		$this->assertSame( 'gaffr_unknown_team', $this->add( 'cedar', 'cedar' )->get_error_code() );
+	}
+
+	/**
+	 * The editor calls a match off, although its live blog goes on. A new live blog plays it
+	 * another day.
+	 */
+	public function test_match_with_live_blog_is_called_off() {
+		$this->add( 'alder', 'birch', -10 * DAY_IN_SECONDS );
+		$post_id = $this->create_post( array( 'kickoff' => time() - 10 * DAY_IN_SECONDS ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->assertSame( 'abandoned 1-0', $this->type( array( 'status' => 'abandoned' ) ) );
+		$this->publish( $post_id, 'update' );
+		$this->assertSame( 'abandoned 1-0', $this->score() );
+		$this->assertSame( 'live 1-0', $this->type( array( 'status' => '' ) ) );
+		$this->type( array( 'status' => 'postponed' ) );
+
+		$again = $this->create_post( array( 'liveblogId' => 'dddd1111bbbb2222cccc' ) );
+		gaffr_update_state( $again, 'dddd1111bbbb2222cccc', array( 'status' => 'live' ) );
+		$matchup = $this->match();
+		$this->assertSame( 'live', $matchup['status'] );
+		$this->assertSame( 4, $matchup['round'] );
+		$this->assertEqualsWithDelta( time(), $matchup['kickoff'], 5, 'It counts from the day that it is played.' );
+	}
+
+	/**
+	 * Plus is one more, and a number replaces only the one that was seen.
+	 */
+	public function test_two_editors() {
+		$this->add( 'alder', 'birch' );
+		$plus = array( 'add' => array( 'home' => array( 'score' => 1 ) ) );
+		$this->type( $plus );
+		$this->assertSame( 'live 2-0', $this->type( $plus ) );
+		$set = static fn( $score, $seen ) => array(
+			'home' => array( 'score' => $score ),
+			'seen' => array( 'home' => array( 'score' => $seen ) ),
+		);
+		$this->assertSame( 'gaffr_match_changed', $this->type( $set( 5, 1 ) ) );
+		$this->assertSame( 'live 5-0', $this->type( $set( 5, 2 ) ) );
+		$this->assertSame( 'live 5-0', $this->type( array( 'add' => array( 'away' => array( 'score' => -1 ) ) ) ) );
+		$this->assertSame(
+			'gaffr_match_changed',
+			$this->type(
+				array(
+					'status' => 'full-time',
+					'seen'   => array( 'status' => 'scheduled' ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * A score of another day is a result. One of now is live.
+	 */
+	public function test_status_follows_a_typed_score() {
+		$this->add( 'alder', 'birch', -WEEK_IN_SECONDS );
+		$this->assertSame( 'full-time 2-0', $this->type( array( 'home' => array( 'score' => 2 ) ) ) );
+		$this->assertSame( 'postponed 2-0', $this->type( array( 'status' => 'postponed' ) ) );
+		$this->assertSame( 'scheduled 2-0', $this->type( array( 'kickoff' => time() + DAY_IN_SECONDS ) ) );
+	}
+
+	/**
+	 * Who may do what.
+	 */
+	public function test_permissions() {
+		$id      = $this->add( 'alder', 'birch' )['id'];
+		$plus    = array( 'add' => array( 'home' => array( 'score' => 1 ) ) );
+		$writes  = array(
+			array( 'PUT', '/matches/' . $id, $plus ),
+			array( 'DELETE', '/matches/' . $id, array() ),
+			array( 'POST', '/matches/' . $id . '/restore', array() ),
+			array( 'POST', '/matches', array( 'home' => 'cedar', 'away' => 'dogwood', 'kickoff' => time() ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( 'PUT', '/rounds/4', array( 'name' => 'Cup' ) ),
+		);
+		$expects = array(
+			''            => array( 401, 401 ),
+			'subscriber'  => array( 403, 403 ),
+			'contributor' => array( 200, 403 ),
+			'author'      => array( 200, 403 ),
+			'editor'      => array( 200, 200 ),
+		);
+		foreach ( $expects as $role => list( $read, $write ) ) {
+			wp_set_current_user( $role ? self::factory()->user->create( array( 'role' => $role ) ) : 0 );
+			$this->assertSame( $read, $this->request( 'GET' )->get_status(), $role );
+			$this->assertSame( $read, rest_do_request( '/gaffr/v1/competitions' )->get_status(), $role );
+			foreach ( $writes as list( $method, $path, $params ) ) {
+				$status = $this->request( $method, $path, $params )->get_status();
+				$this->assertSame( $write, min( $status, 200 === $write && $status < 300 ? 200 : $status ), "$role $method $path" );
+			}
+			foreach ( array( '', '/' . $this->competition ) as $path ) {
+				$status = rest_do_request( '/wp/v2/gaffr_competition' . $path )->get_status();
+				$this->assertSame( 200 === $write ? 200 : $write, $status, $role . $path );
+			}
+		}
+	}
+
+	/**
+	 * Nobody can put strange things into a match.
+	 */
+	public function test_bad_input() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$id = $this->add( 'alder', 'birch' )['id'];
+		foreach ( array(
+			array( 'home' => array( 'score' => 1000 ) ),
+			array( 'home' => array( 'score' => 'x' ) ),
+			array( 'add' => array( 'home' => array( 'score' => 100 ) ) ),
+			array( 'add' => array( 'middle' => array( 'score' => 1 ) ) ),
+			array( 'status' => 'won' ),
+			array( 'kickoff' => -1 ),
+			array( 'note' => str_repeat( 'x', 201 ) ),
+		) as $params ) {
+			$this->assertSame( 400, $this->request( 'PUT', '/matches/' . $id, $params )->get_status(), wp_json_encode( $params ) );
+		}
+		$this->request(
+			'PUT',
+			'/matches/' . $id,
+			array(
+				'note'   => '<img src=x onerror=alert(1)>Frozen "field"',
+				'status' => 'postponed',
+				'home'   => array( 'evil' => 3 ),
+			)
+		);
+		$this->assertSame( array( 'score' => 0 ), $this->match()['numbers']['home'] );
+		$html = gaffr_get_competition_updates( $this->competition )['data']['scores'];
+		$this->assertStringContainsString( '>Frozen &quot;field&quot;<', $html );
+		$this->assertStringContainsString( 'Alder &amp; Co', $html );
+
+		$other = $this->create_competition();
+		$path  = '/gaffr/v1/competitions/' . $other . '/matches/' . $id;
+		$this->assertSame( 404, rest_do_request( new WP_REST_Request( 'PUT', $path ) )->get_status(), 'A match of another competition.' );
+	}
+
+	/**
+	 * Readers get the answer only when the competition is public.
+	 */
+	public function test_public_answer() {
+		$path = '/updates';
+		$this->assertSame( 200, $this->request( 'GET', $path )->get_status() );
+		foreach ( array( array( 'post_status' => 'draft' ), array( 'post_status' => 'private' ), array( 'post_status' => 'trash' ), array( 'post_password' => 'sesame' ) ) as $change ) {
+			$public = get_post( $this->competition, ARRAY_A );
+			wp_update_post( array( 'ID' => $this->competition ) + $change );
+			$this->assertSame( 404, $this->request( 'GET', $path )->get_status() );
+			$this->assertSame( '', trim( do_blocks( $this->get_blocks() ) ) );
+			wp_update_post( wp_slash( $public ) );
+		}
+		$this->assertSame( 200, $this->request( 'GET', $path )->get_status() );
+		$this->assertFalse( is_post_type_viewable( 'gaffr_competition' ) );
+		$this->assertFalse( is_post_type_viewable( 'gaffr_match' ) );
+		$this->assertTrue( get_post_type_object( 'gaffr_competition' )->exclude_from_search );
+		$this->assertArrayNotHasKey( 'gaffr_competition', ( new WP_Sitemaps_Posts() )->get_object_subtypes() );
+	}
+
+	/**
+	 * A goal makes the competition old, and not the live blogs of other matches. A minute
+	 * makes nothing old.
+	 */
+	public function test_what_gets_old() {
+		$post_id = $this->create_post();
+		$other   = $this->create_post(
+			array(
+				'liveblogId' => 'dddd1111bbbb2222cccc',
+				'homeTeam'   => 'cedar',
+				'awayTeam'   => 'dogwood',
+			)
+		);
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->publish( $post_id, 'kick-off' );
+		$get    = fn() => array( gaffr_get_revision( $this->competition ), gaffr_get_revision( $other ) );
+		$before = $get();
+		$this->publish( $post_id, 'update', '', array( 'minute' => '14' ) );
+		$this->assertSame( $before, $get() );
+		$this->assertSame( "14'", gaffr_prepare_match( get_post( gaffr_get_fed_matches( $post_id . '/' )[0]->ID ) )['minute'][0] );
+		$this->publish( $post_id, 'goal', 'home' );
+		list( $competition, $liveblog ) = $get();
+		$this->assertSame( $before[0] + 1, $competition );
+		$this->assertSame( $before[1], $liveblog );
+
+		$answer = rest_do_request( '/gaffr/v1/liveblogs/' . $other . '/dddd1111bbbb2222cccc/updates' );
+		$data   = $answer->get_data()['competitions'];
+		$this->assertSame( $competition, $data->{$this->competition}['revision'] );
+		$this->assertStringContainsString( 'Alder &amp; Co 1, Birch &amp; Co 0', esc_html( implode( ' ', array_column( (array) $data->{$this->competition}['games'], 'sentence' ) ) ) );
+	}
+
+	/**
+	 * Asking again reads no matches from the database.
+	 */
+	public function test_answer_is_stored() {
+		$this->add( 'alder', 'birch' );
+		$this->request( 'GET', '/updates' );
+		$queries = 0;
+		add_action(
+			'pre_get_posts',
+			static function () use ( &$queries ) {
+				++$queries;
+			}
+		);
+		wp_cache_delete( $this->competition, 'gaffr_matches' );
+		$this->request( 'GET', '/updates' );
+		$this->assertSame( 0, $queries );
+	}
+
+	/**
+	 * What a page prints.
+	 */
+	public function test_page() {
+		$this->add( 'cedar', 'dogwood' );
+		$post_id         = $this->create_post();
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->publish( $post_id, 'goal', 'away' );
+		$html = do_blocks( $GLOBALS['post']->post_content );
+
+		$this->assertStringContainsString( '<span class="gaffr-scoreboard__name">Alder &amp; Co</span>', $html );
+		$this->assertStringContainsString( 'Meridian Coast League, Matchday 4', $html );
+		$this->assertStringContainsString( 'has-room', $html );
+		$this->assertMatchesRegularExpression( '/<li class="gaffr-live-scores__game is-live is-here"/', $html );
+		$this->assertStringContainsString( '<strong>As it stands</strong>, Matchday 4', $html );
+
+		$processor = new WP_HTML_Tag_Processor( $html );
+		$rows      = array();
+		while ( $processor->next_tag( array( 'class_name' => 'gaffr-standings__row' ) ) ) {
+			$rows[] = $processor->get_attribute( 'data-gaffr-key' ) . ( $processor->has_class( 'is-highlighted' ) ? '*' : '' ) . ( $processor->has_class( 'gaffr-standings__row--zone-1' ) ? ' 1' : '' );
+		}
+		$this->assertSame( array( 'birch* 1', 'alder*', 'cedar', 'dogwood' ), $rows );
+	}
+
+	/**
+	 * Zones, notes and movement are about places and teams.
+	 */
+	public function test_table_data() {
+		$teams = gaffr_get_competition( $this->competition )['teams'];
+
+		$teams[3]['deducted'] = 2;
+		$teams[3]['note']     = 'Late <b>accounts</b>.';
+		$this->competition    = $this->create_competition( array( 'teams' => $teams ) );
+		$table                = gaffr_get_competition_updates( $this->competition )['data']['table'];
+		$this->assertSame( '', $table['stand'] );
+		$this->assertSame( array( 1, 'Champions' ), $table['rows'][0]['zone'] );
+		$this->assertNull( $table['rows'][1]['zone'] );
+		$this->assertSame( '−1', $table['rows'][3]['cells']['points'] );
+		$this->assertSame( '+4', $table['rows'][0]['cells']['difference'] );
+		$this->assertSame( '<li>Dogwood &amp; Co: 2 points taken away. Late accounts.</li>', $table['notes'] );
+	}
+
+	/**
+	 * Deleting a competition deletes its matches. The trash brings them back.
+	 */
+	public function test_delete() {
+		$id = $this->add( 'alder', 'birch' )['id'];
+		wp_trash_post( $this->competition );
+		$this->assertInstanceOf( 'WP_Post', get_post( $id ) );
+		wp_untrash_post( $this->competition );
+		gaffr_set_match_deleted( $this->competition, $id, true );
+		$this->assertNull( $this->match() );
+		gaffr_set_match_deleted( $this->competition, $id, false );
+		$this->assertSame( $id, $this->match()['id'] );
+		wp_delete_post( $this->competition, true );
+		$this->assertNull( get_post( $id ) );
+	}
+
+	/**
+	 * After an import, blocks and matches point to the new posts.
+	 */
+	public function test_import() {
+		$this->add( 'alder', 'birch' );
+		$post_id = $this->create_post();
+		$this->publish( $post_id, 'goal', 'home' );
+		$old_match = $this->match()['id'];
+		$new       = $this->create_competition();
+		$new_post  = self::factory()->post->create( array( 'post_content' => wp_slash( get_post( $post_id )->post_content ) ) );
+		$new_match = self::factory()->post->create(
+			array(
+				'post_type'   => 'gaffr_match',
+				'post_parent' => $new,
+				'meta_input'  => array_map( static fn( $value ) => maybe_unserialize( $value[0] ), get_post_meta( $old_match ) ),
+			)
+		);
+		gaffr_correct_links(
+			array(
+				$this->competition => $new,
+				$post_id           => $new_post,
+				$old_match         => $new_match,
+			)
+		);
+		preg_match_all( '/"competition":(\d+)/', get_post( $new_post )->post_content, $found );
+		$this->assertSame( array_fill( 0, 3, (string) $new ), $found[1] );
+		$this->assertSame( $new_post . '/' . self::ID, get_post_meta( $new_match, '_gaffr_match_liveblog', true ) );
+		$this->assertCount( 1, gaffr_get_matches( $new ) );
+		$this->assertSame( $post_id . '/' . self::ID, $this->match()['liveblog'] );
+	}
+
+	/**
+	 * Rounds: a new date starts one, and a name can be changed.
+	 */
+	public function test_rounds() {
+		$rounds = array();
+		foreach ( array( array( 'alder', 'birch', 0 ), array( 'cedar', 'dogwood', 1 ), array( 'birch', 'cedar', 7 ), array( 'dogwood', 'alder', 8 ), array( 'alder', 'cedar', 9 ) ) as list( $home, $away, $days ) ) {
+			$rounds[] = $this->add( $home, $away, $days * DAY_IN_SECONDS )['round'];
+		}
+		$this->assertSame( array( 4, 4, 5, 5, 6 ), $rounds );
+		gaffr_rename_round( $this->competition, 5, 'Boxing Day' );
+		$competition = gaffr_get_competition( $this->competition );
+		$this->assertSame( array( 'Matchday 4', 'Boxing Day' ), array( gaffr_get_round_name( $competition, 4 ), gaffr_get_round_name( $competition, 5 ) ) );
+	}
+
+	/**
+	 * A post without a competition asks no more of the database than before.
+	 */
+	public function test_other_posts_are_left_alone() {
+		$queries = 0;
+		add_action(
+			'pre_get_posts',
+			static function ( $query ) use ( &$queries ) {
+				$queries += 'gaffr_match' === $query->get( 'post_type' ) ? 1 : 0;
+			}
+		);
+		$post_id = self::factory()->post->create( array( 'post_content' => get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => self::ID ), '' ) ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		do_blocks( get_post( $post_id )->post_content );
+		$this->assertSame( 0, $queries );
+	}
+}

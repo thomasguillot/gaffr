@@ -46,6 +46,22 @@
 			"type": "number",
 			"enum": [ 30, 60, 120 ],
 			"default": 60
+		},
+		"competition": {
+			"type": "number",
+			"default": 0
+		},
+		"homeTeam": {
+			"type": "string",
+			"default": ""
+		},
+		"awayTeam": {
+			"type": "string",
+			"default": ""
+		},
+		"kickoff": {
+			"type": "number",
+			"default": 0
 		}
 	},
 	"usesContext": [ "postId", "postType" ],

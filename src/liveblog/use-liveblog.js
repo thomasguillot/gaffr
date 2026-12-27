@@ -2,6 +2,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 
+import { COMPETITION_EVENT } from '../shared/competitions';
 import { CHANGE_EVENT } from '../shared/follow';
 import { setServerTime } from '../shared/server-time';
 
@@ -112,6 +113,9 @@ export default function useLiveblog( postId, liveblogId ) {
 					data,
 				} );
 				window.dispatchEvent( new window.CustomEvent( CHANGE_EVENT ) );
+				window.dispatchEvent(
+					new window.CustomEvent( COMPETITION_EVENT )
+				);
 				return saved;
 			} finally {
 				changes.current++;

@@ -3,6 +3,7 @@ import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
+import { findCompetition, useCompetitions } from './competitions';
 import { getLineupSides, getPlayers, hasTypedMarks, toText } from './lineups';
 
 /**
@@ -167,7 +168,61 @@ export const useHasTimeline = ( liveblogId ) =>
 		[ liveblogId ]
 	);
 
+/**
+ * Get the teams that a live blog in the post is about, from its competition.
+ *
+ * Mirrors gaffr_get_linked_teams() in PHP.
+ *
+ * @param {Function} select     The registry's select.
+ * @param {string}   liveblogId Live blog ID.
+ * @return {?{title: string, home: Object, away: Object}} Null when it says nothing, or while
+ *         the competition is not loaded.
+ */
+export function getLinkedTeams( select, liveblogId ) {
+	const { getBlockAttributes } = select( blockEditorStore );
+	const { competition, homeTeam, awayTeam } =
+		getBlocksInPost( select, 'gaffr/liveblog' )
+			.map( ( clientId ) => getBlockAttributes( clientId ) )
+			.find( ( attributes ) => attributes?.liveblogId === liveblogId ) ??
+		{};
+	const { title, teams = [] } = findCompetition( competition ) ?? {};
+	const [ home, away ] = [ homeTeam, awayTeam ].map( ( id ) =>
+		teams.find( ( team ) => team.id === id )
+	);
+	return home && away ? { title, home, away } : null;
+}
+
+const useHasCompetition = () =>
+	useSelect(
+		( select ) =>
+			getBlocksInPost( select, 'gaffr/liveblog' ).some(
+				( clientId ) =>
+					select( blockEditorStore ).getBlockAttributes( clientId )
+						?.competition
+			),
+		[]
+	);
+
+/**
+ * Get the teams that a live blog in the post is about.
+ *
+ * @param {string} liveblogId Live blog ID.
+ * @return {?{title: string, home: Object, away: Object}} See getLinkedTeams().
+ */
+export function useLinkedTeams( liveblogId ) {
+	const competitions = useCompetitions( useHasCompetition() );
+	const teams = useSelect(
+		( select ) => JSON.stringify( getLinkedTeams( select, liveblogId ) ),
+		[ liveblogId, competitions ]
+	);
+	return useMemo( () => JSON.parse( teams ), [ teams ] );
+}
+
 function getBoardNames( select, liveblogId ) {
+	const linked = getLinkedTeams( select, liveblogId );
+	if ( linked ) {
+		return [ linked.home.name, linked.away.name ];
+	}
 	const board =
 		findFollower( select, liveblogId, 'scoreboard' ) ??
 		findFollower( select, liveblogId, 'timeline' );
@@ -216,12 +271,13 @@ function getLineups( select, liveblogId ) {
  */
 export function useLineups( liveblogId ) {
 	// As text, which stays the same between renders.
+	const competitions = useCompetitions( useHasCompetition() );
 	const lineups = useSelect(
 		( select ) =>
 			liveblogId
 				? JSON.stringify( getLineups( select, liveblogId ) )
 				: '[]',
-		[ liveblogId ]
+		[ liveblogId, competitions ]
 	);
 	return useMemo( () => JSON.parse( lineups ), [ lineups ] );
 }
@@ -235,12 +291,13 @@ export function useLineups( liveblogId ) {
  */
 export function useTeams( liveblogId ) {
 	const lineups = useLineups( liveblogId );
+	const competitions = useCompetitions( useHasCompetition() );
 	const names = useSelect(
 		( select ) =>
 			liveblogId
 				? JSON.stringify( getBoardNames( select, liveblogId ) )
 				: 'null',
-		[ liveblogId ]
+		[ liveblogId, competitions ]
 	);
 	return useMemo( () => {
 		const board = JSON.parse( names );
@@ -267,20 +324,36 @@ export function useTeams( liveblogId ) {
  * @return {{home: string, away: string}} Names, empty when not known.
  */
 export function useScoreboardNames() {
+	const competitions = useCompetitions( useHasCompetition() );
 	// As text, which stays the same between renders.
-	const names = useSelect( ( select ) => {
-		const { getBlockAttributes } = select( blockEditorStore );
-		const all = getBlocksInPost( select, 'gaffr/scoreboard' ).map(
-			( clientId ) => {
-				const { homeName, awayName } = getBlockAttributes( clientId );
-				return JSON.stringify( {
-					home: toText( homeName ),
-					away: toText( awayName ),
-				} );
-			}
-		);
-		return new Set( all ).size === 1 ? all[ 0 ] : '';
-	}, [] );
+	const names = useSelect(
+		( select ) => {
+			const { getBlockAttributes } = select( blockEditorStore );
+			const ids = getLiveblogIds( select );
+			const all = getBlocksInPost( select, 'gaffr/scoreboard' ).map(
+				( clientId ) => {
+					const attributes = getBlockAttributes( clientId );
+					const { homeName, awayName } = attributes;
+					const linked = getLinkedTeams(
+						select,
+						getFollowedId( attributes, ids )
+					);
+					if ( linked ) {
+						return JSON.stringify( {
+							home: linked.home.name,
+							away: linked.away.name,
+						} );
+					}
+					return JSON.stringify( {
+						home: toText( homeName ),
+						away: toText( awayName ),
+					} );
+				}
+			);
+			return new Set( all ).size === 1 ? all[ 0 ] : '';
+		},
+		[ competitions ]
+	);
 	return useMemo(
 		() => ( names ? JSON.parse( names ) : { home: '', away: '' } ),
 		[ names ]

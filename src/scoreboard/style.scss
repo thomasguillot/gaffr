@@ -75,6 +75,23 @@
 		text-align: start;
 	}
 
+	&.has-room .gaffr-scoreboard__name {
+		align-items: center;
+		display: flex;
+		min-block-size: var(--gaffr-font-size-score, 2.25rem);
+	}
+
+	&.has-room .gaffr-scoreboard__versus {
+		align-self: center;
+		grid-column: 3;
+		grid-row: 1 / 4;
+		margin: 0;
+	}
+
+	&.has-room-for-scorers .gaffr-scoreboard__details {
+		min-block-size: 11em;
+	}
+
 	ul.gaffr-scoreboard__scorers::before {
 		content: attr(aria-label) / "";
 		display: block;
@@ -177,6 +194,20 @@
 
 	.gaffr-scoreboard__scorers--away {
 		grid-column: 2;
+	}
+
+	&.has-room .gaffr-scoreboard__middle {
+		min-block-size: calc(var(--gaffr-font-size-score, clamp(2.25rem, 12cqi, 4rem)) + 0.25em + 1lh);
+	}
+
+	&.has-room-for-scorers .gaffr-scoreboard__details {
+		align-content: start;
+		min-block-size: 6.75em;
+
+		&[hidden][hidden] {
+			display: grid;
+			visibility: hidden;
+		}
 	}
 }
 

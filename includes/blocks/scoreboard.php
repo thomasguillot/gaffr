@@ -40,9 +40,12 @@ function gaffr_fill_team_names( $home, $away, $block ) {
 	$names = array();
 	if ( '' === $home || '' === $away ) {
 		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-		foreach ( gaffr_find_match_blocks( gaffr_get_rendered_content( $post_id ) ) as list( $name, $attributes ) ) {
+		$content = gaffr_get_rendered_content( $post_id );
+		$ids     = gaffr_get_liveblog_ids( $content );
+		foreach ( gaffr_find_match_blocks( $content ) as list( $name, $attributes ) ) {
 			if ( 'scoreboard' === $name ) {
-				$names[] = array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
+				$linked  = gaffr_get_linked_teams( $content, gaffr_get_followed_id( $attributes, $ids ) );
+				$names[] = $linked ? array( $linked['home']['name'], $linked['away']['name'] ) : array( gaffr_field( $attributes, 'homeName' ), gaffr_field( $attributes, 'awayName' ) );
 			}
 		}
 	}
@@ -113,6 +116,36 @@ function gaffr_get_scoreboard_fit( $names, $score, $text = '' ) {
 }
 
 /**
+ * Fill in a scoreboard from the competition of its live blog.
+ *
+ * The names are always those of the competition: home and away of the entries are its teams.
+ *
+ * @param array  $attributes Block attributes.
+ * @param array  $linked     See gaffr_get_linked_teams().
+ * @param string $liveblog   Post ID and live blog ID.
+ * @return array
+ */
+function gaffr_fill_scoreboard( $attributes, $linked, $liveblog ) {
+	foreach ( array( 'home', 'away' ) as $side ) {
+		$attributes[ $side . 'Name' ] = esc_html( $linked[ $side ]['name'] );
+		if ( empty( $attributes[ $side . 'Crest' ]['url'] ) && empty( $attributes[ $side . 'Crest' ]['id'] ) ) {
+			$attributes[ $side . 'Crest' ] = $linked[ $side ]['crest'];
+		}
+	}
+	if ( '' === gaffr_field( $attributes, 'competition' ) ) {
+		$line = $linked['competition']['title'];
+		foreach ( gaffr_get_matches( $linked['competition']['id'] ) as $matchup ) {
+			if ( $matchup['liveblog'] === $liveblog ) {
+				/* translators: 1: competition, 2: round, such as "Matchday 18". */
+				$line = sprintf( __( '%1$s, %2$s', 'gaffr' ), $line, gaffr_get_round_name( $linked['competition'], $matchup['round'] ) );
+			}
+		}
+		$attributes['competition'] = esc_html( $line );
+	}
+	return $attributes;
+}
+
+/**
  * Render the scoreboard block.
  *
  * One that follows a live blog prints every part, hidden when empty, so that
@@ -125,14 +158,19 @@ function gaffr_get_scoreboard_fit( $names, $score, $text = '' ) {
  * @return string
  */
 function gaffr_render_scoreboard( $attributes, $content, $block ) {
+	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$saved       = gaffr_get_rendered_content( $post_id );
+	$ids         = gaffr_get_liveblog_ids( $saved );
+	$liveblog_id = $post_id ? gaffr_get_followed_id( $attributes, $ids ) : '';
+	$linked      = gaffr_get_linked_teams( $saved, $liveblog_id );
+	if ( $linked ) {
+		$attributes = gaffr_fill_scoreboard( $attributes, $linked, $post_id . '/' . $liveblog_id );
+	}
 	$home  = gaffr_field( $attributes, 'homeName', __( 'Home', 'gaffr' ) );
 	$away  = gaffr_field( $attributes, 'awayName', __( 'Away', 'gaffr' ) );
 	$score = gaffr_prepare_score( $attributes, $attributes['state'] );
 
-	$post_id     = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-	$ids         = gaffr_get_liveblog_ids( gaffr_get_rendered_content( $post_id ) );
-	$liveblog_id = $post_id ? gaffr_get_followed_id( $attributes, $ids ) : '';
-	$is_linked   = in_array( $liveblog_id, $ids, true ) && ! is_feed();
+	$is_linked = in_array( $liveblog_id, $ids, true ) && ! is_feed();
 	if ( '' !== $liveblog_id ) {
 		if ( post_password_required( $post_id ) ) {
 			return '';
@@ -250,6 +288,9 @@ function gaffr_render_scoreboard( $attributes, $content, $block ) {
 	}
 
 	$extra = array( 'class' => 'is-' . sanitize_html_class( $score['state'] ) );
+	if ( $is_linked && 'ended' !== $score['state'] ) {
+		$extra['class'] .= $show_scorers ? ' has-room has-room-for-scorers' : ' has-room';
+	}
 	if ( $is_linked ) {
 		$extra['data-gaffr-follows']  = $post_id . '/' . $liveblog_id;
 		$extra['data-gaffr-sentence'] = $sentence;

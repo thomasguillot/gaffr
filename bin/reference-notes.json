@@ -91,7 +91,13 @@
 			"is-paused",
 			"is-ended"
 		],
-		"gaffr/scoreboard": [ "is-scheduled", "is-live", "is-ended" ],
+		"gaffr/scoreboard": [
+			"is-scheduled",
+			"is-live",
+			"is-ended",
+			"has-room",
+			"has-room-for-scorers"
+		],
 		"gaffr/live-scores": [ "has-no-postponed", "has-no-links" ],
 		"gaffr/timeline": [ "has-sides", "has-no-sides" ],
 		"gaffr/lineup": [
@@ -190,7 +196,11 @@
 			"showKeyEvents": "Whether to print the list of pinned entries. Without a value it is left out when a timeline in the post shows them.",
 			"timeFormat": "The minute of the entry, or the time of publishing. The minute is free text: a number gets its prime and sets the order in a timeline, and other text, such as Lap 34, prints as typed and keeps the order of publishing.",
 			"interval": "Seconds between checks for updates.",
-			"sport": "Slug of the sport, which decides the kinds that the editor offers."
+			"sport": "Slug of the sport, which decides the kinds that the editor offers.",
+			"competition": "ID of the competition that the match belongs to, or 0.",
+			"homeTeam": "ID of the home team in the competition.",
+			"awayTeam": "ID of the away team in the competition.",
+			"kickoff": "Kickoff as a Unix timestamp, for a match that the competition does not have yet. 0 for when the live blog starts."
 		},
 		"gaffr/live-scores": {
 			"competition": "ID of the competition to show.",

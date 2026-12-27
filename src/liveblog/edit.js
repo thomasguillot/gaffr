@@ -34,6 +34,7 @@ import DeletedEntries from './deleted-entries';
 import Entry from './entry';
 import EntryForm from './entry-form';
 import isMinuteForgotten from './forgotten-minute';
+import MatchSettings from './match-settings';
 import toBlocks from './export';
 import {
 	dropUnsent,
@@ -777,6 +778,13 @@ function LiveBlog( {
 				count={ entries.length }
 				onConvert={ convert }
 			/>
+			{ ! isInPattern && (
+				<MatchSettings
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+					postId={ postId }
+				/>
+			) }
 			<SettingsPanel
 				attributes={ attributes }
 				setAttributes={ setAttributes }

@@ -29,7 +29,11 @@ import { EMPTY } from './score';
 import { fromLines, toLines } from './scorers';
 import useLinkedScore from './use-linked-score';
 import ChoiceMenu from '../shared/choice-menu';
-import { getFollowedId, useKeepWhenRemoved } from '../shared/follow';
+import {
+	getFollowedId,
+	useKeepWhenRemoved,
+	useLinkedTeams,
+} from '../shared/follow';
 import { toImage } from '../shared/image';
 import ImageToolbar from '../shared/image-toolbar';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
@@ -185,6 +189,7 @@ export default function Edit( {
 	const ids = useLiveblogIds();
 	const followedId = postId ? getFollowedId( attributes, ids ) : '';
 	const isLinked = ids.includes( followedId );
+	const teams = useLinkedTeams( followedId );
 	const linked = useLinkedScore( postId, followedId, getScore( attributes ) );
 	// Without its live blog, a scoreboard still shows what it had.
 	const isKept = ! isLinked && !! followedId && linked.hasScore;
@@ -274,8 +279,12 @@ export default function Edit( {
 		'data-gaffr-fit':
 			getScoreboardFit(
 				[
-					toText( attributes.homeName ) || sides.home.name,
-					toText( attributes.awayName ) || sides.away.name,
+					teams?.home.name ||
+						toText( attributes.homeName ) ||
+						sides.home.name,
+					teams?.away.name ||
+						toText( attributes.awayName ) ||
+						sides.away.name,
 				],
 				toText( homeScore ) + toText( awayScore )
 			) || undefined,
@@ -357,20 +366,36 @@ export default function Edit( {
 		>
 			{ ( ! isPreview || attributes[ key + 'Crest' ]?.url ) && (
 				<Crest
-					value={ attributes[ key + 'Crest' ] }
+					value={
+						attributes[ key + 'Crest' ]?.url
+							? attributes[ key + 'Crest' ]
+							: teams?.[ key ].crest
+					}
 					onChange={ set( key + 'Crest' ) }
 					onActivate={ () => setActiveCell( key + 'Crest' ) }
 					isActive={ activeCell === key + 'Crest' }
 					labels={ sides[ key ] }
 				/>
 			) }
-			<Text
-				identifier={ key + 'Name' }
-				className="gaffr-scoreboard__name"
-				label={ sides[ key ].name }
-				value={ attributes[ key + 'Name' ] }
-				onChange={ set( key + 'Name' ) }
-			/>
+			{ teams ? (
+				<span
+					className="gaffr-scoreboard__name"
+					title={ __(
+						'From the competition of the live blog.',
+						'gaffr'
+					) }
+				>
+					{ teams[ key ].name }
+				</span>
+			) : (
+				<Text
+					identifier={ key + 'Name' }
+					className="gaffr-scoreboard__name"
+					label={ sides[ key ].name }
+					value={ attributes[ key + 'Name' ] }
+					onChange={ set( key + 'Name' ) }
+				/>
+			) }
 		</div>
 	);
 
@@ -537,6 +562,7 @@ export default function Edit( {
 					tagName="p"
 					className="gaffr-scoreboard__competition"
 					label={ __( 'Competition', 'gaffr' ) }
+					placeholder={ teams?.title }
 					value={ attributes.competition }
 					onChange={ set( 'competition' ) }
 				/>

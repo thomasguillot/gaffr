@@ -1,0 +1,253 @@
+import { InspectorControls } from '@wordpress/block-editor';
+import {
+	Button,
+	Notice,
+	PanelBody,
+	SelectControl,
+	TextControl,
+} from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
+
+import Match, { isLastOne, toTimestamp } from '../competition/match';
+import CompetitionSelect from '../shared/competition-select';
+import {
+	getRules,
+	useCompetition,
+	useCompetitions,
+} from '../shared/competitions';
+
+const NO_MATCH = { competition: 0, homeTeam: '', awayTeam: '', kickoff: 0 };
+
+function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
+	const { state, match: matchup } = found;
+	const names = __(
+		'The scoreboard in this post takes its names from here.',
+		'gaffr'
+	);
+	if ( state === 'found' ) {
+		return (
+			<p className="gaffr-hint">
+				{ sprintf(
+					/* translators: 1: round, such as "Matchday 18", 2: time. */
+					__( 'Found in %1$s, kickoff %2$s.', 'gaffr' ),
+					matchup.roundName,
+					matchup.time
+				) }{ ' ' }
+				{ names }
+			</p>
+		);
+	}
+	if ( state === 'add' ) {
+		return (
+			<>
+				<TextControl
+					__next40pxDefaultSize
+					type="datetime-local"
+					label={ __( 'Kickoff', 'gaffr' ) }
+					value={ found.local }
+					onChange={ ( local ) =>
+						local && onKickoff( toTimestamp( local ) )
+					}
+				/>
+				<p className="gaffr-hint">
+					{ isPublic
+						? sprintf(
+								/* translators: %s: round, such as "Matchday 18". */
+								__(
+									'This match is new. It is added to %s when you save the post.',
+									'gaffr'
+								),
+								found.round
+							)
+						: sprintf(
+								/* translators: %s: round, such as "Matchday 18". */
+								__(
+									'This match is new. It is added to %s when you publish the post.',
+									'gaffr'
+								),
+								found.round
+							) }{ ' ' }
+					{ names }
+				</p>
+			</>
+		);
+	}
+	if ( state === 'unknown' ) {
+		return null;
+	}
+	const isSwapped =
+		matchup.home === teams.away && matchup.away === teams.home;
+	return (
+		<Notice
+			status="warning"
+			isDismissible={ false }
+			actions={
+				isSwapped
+					? [
+							{
+								label: __( 'Swap Teams', 'gaffr' ),
+								onClick: onSwap,
+							},
+						]
+					: []
+			}
+		>
+			{ state === 'taken'
+				? __(
+						'Another live blog has this match. This one does not change the score or the table.',
+						'gaffr'
+					)
+				: sprintf(
+						/* translators: %s: match, such as "Lakemont Athletic v Port Ellery". */
+						__(
+							'There is a match with one of these teams at that time: %s. This live blog does not change the table.',
+							'gaffr'
+						),
+						matchup.title
+					) }
+			{ kickoff > 0 && state === 'busy' && (
+				<Button variant="link" onClick={ () => onKickoff( 0 ) }>
+					{ __( 'Reset kickoff', 'gaffr' ) }
+				</Button>
+			) }
+		</Notice>
+	);
+}
+
+/**
+ * The match that a live blog is about, and the others of its round.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Changes them.
+ * @param {number}   props.postId        Post that contains the block.
+ */
+export default function MatchSettings( { attributes, setAttributes, postId } ) {
+	const { sport, liveblogId, competition, homeTeam, awayTeam, kickoff } =
+		attributes;
+	const hasTable = !! getRules( sport );
+	const competitions = useCompetitions( hasTable )?.filter(
+		( item ) => item.sport === sport
+	);
+	const isPublic = useSelect(
+		( select ) =>
+			select( 'core/editor' )?.isCurrentPostPublished?.() ?? false,
+		[]
+	);
+	const hasTeams = homeTeam !== '' && awayTeam !== '';
+	const round = useCompetition( hasTable ? competition : 0, {
+		...( hasTeams && {
+			home: homeTeam,
+			away: awayTeam,
+			kickoff,
+			liveblog: postId + '/' + liveblogId,
+		} ),
+	} );
+	const { data } = round;
+	if ( ! hasTable ) {
+		return null;
+	}
+	const own = data?.found?.state === 'found' ? data.found.match.id : 0;
+	const others = ( data?.matches ?? [] ).filter(
+		( { id, status } ) => id !== own && status !== 'postponed'
+	);
+	const teams = data?.teams ?? [];
+	const setTeam = ( key, other ) => ( id ) =>
+		setAttributes( {
+			[ key ]: id,
+			...( id &&
+				id === attributes[ other ] && {
+					[ other ]: attributes[ key ],
+				} ),
+		} );
+	const getTeamProps = ( key, other ) => ( {
+		__next40pxDefaultSize: true,
+		value: attributes[ key ],
+		options: [
+			{ value: '', label: __( 'Choose a team', 'gaffr' ) },
+			...teams.map( ( { id, name } ) => ( { value: id, label: name } ) ),
+		],
+		onChange: setTeam( key, other ),
+	} );
+	return (
+		<InspectorControls>
+			<PanelBody
+				title={ __( 'Competition', 'gaffr' ) }
+				initialOpen={ competition > 0 || competitions?.length > 0 }
+			>
+				<CompetitionSelect
+					value={ competition }
+					competitions={ competitions }
+					none={ __( 'None', 'gaffr' ) }
+					help={
+						competition
+							? undefined
+							: __(
+									'With a competition, goals in this live blog change its table and the live scores.',
+									'gaffr'
+								)
+					}
+					onChange={ ( id ) =>
+						setAttributes( { ...NO_MATCH, competition: id } )
+					}
+				/>
+				{ competition > 0 && data && (
+					<>
+						<SelectControl
+							label={ __( 'Home team', 'gaffr' ) }
+							{ ...getTeamProps( 'homeTeam', 'awayTeam' ) }
+						/>
+						<SelectControl
+							label={ __( 'Away team', 'gaffr' ) }
+							{ ...getTeamProps( 'awayTeam', 'homeTeam' ) }
+						/>
+						{ hasTeams && data.found && (
+							<Found
+								found={ data.found }
+								isPublic={ isPublic }
+								kickoff={ kickoff }
+								teams={ { home: homeTeam, away: awayTeam } }
+								onKickoff={ ( time ) =>
+									setAttributes( { kickoff: time } )
+								}
+								onSwap={ () =>
+									setAttributes( {
+										homeTeam: awayTeam,
+										awayTeam: homeTeam,
+									} )
+								}
+							/>
+						) }
+					</>
+				) }
+			</PanelBody>
+			{ others.length > 0 && (
+				<PanelBody title={ __( 'Other Matches', 'gaffr' ) }>
+					<p className="gaffr-hint">
+						{ data.canEdit
+							? __(
+									'Published at once, without saving the post.',
+									'gaffr'
+								)
+							: __(
+									'Only people who can edit the posts of others can change these.',
+									'gaffr'
+								) }
+					</p>
+					<ul className="gaffr-matches is-compact">
+						{ others.map( ( matchup ) => (
+							<Match
+								key={ matchup.id }
+								matchup={ matchup }
+								competition={ round }
+								isCompact
+								isLast={ isLastOne( matchup, data.matches ) }
+							/>
+						) ) }
+					</ul>
+				</PanelBody>
+			) }
+		</InspectorControls>
+	);
+}
