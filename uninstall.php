@@ -2,7 +2,7 @@
 /**
  * Runs when the plugin is deleted.
  *
- * Live blog entries are published content, so they are kept unless
+ * Live blog entries and competitions are published content, so they are kept unless
  * GAFFR_REMOVE_DATA is set to true in wp-config.php.
  *
  * @package gaffr
@@ -30,9 +30,9 @@ foreach ( $gaffr_sites as $gaffr_site ) {
 		switch_to_blog( $gaffr_site );
 	}
 
-	// The post type is not registered here, so WP_Query cannot find its posts.
+	// The post types are not registered here, so WP_Query cannot find its posts.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$gaffr_entries = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'gaffr_entry'" );
+	$gaffr_entries = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'gaffr_entry', 'gaffr_match', 'gaffr_competition' )" );
 	foreach ( $gaffr_entries as $gaffr_entry ) {
 		wp_delete_post( (int) $gaffr_entry, true );
 	}

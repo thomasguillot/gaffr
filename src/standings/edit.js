@@ -33,6 +33,7 @@ import {
 	readForm,
 	toLetters,
 } from './form';
+import FollowingTable, { SourceSettings } from './follow';
 import Settings from './settings';
 import { TableMenu, ZoneMenu } from './toolbar';
 import changeRows from './updated';
@@ -363,7 +364,15 @@ function TeamRow( {
 	);
 }
 
-export default function Edit( { attributes, setAttributes, isSelected } ) {
+export default function Edit( props ) {
+	return props.attributes.source === 'competition' ? (
+		<FollowingTable { ...props } />
+	) : (
+		<TypedTable { ...props } />
+	);
+}
+
+function TypedTable( { attributes, setAttributes, isSelected } ) {
 	const {
 		sport,
 		caption,
@@ -595,6 +604,9 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 	if ( ! rows.length ) {
 		return (
 			<div { ...blockProps }>
+				{ ! isPreview && (
+					<SourceSettings { ...{ attributes, setAttributes } } />
+				) }
 				<NewTable
 					onCreate={ ( count ) => {
 						setAttributes( {
@@ -641,6 +653,9 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 					onChange={ ( crest ) => updateRow( activeCell, { crest } ) }
 					addLabel={ __( 'Add crest', 'gaffr' ) }
 				/>
+			) }
+			{ ! isPreview && (
+				<SourceSettings { ...{ attributes, setAttributes } } />
 			) }
 			<Settings
 				attributes={ attributes }

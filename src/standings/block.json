@@ -9,6 +9,19 @@
 	"keywords": [ "league", "table", "ranking", "football", "soccer" ],
 	"textdomain": "gaffr",
 	"attributes": {
+		"source": {
+			"type": "string",
+			"enum": [ "", "competition" ],
+			"default": ""
+		},
+		"competition": {
+			"type": "number",
+			"default": 0
+		},
+		"showPlaying": {
+			"type": "boolean",
+			"default": true
+		},
 		"sport": {
 			"type": "string",
 			"default": "soccer"

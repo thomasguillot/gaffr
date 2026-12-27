@@ -157,7 +157,8 @@ function gaffr_order_by_play( $entries ) {
  * @param string[] $labels  Replacement kind labels.
  * @return array The fields of gaffr_get_score(), a "state" for the scoreboard, and
  *               "since": when the entry with the minute was published, or 0 when the
- *               status is true for longer. The scores are empty until the match has
+ *               status is true for longer, and "period": "start" or "end" when the entry
+ *               with the minute starts or ends one. The scores are empty until the match has
  *               started.
  */
 function gaffr_count_match( $entries, $status, $labels = array() ) {
@@ -165,6 +166,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 	$clock   = '';
 	$since   = 0;
 	$is_over = false;
+	$phase   = '';
 	$score   = array(
 		'home' => 0,
 		'away' => 0,
@@ -184,6 +186,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		}
 		if ( '' !== $label ) {
 			$clock   = $label;
+			$phase   = $period;
 			$since   = 'end' === $period ? 0 : $entry['date'];
 			$is_over = isset( $kinds[ $entry['kind'] ] ) && $kinds[ $entry['kind'] ]['ends_match'];
 		}
@@ -208,6 +211,7 @@ function gaffr_count_match( $entries, $status, $labels = array() ) {
 		'awayScorers' => gaffr_join_scorers( $goals['away'] ),
 		'state'       => $state,
 		'since'       => 'live' === $state ? $since : 0,
+		'period'      => $phase,
 	);
 }
 
@@ -379,7 +383,7 @@ function gaffr_find_match_blocks( $content, &$seen = array() ) {
 	$blocks = array();
 	$others = implode( '|', array_map( 'preg_quote', array_keys( gaffr_get_followers() ) ) );
 	$others = '' === $others ? '(?!)' : $others;
-	preg_match_all( '~<!--\s+wp:(?:gaffr/(liveblog|scoreboard|timeline|lineup)|(' . $others . ')|(?:core/)?block)(?:\s+(\{.*?\}))?\s+(/?)-->~s', $content, $matches, PREG_SET_ORDER );
+	preg_match_all( '~<!--\s+wp:(?:gaffr/(liveblog|scoreboard|timeline|lineup|standings|live-scores)|(' . $others . ')|(?:core/)?block)(?:\s+(\{.*?\}))?\s+(/?)-->~s', $content, $matches, PREG_SET_ORDER );
 	foreach ( $matches as list( , $name, $other, $json, $slash ) ) {
 		$attributes = (array) json_decode( $json, true );
 		$name       = '' === $name ? $other : $name;
@@ -515,14 +519,18 @@ function gaffr_find_follower( $content, $liveblog_id, $block ) {
 }
 
 /**
- * Get the team names of the first scoreboard that follows a live blog, or else of
- * the first timeline.
+ * Get the team names of the competition that a live blog is about, or else of the first
+ * scoreboard that follows it, or else of the first timeline.
  *
  * @param string $content     Content of the post.
  * @param string $liveblog_id Live blog ID.
  * @return string[] Unescaped names for home and away, empty when not set.
  */
 function gaffr_get_board_names( $content, $liveblog_id ) {
+	$linked = gaffr_get_linked_teams( $content, $liveblog_id );
+	if ( $linked ) {
+		return array( $linked['home']['name'], $linked['away']['name'] );
+	}
 	$board = gaffr_find_follower( $content, $liveblog_id, 'scoreboard' ) ?? gaffr_find_follower( $content, $liveblog_id, 'timeline' );
 	return array( gaffr_field( $board, 'homeName' ), gaffr_field( $board, 'awayName' ) );
 }

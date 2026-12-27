@@ -37,6 +37,17 @@ export const playerIcon = icon(
 	'M5.75 20v-2.5a3.25 3.25 0 0 1 3.25-3.25h6a3.25 3.25 0 0 1 3.25 3.25V20',
 	<Circle cx="12" cy="8" r="3.25" />
 );
+export const competitionIcon = icon(
+	'M8 4.75h8v5a4 4 0 0 1-8 0zM8 6.5H4.75c0 2.5 1 4 3.5 4M16 6.5h3.25c0 2.5-1 4-3.5 4M12 13.75v5M8.5 19.25h7'
+);
+export const liveScoresIcon = icon(
+	'M8 7h7M8 12h7M8 17h7M19 7h1M19 12h1M19 17h1',
+	[
+		<Circle key="first" cx="4.75" cy="7" r="1" fill="currentColor" />,
+		<Circle key="second" cx="4.75" cy="12" r="1" fill="currentColor" />,
+		<Circle key="third" cx="4.75" cy="17" r="1" />,
+	]
+);
 export const standingsIcon = icon(
 	'M4 7h1.5M8 7h8M18.5 7H20M4 12h1.5M8 12h8M18.5 12H20M4 17h1.5M8 17h8M18.5 17H20'
 );

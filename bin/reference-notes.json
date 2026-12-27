@@ -92,6 +92,7 @@
 			"is-ended"
 		],
 		"gaffr/scoreboard": [ "is-scheduled", "is-live", "is-ended" ],
+		"gaffr/live-scores": [ "has-no-postponed", "has-no-links" ],
 		"gaffr/timeline": [ "has-sides", "has-no-sides" ],
 		"gaffr/lineup": [
 			"has-pitch-soccer",
@@ -102,7 +103,16 @@
 	},
 	"parts": {
 		"gaffr-liveblog__entry": [ "is-pinned", "is-new", "is-beyond" ],
-		"gaffr-standings__row": [ "is-highlighted" ]
+		"gaffr-standings__row": [ "is-highlighted", "is-rising" ],
+		"gaffr-live-scores__game": [
+			"is-scheduled",
+			"is-live",
+			"is-half-time",
+			"is-ended",
+			"is-postponed",
+			"is-abandoned",
+			"is-here"
+		]
 	},
 	"private": [
 		"gaffr-standings__room--",
@@ -130,6 +140,8 @@
 		"gaffr-standings__movement--": [ "up", "down", "same" ],
 		"gaffr-standings__column--": [ "<column>" ],
 		"gaffr-timeline__event--": [ "home", "away", "none" ],
+		"gaffr-live-scores__name--": [ "home", "away" ],
+		"gaffr-live-scores__digits--": [ "home", "away" ],
 		"gaffr-standings__": [
 			"played",
 			"won",
@@ -180,6 +192,11 @@
 			"interval": "Seconds between checks for updates.",
 			"sport": "Slug of the sport, which decides the kinds that the editor offers."
 		},
+		"gaffr/live-scores": {
+			"competition": "ID of the competition to show.",
+			"showPostponed": "Whether to show postponed matches.",
+			"showLinks": "Whether to link to the live blogs of other matches."
+		},
 		"gaffr/match-stats": {
 			"homeName": "Home team. Empty for that of the scoreboard in the post.",
 			"awayName": "Away team. The same."
@@ -221,7 +238,10 @@
 			"showVenue": "Whether to print the venue."
 		},
 		"gaffr/standings": {
-			"caption": "Title of the table.",
+			"source": "Set to competition to follow one. Empty for the rows that are typed in the block.",
+			"competition": "ID of the competition to follow. It has the teams, the numbers and the zones.",
+			"showPlaying": "Whether to mark the teams that play now. Only in a table that follows a competition.",
+			"caption": "Title of the table. Empty for the name of the competition, in a table that follows one.",
 			"sport": "Slug of the sport. Any other than soccer comes from the gaffr_sports filter, with its own columns.",
 			"rows": "Teams: team, crest, played, won, drawn, lost, for, against, difference (only one that was typed), points and other columns of the sport, zone (a slug) and highlight.",
 			"labels": "Headings, when they are renamed, keyed by column.",

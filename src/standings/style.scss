@@ -238,6 +238,56 @@
 		}
 	}
 
+	.gaffr-standings__caption:has(.gaffr-standings__title) {
+		font-family: inherit;
+		font-size: inherit;
+		font-weight: inherit;
+		line-height: inherit;
+	}
+
+	.gaffr-standings__title {
+		@include title;
+		display: block;
+	}
+
+	.gaffr-standings__stand {
+		@include subtitle;
+		min-block-size: 1.5em;
+
+		strong {
+			font-weight: 700;
+		}
+	}
+
+	.gaffr-standings__dot {
+		@include plain-dot;
+	}
+
+	.gaffr-standings__playing {
+		margin-inline-start: 0.5em;
+		white-space: nowrap;
+	}
+
+	[data-off] {
+		visibility: hidden;
+	}
+
+	.gaffr-standings__legend-playing::before {
+		content: none;
+	}
+
+	.gaffr-standings__notes {
+		color: var(--_muted);
+		font-size: var(--_small);
+		margin-block-start: 0.75em;
+	}
+
+	.is-rising {
+		background-color: var(--_behind);
+		position: relative;
+		z-index: 1;
+	}
+
 	.gaffr-standings__row--zone-1,
 	.gaffr-standings__zone--1 {
 		--_marker: linear-gradient(var(--_zone-1) 0 0);

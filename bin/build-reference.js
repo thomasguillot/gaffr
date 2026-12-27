@@ -285,6 +285,8 @@ function build() {
 		.readdirSync( path.join( root, 'src' ), { recursive: true } )
 		.map( String )
 		.filter( ( file ) => path.basename( file ) === 'block.json' )
+		// Only in the editor of a competition, which has no page.
+		.filter( ( file ) => path.dirname( file ) !== 'competition' )
 		.map( ( file ) => path.dirname( file ).split( path.sep ).join( '/' ) )
 		.sort();
 	const blocks = folders.map( ( folder ) => ( {

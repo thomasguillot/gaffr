@@ -405,6 +405,14 @@ function setUp( root ) {
 				messages.push( newUpdatesLabel( added ) );
 			}
 		}
+		if ( data.competitions ) {
+			// Scores of the round and the table came along. See live-scores/view.js.
+			document.dispatchEvent(
+				new window.CustomEvent( 'gaffr-competitions', {
+					detail: { competitions: data.competitions, isFirst },
+				} )
+			);
+		}
 		updateVisibility();
 		updateNewButton();
 		announce( messages );

@@ -336,7 +336,7 @@ function gaffr_rest_can_read( $request ) {
 function gaffr_rest_can_edit( $request ) {
 	$post = get_post( (int) $request['post'] );
 	// Routes match without regard to case, and an ID in capitals is not a live blog's.
-	if ( $post && gaffr_is_liveblog_id( $request['liveblog'] ) && ! in_array( $post->post_type, array( 'gaffr_entry', 'revision', 'attachment' ), true ) && current_user_can( 'edit_post', $post->ID ) ) {
+	if ( $post && gaffr_is_liveblog_id( $request['liveblog'] ) && ! in_array( $post->post_type, array( 'gaffr_entry', 'gaffr_match', 'gaffr_competition', 'revision', 'attachment' ), true ) && current_user_can( 'edit_post', $post->ID ) ) {
 		return true;
 	}
 	return new WP_Error( 'gaffr_forbidden', __( 'You are not allowed to edit this live blog.', 'gaffr' ), array( 'status' => rest_authorization_required_code() ) );
@@ -363,6 +363,17 @@ function gaffr_rest_get_updates( $request ) {
 		$since
 	);
 
+	return gaffr_rest_answer_reader( gaffr_add_competitions( $answer, (string) get_post_field( 'post_content', (int) $request['post'] ) ), $request );
+}
+
+/**
+ * Send an answer to a reader's page, or say that it already has it.
+ *
+ * @param array           $answer  See gaffr_get_updates().
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function gaffr_rest_answer_reader( $answer, $request ) {
 	// Servers that compress add a suffix or a prefix to the tag.
 	$is_known = false !== strpos( (string) $request->get_header( 'if_none_match' ), $answer['etag'] );
 	$response = new WP_REST_Response( $is_known ? null : $answer['data'], $is_known ? 304 : 200 );

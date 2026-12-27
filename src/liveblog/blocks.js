@@ -40,7 +40,7 @@ const read = ( node ) =>
 			)
 		: node.nodeValue;
 
-function remember( node ) {
+export function remember( node ) {
 	served.set( node, read( node ) );
 	node.childNodes.forEach( remember );
 }
@@ -140,7 +140,7 @@ function move( parent, node, before ) {
  * @param {Element} element What is on the page.
  * @param {Element} next    What it should be like.
  */
-function syncChildren( element, next ) {
+export function syncChildren( element, next ) {
 	const keyed = new Map();
 	for ( const child of element.children ) {
 		const key = getKey( child );
@@ -180,10 +180,17 @@ function syncChildren( element, next ) {
 /**
  * Let the parts that change places slide there.
  *
- * @param {Element}  root   Block.
- * @param {Function} change Makes the change.
+ * @param {Element}  root     Block.
+ * @param {Function} change   Makes the change.
+ * @param {Object}   timing   Options of the animation.
+ * @param {Function} onRising Gets the parts that go up, and the animation of each. Optional.
  */
-function slide( root, change ) {
+export function slide(
+	root,
+	change,
+	timing = { duration: DURATION, easing: 'ease-in-out' },
+	onRising
+) {
 	const getTops = () =>
 		new Map(
 			Array.from( root.querySelectorAll( '[' + KEY + ']' ), ( part ) => [
@@ -202,13 +209,16 @@ function slide( root, change ) {
 		const around = part.parentElement.closest( '[' + KEY + ']' );
 		const distance = total - ( distances.get( around ) ?? 0 );
 		if ( distance ) {
-			part.animate?.(
+			const animation = part.animate?.(
 				[
 					{ transform: 'translateY(' + distance + 'px)' },
 					{ transform: 'none' },
 				],
-				{ duration: DURATION, easing: 'ease-in-out' }
+				timing
 			);
+			if ( animation && distance > 0 ) {
+				onRising?.( part, animation );
+			}
 		}
 	}
 }

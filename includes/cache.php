@@ -90,11 +90,24 @@ function gaffr_raise_revision( $post_id ) {
 }
 
 /**
- * Tell hosts that what a cache has for a post's live blogs is out of date.
+ * Tell hosts that what a cache has for a post's live blogs, or for a competition, is out of
+ * date.
  *
- * @param int $post_id ID of the post that contains the block.
+ * @param int         $post_id   ID of the post that contains the block, or of the competition.
+ * @param string|null $post_type Its type, for one that is deleted already.
  */
-function gaffr_announce_updates( $post_id ) {
+function gaffr_announce_updates( $post_id, $post_type = null ) {
+	if ( 'gaffr_competition' === ( $post_type ?? get_post_type( $post_id ) ) ) {
+		/**
+		 * Fires when the scores or the table of a competition have changed. For hosts that
+		 * purge a CDN, or the pages that show them.
+		 *
+		 * @param int    $competition_id ID of the competition.
+		 * @param string $url            Address that the updates URL of it starts with.
+		 */
+		do_action( 'gaffr_competition_changed', $post_id, rest_url( 'gaffr/v1/competitions/' . $post_id . '/' ) );
+		return;
+	}
 	/**
 	 * Fires when the answers of the updates route have changed, and when a post
 	 * with a live blog was unpublished, given a password, edited or deleted. For
@@ -147,6 +160,10 @@ add_action( 'updated_post_meta', 'gaffr_raise_revision_for_meta', 10, 3 );
  * @param WP_Post $before  Post before the change.
  */
 function gaffr_raise_revision_for_visibility( $post_id, $after, $before ) {
+	if ( 'gaffr_competition' === $after->post_type ) {
+		// See gaffr_refresh_competition().
+		return;
+	}
 	$fields = array( 'post_status', 'post_password', 'post_content' );
 	foreach ( $fields as $field ) {
 		if ( $after->$field !== $before->$field && metadata_exists( 'post', $post_id, GAFFR_REVISION_KEY ) ) {
@@ -168,10 +185,11 @@ function gaffr_announce_deletion( $post_id ) {
 	if ( ! metadata_exists( 'post', $post_id, GAFFR_REVISION_KEY ) ) {
 		return;
 	}
-	$announce = static function ( $deleted_id ) use ( &$announce, $post_id ) {
+	$post_type = (string) get_post_type( $post_id );
+	$announce  = static function ( $deleted_id ) use ( &$announce, $post_id, $post_type ) {
 		if ( (int) $deleted_id === (int) $post_id ) {
 			remove_action( 'after_delete_post', $announce );
-			gaffr_announce_updates( (int) $post_id );
+			gaffr_announce_updates( (int) $post_id, $post_type );
 		}
 	};
 	add_action( 'after_delete_post', $announce );
@@ -191,12 +209,13 @@ add_action( 'before_delete_post', 'gaffr_announce_deletion' );
  */
 function gaffr_read_past_cache( $post_id, $callback, $args ) {
 	$skip_cache = static function ( $query ) {
-		if ( 'gaffr_entry' === $query->get( 'post_type' ) ) {
+		if ( in_array( $query->get( 'post_type' ), array( 'gaffr_entry', 'gaffr_match' ), true ) ) {
 			$query->set( 'cache_results', false );
 		}
 	};
 	wp_cache_delete( $post_id, 'post_meta' );
 	wp_cache_delete( $post_id, 'gaffr_entries' );
+	wp_cache_delete( $post_id, 'gaffr_matches' );
 	add_action( 'pre_get_posts', $skip_cache );
 	$result = call_user_func_array( $callback, $args );
 	remove_action( 'pre_get_posts', $skip_cache );
@@ -236,9 +255,26 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 	// Before the entries are read. The other way around, a change in between
 	// would be missing from an answer that is stored as up to date.
 	$revision = gaffr_get_revision( $post_id );
-	$context  = array( $post_id, $liveblog_id, $options, $since, get_current_user_id(), get_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string(), gaffr_get_kinds(), array_keys( gaffr_get_followers() ) );
-	$key      = 'gaffr_updates_' . md5( wp_json_encode( $context ) );
-	$is_main  = null === $since;
+	return gaffr_get_answer(
+		$revision,
+		array( $post_id, $liveblog_id, $options, $since, gaffr_get_kinds(), array_keys( gaffr_get_followers() ) ),
+		static fn() => gaffr_read_past_cache( $post_id, 'gaffr_build_updates', array( $post_id, $liveblog_id, $revision, $options, $since ) ),
+		null === $since
+	);
+}
+
+/**
+ * Get a stored answer, or make a new one.
+ *
+ * @param int      $revision Revision that it has to be made from.
+ * @param array    $context  What it depends on, besides the settings of the site.
+ * @param callable $make     Makes the data.
+ * @param bool     $is_main  Whether everyone asks for this one.
+ * @return array See gaffr_get_updates().
+ */
+function gaffr_get_answer( $revision, $context, $make, $is_main = true ) {
+	$context = array_merge( $context, array( get_current_user_id(), get_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string() ) );
+	$key     = 'gaffr_updates_' . md5( wp_json_encode( $context ) );
 
 	// Only the answer that everyone asks for is worth a place in the database
 	// when there is no object cache.
@@ -252,7 +288,7 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 		return $stored + array( 'is_stale' => true );
 	}
 
-	$data   = gaffr_read_past_cache( $post_id, 'gaffr_build_updates', array( $post_id, $liveblog_id, $revision, $options, $since ) );
+	$data   = $make();
 	$answer = array(
 		'revision' => $revision,
 		'due'      => time() + GAFFR_UPDATES_LIFETIME,

@@ -26,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
  *                               are x and y of each player, or none.
  *     @type array   $field      Array with a label and shapes.
+ *     @type ?array  $table      How a competition counts, or null for a sport without them.
+ *                               See gaffr_clean_table_rules().
  * }
  */
 function gaffr_get_sports() {
@@ -69,6 +71,26 @@ function gaffr_get_sports() {
 	 *                        that is typed alone. Optional are a "help" that says what else
 	 *                        can be typed, and "lasts": the seconds that a number is true
 	 *                        for. Without it, that is until there is another one.
+	 *                        "table" says how a league counts. Without it, the sport has no
+	 *                        competitions. "win", "draw" and "loss" are the points, which an
+	 *                        editor can change. "numbers" are what is counted besides the
+	 *                        score, such as tries: arrays keyed by slug, each with a "label"
+	 *                        and "kinds", the slugs of the entries that add one for their
+	 *                        team. In a match without a live blog they are typed. A column
+	 *                        with the same slug adds them up. "bonus" is a function that
+	 *                        returns more points for a team. It gets the numbers of the team,
+	 *                        with the "score", those of the other team, and an array with
+	 *                        the "side", the "status" and the "options" that are on.
+	 *                        "bonus_column" is the column that adds these points up.
+	 *                        "options" are rules that an editor can turn off: labels keyed
+	 *                        by slug. "order" lists the columns that decide the order, the
+	 *                        first one first: "points", "difference" and "for" by default.
+	 *                        "words" are the "name" of the sport, the "score", such as
+	 *                        "Points", the "order" after the points, such as "Points
+	 *                        difference, then points scored", and the "round" with "%s", such
+	 *                        as "Round %s". "lasts" are the seconds
+	 *                        after which a match that nobody has closed is taken for over.
+	 *                        Without it, that is three hours.
 	 *                        Other keys are ignored.
 	 */
 	$sports = (array) apply_filters( 'gaffr_sports', array() );
@@ -90,6 +112,7 @@ function gaffr_get_sports() {
 				'label'  => $text( $sport['field'], 'label' ),
 				'shapes' => gaffr_clean_shapes( $text( $sport['field'], 'shapes' ) ),
 			),
+			'table'      => gaffr_clean_table_rules( $sport['table'] ?? null ),
 		);
 		foreach ( (array) $sport['units'] as $key => $unit ) {
 			$key   = sanitize_key( $key );

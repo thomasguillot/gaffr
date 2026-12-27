@@ -1,0 +1,176 @@
+@use "../shared/tokens" as *;
+@include padded-background("live-scores");
+
+.wp-block-gaffr-live-scores {
+	@include tokens;
+
+	.gaffr-live-scores__caption {
+		padding-block-end: 0.75em;
+	}
+
+	.gaffr-live-scores__title {
+		@include title;
+		display: block;
+	}
+
+	.gaffr-live-scores__round {
+		@include subtitle;
+		min-block-size: 1.5em;
+	}
+
+	.gaffr-live-scores__games {
+		border-block-start: 1px solid var(--_line);
+	}
+
+	.gaffr-live-scores__game {
+		border-block-end: 1px solid var(--_line);
+		column-gap: 0.75em;
+		display: grid;
+		grid-template-columns: 5.5em minmax(0, 1fr);
+		line-height: 1.5;
+		margin: 0;
+		padding-block: 0.625em;
+		position: relative;
+	}
+
+	.is-here {
+		background-image: linear-gradient(var(--_surface) 0 0);
+	}
+
+	.gaffr-live-scores__status {
+		align-items: center;
+		align-self: start;
+		display: flex;
+		font-size: var(--_small);
+		font-weight: 600;
+		gap: 0.375em;
+		min-block-size: 1.7em;
+		overflow-wrap: normal;
+		padding-inline-start: 0.5rem;
+	}
+
+	.gaffr-live-scores__dot {
+		@include plain-dot;
+	}
+
+	.gaffr-live-scores__teams {
+		align-items: baseline;
+		column-gap: 0.75em;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(2.25ch, max-content);
+	}
+
+	.gaffr-live-scores__name {
+		font-weight: 600;
+	}
+
+	.gaffr-live-scores__digits {
+		@include numeric(800);
+		border-radius: 2px;
+		font-size: 1.125em;
+		line-height: 1.333;
+		padding-inline: 0.25em 0.5rem;
+		text-align: end;
+
+		&::before {
+			content: "\200b";
+		}
+	}
+
+	.gaffr-live-scores__between {
+		display: none;
+	}
+
+	.gaffr-live-scores__more {
+		color: var(--_muted);
+		font-size: var(--_small);
+		grid-column: 2;
+	}
+
+	.gaffr-live-scores__link {
+		font-weight: 600;
+		text-underline-offset: 0.2em;
+
+		&::after {
+			content: "";
+			inset: 0;
+			position: absolute;
+		}
+	}
+
+	.gaffr-live-scores__game:not(.is-here) .gaffr-live-scores__here,
+	.is-here .gaffr-live-scores__blog,
+	&.has-no-links .gaffr-live-scores__blog,
+	&.has-no-postponed .is-postponed {
+		display: none;
+	}
+
+	.gaffr-live-scores__games:has(.gaffr-live-scores__game) + .gaffr-live-scores__empty {
+		display: none;
+	}
+
+	&.has-no-postponed .gaffr-live-scores__games:not(:has(.gaffr-live-scores__game:not(.is-postponed))) + .gaffr-live-scores__empty {
+		display: block;
+	}
+
+	.gaffr-live-scores__empty {
+		padding-block: 0.625em;
+	}
+}
+
+@container (width >= 40em) {
+
+	.wp-block-gaffr-live-scores {
+
+		.gaffr-live-scores__game {
+			align-items: baseline;
+			grid-template-columns: 5.5em minmax(0, 1fr) 11em;
+		}
+
+		.gaffr-live-scores__status {
+			grid-column: 1;
+			grid-row: 1;
+		}
+
+		.gaffr-live-scores__teams {
+			column-gap: 0;
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			grid-template-areas: "home first between second away";
+			grid-template-columns: minmax(0, 1fr) 2.75ch 1.25ch 2.75ch minmax(0, 1fr);
+		}
+
+		.gaffr-live-scores__name--home {
+			grid-area: home;
+			padding-inline-end: 0.75em;
+			text-align: end;
+		}
+
+		.gaffr-live-scores__name--away {
+			grid-area: away;
+			padding-inline-start: 0.75em;
+		}
+
+		.gaffr-live-scores__digits {
+			grid-area: first;
+			padding: 0;
+		}
+
+		.gaffr-live-scores__digits--away {
+			grid-area: second;
+			text-align: start;
+		}
+
+		.gaffr-live-scores__between {
+			display: block;
+			grid-area: between;
+			text-align: center;
+		}
+
+		.gaffr-live-scores__more {
+			grid-column: 3;
+			padding-inline-end: 0.5rem;
+			text-align: end;
+		}
+	}
+}

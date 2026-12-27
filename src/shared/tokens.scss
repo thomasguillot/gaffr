@@ -159,6 +159,25 @@
 	print-color-adjust: exact;
 }
 
+@mixin plain-dot {
+	background: var(--_live);
+	block-size: 0.625em;
+	border-radius: 50%;
+	display: inline-block;
+	flex: none;
+	forced-color-adjust: none;
+	inline-size: 0.625em;
+	print-color-adjust: exact;
+}
+
+@mixin subtitle {
+	color: var(--_muted);
+	display: block;
+	font-size: var(--_small);
+	font-weight: 400;
+	line-height: 1.5;
+}
+
 @mixin result($size: 2rem, $font-size: 0.9375rem) {
 
 	.gaffr-form-guide__chip {

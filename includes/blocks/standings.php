@@ -260,6 +260,24 @@ function gaffr_get_movements( $rows ) {
 }
 
 /**
+ * Get how a team has moved in words.
+ *
+ * @param int $places Number of places, less than 0 for down.
+ * @return string
+ */
+function gaffr_get_movement_label( $places ) {
+	if ( ! $places ) {
+		return __( 'No change', 'gaffr' );
+	}
+	$count = abs( $places );
+	/* translators: %s: number of places. */
+	$up = _n( 'Up %s place', 'Up %s places', $count, 'gaffr' );
+	/* translators: %s: number of places. */
+	$down = _n( 'Down %s place', 'Down %s places', $count, 'gaffr' );
+	return sprintf( $places > 0 ? $up : $down, number_format_i18n( $count ) );
+}
+
+/**
  * Render how a team has moved.
  *
  * @param array|null $movement See gaffr_get_movements(). Null to keep the space.
@@ -271,17 +289,9 @@ function gaffr_render_movement( $movement ) {
 	}
 	list( $direction, $places ) = $movement;
 
-	$is_up = 'up' === $direction;
-	$label = __( 'No change', 'gaffr' );
-	if ( 'same' !== $direction && null === $places ) {
-		$label = $is_up ? __( 'Up', 'gaffr' ) : __( 'Down', 'gaffr' );
-	} elseif ( 'same' !== $direction ) {
-		/* translators: %s: number of places. */
-		$up = _n( 'Up %s place', 'Up %s places', $places, 'gaffr' );
-		/* translators: %s: number of places. */
-		$down  = _n( 'Down %s place', 'Down %s places', $places, 'gaffr' );
-		$label = sprintf( $is_up ? $up : $down, number_format_i18n( $places ) );
-	}
+	$label = null === $places && 'same' !== $direction
+		? ( 'up' === $direction ? __( 'Up', 'gaffr' ) : __( 'Down', 'gaffr' ) )
+		: gaffr_get_movement_label( 'same' === $direction ? 0 : ( 'up' === $direction ? $places : -$places ) );
 	return sprintf(
 		' <span class="gaffr-standings__movement gaffr-standings__movement--%1$s">%2$s<span class="gaffr-visually-hidden">%3$s</span></span>',
 		$direction,
@@ -315,12 +325,83 @@ function gaffr_render_standings_updated( $time ) {
 }
 
 /**
- * Render the standings block.
+ * Get what a table that follows a competition shows.
  *
  * @param array $attributes Block attributes.
+ * @return array|null Data, competition and matches of the post. See
+ *                    gaffr_build_competition_updates(). Null when there is no table for
+ *                    readers.
+ */
+function gaffr_get_standings_source( $attributes ) {
+	$competition_id = (int) $attributes['competition'];
+	if ( ! gaffr_is_competition_public( $competition_id ) ) {
+		return null;
+	}
+	$data = gaffr_get_competition_updates( $competition_id )['data'];
+	return $data['table'] ? array( $data, gaffr_get_competition( $competition_id ), gaffr_get_matches_here( $competition_id, (int) get_the_ID() ) ) : null;
+}
+
+/**
+ * Fill in the attributes of a table from a competition, in place of what was typed.
+ *
+ * @param array   $attributes  Block attributes.
+ * @param array   $data        See gaffr_build_competition_updates().
+ * @param array   $competition See gaffr_clean_competition().
+ * @param array[] $here        Matches that the post is about.
+ * @return array
+ */
+function gaffr_fill_standings( $attributes, $data, $competition, $here ) {
+	$teams = gaffr_get_teams( $competition );
+	$own   = array_merge( array_column( $here, 'home' ), array_column( $here, 'away' ) );
+	$rows  = array();
+	foreach ( $data['table']['rows'] as $row ) {
+		$rows[] = array(
+			'team'      => esc_html( $row['name'] ),
+			'crest'     => $teams[ $row['id'] ]['crest'] ?? array(),
+			'zone'      => $row['zone'] ? 'place-' . $row['zone'][0] : '',
+			'highlight' => in_array( $row['id'], $own, true ),
+			'movement'  => ( $row['moved'] > 0 ? '+' : '' ) . $row['moved'],
+			'key'       => $row['id'],
+			'playing'   => $row['playing'],
+			'level'     => $row['level'],
+		) + $row['cells'];
+	}
+	$zones = array();
+	foreach ( range( 0, 3 ) as $index ) {
+		$zones[] = array(
+			'slug'  => 'place-' . ( $index + 1 ),
+			'label' => esc_html( $competition['zones'][ $index ]['label'] ?? '' ),
+		);
+	}
+	return array(
+		'sport'       => $competition['sport'],
+		'caption'     => '' === gaffr_field( $attributes, 'caption' ) ? esc_html( $data['title'] ) : $attributes['caption'],
+		'rows'        => $rows,
+		'zones'       => $zones,
+		'showForm'    => false,
+		'showUpdated' => false,
+	) + $attributes;
+}
+
+/**
+ * Render the standings block.
+ *
+ * @param array         $attributes Block attributes.
+ * @param string        $content    Saved content (unused).
+ * @param WP_Block|null $block      Block instance (unused).
+ * @param array|null    $preview    For the editor of a competition: what the table follows.
+ *                                  See gaffr_get_standings_source().
  * @return string
  */
-function gaffr_render_standings( $attributes ) {
+function gaffr_render_standings( $attributes, $content = '', $block = null, $preview = null ) {
+	$source = $preview ?? ( 'competition' === $attributes['source'] ? gaffr_get_standings_source( $attributes ) : null );
+	if ( $source ) {
+		$attributes = gaffr_fill_standings( $attributes, ...$source );
+	} elseif ( 'competition' === $attributes['source'] ) {
+		return '';
+	}
+	$has_dots = $source && $attributes['showPlaying'];
+
 	$rows = array_filter(
 		gaffr_rows( $attributes, 'rows' ),
 		static function ( $row ) {
@@ -415,6 +496,13 @@ function gaffr_render_standings( $attributes ) {
 				esc_html( $more )
 			);
 		}
+		if ( $has_dots ) {
+			$name .= sprintf(
+				'<span class="gaffr-standings__playing"%1$s><span class="gaffr-standings__dot" aria-hidden="true"></span><span class="gaffr-visually-hidden">, %2$s</span></span>',
+				$row['playing'] ? '' : ' data-off',
+				esc_html__( 'playing now', 'gaffr' )
+			);
+		}
 		$row_classes = array( 'gaffr-standings__row' );
 		if ( $zone ) {
 			$row_classes[] = 'gaffr-standings__row--zone-' . $zone[0];
@@ -423,13 +511,14 @@ function gaffr_render_standings( $attributes ) {
 			$row_classes[] = 'is-highlighted';
 		}
 		$body .= sprintf(
-			'<tr class="%1$s"><td class="gaffr-standings__position">%2$s</td><th scope="row" class="gaffr-standings__team"><span class="gaffr-standings__team-inner">%3$s<span>%4$s</span></span>%5$s</th>%6$s</tr>',
+			'<tr class="%1$s"%7$s><td class="gaffr-standings__position">%2$s</td><th scope="row" class="gaffr-standings__team"><span class="gaffr-standings__team-inner">%3$s<span>%4$s</span></span>%5$s</th>%6$s</tr>',
 			esc_attr( implode( ' ', $row_classes ) ),
 			esc_html( number_format_i18n( $index + 1 ) ) . ( $movements ? gaffr_render_movement( $movements[ $index ] ?? null ) : '' ),
 			gaffr_image( isset( $row['crest'] ) ? $row['crest'] : null, 'gaffr-standings__crest', 'thumbnail', true ),
-			$name,
-			$zone ? '<span class="gaffr-visually-hidden">, ' . esc_html( $zone[1] ) . '</span>' : '',
-			$cells
+			$source ? '<span class="gaffr-standings__name">' . esc_html( gaffr_field( $row, 'team' ) ) . '</span>' . substr( $name, strlen( esc_html( gaffr_field( $row, 'team' ) ) ) ) : $name,
+			$zone || $source ? '<span class="gaffr-visually-hidden' . ( $source ? ' gaffr-standings__zone-name' : '' ) . '">' . ( $zone ? ', ' . esc_html( $zone[1] ) : '' ) . '</span>' : '',
+			$cells,
+			$source ? ' data-gaffr-key="' . esc_attr( $row['key'] ) . '"' . ( $preview && $row['level'] ? ' data-gaffr-level' : '' ) : ''
 		);
 	}
 
@@ -438,6 +527,12 @@ function gaffr_render_standings( $attributes ) {
 		$legend .= sprintf( '<li class="gaffr-standings__zone gaffr-standings__zone--%1$d">%2$s</li>', $zone[0], esc_html( $zone[1] ) );
 	}
 
+	if ( $has_dots ) {
+		$legend .= sprintf( '<li class="gaffr-standings__zone gaffr-standings__legend-playing"%1$s><span class="gaffr-standings__dot"></span>%2$s</li>', $source[0]['table']['isLive'] ? '' : ' data-off', esc_html__( 'Playing now', 'gaffr' ) );
+	}
+	$notes = $source ? sprintf( '<ul class="gaffr-standings__notes" role="list"%1$s>%2$s</ul>', '' === $source[0]['table']['notes'] ? ' hidden' : '', $source[0]['table']['notes'] ) : '';
+	$stand = $source ? '<span class="gaffr-standings__stand">' . $source[0]['table']['stand'] . '</span>' : '';
+
 	$caption_id = wp_unique_id( 'gaffr-standings-' );
 	$updated    = $attributes['showUpdated'] && isset( $attributes['updated'] ) ? (int) $attributes['updated'] : 0;
 	$updated    = $updated > 0 ? gaffr_render_standings_updated( $updated ) : '';
@@ -445,12 +540,12 @@ function gaffr_render_standings( $attributes ) {
 	$wrapper = '' === $updated ? array( 'div', '' ) : array( 'figure', ' aria-labelledby="' . esc_attr( $caption_id ) . '"' );
 	return sprintf(
 		'<%7$s %1$s%8$s><div class="gaffr-standings__scroll" role="region" aria-labelledby="%2$s" tabindex="0"><table class="%10$s"><caption id="%2$s" class="gaffr-standings__caption">%3$s</caption><thead><tr>%4$s</tr></thead><tbody>%5$s</tbody></table></div>%6$s%9$s</%7$s>',
-		get_block_wrapper_attributes(),
+		$preview ? 'class="wp-block-gaffr-standings"' : get_block_wrapper_attributes( $source ? gaffr_follow_competition( $source[1]['id'], $source[0], array_column( $source[2], 'id' ) ) : array() ),
 		esc_attr( $caption_id ),
-		esc_html( $caption ),
+		$source ? gaffr_element( 'span', 'gaffr-standings__title', $caption ) . $stand : esc_html( $caption ),
 		$head,
 		$body,
-		'' === $legend ? '' : '<ul class="gaffr-standings__legend" role="list" aria-hidden="true">' . $legend . '</ul>',
+		'' === $legend ? '' : '<ul class="gaffr-standings__legend" role="list" aria-hidden="true">' . $legend . '</ul>' . $notes,
 		$wrapper[0],
 		$wrapper[1],
 		$updated,

@@ -1,0 +1,265 @@
+@use "@wordpress/base-styles/mixins" as wp;
+@use "../shared/ui" as *;
+@use "../shared/tokens" as *;
+
+@mixin matches {
+
+	.gaffr-hint {
+		color: #757575;
+		font-size: 12px;
+		margin: 0 0 12px;
+	}
+
+	.gaffr-matches {
+		border-block-start: 1px solid #ddd;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.gaffr-match {
+		border-block-end: 1px solid #ddd;
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding-block: 12px;
+
+		.components-base-control,
+		.components-base-control__field,
+		.components-notice {
+			margin: 0;
+		}
+	}
+
+	.gaffr-match__team {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		min-block-size: 40px;
+	}
+
+	.gaffr-match__name {
+		flex: 1 1 104px;
+		font-size: 14px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.gaffr-match__number {
+		align-items: center;
+		display: flex;
+		gap: 8px;
+		margin-inline-start: auto;
+	}
+
+	.gaffr-match__score {
+		font-size: 16px;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		inline-size: 48px;
+		margin-inline-end: 40px;
+		text-align: center;
+	}
+
+	.gaffr-match__foot {
+		align-items: center;
+		display: flex;
+		gap: 12px;
+		min-block-size: 40px;
+
+		.components-base-control {
+			flex: 0 1 160px;
+		}
+	}
+
+	.gaffr-match__source {
+		color: #757575;
+		flex: 1;
+	}
+
+	.gaffr-stepper {
+		display: flex;
+
+		.components-base-control {
+			inline-size: 48px;
+		}
+
+		.components-text-control__input.components-text-control__input {
+			font-size: 16px;
+			font-variant-numeric: tabular-nums;
+			font-weight: 700;
+			inline-size: 48px;
+			padding-inline: 4px;
+			text-align: center;
+		}
+	}
+
+	.is-compact {
+
+		.gaffr-match__name {
+			font-size: 13px;
+		}
+
+		.gaffr-match__score {
+			margin-inline-end: 0;
+		}
+	}
+
+	.gaffr-visually-hidden {
+		block-size: 1px;
+		clip-path: inset(50%);
+		inline-size: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		white-space: nowrap;
+	}
+}
+
+.block-editor-block-inspector {
+	@include matches;
+}
+
+.wp-block-gaffr-competition {
+	@include ui;
+	@include matches;
+	@include wp.body-medium;
+	color: #1e1e1e;
+	margin-block-start: 72px;
+	max-inline-size: 720px;
+
+	a {
+		color: var(--wp-admin-theme-color, #3858e9);
+	}
+
+	section + section {
+		margin-block-start: 40px;
+	}
+
+	.components-toggle-group-control + .gaffr-hint,
+	.components-base-control + .gaffr-hint {
+		margin-block-start: 8px;
+	}
+
+	section > .components-notice,
+	section > .wp-block-gaffr-standings,
+	.gaffr-starting-table {
+		margin: 16px 0;
+	}
+
+	h2 {
+		color: inherit;
+		font-family: inherit;
+		font-size: 20px;
+		font-weight: 600;
+		margin: 0;
+	}
+
+	.gaffr-competition__head {
+		margin-block-end: 8px;
+	}
+
+	.gaffr-competition__rounds {
+		margin-block-end: 8px;
+		max-inline-size: 280px;
+	}
+
+	.wp-block-gaffr-standings {
+		font-size: 14px;
+	}
+}
+
+.gaffr-starting-table {
+	overflow-x: auto;
+
+	table {
+		border-collapse: collapse;
+		inline-size: 100%;
+		min-inline-size: 640px;
+	}
+
+	th,
+	td {
+		border-block-end: 1px solid #ddd;
+		padding: 4px;
+		text-align: end;
+	}
+
+	th:first-child {
+		padding-inline-start: 0;
+		text-align: start;
+	}
+
+	thead th {
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	abbr {
+		text-decoration: none;
+	}
+
+	input {
+		background: none;
+		color: inherit;
+		block-size: 32px;
+		border: 1px solid transparent;
+		border-radius: 2px;
+		font: inherit;
+		inline-size: 48px;
+		text-align: end;
+
+		&[type="text"] {
+			font-weight: 600;
+			inline-size: 100%;
+			min-inline-size: 9em;
+			text-align: start;
+		}
+
+		&:hover {
+			border-color: #949494;
+		}
+
+		&:focus {
+			border-color: var(--wp-admin-theme-color, #3858e9);
+			outline: 1px solid var(--wp-admin-theme-color, #3858e9);
+		}
+	}
+
+	img {
+		block-size: 24px;
+		inline-size: 24px;
+		object-fit: contain;
+	}
+}
+
+.gaffr-starting-table__team {
+	align-items: center;
+	display: flex;
+	gap: 4px;
+}
+
+.gaffr-points-setting {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(3, 1fr);
+}
+
+.gaffr-zone-setting {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: 1fr 80px;
+}
+
+.gaffr-paste textarea {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+	white-space: pre;
+}
+
+.gaffr-paste__status {
+	margin: 0;
+	min-block-size: 1.5em;
+}
