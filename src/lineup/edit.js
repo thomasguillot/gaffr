@@ -16,6 +16,7 @@ import { DEFAULT_FORMATION, getLines, getPlaces } from './formation';
 import { readTypedMarks, setMarks, typeMarks } from './marks';
 import PlayerMarks from './player-marks';
 import {
+	findSaved,
 	fitBench,
 	fitPlayers,
 	getCaptain,
@@ -260,11 +261,8 @@ export default function Edit( props ) {
 	const everyone = [ ...players, ...( showBench ? bench : [] ) ];
 	const captain = getCaptain( everyone );
 	const getMarks = ( place ) =>
-		marks[
-			place < players.length
-				? place
-				: place - players.length + attributes.players.length
-		] ?? NO_MARKS;
+		findSaved( marks, place, players.length, attributes.players.length ) ??
+		NO_MARKS;
 	const swappable = showBench ? [ ...players, ...attributes.bench ] : players;
 
 	const focusPlayer = ( place, field ) =>

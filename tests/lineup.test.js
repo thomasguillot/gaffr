@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getLines, getPlaces } from '../src/lineup/formation';
 import { fillLineup, readTeamSheet } from '../src/lineup/team-sheet';
 import {
+	findSaved,
 	fitPlayers,
 	getCaptain,
 	swapPlayers,
@@ -24,6 +25,13 @@ describe( 'lineup', () => {
 
 	it( 'finds room for more players than the formation has', () => {
 		expect( getPlaces( '1-1', false, 5 ) ).toHaveLength( 5 );
+	} );
+
+	it( 'gives an empty place none of what a substitute has', () => {
+		const list = [ 'first starter', 'first substitute' ];
+		expect( findSaved( list, 0, 3, 1 ) ).toBe( 'first starter' );
+		expect( findSaved( list, 1, 3, 1 ) ).toBeUndefined();
+		expect( findSaved( list, 3, 3, 1 ) ).toBe( 'first substitute' );
 	} );
 
 	it( 'drops empty places but no players when a formation gets smaller', () => {

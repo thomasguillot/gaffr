@@ -32,6 +32,23 @@ export function fitPlayers( players, size ) {
  */
 export const fitBench = ( bench ) => ( bench.length ? bench : [ EMPTY ] );
 
+/**
+ * Get what was saved for a place. What is kept by player has the saved players and
+ * then the bench, and the pitch can show more places than have been saved.
+ *
+ * @param {Array}  list  One for each saved player, substitutes last.
+ * @param {number} place Place as shown, substitutes last.
+ * @param {number} size  Number of places on the pitch.
+ * @param {number} saved Number of saved players on the pitch.
+ * @return {*} What the list has, or undefined.
+ */
+export function findSaved( list, place, size, saved ) {
+	if ( place >= size ) {
+		return list[ place - size + saved ];
+	}
+	return place < saved ? list[ place ] : undefined;
+}
+
 export const getCaptain = ( everyone ) =>
 	everyone.findIndex( ( player ) => player.captain === true );
 
