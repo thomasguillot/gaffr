@@ -184,7 +184,8 @@ function gaffr_get_kinds() {
 	 *
 	 * @param array[] $kinds Arrays with a label and an icon, keyed by slug. The
 	 *                       icon is a name from gaffr_get_icons() or SVG markup.
-	 *                       An optional kind is offered only once it is renamed or used.
+	 *                       An optional kind is offered only once it is renamed or used, or
+	 *                       when a sport lists it.
 	 *                       One with "team" can belong to a team and a player. One
 	 *                       with "period" set to "start" or "end" shows its label
 	 *                       in place of the minute on scoreboards. One with

@@ -261,7 +261,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		add_filter(
 			'gaffr_sports',
 			static fn() => array(
-				'racing' => array( 'kinds' => array( 'Update', 7, 'review' ) ),
+				'racing' => array( 'kinds' => array( 'Update', 7, 'full-time' ) ),
 				'sail'   => array( 'kinds' => array() ),
 				'chess'  => array( 'kinds' => 'update' ),
 				'golf'   => array(),
@@ -269,7 +269,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		);
 		$this->assertSame(
 			array(
-				'racing' => array( 'update', 'review' ),
+				'racing' => array( 'update', 'full-time' ),
 				'sail'   => array(),
 				'chess'  => null,
 				'golf'   => null,

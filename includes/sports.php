@@ -54,6 +54,7 @@ function gaffr_get_sports() {
 	 *                        "kinds" are the slugs of Gaffr's own kinds without a sport,
 	 *                        such as "update", that its live blogs and timelines offer:
 	 *                        all of them by default, and none with an empty array.
+	 *                        A listed optional one needs no new name.
 	 *                        Kinds of other plugins are not affected.
 	 *                        Other keys are ignored.
 	 */

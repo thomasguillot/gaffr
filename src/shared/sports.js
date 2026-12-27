@@ -33,7 +33,8 @@ export const getSportKinds = ( sport ) => {
 };
 
 /**
- * Get the kinds to offer: optional ones only once they are renamed or used.
+ * Get the kinds to offer: optional ones only once they are renamed or used, or when the
+ * sport lists them.
  *
  * @param {Object} labels  Replacement labels.
  * @param {string} current Kind that is selected.
@@ -42,10 +43,13 @@ export const getSportKinds = ( sport ) => {
  */
 export function getOfferedKinds( labels = {}, current = '', sport = SOCCER ) {
 	const kinds = getSportKinds( sport );
+	const listed = getSport( sport )?.kinds ?? [];
 	return getKinds().filter(
 		( kind ) =>
 			kind.slug === current ||
 			( kinds.includes( kind ) &&
-				( ! kind.optional || labels[ kind.slug ] ) )
+				( ! kind.optional ||
+					labels[ kind.slug ] ||
+					listed.includes( kind.slug ) ) )
 	);
 }

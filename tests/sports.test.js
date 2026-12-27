@@ -73,6 +73,23 @@ describe( 'kinds of a sport', () => {
 		expect( slugs( getOfferedKinds() ) ).toContain( 'yellow-card' );
 	} );
 
+	it( 'offers an optional one that a sport lists, without a new name', () => {
+		window.gaffrEditor.kinds = [
+			{ slug: 'update', own: true, optional: true },
+			{ slug: 'full-time', own: true },
+			{ slug: 'card', own: true, optional: true },
+		];
+		window.gaffrEditor.sports.racing = {
+			columns: [],
+			kinds: [ 'update', 'full-time' ],
+		};
+		expect( slugs( getOfferedKinds( {}, '', 'racing' ) ) ).toEqual( [
+			'update',
+			'full-time',
+		] );
+		expect( slugs( getOfferedKinds() ) ).toEqual( [ 'full-time' ] );
+	} );
+
 	it( 'keeps the kind of an entry in the menu, whatever its sport', () => {
 		expect( slugs( getOfferedKinds( {}, 'rugby-try' ) ) ).toContain(
 			'rugby-try'
