@@ -264,13 +264,15 @@
 	}
 
 	.gaffr-standings__playing {
-		background: radial-gradient(circle closest-side, var(--_live) 95%, transparent) 100% 50% / 0.625em 0.625em no-repeat;
-		forced-color-adjust: none;
 		padding-inline-start: 1.125em;
-		print-color-adjust: exact;
+		position: relative;
 
-		&:dir(rtl) {
-			background-position-x: 0;
+		&::before {
+			@include plain-dot;
+			content: "";
+			inset-block-start: calc(50% - 0.3125em);
+			inset-inline-end: 0;
+			position: absolute;
 		}
 	}
 
