@@ -4,7 +4,7 @@
 
 export const LIVEBLOG = 'e2e-editor-0001';
 
-const players = [ 'Abney', 'Birch', 'Castellan', 'Dembinski' ].map(
+const players = [ 'Abvell', 'Birch', 'Castorley', 'Dembinski' ].map(
 	( name, index ) => ( { number: String( index + 1 ), name } )
 );
 const teams = { homeName: 'Home Side', awayName: 'Away Side' };
@@ -22,8 +22,8 @@ export const FILLED = {
 			status: "67'",
 			competition: 'Example League',
 			venue: 'Example Park',
-			homeScorers: [ { text: "Abney 12'" }, { text: "Birch 60'" } ],
-			awayScorers: [ { text: "Castellan 30'" } ],
+			homeScorers: [ { text: "Abvell 12'" }, { text: "Birch 60'" } ],
+			awayScorers: [ { text: "Castorley 30'" } ],
 		},
 	],
 	timeline: [
@@ -35,7 +35,7 @@ export const FILLED = {
 					minute: "12'",
 					kind: 'goal',
 					side: 'home',
-					text: 'Abney, 1–0',
+					text: 'Abvell, 1–0',
 				},
 			],
 			[ 'timeline-event', { minute: "45'", kind: 'half-time' } ],
@@ -45,7 +45,7 @@ export const FILLED = {
 					minute: "60'",
 					kind: 'red-card',
 					side: 'away',
-					text: 'Castellan',
+					text: 'Castorley',
 				},
 			],
 		],
@@ -82,7 +82,7 @@ export const FILLED = {
 				url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
 				alt: '',
 			},
-			name: 'Abney',
+			name: 'Abvell',
 			number: '9',
 			position: 'Forward',
 			team: 'Home Side',

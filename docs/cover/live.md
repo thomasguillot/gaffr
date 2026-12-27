@@ -24,9 +24,9 @@ When the team sheets arrive, paste each one into its lineup. Click the first pla
 ```text
 1 Wexley
 2 Osterman (C)
-5 Quill
+5 Quelm
 Substitutes
-13 Adair
+13 Adlisk
 ```
 
 The names go on the field from the goalkeeper up, **(C)** marks the captain, and what comes after **Substitutes** goes there. Save the post, because lineups are part of it.
@@ -55,7 +55,7 @@ That one entry does all of this:
 - the timeline puts it on the side of its team;
 - the player gets a ball in the lineup.
 
-![The scoreboard in the editor: 1–1 after 51 minutes, with Kerrigan and an own goal by Molina-Tate under the teams](../images/live-blog-score.png)
+![The scoreboard in the editor: 1–1 after 51 minutes, with a goal and an own goal under the teams](../images/live-blog-score.png)
 
 For an own goal, choose the team that **gets** the goal, and type **(og)** after the player. For a penalty, choose the name with **(pen)**, or type it. The scoreboard shows it after the minute.
 

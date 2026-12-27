@@ -32,9 +32,9 @@ const setup = () =>
 	$pattern = $make( 'pattern', '<!-- wp:gaffr/liveblog {"liveblogId":"e2e-pattern-0001"} /-->', 'wp_block' );
 	$usage   = $make( 'usage', '<!-- wp:block {"ref":' . $pattern . '} /-->' );
 	gaffr_save_entry( $usage, 'e2e-pattern-0001', array( 'content' => 'Kept entry' ) );
-	$lineup = '<!-- wp:gaffr/lineup {"players":[{"name":"Abney"}]} /-->';
+	$lineup = '<!-- wp:gaffr/lineup {"players":[{"name":"Abvell"}]} /-->';
 	$match  = $make( 'match', '<!-- wp:gaffr/scoreboard /--><!-- wp:gaffr/scoreboard /--><!-- wp:gaffr/liveblog {"liveblogId":"e2e-loader-0001"} /--><!-- wp:gaffr/timeline /-->' . $lineup . $lineup );
-	gaffr_save_entry( $match, 'e2e-loader-0001', array( 'kind' => 'goal', 'team' => 'home', 'player' => 'Abney', 'minute' => '5', 'pinned' => true ) );
+	gaffr_save_entry( $match, 'e2e-loader-0001', array( 'kind' => 'goal', 'team' => 'home', 'player' => 'Abvell', 'minute' => '5', 'pinned' => true ) );
 	$r = array( 'user' => $user, 'post' => $post, 'url' => get_permalink( $post ), 'pattern' => $pattern, 'usage' => $usage, 'match' => $match );
 	` );
 
@@ -207,7 +207,7 @@ async function checkRequests( context, { match } ) {
 	const board = page
 		.frameLocator( EDITOR )
 		.locator( '.wp-block-gaffr-scoreboard' );
-	await board.first().getByText( 'Abney 5' ).waitFor();
+	await board.first().getByText( 'Abvell 5' ).waitFor();
 	await settle();
 	// WordPress can mount the canvas twice, and then all of them ask again.
 	const count = ( part ) =>
@@ -463,7 +463,7 @@ async function checkTyping( context, { post } ) {
 	check(
 		'A pasted team sheet fills the lineup and goes on with the bench',
 		( await names.allInnerTexts() ).join() ===
-			'Abney,Pip Stone,Al Grey,Bo Reed,Cal Wood,Birch',
+			'Abvell,Pip Stone,Al Grey,Bo Reed,Cal Wood,Birch',
 		( await names.allInnerTexts() ).join()
 	);
 	await act( page, 'undo' );

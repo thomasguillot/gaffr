@@ -201,25 +201,25 @@ function gaffr_demo_players( $lines, $captain = '' ) {
 function gaffr_demo_entries() {
 	return array(
 		array( '', 'update', 'Good afternoon from Mill Reach, where the river is higher than the visitors’ bench. The champions are three points clear. Lakemont Athletic would like that to stop.', false, 98 ),
-		array( '', 'update', 'Team news: Mateus Quill is back from suspension and goes straight in for Sandoval. <strong>Lakemont are unchanged.</strong>', false, 91 ),
+		array( '', 'update', 'Team news: Mateus Quelm is back from suspension and goes straight in for Sandreck. <strong>Lakemont are unchanged.</strong>', false, 91 ),
 		array( "1'", 'kick-off', 'We are off. Lakemont are playing toward the mill in the first half.', false, 83 ),
-		array( "6'", '', 'Garrity shoots from so far out that Wexley has time to change his mind about how to catch it.', false, 78 ),
+		array( "6'", '', 'Galmorrow shoots from so far out that Wexley has time to change his mind about how to catch it.', false, 78 ),
 		array( "14'", '', 'A corner for Lakemont, and there it is: nobody on either post. Dembinski heads it clear.', false, 70 ),
 		array( "19'", 'yellow-card', 'Osei-Hart, for a pull on Brandvold’s shirt that could be seen from the parking lot.', false, 65, 'home', 'Osei-Hart' ),
-		array( "23'", 'goal', '<strong>Lakemont Athletic 0–1 Port Ellery.</strong> Venn passes right! Marsh has been making that run since August, and his low cross goes in off Molina-Tate.', true, 61, 'away', 'Molina-Tate (og)' ),
-		array( "29'", '', 'Marsh is still pointing at Venn. Venn is still laughing. Molina-Tate is not.', false, 55 ),
-		array( "35'", '', 'Lakemont’s best spell. Pryor hits the side netting, and half the ground celebrates before the other half can explain.', false, 49 ),
-		array( "41'", 'goal', '<strong>1–1.</strong> Kerrigan, the captain, at the back post, from a corner. The question about the posts will be asked again.', true, 43, 'home', 'Kerrigan' ),
+		array( "23'", 'goal', '<strong>Lakemont Athletic 0–1 Port Ellery.</strong> Venn passes right! Morvy has been making that run since August, and his low cross goes in off Molina-Tate.', true, 61, 'away', 'Molina-Tate (og)' ),
+		array( "29'", '', 'Morvy is still pointing at Venn. Venn is still laughing. Molina-Tate is not.', false, 55 ),
+		array( "35'", '', 'Lakemont’s best spell. Prindow hits the side netting, and half the ground celebrates before the other half can explain.', false, 49 ),
+		array( "41'", 'goal', '<strong>1–1.</strong> Kerrowby, the captain, at the back post, from a corner. The question about the posts will be asked again.', true, 43, 'home', 'Kerrowby' ),
 		array( "45+2'", 'half-time', 'Level. The line for soup is longer than the one for coffee, which tells you about the wind.', false, 38 ),
 		array( '', 'update', 'Halftime numbers: Lakemont have had 58% of the ball and one more shot. Port Ellery have had the better ones.', false, 31 ),
 		array( "46'", 'kick-off', 'Back under way, no changes.', false, 22 ),
 		array( "51'", '', 'Wexley, low to his left. That was going in.', false, 17 ),
 		array( "58'", 'goal', '<strong>Lakemont Athletic 1–2 Port Ellery.</strong> Osterman takes the throw quickly, Brandvold rolls the defender, and you have read this report before.', true, 10, 'away', 'Brandvold' ),
-		array( "60'", 'substitution', 'A defender for a midfielder, and Lakemont go to three at the back.', false, 8, 'home', 'Solano', 'Fenn' ),
-		array( "62'", 'yellow-card', 'Ahlgren stops a break near halfway and does not argue.', false, 6, 'away', 'Ahlgren' ),
-		array( "64'", 'substitution', 'Marsh gets a hand from Venn and a look that says dinner.', false, 4, 'away', 'Hartigan', 'Marsh' ),
-		array( "65'", 'review', 'Kerrigan catches Venn late. The referee is asked to come and look at the screen. He looks for a long time.', false, 3 ),
-		array( "66'", 'red-card', 'Kerrigan, studs up on Venn, and it is a straight red. The equalizer and the early shower, 25 minutes apart. <strong>Lakemont are down to ten.</strong>', true, 2, 'home', 'Kerrigan' ),
+		array( "60'", 'substitution', 'A defender for a midfielder, and Lakemont go to three at the back.', false, 8, 'home', 'Solbrisk', 'Fenwold' ),
+		array( "62'", 'yellow-card', 'Ahldane stops a break near halfway and does not argue.', false, 6, 'away', 'Ahldane' ),
+		array( "64'", 'substitution', 'Morvy gets a hand from Venn and a look that says dinner.', false, 4, 'away', 'Hartmoss', 'Morvy' ),
+		array( "65'", 'review', 'Kerrowby catches Venn late. The referee is asked to come and look at the screen. He looks for a long time.', false, 3 ),
+		array( "66'", 'red-card', 'Kerrowby, studs up on Venn, and it is a straight red. The equalizer and the early shower, 25 minutes apart. <strong>Lakemont are down to ten.</strong>', true, 2, 'home', 'Kerrowby' ),
 		array( "67'", '', 'Rosa Whitfield is rearranging her defense with a water bottle and two cones.', false, 1 ),
 	);
 }
@@ -429,15 +429,15 @@ function gaffr_demo_seed_live_match( $competition_id ) {
 	$home = array(
 		'teamName'  => 'Lakemont Athletic',
 		'formation' => '4-4-2',
-		'players'   => gaffr_demo_players( array( '1 Stroud', '2 Abney', '4 Kerrigan', '5 Molina-Tate', '3 Whitlock', '7 Fenn', '8 Garrity', '6 Osei-Hart', '11 Pryor', '9 Harker', '10 Delacroix' ), 'Kerrigan' ),
-		'bench'     => gaffr_demo_players( array( '12 Mabry', '15 Solano', '16 Tran' ) ),
+		'players'   => gaffr_demo_players( array( '1 Strudwen', '2 Abvell', '4 Kerrowby', '5 Molina-Tate', '3 Whitsorrow', '7 Fenwold', '8 Galmorrow', '6 Osei-Hart', '11 Prindow', '9 Harvold', '10 Delacorn' ), 'Kerrowby' ),
+		'bench'     => gaffr_demo_players( array( '12 Mabwick', '15 Solbrisk', '16 Trelk' ) ),
 		'coach'     => 'Rosa Whitfield',
 	);
 	$away = array(
 		'teamName'  => 'Port Ellery',
 		'formation' => '4-3-3',
-		'players'   => gaffr_demo_players( array( '1 Wexley', '2 Osterman', '5 Quill', '6 Dembinski', '3 Lowe', '8 Ahlgren', '4 Castellan', '7 Marsh', '10 Venn', '11 Ito-Reyes', '9 Brandvold' ), 'Osterman' ),
-		'bench'     => gaffr_demo_players( array( '13 Adair', '14 Obi-Lund', '15 Sandoval', '19 Hartigan' ) ),
+		'players'   => gaffr_demo_players( array( '1 Wexley', '2 Osterman', '5 Quelm', '6 Dembinski', '3 Lorvey', '8 Ahldane', '4 Castorley', '7 Morvy', '10 Venn', '11 Ito-Reyes', '9 Brandvold' ), 'Osterman' ),
+		'bench'     => gaffr_demo_players( array( '13 Adlisk', '14 Obi-Lund', '15 Sandreck', '19 Hartmoss' ) ),
 		'coach'     => 'Hal Dunmore',
 	);
 
@@ -531,15 +531,15 @@ function gaffr_demo_seed_tabs_match( $competition_id ) {
 		array(
 			'teamName'  => 'Saltmarsh',
 			'formation' => '4-3-3',
-			'players'   => gaffr_demo_players( array( '1 Tillery', '2 Marchetta', '5 Vasko', '4 Haddow', '3 Pell', '8 Norling', '6 Brisk', '10 Quist', '7 Bramhall', '9 Sorley', '11 Wick' ), 'Haddow' ),
-			'bench'     => gaffr_demo_players( array( '12 Applegarth', '14 Dorn', '17 Kettle' ) ),
+			'players'   => gaffr_demo_players( array( '1 Tilmarsk', '2 Marrowick', '5 Vaskorn', '4 Haddrisk', '3 Pelvane', '8 Norvish', '6 Brisk', '10 Quornley', '7 Bramsett', '9 Sorvick', '11 Wick' ), 'Haddrisk' ),
+			'bench'     => gaffr_demo_players( array( '12 Applevane', '14 Dornvay', '17 Kettlow' ) ),
 			'coach'     => 'Ines Farrow',
 		),
 		array(
 			'teamName'  => 'Quarry Town',
 			'formation' => '4-4-2',
-			'players'   => gaffr_demo_players( array( '1 Garrow', '2 Lindqvale', '5 Thorne-Abbot', '4 Masden', '3 Ilves', '7 Dask', '8 Corrigan', '6 Stannick', '11 Holm', '9 Fennimore', '10 Yarrowby' ), 'Stannick' ),
-			'bench'     => gaffr_demo_players( array( '13 Osterby', '15 Rusk', '16 Penhale' ) ),
+			'players'   => gaffr_demo_players( array( '1 Garnold', '2 Lindqvale', '5 Thorne-Abbot', '4 Masdown', '3 Ilves', '7 Dask', '8 Corvandle', '6 Stannick', '11 Hovask', '9 Fennarrow', '10 Yarrowby' ), 'Stannick' ),
+			'bench'     => gaffr_demo_players( array( '13 Osterby', '15 Rusvane', '16 Penhale' ) ),
 			'coach'     => 'Tobias Wrenfield',
 		),
 	);
@@ -591,14 +591,14 @@ function gaffr_demo_seed_tabs_match( $competition_id ) {
 		array(
 			array( '', 'update', 'It is raining sideways at Reed Lane, and the field is where the river would like to be.', false, 90 ),
 			array( "1'", 'kick-off', 'We are off. Quarry Town have the wind.', false, 81 ),
-			array( "11'", '', 'Holm hits a corner that the wind takes behind the goal. Nobody blames him.', false, 71 ),
-			array( "24'", 'goal', '<strong>Saltmarsh 0–1 Quarry Town.</strong> Tillery comes out, thinks again, and Fennimore rolls it past him.', true, 58, 'away', 'Fennimore' ),
-			array( "36'", 'yellow-card', 'Brisk is late on Corrigan, and slides a long way after it.', false, 46, 'home', 'Brisk' ),
+			array( "11'", '', 'Hovask hits a corner that the wind takes behind the goal. Nobody blames him.', false, 71 ),
+			array( "24'", 'goal', '<strong>Saltmarsh 0–1 Quarry Town.</strong> Tilmarsk comes out, thinks again, and Fennarrow rolls it past him.', true, 58, 'away', 'Fennarrow' ),
+			array( "36'", 'yellow-card', 'Brisk is late on Corvandle, and slides a long way after it.', false, 46, 'home', 'Brisk' ),
 			array( "45'", 'half-time', 'Dry socks for everyone.', false, 36 ),
 			array( "46'", 'kick-off', 'Saltmarsh have the wind now.', false, 21 ),
-			array( "51'", 'goal', '<strong>1–1.</strong> Bramhall crosses, the wind does the rest, and Sorley is there.', true, 16, 'home', 'Sorley' ),
-			array( "60'", 'substitution', 'Fresh legs in the middle.', false, 7, 'home', 'Dorn', 'Brisk' ),
-			array( "66'", '', 'Garrow holds on to one at the second attempt. The ball is like soap.', false, 1 ),
+			array( "51'", 'goal', '<strong>1–1.</strong> Bramsett crosses, the wind does the rest, and Sorvick is there.', true, 16, 'home', 'Sorvick' ),
+			array( "60'", 'substitution', 'Fresh legs in the middle.', false, 7, 'home', 'Dornvay', 'Brisk' ),
+			array( "66'", '', 'Garnold holds on to one at the second attempt. The ball is like soap.', false, 1 ),
 		)
 	);
 	return $post_id;
@@ -646,7 +646,7 @@ function gaffr_demo_seed_report() {
 					'competition' => 'Seaboard League, matchday 17',
 					'venue'       => 'Lantern Yard',
 					'homeScorers' => array( array( 'text' => "Brandvold 12', 88'" ), array( 'text' => "Venn 54'" ) ),
-					'awayScorers' => array( array( 'text' => "Ruiz-Hale 31'" ), array( 'text' => "Okonski 76' (pen)" ) ),
+					'awayScorers' => array( array( 'text' => "Ruiz-Hale 31'" ), array( 'text' => "Okvander 76' (pen)" ) ),
 				)
 			)
 			. gaffr_demo_text(
@@ -662,8 +662,8 @@ function gaffr_demo_seed_report() {
 					$event( "31'", 'goal', 'Ruiz-Hale, 1–1', 'away' ),
 					$event( "45+1'", 'half-time' ),
 					$event( "54'", 'goal', 'Venn, 2–1', 'home' ),
-					$event( "63'", 'substitution', 'Crewe for Lindgren', 'away' ),
-					$event( "76'", 'goal', 'Okonski, penalty, 2–2', 'away' ),
+					$event( "63'", 'substitution', 'Crowfen for Lindwhist', 'away' ),
+					$event( "76'", 'goal', 'Okvander, penalty, 2–2', 'away' ),
 					$event( "88'", 'goal', 'Brandvold, 3–2', 'home' ),
 					$event( "90+5'", 'full-time' ),
 				),

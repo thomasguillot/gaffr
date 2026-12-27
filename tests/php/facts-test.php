@@ -151,10 +151,10 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 				array(
 					'kind'      => 'substitution',
 					'player'    => 'Kestrelby',
-					'playerOff' => 'Marsh',
+					'playerOff' => 'Morvy',
 				) + $home,
-				'Substitution · Kestrelby for Marsh (Tarrow Bay)',
-				'Tarrow Bay: Substitution Kestrelby for Marsh',
+				'Substitution · Kestrelby for Morvy (Tarrow Bay)',
+				'Tarrow Bay: Substitution Kestrelby for Morvy',
 			),
 			'a review'          => array( array( 'kind' => 'review' ) + $text, 'VAR review · ' . $cut, 'VAR review ' . $cut ),
 			'kickoff'           => array( array( 'kind' => 'kick-off' ) + $text, 'Kickoff', 'Kickoff' ),
@@ -273,7 +273,7 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 	public function test_second_yellow_card_of_someone_else() {
 		foreach ( array(
 			'Yellow card'        => array(),
-			'Second yellow card' => array( array( 'name' => 'Jo Marsh' ), array( 'name' => 'Pellwick' ) ),
+			'Second yellow card' => array( array( 'name' => 'Jo Morvy' ), array( 'name' => 'Pellwick' ) ),
 		) as $expected => $players ) {
 			$lineup = '<!-- wp:gaffr/lineup ' . wp_json_encode(
 				array(
@@ -282,7 +282,7 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 				)
 			) . ' /-->';
 			$this->write_post( self::BOARD . self::LIVEBLOG . $lineup );
-			foreach ( array( 'J. Marsh', 'Marsh' ) as $index => $player ) {
+			foreach ( array( 'J. Morvy', 'Morvy' ) as $index => $player ) {
 				$last = $this->publish(
 					array(
 						'minute' => (string) ( 20 + $index ),
@@ -292,7 +292,7 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 					)
 				);
 			}
-			$this->assertStringStartsWith( $expected . ' Marsh', $this->read_labels( $last ) );
+			$this->assertStringStartsWith( $expected . ' Morvy', $this->read_labels( $last ) );
 		}
 	}
 
@@ -458,7 +458,7 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 				array(
 					'kind'   => 'yellow-card',
 					'team'   => $team,
-					'player' => 'Marsh',
+					'player' => 'Morvy',
 				)
 			);
 		}
@@ -473,7 +473,7 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 		$card = array(
 			'kind'   => 'yellow-card',
 			'team'   => 'home',
-			'player' => 'Marsh',
+			'player' => 'Morvy',
 		);
 		$this->publish( $card );
 		$this->assertSame( 'second-yellow-card', $this->ask_as_editor( 'POST', '/entries', $card )['shown'] );
@@ -548,14 +548,14 @@ class Gaffr_Facts_Test extends WP_UnitTestCase {
 		$this->publish(
 			array(
 				'kind'    => 'update',
-				'content' => 'Marsh is down.',
+				'content' => 'Morvy is down.',
 			)
 		);
-		$this->assertStringEndsWith( ' Marsh is down.', self::read( $this->poll()['keyEvents'] ) );
+		$this->assertStringEndsWith( ' Morvy is down.', self::read( $this->poll()['keyEvents'] ) );
 		gaffr_update_state( $this->post_id, self::ID, array( 'labels' => array( 'update' => 'Injury' ) ) );
 		$poll = $this->poll();
-		$this->assertStringEndsWith( 'Injury · Marsh is down.', self::read( $poll['keyEvents'] ) );
-		$this->assertStringEndsWith( 'Injury Marsh is down.', self::read( $poll['timeline'] ) );
+		$this->assertStringEndsWith( 'Injury · Morvy is down.', self::read( $poll['keyEvents'] ) );
+		$this->assertStringEndsWith( 'Injury Morvy is down.', self::read( $poll['timeline'] ) );
 	}
 
 	/**

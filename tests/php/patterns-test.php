@@ -63,8 +63,8 @@ class Gaffr_Patterns_Test extends WP_UnitTestCase {
 		$this->assertSame( 'There are no stats yet.', $tabs['stats'] );
 		$this->assertSame( 'There is nothing here yet.', $tabs['table'] );
 
-		$tabs = $get( str_replace( '{"side":"home"}', '{"side":"home","teamName":"Alder","players":[{"name":"Marsh"}]}', $content ) );
-		$this->assertStringContainsString( 'Marsh', $tabs['lineups'] );
+		$tabs = $get( str_replace( '{"side":"home"}', '{"side":"home","teamName":"Alder","players":[{"name":"Morvy"}]}', $content ) );
+		$this->assertStringContainsString( 'Morvy', $tabs['lineups'] );
 		$this->assertStringNotContainsString( 'not out yet', $tabs['lineups'] );
 
 		$block = array( 'innerBlocks' => parse_blocks( '<!-- wp:spacer --><div></div><!-- /wp:spacer -->' ) );

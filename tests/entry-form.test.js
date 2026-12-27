@@ -35,7 +35,7 @@ describe( 'an entry without a minute', () => {
 } );
 
 describe( 'a yellow card that is being written', () => {
-	const card = { kind: 'yellow-card', team: 'home', player: 'Jo Marsh' };
+	const card = { kind: 'yellow-card', team: 'home', player: 'Jo Morvy' };
 
 	it( 'is the second one of a player who has one', () => {
 		expect(
@@ -45,7 +45,7 @@ describe( 'a yellow card that is being written', () => {
 
 	it.each( [
 		[ 'of the other team', { team: 'away' } ],
-		[ 'with another first name', { player: 'Al Marsh' } ],
+		[ 'with another first name', { player: 'Al Morvy' } ],
 		[ 'without a name', { player: '' } ],
 		[ 'that is a red one', { kind: 'red-card' } ],
 	] )( 'is not for one %s', ( name, changes ) => {

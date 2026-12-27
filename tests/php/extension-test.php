@@ -122,7 +122,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		};
 		$enter( '1', 'kick-off' );
 		$enter( '12', 'rugby-try', 'home', 'Vale' );
-		$enter( '13', 'rugby-conversion', 'home', 'Marsh' );
+		$enter( '13', 'rugby-conversion', 'home', 'Morvy' );
 		$enter( '30', 'rugby-penalty', 'away', 'Finch' );
 		$enter( '38', 'rugby-try', 'home', 'Vale' );
 		$enter( '40', 'half-time' );
@@ -135,7 +135,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 
 		$updates = $this->send( 'GET', '/updates', array( 'timeline' => 1 ) );
 		$this->assertSame( array( '12', '8', '41&#8242;', 'live' ), array( $updates['score']['home'], $updates['score']['away'], $updates['score']['status'], $updates['state'] ) );
-		$this->assertSame( '<li>Vale 12&#8242;, 38&#8242;</li><li>Marsh 13&#8242;</li>', $updates['score']['homeScorers'] );
+		$this->assertSame( '<li>Vale 12&#8242;, 38&#8242;</li><li>Morvy 13&#8242;</li>', $updates['score']['homeScorers'] );
 		$this->assertSame( 3, substr_count( $updates['timeline'], 'gaffr-timeline__event--home' ) );
 		$this->assertStringContainsString( 'M5 19C5 10', $updates['timeline'] );
 		$this->assertStringContainsString( '12′ Reds: Try Vale', $this->read( 'timeline' ) );
@@ -429,7 +429,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			array( 'name' => 'Vale' ),
 			array( 'name' => '' ),
 			array(
-				'name' => 'Marsh',
+				'name' => 'Morvy',
 				'card' => 'yellow',
 			),
 		);
@@ -452,7 +452,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 
 		$off = $this->render( 'lineup', $lineup );
 		$this->assertStringContainsString( 'has-pitch-plain', $off );
-		$this->assertStringContainsString( 'Marsh', $off );
+		$this->assertStringContainsString( 'Morvy', $off );
 		$this->assertStringNotContainsString( '<svg class="gaffr-lineup__markings', $off );
 		$this->assertStringNotContainsString( '>7<', $this->render( 'standings', $table ) );
 
@@ -506,7 +506,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			'lineup',
 			array(
 				'sport'   => 'rugby',
-				'players' => array( array( 'name' => 'Vale' ), array( 'name' => 'Marsh' ) ),
+				'players' => array( array( 'name' => 'Vale' ), array( 'name' => 'Morvy' ) ),
 			)
 		);
 		$this->assertSame( array( 'rugby-bonus' ), array_keys( gaffr_get_sports()['rugby']['columns'] ) );
@@ -547,13 +547,13 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		wp_update_post(
 			array(
 				'ID'           => $this->post_id,
-				'post_content' => get_post( $this->post_id )->post_content . '<!-- wp:gaffr/lineup {"sport":"rugby","side":"home","players":[{"name":"Vale"},{"name":"Marsh"}]} /-->',
+				'post_content' => get_post( $this->post_id )->post_content . '<!-- wp:gaffr/lineup {"sport":"rugby","side":"home","players":[{"name":"Vale"},{"name":"Morvy"}]} /-->',
 			)
 		);
 		foreach ( array(
 			array( '12', 'rugby-try', 'Vale' ),
-			array( '13', 'rugby-conversion', 'Marsh' ),
-			array( '20', 'rugby-conversion', 'Marsh (left foot)' ),
+			array( '13', 'rugby-conversion', 'Morvy' ),
+			array( '20', 'rugby-conversion', 'Morvy (left foot)' ),
 			array( '30', 'rugby-penalty', '' ),
 			array( '40', 'rugby-red', 'Vale' ),
 		) as list( $minute, $kind, $player ) ) {
@@ -570,8 +570,8 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		}
 		$score = $this->send( 'GET', '/updates' )['score'];
 		$this->assertSame( '12', $score['home'] );
-		$this->assertSame( '<li>Vale 12&#8242;</li><li>Marsh 13&#8242; (con), 20&#8242; (left foot)</li><li>Penalty 30&#8242;</li>', $score['homeScorers'] );
-		$this->assertStringContainsString( 'Vale Marsh', $this->read( 'lineup' ) );
+		$this->assertSame( '<li>Vale 12&#8242;</li><li>Morvy 13&#8242; (con), 20&#8242; (left foot)</li><li>Penalty 30&#8242;</li>', $score['homeScorers'] );
+		$this->assertStringContainsString( 'Vale Morvy', $this->read( 'lineup' ) );
 	}
 
 	/**
@@ -580,7 +580,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	public function test_soccer_stays_the_same() {
 		remove_filter( 'gaffr_kinds', $this->add_sport );
 		$content = '<!-- wp:gaffr/scoreboard {"homeName":"Reds","awayName":"Blues"} /--><!-- wp:gaffr/liveblog {"liveblogId":"rugby-match-1"} /--><!-- wp:gaffr/timeline /-->'
-			. '<!-- wp:gaffr/lineup {"side":"home","teamName":"Reds","players":[{"name":"Vale","number":"9"},{"name":"Marsh"}],"bench":[{"name":"Finch"}]} /-->'
+			. '<!-- wp:gaffr/lineup {"side":"home","teamName":"Reds","players":[{"name":"Vale","number":"9"},{"name":"Morvy"}],"bench":[{"name":"Finch"}]} /-->'
 			. '<!-- wp:gaffr/lineup {"side":"away","source":"manual","formation":"4-4-2","players":[{"name":"Rook","goals":2,"card":"yellow"}]} /-->'
 			. '<!-- wp:gaffr/standings {"rows":[{"team":"Reds","played":"3","for":"4","against":"2","points":"7"}]} /-->'
 			. '<!-- wp:gaffr/timeline {"source":"manual"} --><!-- wp:gaffr/timeline-event {"minute":"3","kind":"goal","side":"home","text":"Vale"} /--><!-- /wp:gaffr/timeline -->';
@@ -595,10 +595,10 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 			array( '', 'kick-off', '', '', '' ),
 			array( '9', 'goal', 'home', 'Vale', '' ),
 			array( '20', 'goal', 'home', '', '' ),
-			array( '31', 'yellow-card', 'home', 'Marsh', '' ),
+			array( '31', 'yellow-card', 'home', 'Morvy', '' ),
 			array( '44', 'goal', 'away', 'Rook (pen)', '' ),
 			array( '45', 'half-time', '', '', '' ),
-			array( '60', 'substitution', 'home', 'Finch', 'Marsh' ),
+			array( '60', 'substitution', 'home', 'Finch', 'Morvy' ),
 			array( '61', 'review', '', '', '' ),
 		) as list( $minute, $kind, $team, $player, $off ) ) {
 			$this->send(

@@ -351,7 +351,7 @@ function gaffr_add_match_facts( $entries, $post_id, $liveblog_id, $content ) {
 			$points[ $entry['team'] ] += gaffr_get_entry_points( $entry );
 		}
 		if ( $mark && 'yellow-card' === $mark['type'] ) {
-			// "Marsh" and "J. Marsh" are one player only when the lineup says so.
+			// "Morvy" and "J. Morvy" are one player only when the lineup says so.
 			$places = gaffr_find_player( $mark['name'], $players[ $mark['side'] ] );
 			$player = $mark['side'] . ' ' . ( 1 === count( $places ) ? $places[0] : implode( ' ', gaffr_get_name_words( $mark['name'] ) ) );
 

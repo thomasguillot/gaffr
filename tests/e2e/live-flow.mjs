@@ -1516,17 +1516,17 @@ await run( async () => {
 	await startForm
 		.getByRole( 'radio', { name: 'Home Side', exact: true } )
 		.click();
-	await startForm.getByLabel( 'Player on' ).fill( 'Hartigan' );
-	await startForm.getByLabel( 'Player off' ).fill( 'Marsh' );
+	await startForm.getByLabel( 'Player on' ).fill( 'Hartmoss' );
+	await startForm.getByLabel( 'Player off' ).fill( 'Morvy' );
 	await start.page.keyboard.press( 'ControlOrMeta+Enter' );
-	await startRow( 'Hartigan for Marsh' ).waitFor();
+	await startRow( 'Hartmoss for Morvy' ).waitFor();
 	await nextPoll( guest, 301 );
 	const change = guest.locator( '.gaffr-liveblog__entry', {
-		hasText: 'Hartigan for Marsh',
+		hasText: 'Hartmoss for Morvy',
 	} );
 	check(
 		'Readers see the substitution, its team and the minute with a prime',
-		/64′.*Hartigan for Marsh.*Home Side/s.test( await change.innerText() ),
+		/64′.*Hartmoss for Morvy.*Home Side/s.test( await change.innerText() ),
 		( await change.innerText() ).replace( /\s+/g, ' ' )
 	);
 

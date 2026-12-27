@@ -360,7 +360,7 @@ When your plugin is off, the block prints what it saved, and the entries keep th
 
 ## When your plugin is turned off
 
-The points are saved with an entry when it is published, so the score stays, and so do the names and minutes of the scorers and the events in the timeline. What comes from your kinds is gone until the plugin is back: the note after a minute, so "Marsh 13′ (con)" is "Marsh 13′", and the label in place of a missing name, so "Penalty 30′" is "30′". A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
+The points are saved with an entry when it is published, so the score stays, and so do the names and minutes of the scorers and the events in the timeline. What comes from your kinds is gone until the plugin is back: the note after a minute, so "Morvy 13′ (con)" is "Morvy 13′", and the label in place of a missing name, so "Penalty 30′" is "30′". A change of the points is for new entries. Entries of your kinds lose their icon and label until the plugin is back, and keep the rest, also when somebody edits them. The label of a period of your own is gone from the scoreboard as well: it then shows the last minute, or "Ended".
 
 A lineup keeps its players and loses the markings. Players in places of your own go back to the rows of the formation. A table has the columns of soccer again, and keeps the numbers in yours for when the plugin is back. Save headings and labels that have to stay, such as "Points for and against", in the attributes of your variation.
 
@@ -374,7 +374,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `team` | The entry has a team and a player, without points. For cards, for example. |
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
-| `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
+| `short` | Goes after the minute in the list of scorers: "Morvy 13′ (con)". Without a player, the list has the label in place of the name. |
 | `player` | Label of a field for whom or what the entry is about, such as "Driver". It shows when a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog) the live blog. It has no effect in a kind with `team` or `points`, which asks for a player of a team. |
 | `value`, `value_text` | Label of a second field for a short text, such as "New place", and how it is printed, such as `P%s`. |
 | `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#choose-gaffrs-types-for-your-sport). |

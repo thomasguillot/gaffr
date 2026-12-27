@@ -96,7 +96,7 @@ describe( 'a team sheet pasted in a lineup', () => {
 		[ '10. Al Grey', '10', 'Al Grey' ],
 		[ '#7) Bo Reed', '7', 'Bo Reed' ],
 		[ '9 - Cal Wood', '9', 'Cal Wood' ],
-		[ '4\tDi Marsh', '4', 'Di Marsh' ],
+		[ '4\tDi Morvy', '4', 'Di Morvy' ],
 		[ 'Ed Vale 23', '23', 'Ed Vale' ],
 		[ 'Fay & Co', '', 'Fay &amp; Co' ],
 	] )( 'reads "%s"', ( line, number, name ) => {

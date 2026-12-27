@@ -116,7 +116,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * @param array $row Events, side and expected marks.
 	 */
 	public function test_counts( $row ) {
-		$marks = gaffr_count_marks( $row['events'], $row['side'], array( 'Marsh', 'Romy Kestrelby' ) );
+		$marks = gaffr_count_marks( $row['events'], $row['side'], array( 'Morvy', 'Romy Kestrelby' ) );
 		ksort( $marks );
 		$this->assertSame( $row['expected'], $marks );
 	}
@@ -182,10 +182,10 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 */
 	public function data_substitutions() {
 		return array(
-			'both'           => array( 'Hartigan', 'Marsh', 'home', array( 'sub-on Hartigan', 'sub-off Marsh' ), 'Hartigan for Marsh' ),
-			'only on'        => array( 'Hartigan', '', 'home', array( 'sub-on Hartigan' ), 'Hartigan' ),
-			'only off'       => array( '', 'Marsh', 'home', array( 'sub-off Marsh' ), 'Marsh goes off' ),
-			'without a team' => array( 'Hartigan', 'Marsh', '', array(), 'Hartigan for Marsh' ),
+			'both'           => array( 'Hartmoss', 'Morvy', 'home', array( 'sub-on Hartmoss', 'sub-off Morvy' ), 'Hartmoss for Morvy' ),
+			'only on'        => array( 'Hartmoss', '', 'home', array( 'sub-on Hartmoss' ), 'Hartmoss' ),
+			'only off'       => array( '', 'Morvy', 'home', array( 'sub-off Morvy' ), 'Morvy goes off' ),
+			'without a team' => array( 'Hartmoss', 'Morvy', '', array(), 'Hartmoss for Morvy' ),
 			'nobody'         => array( '', '', 'home', array(), '' ),
 		);
 	}
@@ -425,14 +425,14 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Post contents, and what the lineup of the home team then shows for Marsh, who
-	 * has a goal. The other team has a Marsh too.
+	 * Post contents, and what the lineup of the home team then shows for Morvy, who
+	 * has a goal. The other team has a Morvy too.
 	 *
 	 * @return array[]
 	 */
 	public function data_following() {
-		$home   = array( 'Marsh', 'Pellwick' );
-		$away   = array( 'I. Marsh' );
+		$home   = array( 'Morvy', 'Pellwick' );
+		$away   = array( 'I. Morvy' );
 		$second = str_replace( 'liveblog-1', 'liveblog-2', self::LIVEBLOG );
 		return array(
 			'by name, away first'       => array( self::BOARD . self::LIVEBLOG . self::team( 'Lantern Falls', $away ) . self::team( 'Tarrow Bay', $home ), '1 goal' ),
@@ -453,23 +453,23 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_following
 	 * @param string $content  Post content.
-	 * @param string $expected What Marsh has.
+	 * @param string $expected What Morvy has.
 	 */
 	public function test_following( $content, $expected ) {
-		$this->save( array( 'player' => 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
 		$shown = self::read( $this->render( $content ) );
-		$this->assertSame( $expected, $shown['Marsh'] );
+		$this->assertSame( $expected, $shown['Morvy'] );
 		$this->assertSame( '', $shown['Pellwick'] );
-		$this->assertSame( '', isset( $shown['I. Marsh'] ) ? $shown['I. Marsh'] : '' );
+		$this->assertSame( '', isset( $shown['I. Morvy'] ) ? $shown['I. Morvy'] : '' );
 	}
 
 	/**
 	 * Goals entered by hand before there was a live blog stay as they are.
 	 */
 	public function test_typed_marks_stay_next_to_a_live_blog() {
-		$this->save( array( 'player' => 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
 		$players = array(
-			array( 'name' => 'Marsh' ),
+			array( 'name' => 'Morvy' ),
 			array(
 				'name'  => 'Pellwick',
 				'goals' => 3,
@@ -478,7 +478,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 		$html    = $this->render( self::LIVEBLOG . self::lineup( array( 'players' => $players ) ) );
 		$this->assertSame(
 			array(
-				'Marsh'    => '',
+				'Morvy'    => '',
 				'Pellwick' => '3 goals',
 			),
 			self::read( $html )
@@ -518,7 +518,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * on the bench, to what a new page shows.
 	 */
 	public function test_changes_reach_open_pages() {
-		$content = self::BOARD . self::LIVEBLOG . self::team( 'Tarrow Bay', array( 'Marsh' ), array( 'bench' => array( array( 'name' => 'Pellwick' ) ) ) );
+		$content = self::BOARD . self::LIVEBLOG . self::team( 'Tarrow Bay', array( 'Morvy' ), array( 'bench' => array( array( 'name' => 'Pellwick' ) ) ) );
 		$lineup  = static function ( $html ) {
 			return substr( $html, strpos( $html, 'gaffr-lineup__header' ) );
 		};
@@ -530,7 +530,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 				return array( '', '1 goal' );
 			},
 			'change player'   => function () use ( &$entry ) {
-				$this->save( array( 'player' => 'Marsh' ), $entry['id'] );
+				$this->save( array( 'player' => 'Morvy' ), $entry['id'] );
 				return array( '1 goal', '' );
 			},
 			'change the kind' => function () use ( &$entry ) {
@@ -541,7 +541,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 				$this->save(
 					array(
 						'kind'   => 'yellow-card',
-						'player' => 'Marsh',
+						'player' => 'Morvy',
 					)
 				);
 				return array( 'second yellow card', '' );
@@ -560,7 +560,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 						'kind'      => 'substitution',
 						'minute'    => '64',
 						'player'    => 'Pellwick',
-						'playerOff' => 'Marsh',
+						'playerOff' => 'Morvy',
 					),
 					$entry['id']
 				);
@@ -584,12 +584,12 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * not have to ask for them.
 	 */
 	public function test_answers_stay_small() {
-		$this->save( array( 'player' => 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
 		foreach ( array(
 			'no lineup'        => array( '', null ),
-			'entered manually' => array( self::team( '', array( 'Marsh' ), array( 'source' => 'manual' ) ), null ),
+			'entered manually' => array( self::team( '', array( 'Morvy' ), array( 'source' => 'manual' ) ), null ),
 			'nobody scored'    => array( self::team( '', array( 'Pellwick' ) ), 0 ),
-			'one of two'       => array( self::team( '', array( 'Marsh', 'Pellwick' ) ), 1 ),
+			'one of two'       => array( self::team( '', array( 'Morvy', 'Pellwick' ) ), 1 ),
 		) as $name => list( $lineup, $expected ) ) {
 			$this->render( self::LIVEBLOG . $lineup );
 			$answer = $this->poll();
@@ -602,12 +602,12 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * the player and not with the place.
 	 */
 	public function test_marks_follow_the_player() {
-		$this->save( array( 'player' => 'Marsh' ) );
-		$page = $this->render( self::LIVEBLOG . self::team( 'Reds', array( 'Marsh', 'Pellwick' ) ) );
-		$this->render( self::LIVEBLOG . self::team( 'Reds', array( 'Pellwick', 'Marsh' ) ) );
+		$this->save( array( 'player' => 'Morvy' ) );
+		$page = $this->render( self::LIVEBLOG . self::team( 'Reds', array( 'Morvy', 'Pellwick' ) ) );
+		$this->render( self::LIVEBLOG . self::team( 'Reds', array( 'Pellwick', 'Morvy' ) ) );
 		$this->assertSame(
 			array(
-				'Marsh'    => '1 goal',
+				'Morvy'    => '1 goal',
 				'Pellwick' => '',
 			),
 			self::read( self::apply( $page, $this->poll() ) )
@@ -619,8 +619,8 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * template only follows by name.
 	 */
 	public function test_patterns_and_templates() {
-		$this->save( array( 'player' => 'Marsh' ) );
-		$lineup  = self::team( 'Tarrow Bay', array( 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
+		$lineup  = self::team( 'Tarrow Bay', array( 'Morvy' ) );
 		$pattern = self::factory()->post->create(
 			array(
 				'post_type'    => 'wp_block',
@@ -628,24 +628,24 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 			)
 		);
 		$html    = $this->render( self::BOARD . self::LIVEBLOG . '<!-- wp:block {"ref":' . $pattern . '} /-->' );
-		$this->assertSame( array( 'Marsh' => '1 goal' ), self::read( $html ) );
+		$this->assertSame( array( 'Morvy' => '1 goal' ), self::read( $html ) );
 		$this->assertCount( 1, (array) $this->poll()['lineups'] );
 
 		$this->render( self::BOARD . self::LIVEBLOG );
 		$html = do_blocks( $lineup );
-		$this->assertSame( array( 'Marsh' => '1 goal' ), self::read( $html ) );
+		$this->assertSame( array( 'Morvy' => '1 goal' ), self::read( $html ) );
 		$this->assertStringNotContainsString( 'data-gaffr-follows', $html );
-		$this->assertSame( array( 'Marsh' => '' ), self::read( do_blocks( self::team( 'Reds', array( 'Marsh' ) ) ) ) );
+		$this->assertSame( array( 'Morvy' => '' ), self::read( do_blocks( self::team( 'Reds', array( 'Morvy' ) ) ) ) );
 	}
 
 	/**
 	 * A lineup outside the content does not give away entries behind a password.
 	 */
 	public function test_password() {
-		$this->save( array( 'player' => 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
 		$this->render( self::LIVEBLOG );
-		$lineup = self::team( '', array( 'Marsh' ), array( 'side' => 'home' ) );
-		$this->assertSame( array( 'Marsh' => '1 goal' ), self::read( do_blocks( $lineup ) ) );
+		$lineup = self::team( '', array( 'Morvy' ), array( 'side' => 'home' ) );
+		$this->assertSame( array( 'Morvy' => '1 goal' ), self::read( do_blocks( $lineup ) ) );
 		wp_update_post(
 			array(
 				'ID'            => $this->post_id,
@@ -653,7 +653,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 			)
 		);
 		$GLOBALS['post'] = get_post( $this->post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		$this->assertSame( array( 'Marsh' => '' ), self::read( do_blocks( $lineup ) ) );
+		$this->assertSame( array( 'Morvy' => '' ), self::read( do_blocks( $lineup ) ) );
 	}
 
 	/**
@@ -662,7 +662,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * @return array[]
 	 */
 	public function data_hostile() {
-		$script = '<script>Marsh';
+		$script = '<script>Morvy';
 		return array(
 			'wrong types'  => array(
 				array(
@@ -685,7 +685,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 					),
 				),
 			),
-			'many players' => array( array( 'bench' => array_fill( 0, 5000, array( 'name' => 'Marsh' ) ) ) ),
+			'many players' => array( array( 'bench' => array_fill( 0, 5000, array( 'name' => 'Morvy' ) ) ) ),
 		);
 	}
 
@@ -696,7 +696,7 @@ class Gaffr_Players_Test extends WP_UnitTestCase {
 	 * @param array $attributes Attributes.
 	 */
 	public function test_hostile_lineups( $attributes ) {
-		$this->save( array( 'player' => 'Marsh' ) );
+		$this->save( array( 'player' => 'Morvy' ) );
 		$html = $this->render( self::LIVEBLOG . self::lineup( $attributes ) );
 		$this->assertStringNotContainsString( '<script', $html );
 		$this->assertArrayHasKey( 'revision', $this->poll() );

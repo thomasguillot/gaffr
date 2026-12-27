@@ -28,9 +28,9 @@ const LINEUP = {
 	teamName: 'Home Side',
 	formation: '1-2',
 	players: [
-		player( '1', 'Abney' ),
+		player( '1', 'Abvell' ),
 		player( '2', 'Birch' ),
-		player( '3', 'Castellan' ),
+		player( '3', 'Castorley' ),
 		player( '4', 'Dembinski' ),
 	],
 	bench: [ player( '12', NAME ), player( '13', 'Fairlark' ) ],
@@ -244,7 +244,7 @@ const setUpMatch = ( user ) => {
 		} ) +
 		block( 'liveblog', { liveblogId: 'e2e-lineup-0001' } ) +
 		team( 'Away Side', [ 'Birch', 'Finch' ], [ 'Dale' ] ) +
-		team( 'Home Side', [ 'Abney', 'Romy Finch' ], [ 'Sorrel' ] );
+		team( 'Home Side', [ 'Abvell', 'Romy Finch' ], [ 'Sorrel' ] );
 	return returns( `
 	$post = wp_insert_post( array( 'post_title' => 'E2E lineups', 'post_status' => 'publish', 'post_author' => ${ user }, 'post_content' => '${ content }' ) );
 	gaffr_update_state( $post, 'e2e-lineup-0001', array( 'status' => 'live' ) );
@@ -337,7 +337,7 @@ async function checkMatch( context, { post, url } ) {
 	check(
 		'The composer suggests the team, the others for an own goal, and penalties',
 		suggested ===
-			'Abney,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og),Abney (pen),Romy Finch (pen)',
+			'Abvell,Romy Finch,Sorrel,Birch (og),Finch (og),Dale (og),Abvell (pen),Romy Finch (pen)',
 		suggested
 	);
 	const selected = () =>
@@ -391,11 +391,11 @@ async function checkMatch( context, { post, url } ) {
 		minute: '30',
 		kind: 'Goal',
 		team: 'Away Side',
-		name: 'Abney (og)',
+		name: 'Abvell (og)',
 	} );
 	await checkMarks(
 		'An own goal is with the player who scored it',
-		'Dale: yellow card; Abney: 1 own goal; Romy Finch: 1 goal'
+		'Dale: yellow card; Abvell: 1 own goal; Romy Finch: 1 goal'
 	);
 
 	await chooseOption( page, getRow( 'R. Finch' ), 'Options', 'Edit' );
@@ -407,14 +407,14 @@ async function checkMatch( context, { post, url } ) {
 	await settle();
 	await checkMarks(
 		'Editing the entry moves the goal',
-		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal'
+		'Finch: 1 goal; Dale: yellow card; Abvell: 1 own goal'
 	);
 	await chooseOption( page, getRow( 'Dale' ), 'Options', 'Delete' );
 	await getRow( 'Dale' ).waitFor( { state: 'detached' } );
 	await settle();
 	await checkMarks(
 		'Deleting an entry takes the card back',
-		'Finch: 1 goal; Abney: 1 own goal'
+		'Finch: 1 goal; Abvell: 1 own goal'
 	);
 	await page
 		.locator( '.components-snackbar' )
@@ -424,7 +424,7 @@ async function checkMatch( context, { post, url } ) {
 	await settle();
 	await checkMarks(
 		'Undo brings it back',
-		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal'
+		'Finch: 1 goal; Dale: yellow card; Abvell: 1 own goal'
 	);
 
 	await publish( {
@@ -432,11 +432,11 @@ async function checkMatch( context, { post, url } ) {
 		kind: 'Substitution',
 		team: 'Home Side',
 		name: 'Sorrel',
-		off: 'Abney',
+		off: 'Abvell',
 	} );
 	await checkMarks(
 		'A substitution marks who comes on and who goes off',
-		'Finch: 1 goal; Dale: yellow card; Abney: 1 own goal, went off 35′; Sorrel: came on 35′'
+		'Finch: 1 goal; Dale: yellow card; Abvell: 1 own goal, went off 35′; Sorrel: came on 35′'
 	);
 
 	await publish( {
@@ -465,7 +465,7 @@ async function checkMatch( context, { post, url } ) {
 	await popover.getByLabel( 'Card' ).selectOption( 'Red card' );
 	await popover.getByLabel( 'Came on' ).fill( '50' );
 	const typed =
-		'Birch: 1 goal, red card, came on 50′; Finch: 1 goal; Dale: yellow card; Abney: 1 own goal, went off 35′; Sorrel: came on 35′';
+		'Birch: 1 goal, red card, came on 50′; Finch: 1 goal; Dale: yellow card; Abvell: 1 own goal, went off 35′; Sorrel: came on 35′';
 	check(
 		'Entered manually, a player gets a goal, a card and a minute, and the others keep theirs',
 		( await readMarks( lineups ) ) === typed,

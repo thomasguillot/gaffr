@@ -20,12 +20,12 @@ if ( ! $gaffr_demo_post ) {
 
 $gaffr_demo_lines = array(
 	array( '', 'Obi-Lund warms up in front of the home end, who have advice for him.' ),
-	array( '', 'Ten players, two lines of four, and Harker alone up front for Lakemont.' ),
+	array( '', 'Ten players, two lines of four, and Harvold alone up front for Lakemont.' ),
 	array( 'yellow-card', 'Dembinski takes one for the team.', 'away', 'Dembinski' ),
-	array( '', 'Delacroix shoots early and Wexley holds on at the second attempt.' ),
-	array( 'substitution', 'Tran on for Pryor, who gets a warm hand on the way off.', 'home', 'Tran', 'Pryor' ),
+	array( '', 'Delacorn shoots early and Wexley holds on at the second attempt.' ),
+	array( 'substitution', 'Trelk on for Prindow, who gets a warm hand on the way off.', 'home', 'Trelk', 'Prindow' ),
 	array( '', 'Long spell for Lakemont now, a player short. Port Ellery are sitting very deep.' ),
-	array( 'goal', '<strong>Lakemont Athletic 2–2 Port Ellery.</strong> A scramble in the box, and Harker gets the last touch.', 'home', 'Harker' ),
+	array( 'goal', '<strong>Lakemont Athletic 2–2 Port Ellery.</strong> A scramble in the box, and Harvold gets the last touch.', 'home', 'Harvold' ),
 	array( '', 'The referee has a word with both benches. Everyone breathes.' ),
 );
 

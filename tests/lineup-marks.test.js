@@ -47,7 +47,7 @@ describe( 'the same as in PHP', () => {
 	it.each( fixture.counts )(
 		'counts $name',
 		( { events, side, expected } ) => {
-			const names = [ 'Marsh', 'Romy Kestrelby' ];
+			const names = [ 'Morvy', 'Romy Kestrelby' ];
 			expect( countMarks( events, side, names ) ).toEqual( expected );
 		}
 	);
