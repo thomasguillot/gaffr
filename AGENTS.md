@@ -4,7 +4,7 @@ Read this before you change Gaffr, also when a coding agent does the work. [Cont
 
 ## What it is
 
-Gaffr is a WordPress plugin with a live blog and match blocks for soccer. Entries go live without saving the post, and the other blocks of the match follow them.
+Gaffr is a WordPress plugin with a live blog and match blocks for soccer. Entries go live without saving the post, and the other blocks of the match follow them. A competition ties the matches of a league together.
 
 | Word on the screen | In code | What it is |
 | --- | --- | --- |
@@ -12,7 +12,12 @@ Gaffr is a WordPress plugin with a live blog and match blocks for soccer. Entrie
 | Entry | `gaffr_entry` | One update of a live blog. Never post or update in docs |
 | Type | kind, `gaffr_kinds` | What an entry is about: Goal, Red card, Kickoff |
 | Lineup, Substitutes | `gaffr/lineup`, `bench` | The team, and who waits |
-| Standings | `gaffr/standings` | The table of a league |
+| Standings | `gaffr/standings` | The table of a league, typed or from a competition |
+| Competition | `gaffr_competition` | The teams, the starting table, the rules and the matches of a league |
+| Match | `gaffr_match` | One match of a competition, with or without a live blog |
+| Live Scores | `gaffr/live-scores` | The matches of a round, with their scores |
+| Matchday, Round | `round` | The matches that are played together. Round in the settings, Matchday in the name that readers see in soccer |
+| Starting table | `tableUntil`, `tableBefore` | The table that somebody has typed or pasted. Later results are added to it |
 | Follows the live blog | `source`, `liveblogId` | A block that takes its content from the entries |
 
 - Say type to people who write, and kind only in pages for developers, where it is explained first.
@@ -26,6 +31,7 @@ Gaffr is a WordPress plugin with a live blog and match blocks for soccer. Entrie
 | --- | --- |
 | `gaffr.php`, `includes/` | The plugin in PHP. `includes/blocks/` has a file for each block |
 | `src/<block>/` | The editor and the styles of a block. `src/shared/` is for all: look there first for a control, such as the settings in the sidebar |
+| `src/tabs/` | The style of the class `gaffr-tabs`, which `webpack.config.js` adds to the build |
 | `docs/` | The documentation, which the website shows, and its pictures in `docs/images/` |
 | `demo/` | A demo site. See [its README](demo/README.md) |
 | `tests/` | JavaScript, PHP and browser tests |
@@ -61,13 +67,17 @@ npm run build
 These need WordPress. The jobs `phpunit` and `e2e` in [ci.yml](.github/workflows/ci.yml) have every step to make a site and its database:
 
 ```sh
-WP_TESTS_DIR=/path/to/wordpress-develop/tests/phpunit npm run test:php    # one minute. Tests what is in build/
+WP_TESTS_DIR=/path/to/wordpress-develop/tests/phpunit npm run test:php    # two minutes. Tests what is in build/
 
 npx playwright install chromium
 SITE_URL=http://localhost:8888 WP_CLI="wp --path=/path/to/site" npm run test:e2e
 ```
 
 Use a throwaway site and an empty database. The tests delete what is in them.
+
+- `tests/php/pasted-table-test.php` works through every order in which people paste a table, add a match, type its score and move it. A change to what a table counts goes there first.
+- `tests/e2e/competition.mjs` has two editors and several readers of one round, and `tests/e2e/tabs.mjs` a match page in tabs. Run one alone with `node tests/e2e/tabs.mjs` and the same variables.
+- The browser tests have a clock of their own. Wait until something is there, never for a number of seconds.
 
 A site to look at, with the demo match and your checkout. It needs Node only:
 
@@ -84,6 +94,7 @@ The start says "WordPress latest", but the blueprint picks 7.2.
 - **Other sports.** Posts about soccer never change because of an extension. Everything that an extension adds comes through a filter.
 - **Front-end scripts** are small modules without a library. A page without JavaScript shows everything that was there when it was made.
 - **Load.** Thousands of readers ask at once. A response to readers can be cached, and is the same for everybody.
+- **Who may write.** A live blog: who can edit its post. A competition and its matches: who can edit the posts of others, as editors can. Who can only edit a post links its live blog to a match, and the entries then change the match. Readers see a competition once it is published.
 - **Security.** Every route that writes checks that this person may edit what it writes to. Clean what comes in, and escape what goes out, also inside HTML of a REST response.
 - **Accessibility.** WCAG 2.2 AA. Everything works with the keyboard and shows its focus. New entries are announced, and nothing moves for people who ask for less motion. No fact depends on a color alone.
 - **Text.** Every text can be translated, with the text domain `gaffr`. Say in a comment for translators what a placeholder stands for.
@@ -93,7 +104,10 @@ The start says "WordPress latest", but the blueprint picks 7.2.
 These names are saved in posts, or other plugins and themes use them. Add new ones, and never rename or remove an old one:
 
 - block names, attributes and what an attribute means when it is missing. A changed default changes every post that was saved without it
-- the types of posts and the meta keys, `_gaffr_*`
+- the types of posts, `gaffr_entry`, `gaffr_competition` and `gaffr_match`, and the meta keys, `_gaffr_*`
+- in the settings of a competition: the keys of `teams`, `zones`, `rules` and `options`, `ties` with the values `sport` and `hand`, `tableUntil` and `tableBefore`
+- the statuses of a match: `scheduled`, `live`, `half-time`, `full-time`, `postponed`, `abandoned`
+- the patterns `gaffr/live-match` and `gaffr/live-match-tabs`, and the anchors of their tabs: `live`, `stats`, `lineups`, `table` and `scores`. A link can end in one, and Gaffr Rugby has the same
 - the slugs of kinds, icons and sports
 - filters, actions and their parameters
 - classes, `--gaffr-*` properties and keys for `theme.json` in [the reference](docs/reference.md)
@@ -108,6 +122,7 @@ In one pull request:
 | --- | --- |
 | What people see or do | Its page in `docs/`, and the pictures it makes untrue. Also `readme.txt` and the description in `block.json`, when they say something that is no longer true |
 | An attribute, a hook, a class or a property | The description in `bin/reference-notes.json`, then `npm run docs:reference` |
+| What a table counts | `tests/php/pasted-table-test.php`, and [the page about a matchday](docs/cover/competition.md) |
 | A new block | A page in `docs/blocks/`, a line in `docs/README.md`, the list in `readme.txt`, and the demo |
 | How something works inside | The [README](README.md) |
 | A REST route or what is stored | [REST API](docs/develop/rest-api.md) or [Data and removal](docs/develop/data.md), and `uninstall.php` |
@@ -162,43 +177,44 @@ Alternative text:
 - **A new picture:** copy it from the website to `docs/images/` and commit it with its page, or GitHub shows a gap until the release. The copy from the website replaces it.
 - **Site:** a new post in the editor, or a page of the demo.
 - **Theme:** Ipsum, which the demo has. Twenty Twenty-Five where the page is about themes. Never Gunnr or another theme with styles for Gaffr, because a picture shows what everybody gets.
-- **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. When the demo or an older picture shows another league, do not use it in a new one.
+- **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. The demo has them too. Some older pictures show another league, or players that are not in the lists below.
 - **Match:** Lakemont Athletic v Port Ellery, matchday 18, at Mill Reach, Lakemont.
-- **People:** only players from the lists below.
+- **Tabs:** Saltmarsh v Quarry Town in the demo, which has a match page in tabs.
+- **People:** only players from the lists below, and those of the demo.
 
 A lineup takes a list that is pasted into its first player. Port Ellery, 4-3-3:
 
 ```text
 1 Wexley
 2 Osterman (C)
-5 Quill
+5 Quelm
 6 Dembinski
-3 Lowe
-8 Ahlgren
-4 Castellan
-7 Marsh
+3 Lorvey
+8 Ahldane
+4 Castorley
+7 Morvy
 10 Venn
 11 Ito-Reyes
 9 Brandvold
 Substitutes
-13 Adair
-19 Hartigan
+13 Adlisk
+19 Hartmoss
 ```
 
 Lakemont Athletic, 4-4-2:
 
 ```text
-1 Stroud
-2 Abney
-4 Kerrigan (C)
+1 Strudwen
+2 Abvell
+4 Kerrowby (C)
 5 Molina-Tate
-3 Whitlock
-7 Fenn
-8 Garrity
+3 Whitsorrow
+7 Fenwold
+8 Galmorrow
 6 Osei-Hart
-11 Pryor
-9 Harker
-10 Delacroix
+11 Prindow
+9 Harvold
+10 Delacorn
 ```
 
 A table takes these, copied from this page, with the headings:
@@ -223,6 +239,8 @@ A table takes these, copied from this page, with the headings:
 | A phone beside a wide screen | 390 x 844, and 1280 x 900 | The block in both, side by side, on the background of the theme |
 
 File names: `<block>-new.png` for a block as it comes out of the inserter or with its first content, `<block>-<subject>.png` for the rest, such as `live-blog-goal.png`. A picture that is on two pages has one file.
+
+A page can have a place for a picture that nobody has taken yet. It is a comment that only the website reads, `<!-- site: Shot name="competition-1" alt="..." -->`. Put the picture in its place once there is one.
 
 In the docs a picture is plain Markdown. The text in brackets is the alternative text:
 
