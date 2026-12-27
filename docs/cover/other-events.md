@@ -35,4 +35,4 @@ Mark what matters with the star. Those entries are listed together at the top, w
 
 A scoreboard typed by hand works for any two teams, and so do [Match Stats](../blocks/match-stats.md) and [Standings](../blocks/standings.md), where you can rename the columns or turn them off. A [lineup](../blocks/lineup.md) can have any number of players, a plain field or none.
 
-Points that are not worth one, such as a try, need a small plugin. For rugby there is one, [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby). For another sport, a developer can [write one](../add-another-sport.md).
+Points that are not worth one, such as a try, need a small plugin. For rugby there is one, [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby), and for motor racing [Gaffr Racing](https://github.com/thomasguillot/gaffr-extensions/tree/main/racing). For another sport, a developer can [write one](../add-another-sport.md).

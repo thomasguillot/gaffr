@@ -21,10 +21,16 @@ export const getKinds = () => window.gaffrEditor?.kinds ?? [];
  * @param {string} sport Slug of the sport.
  * @return {Object[]} Kinds.
  */
-export const getSportKinds = ( sport ) =>
-	getKinds().filter(
-		( kind ) => ! kind.removed && ( ! kind.sport || kind.sport === sport )
+export const getSportKinds = ( sport ) => {
+	const shared = getSport( sport )?.kinds;
+	return getKinds().filter(
+		( kind ) =>
+			! kind.removed &&
+			( kind.sport
+				? kind.sport === sport
+				: ! kind.own || ! shared || shared.includes( kind.slug ) )
 	);
+};
 
 /**
  * Get the kinds to offer: optional ones only once they are renamed or used.

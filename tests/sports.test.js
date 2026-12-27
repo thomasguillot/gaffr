@@ -52,6 +52,27 @@ describe( 'kinds of a sport', () => {
 		);
 	} );
 
+	it( 'offers only those of Gaffr’s shared ones that a sport asks for', () => {
+		window.gaffrEditor.sports.racing = { columns: [], kinds: [ 'update' ] };
+		window.gaffrEditor.kinds[ 0 ].own = true;
+		window.gaffrEditor.kinds.push(
+			{ slug: 'yellow-card', own: true },
+			{ slug: 'quote' }
+		);
+		expect( slugs( getOfferedKinds( {}, '', 'racing' ) ) ).toEqual( [
+			'update',
+			'quote',
+		] );
+		window.gaffrEditor.sports.racing.kinds = [];
+		expect( slugs( getOfferedKinds( {}, '', 'racing' ) ) ).toEqual( [
+			'quote',
+		] );
+		expect( slugs( getOfferedKinds( {}, '', 'rugby' ) ) ).toContain(
+			'yellow-card'
+		);
+		expect( slugs( getOfferedKinds() ) ).toContain( 'yellow-card' );
+	} );
+
 	it( 'keeps the kind of an entry in the menu, whatever its sport', () => {
 		expect( slugs( getOfferedKinds( {}, 'rugby-try' ) ) ).toContain(
 			'rugby-try'

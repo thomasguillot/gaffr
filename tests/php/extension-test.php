@@ -255,6 +255,33 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A sport says which of Gaffr's kinds without a sport the editor offers for it.
+	 */
+	public function test_kinds_that_a_sport_offers() {
+		add_filter(
+			'gaffr_sports',
+			static fn() => array(
+				'racing' => array( 'kinds' => array( 'Update', 7, 'review' ) ),
+				'sail'   => array( 'kinds' => array() ),
+				'chess'  => array( 'kinds' => 'update' ),
+				'golf'   => array(),
+			)
+		);
+		$this->assertSame(
+			array(
+				'racing' => array( 'update', 'review' ),
+				'sail'   => array(),
+				'chess'  => null,
+				'golf'   => null,
+			),
+			array_map( static fn( $sport ) => $sport['kinds'], gaffr_get_sports() )
+		);
+		$this->assertSame( array(), gaffr_prepare_editor_sport( gaffr_get_sports()['sail'] )['kinds'] );
+		$kinds = $this->read_editor_kinds();
+		$this->assertSame( array( true, false ), array( $kinds['update']['own'], $kinds['rugby-try']['own'] ) );
+	}
+
+	/**
 	 * Add all that an extension can: a sport, and kinds with every key.
 	 */
 	private function add_everything() {

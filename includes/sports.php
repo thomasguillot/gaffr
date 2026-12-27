@@ -17,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array[] {
  *     Keyed by slug.
  *
+ *     @type ?string[] $kinds    Slugs of Gaffr's kinds without a sport to offer, or
+ *                               null for all.
  *     @type array[] $columns    Heading, full name and priority or null, keyed by column.
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
  *                               are x and y of each player, or none.
@@ -49,6 +51,10 @@ function gaffr_get_sports() {
 	 *                        players. The places are x and y of each player, in percent of
 	 *                        the field from the top left. "field" has a "label" and
 	 *                        "shapes": the markings in SVG, on a field of 300 by 380.
+	 *                        "kinds" are the slugs of Gaffr's own kinds without a sport,
+	 *                        such as "update", that its live blogs and timelines offer:
+	 *                        all of them by default, and none with an empty array.
+	 *                        Kinds of other plugins are not affected.
 	 *                        Other keys are ignored.
 	 */
 	$sports = (array) apply_filters( 'gaffr_sports', array() );
@@ -62,6 +68,7 @@ function gaffr_get_sports() {
 		}
 		$sport         += array_fill_keys( array( 'columns', 'formations', 'field' ), array() );
 		$clean[ $slug ] = array(
+			'kinds'      => isset( $sport['kinds'] ) && is_array( $sport['kinds'] ) ? array_values( array_map( 'sanitize_key', array_filter( $sport['kinds'], 'is_string' ) ) ) : null,
 			'columns'    => array(),
 			'formations' => array(),
 			'field'      => array(

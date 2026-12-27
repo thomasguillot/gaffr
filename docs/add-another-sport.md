@@ -8,6 +8,8 @@ Gaffr is a soccer plugin. The live blog, and the score, scorers and timeline tha
 
 [Gaffr Rugby](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby) is the first extension, and it is made to be copied. It has tries, conversions and penalties, lineups of fifteen and seven on a rugby field, and tables with bonus points. Its README [goes through a copy step by step](https://github.com/thomasguillot/gaffr-extensions/tree/main/rugby#make-your-own), with hockey as the example.
 
+For motor racing there is [Gaffr Racing](https://github.com/thomasguillot/gaffr-extensions/tree/main/racing).
+
 ![A rugby match: Brackenholt 27, Saltmarrow 21, with the scorers of tries, conversions and penalties, and the first events of the timeline](images/rugby.png)
 
 ## Or start small
@@ -89,13 +91,14 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
-| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport. |
+| `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#what-a-sport-can-say). |
 | `optional` | Offered only once an editor renames it. |
 
 ## What a sport can say
 
 | Key | What it does |
 | --- | --- |
+| `kinds` | Slugs of Gaffr's own kinds without a `sport` that its live blogs and timelines offer, such as `array( 'update', 'review' )`. Without the key they are all offered, and with an empty array none. Kinds that plugins add are not affected. It changes the menus of the editor only: an entry that has another kind keeps it. |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
