@@ -15,7 +15,7 @@ Choose the first one if you are not sure. Everything is in sight, and a reader c
 
 1. Create a post, open the inserter and choose **Patterns**, then **Soccer**.
 2. Choose **Live Match** or **Live Match with Tabs**.
-3. Type the teams in the scoreboard and the lineups.
+3. Type the teams in the scoreboard. The stats and the lineups can wait. On one page, remove what you will not fill, because its heading stays, and write an excerpt.
 4. Select the live blog, and choose the [competition](competition.md) and both teams in its settings. Live Scores and the table show the same competition. You do not have to choose it again.
 
 No competition? Remove Live Scores and the table, and their tabs. Readers see neither until there is one.
@@ -30,6 +30,7 @@ A pattern is a start. Move, add and remove blocks as you like.
 - **New entries are there** when a reader comes back to the live blog, marked for a moment. There is no button to press.
 - **The score is always in sight** in the scoreboard above the tabs, and screen readers hear a goal in every tab.
 - **A link to an entry** opens the tab that has it, also when the entry is an old one.
+- **A tab with nothing in it** says so, such as "The lineups are not out yet." The tab is there from the start, so none moves when you fill it.
 - **On paper** all tabs are printed under each other.
 
 Without JavaScript the tabs are printed under each other too.
@@ -39,6 +40,8 @@ Without JavaScript the tabs are printed under each other too.
 Use the **Tabs** block of WordPress and put any block in a tab. For the numbers, add the class `gaffr-tabs` under **Advanced** > **Additional CSS class(es)** of the Tabs block. It also sets the space between the tabs and how the open one looks.
 
 Leave the **HTML anchor** of the Tabs block empty. With one, WordPress 7.2 handles each arrow key twice, and a keyboard skips every second tab. The tabs themselves can have an anchor. The patterns use `live`, `stats`, `lineups`, `table` and `scores`, so a link that ends in `#table` opens the table.
+
+The numbers find their tabs in a second Tabs block too. Change the anchors of its tabs then: a page cannot have `live` twice.
 
 Keep the names short. Five short ones fit in one row on a phone that is 390 pixels wide. Longer ones, or a narrower phone, can take a second row. The tabs have the font of the text around them, and the Tab List block has a setting for another one.
 

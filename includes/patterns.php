@@ -147,3 +147,63 @@ function gaffr_register_patterns() {
 	);
 }
 add_action( 'init', 'gaffr_register_patterns', 11 );
+
+/**
+ * Load the style of the class "gaffr-tabs" on each page that has a Tabs block.
+ */
+function gaffr_register_tabs_style() {
+	$path  = dirname( __DIR__ ) . '/build/tabs/index';
+	$asset = is_readable( $path . '.asset.php' ) ? require $path . '.asset.php' : array( 'version' => false );
+	wp_enqueue_block_style(
+		'core/tabs',
+		array(
+			'handle' => 'gaffr-tabs',
+			'src'    => plugins_url( 'build/tabs/index.css', __DIR__ ),
+			'path'   => $path . '.css',
+			'ver'    => $asset['version'],
+		)
+	);
+}
+add_action( 'init', 'gaffr_register_tabs_style' );
+
+/**
+ * Get what a tab says to readers while its blocks have nothing to show.
+ *
+ * @param array[] $blocks Parsed blocks in it.
+ * @return string Text, or an empty string for a tab without a block of this plugin.
+ */
+function gaffr_get_empty_tab_text( $blocks ) {
+	$texts = array(
+		'gaffr/lineup'      => __( 'The lineups are not out yet.', 'gaffr' ),
+		'gaffr/match-stats' => __( 'There are no stats yet.', 'gaffr' ),
+	);
+	$found = '';
+	foreach ( $blocks as $block ) {
+		$name  = (string) $block['blockName'];
+		$text  = $texts[ $name ] ?? ( str_starts_with( $name, 'gaffr/' ) ? __( 'There is nothing here yet.', 'gaffr' ) : gaffr_get_empty_tab_text( $block['innerBlocks'] ) );
+		$found = '' === $found ? $text : $found;
+	}
+	return $found;
+}
+
+/**
+ * Put a sentence into a tab that has nothing to show, so that nobody opens a blank one.
+ *
+ * The tab itself stays: one that comes and goes would move the others.
+ *
+ * @param string $html  HTML of the tab.
+ * @param array  $block Parsed block.
+ * @return string
+ */
+function gaffr_fill_empty_tab( $html, $block ) {
+	if ( '' !== trim( wp_strip_all_tags( $html ) ) || preg_match( '/<(?:img|svg|video|audio|iframe|canvas|input|button)\b/i', $html ) ) {
+		return $html;
+	}
+	$text = gaffr_get_empty_tab_text( $block['innerBlocks'] );
+	$end  = strripos( $html, '</section>' );
+	if ( '' === $text || false === $end ) {
+		return $html;
+	}
+	return substr_replace( $html, '<p class="gaffr-tabs__empty">' . esc_html( $text ) . '</p>', $end, 0 );
+}
+add_filter( 'render_block_core/tab-panel', 'gaffr_fill_empty_tab', 10, 2 );

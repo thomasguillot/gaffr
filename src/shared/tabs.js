@@ -37,7 +37,8 @@ export function onTabOpen( element, callback ) {
  * there anyway, so nothing moves.
  *
  * WordPress has no place for this, so it goes into the button. Only tabs with the class
- * "gaffr-tabs" have the space.
+ * "gaffr-tabs" have the space. The button has the same place in its row as the panel, because
+ * two match pages in one post have the same IDs twice.
  *
  * @param {Element} element Element in the tab.
  * @param {number}  count   Number, 0 for nothing.
@@ -45,9 +46,15 @@ export function onTabOpen( element, callback ) {
  */
 export function setTabCount( element, count, text ) {
 	const panel = element.closest( '.gaffr-tabs ' + PANEL );
-	const tab =
-		panel &&
-		document.getElementById( panel.getAttribute( 'aria-labelledby' ) );
+	const index = panel
+		? [ ...panel.parentElement.children ]
+				.filter( ( child ) => child.matches( PANEL ) )
+				.indexOf( panel )
+		: -1;
+	const tab = panel
+		?.closest( '.wp-block-tabs' )
+		.querySelector( '[role="tablist"]' )
+		?.querySelectorAll( '[role="tab"]' )[ index ];
 	let mark = tab?.querySelector( '.' + COUNT );
 	if ( ! tab || ( ! mark && ! count ) ) {
 		return;

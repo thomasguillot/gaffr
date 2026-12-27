@@ -249,7 +249,7 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 
 `gaffr/live-match` and `gaffr/live-match-tabs` are in the category Soccer. In both, Live Scores and Standings have no competition of their own (`competition` is 0) and show that of the first live blog in the post.
 
-The tabs are the Tabs block of WordPress with the class `gaffr-tabs`. WordPress has no place for a number in a tab, so the script puts a `.gaffr-tabs__count` into the button. It takes no space of its own: it sits in the padding, so no tab moves. The Tabs block must not have an anchor. WordPress 7.2 then has two controllers for the same tabs, and each arrow key counts twice.
+The tabs are the Tabs block of WordPress with the class `gaffr-tabs`. Its style is a file of its own, `src/tabs/tabs.scss`, which `webpack.config.js` adds to the build and which loads with the Tabs block. WordPress has no place for a number in a tab, so the script puts a `.gaffr-tabs__count` into the button that has the place of the panel. It takes no space of its own: it sits in the padding, so no tab moves. The Tabs block must not have an anchor. WordPress 7.2 then has two controllers for the same tabs, and each arrow key counts twice.
 
 All news of a page goes through `#gaffr-announcer`, an element at the end of the body, because nothing in a closed tab is read out. A goal in the live blog and the table that follows it make one message.
 

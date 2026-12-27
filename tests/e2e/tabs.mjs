@@ -26,6 +26,7 @@ const AXE = readFileSync(
 	'utf8'
 );
 const ID = 'e2e0matchtabs';
+const SECOND = 'e2e0secondtabs';
 
 const setUp = () =>
 	returns( `
@@ -42,16 +43,22 @@ const setUp = () =>
 	$make = static fn( $title, $name ) => wp_insert_post( array( 'post_title' => 'E2E ' . $title, 'post_status' => 'publish', 'post_content' => wp_slash( str_replace( '<!-- wp:gaffr/liveblog /-->', $link, $get( $name ) ) ) ) );
 	$post = $make( 'tabs', 'live-match-tabs' );
 	gaffr_update_state( $post, '${ ID }', array( 'status' => 'live' ) );
+	$content = get_post( $post )->post_content;
+	$insert  = static fn( $title, $content ) => get_permalink( wp_insert_post( array( 'post_title' => 'E2E ' . $title, 'post_status' => 'publish', 'post_content' => wp_slash( $content ) ) ) );
+	$second  = str_replace( $link, get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => '${ SECOND }', 'interval' => 30 ), '' ), $content );
+	$two     = $insert( 'two tabs', $content . $second );
+	gaffr_update_state( url_to_postid( $two ), '${ SECOND }', array( 'status' => 'live' ) );
+	$bare    = $insert( 'tabs without a live blog', str_replace( array( $link, '<!-- wp:gaffr/live-scores /-->' ), array( '', get_comment_delimited_block_content( 'gaffr/live-scores', array( 'competition' => $c ), '' ) ), $content ) );
 	$ids = array();
 	for ( $minute = 1; $minute <= 14; $minute++ ) {
 		$ids[] = gaffr_save_entry( $post, '${ ID }', array( 'minute' => (string) $minute, 'content' => 'Entry ' . $minute, 'date' => time() - 1000 + 10 * $minute ) )['id'];
 	}
-	$r = array( 'user' => $user, 'competition' => $c, 'other' => $other['id'], 'post' => $post, 'url' => get_permalink( $post ), 'entries' => $ids, 'patterns' => array( $get( 'live-match' ), $get( 'live-match-tabs' ) ) );
+	$r = array( 'user' => $user, 'competition' => $c, 'other' => $other['id'], 'post' => $post, 'url' => get_permalink( $post ), 'entries' => $ids, 'two' => $two, 'twoId' => url_to_postid( $two ), 'bare' => $bare, 'patterns' => array( $get( 'live-match' ), $get( 'live-match-tabs' ) ) );
 ` );
 
-const publish = ( { post }, data ) =>
+const publish = ( { post }, data, id = ID ) =>
 	returns(
-		`$r = gaffr_save_entry( ${ post }, '${ ID }', json_decode( '${ JSON.stringify(
+		`$r = gaffr_save_entry( ${ post }, '${ id }', json_decode( '${ JSON.stringify(
 			data
 		) }', true ) );`
 	);
@@ -151,6 +158,45 @@ async function checkPatterns( { user, post, patterns } ) {
 		'no errors in the editor',
 		page.problems.length === 0,
 		page.problems.join( ' ' )
+	);
+}
+
+async function checkOtherPages( ids ) {
+	const two = await openPage( ids.two );
+	const lists = two.getByRole( 'tablist' );
+	for ( const index of [ 0, 1 ] ) {
+		await lists.nth( index ).getByRole( 'tab', { name: 'Stats' } ).click();
+	}
+	publish( { post: ids.twoId }, { content: 'Second' }, SECOND );
+	await pass( two );
+	check(
+		'of two Tabs blocks, the one with the news gets the number',
+		( await getTabs( two ) ).startsWith(
+			'Live, Stats, Lineups, Table, Scores, Live 1, Stats'
+		),
+		await getTabs( two )
+	);
+
+	const bare = await openPage( ids.bare );
+	check(
+		'a tab that nobody has filled says so',
+		( await bare.locator( '#lineups' ).textContent() ).trim() ===
+			'The lineups are not out yet.'
+	);
+	await open( bare, 'Table' );
+	const before = await getPlaces( bare );
+	scoreElsewhere( ids );
+	await pass( bare, 80 );
+	check(
+		'the numbers have their style without a live blog on the page',
+		( await getTabs( bare ) ).endsWith( 'Scores 1' ) &&
+			( await getPlaces( bare ) ) === before &&
+			( await bare
+				.locator( '.gaffr-tabs__count' )
+				.evaluate(
+					( count ) => window.getComputedStyle( count ).inlineSize
+				) ) === '0px',
+		await getTabs( bare )
 	);
 }
 
@@ -312,6 +358,8 @@ await run( async () => {
 			( await getPlaces( page ) ) === places[ 1 ],
 		await getTabs( page )
 	);
+
+	await checkOtherPages( ids );
 
 	const [ first ] = ids.entries;
 	await page.evaluate( ( id ) => {

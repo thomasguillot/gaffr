@@ -49,6 +49,29 @@ class Gaffr_Patterns_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A tab that nobody has filled says so, one with content does not, and one without a block
+	 * of this plugin is left alone.
+	 */
+	public function test_empty_tabs() {
+		$content = WP_Block_Patterns_Registry::get_instance()->get_registered( 'gaffr/live-match-tabs' )['content'];
+		$get     = static function ( $content ) {
+			preg_match_all( '/<section[^>]* id="([a-z]+)".*?<\/section>/s', do_blocks( $content ), $tabs, PREG_SET_ORDER );
+			return array_map( static fn( $html ) => trim( wp_strip_all_tags( $html ) ), array_column( $tabs, 0, 1 ) );
+		};
+		$tabs    = $get( $content );
+		$this->assertSame( 'The lineups are not out yet.', $tabs['lineups'] );
+		$this->assertSame( 'There are no stats yet.', $tabs['stats'] );
+		$this->assertSame( 'There is nothing here yet.', $tabs['table'] );
+
+		$tabs = $get( str_replace( '{"side":"home"}', '{"side":"home","teamName":"Alder","players":[{"name":"Marsh"}]}', $content ) );
+		$this->assertStringContainsString( 'Marsh', $tabs['lineups'] );
+		$this->assertStringNotContainsString( 'not out yet', $tabs['lineups'] );
+
+		$block = array( 'innerBlocks' => parse_blocks( '<!-- wp:spacer --><div></div><!-- /wp:spacer -->' ) );
+		$this->assertSame( '<section></section>', gaffr_fill_empty_tab( '<section></section>', $block ) );
+	}
+
+	/**
 	 * With an anchor on the Tabs block, WordPress handles each arrow key twice.
 	 */
 	public function test_tabs_have_no_anchor() {
