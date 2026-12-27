@@ -26,7 +26,7 @@ Open `/tarrow-bay-lantern-falls-live/`, then publish an entry every 20 seconds, 
 docker exec <container> sh -c "cd /var/www/html && wp eval-file wp-content/plugins/gaffr/demo/simulate.php 20 10 --allow-root"
 ```
 
-The open page shows them at its next check, within 60 seconds. The scoreboard, the timeline and the lineups follow by themselves: the third entry is a yellow card, the fifth a substitution and the seventh a goal. Run the seed again to clear them.
+The open page shows them at its next check, within 60 seconds. The scoreboard, the timeline and the lineups follow by themselves: the third entry is a yellow card, the fifth a substitution and the seventh a goal, which also changes the live scores and the table on the home page. Run the seed again to clear them.
 
 ## Try it locally in Playground
 
@@ -42,9 +42,10 @@ npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mou
 
 | Page | URL | Shows |
 | --- | --- | --- |
-| Home | `/` | Tonight's scoreboard and a short table. |
-| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 26 entries, a scoreboard, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
+| Home | `/` | Tonight's scoreboard, the live scores of the matchday and the table that follows them. |
+| Live match | `/tarrow-bay-lantern-falls-live/` | A live blog with 26 entries, a scoreboard, live scores, the table, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
 | Report | `/port-sable-dunmarrow-report/` | A finished match, with a timeline typed by hand. |
-| Table | `/table/` | The full standings and two form guides. |
+| Table | `/table/` | The table of the league and two form guides. |
+| Competition | Competitions in the menu of WordPress | The league: the table before matchday 19, a match from the live blog, a finished one, a live one that is typed, and a postponed one. |
 | Player | `/player/` | A player card. |
 | Matches | `/news/` | The posts. |

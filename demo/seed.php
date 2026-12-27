@@ -225,11 +225,149 @@ function gaffr_demo_entries() {
 }
 
 /**
- * Create the live match, with its live blog.
+ * Get the ID of a team in the league.
+ *
+ * @param string $team Name of the team.
+ * @return string
+ */
+function gaffr_demo_team( $team ) {
+	return sanitize_title( $team );
+}
+
+/**
+ * Create the league, with the table before matchday 19 and three of its four matches. The
+ * live blog adds its own.
  *
  * @return int Post ID.
  */
-function gaffr_demo_seed_live_match() {
+function gaffr_demo_seed_competition() {
+	$teams = array();
+	foreach ( array(
+		array( 'Tarrow Bay', 18, 12, 3, 3, 34, 15, 39 ),
+		array( 'Lantern Falls', 18, 11, 4, 3, 31, 16, 37 ),
+		array( 'Port Sable', 18, 9, 5, 4, 26, 19, 32 ),
+		array( 'Vellum Heights', 18, 8, 5, 5, 26, 20, 29 ),
+		array( 'Dunmarrow', 18, 7, 5, 6, 25, 23, 26 ),
+		array( 'Quillport', 18, 5, 6, 7, 19, 25, 21 ),
+		array( 'Copperwick', 18, 3, 5, 10, 15, 33, 14 ),
+		array( 'Ashmere Vale', 18, 1, 5, 12, 11, 36, 8 ),
+	) as $row ) {
+		$name    = array_shift( $row );
+		$teams[] = array(
+			'id'    => gaffr_demo_team( $name ),
+			'name'  => $name,
+			'crest' => gaffr_demo_image( sanitize_title( $name ) ),
+			'start' => array_combine( array( 'played', 'won', 'drawn', 'lost', 'for', 'against', 'points' ), $row ),
+		);
+	}
+	$zones = array(
+		array(
+			'label' => 'Promotion',
+			'from'  => 1,
+			'to'    => 2,
+		),
+		array(
+			'label' => 'Promotion playoff',
+			'from'  => 3,
+			'to'    => 3,
+		),
+		array(
+			'label' => 'Relegation',
+			'from'  => 7,
+			'to'    => 8,
+		),
+	);
+	$id    = gaffr_demo_upsert(
+		array(
+			'post_type'    => 'gaffr_competition',
+			'post_name'    => 'meridian-coast-league',
+			'post_title'   => 'Meridian Coast League',
+			'post_content' => trim( gaffr_demo_block( 'competition', compact( 'teams', 'zones' ) ) ),
+		)
+	);
+
+	$old = get_posts(
+		array(
+			'post_type'   => 'gaffr_match',
+			'post_parent' => $id,
+			'post_status' => array( 'publish', 'trash' ),
+			'fields'      => 'ids',
+			'numberposts' => -1,
+		)
+	);
+	foreach ( $old as $match_id ) {
+		wp_delete_post( $match_id, true );
+	}
+	foreach ( array(
+		array( 'Port Sable', 'Dunmarrow', 28 * HOUR_IN_SECONDS, 'full-time', 3, 2 ),
+		array( 'Vellum Heights', 'Quillport', 82 * MINUTE_IN_SECONDS, 'live', 1, 1 ),
+		array( 'Copperwick', 'Ashmere Vale', 82 * MINUTE_IN_SECONDS, 'postponed', 0, 0 ),
+	) as list( $home, $away, $ago, $status, $home_score, $away_score ) ) {
+		$added = gaffr_create_match(
+			$id,
+			array(
+				'home'    => gaffr_demo_team( $home ),
+				'away'    => gaffr_demo_team( $away ),
+				'kickoff' => time() - $ago,
+				'round'   => 19,
+			)
+		);
+		if ( is_wp_error( $added ) ) {
+			WP_CLI::error( $added );
+		}
+		gaffr_update_match(
+			$id,
+			$added['id'],
+			'postponed' === $status ? array(
+				'status' => $status,
+				'note'   => 'Flooded field. New date to come.',
+			) : array(
+				'status' => $status,
+				'home'   => array( 'score' => $home_score ),
+				'away'   => array( 'score' => $away_score ),
+			)
+		);
+	}
+	return $id;
+}
+
+/**
+ * Get the live scores and the table of the league, next to each other.
+ *
+ * @param int $competition_id ID of the league.
+ * @return string
+ */
+function gaffr_demo_league( $competition_id ) {
+	return gaffr_demo_columns(
+		gaffr_demo_block( 'live-scores', array( 'competition' => $competition_id ) ),
+		gaffr_demo_table( $competition_id )
+	);
+}
+
+/**
+ * Get the table of the league.
+ *
+ * @param int $competition_id ID of the league.
+ * @return string
+ */
+function gaffr_demo_table( $competition_id ) {
+	return gaffr_demo_block(
+		'standings',
+		array(
+			'source'       => 'competition',
+			'competition'  => $competition_id,
+			'showMovement' => true,
+		)
+	);
+}
+
+/**
+ * Create the live match, with its live blog.
+ *
+ * @param int $competition_id ID of the league.
+ * @return int Post ID.
+ */
+function gaffr_demo_seed_live_match( $competition_id ) {
 	$liveblog_id = 'gaffr-demo-live-match';
 
 	$home = array(
@@ -250,16 +388,25 @@ function gaffr_demo_seed_live_match() {
 	$content = gaffr_demo_block(
 		'scoreboard',
 		array(
-			'homeName'    => 'Tarrow Bay',
-			'awayName'    => 'Lantern Falls',
-			'homeCrest'   => gaffr_demo_image( 'tarrow-bay' ),
-			'awayCrest'   => gaffr_demo_image( 'lantern-falls' ),
-			'competition' => 'Meridian Coast League, matchday 19',
-			'venue'       => 'Saltlight Field',
+			'homeName'  => 'Tarrow Bay',
+			'awayName'  => 'Lantern Falls',
+			'homeCrest' => gaffr_demo_image( 'tarrow-bay' ),
+			'awayCrest' => gaffr_demo_image( 'lantern-falls' ),
+			'venue'     => 'Saltlight Field',
 		)
 	)
 	. gaffr_demo_text( 'First against second, two points apart, with the season past its halfway mark. Follow it here.' )
-	. gaffr_demo_block( 'liveblog', array( 'liveblogId' => $liveblog_id ) )
+	. gaffr_demo_league( $competition_id )
+	. gaffr_demo_block(
+		'liveblog',
+		array(
+			'liveblogId'  => $liveblog_id,
+			'competition' => $competition_id,
+			'homeTeam'    => gaffr_demo_team( 'Tarrow Bay' ),
+			'awayTeam'    => gaffr_demo_team( 'Lantern Falls' ),
+			'kickoff'     => time() - 82 * MINUTE_IN_SECONDS,
+		)
+	)
 	. gaffr_demo_heading( 'The match so far' )
 	. gaffr_demo_block( 'timeline', array() )
 	. gaffr_demo_heading( 'By the numbers' )
@@ -358,6 +505,7 @@ function gaffr_demo_seed_live_match() {
 		)
 	);
 	delete_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id );
+	gaffr_sync_match( $post_id, $liveblog_id );
 
 	return $post_id;
 }
@@ -464,41 +612,6 @@ function gaffr_demo_seed_report() {
 }
 
 /**
- * Get the rows of the league table.
- *
- * @return array[]
- */
-function gaffr_demo_standings_rows() {
-	$teams = array(
-		array( 'Tarrow Bay', 18, 12, 3, 3, 34, 15, 39, 'zone-1' ),
-		array( 'Lantern Falls', 18, 11, 4, 3, 31, 16, 37, 'zone-1' ),
-		array( 'Port Sable', 19, 10, 5, 4, 29, 21, 35, 'zone-2' ),
-		array( 'Vellum Heights', 18, 8, 5, 5, 26, 20, 29, '' ),
-		array( 'Dunmarrow', 19, 7, 5, 7, 27, 26, 26, '' ),
-		array( 'Quillport', 18, 5, 6, 7, 19, 25, 21, '' ),
-		array( 'Copperwick', 18, 3, 5, 10, 15, 33, 14, 'zone-3' ),
-		array( 'Ashmere Vale', 18, 1, 5, 12, 11, 36, 8, 'zone-3' ),
-	);
-	return array_map(
-		static function ( $team ) {
-			return array(
-				'team'    => $team[0],
-				'crest'   => gaffr_demo_image( sanitize_title( $team[0] ) ),
-				'played'  => (string) $team[1],
-				'won'     => (string) $team[2],
-				'drawn'   => (string) $team[3],
-				'lost'    => (string) $team[4],
-				'for'     => (string) $team[5],
-				'against' => (string) $team[6],
-				'points'  => (string) $team[7],
-				'zone'    => $team[8],
-			);
-		},
-		$teams
-	);
-}
-
-/**
  * Get a form guide block.
  *
  * @param string  $team    Team name.
@@ -522,34 +635,11 @@ function gaffr_demo_form( $team, $results ) {
 /**
  * Create the pages.
  *
- * @param int $live_id ID of the live match.
+ * @param int $live_id        ID of the live match.
+ * @param int $competition_id ID of the league.
  * @return int[] Page IDs keyed by slug.
  */
-function gaffr_demo_seed_pages( $live_id ) {
-	$zones     = array(
-		array(
-			'slug'  => 'zone-1',
-			'label' => 'Promotion',
-		),
-		array(
-			'slug'  => 'zone-2',
-			'label' => 'Promotion playoff',
-		),
-		array(
-			'slug'  => 'zone-3',
-			'label' => 'Relegation',
-		),
-		array(
-			'slug'  => 'zone-4',
-			'label' => '',
-		),
-	);
-	$standings = array(
-		'caption' => 'Meridian Coast League',
-		'rows'    => gaffr_demo_standings_rows(),
-		'zones'   => $zones,
-	);
-
+function gaffr_demo_seed_pages( $live_id, $competition_id ) {
 	$pages = array(
 		'home'   => array(
 			'Home',
@@ -570,12 +660,12 @@ function gaffr_demo_seed_pages( $live_id ) {
 				)
 			)
 			. gaffr_demo_text( '<a href="' . esc_url( get_permalink( $live_id ) ) . '">Follow the match live</a>' )
-			. gaffr_demo_heading( 'The table' )
-			. gaffr_demo_block( 'standings', array_merge( $standings, array( 'hiddenColumns' => array( 'won', 'drawn', 'lost', 'for', 'against' ) ) ) ),
+			. gaffr_demo_heading( 'All scores, and the table' )
+			. gaffr_demo_league( $competition_id ),
 		),
 		'table'  => array(
 			'Table',
-			gaffr_demo_block( 'standings', $standings )
+			gaffr_demo_table( $competition_id )
 			. gaffr_demo_heading( 'Form' )
 			. gaffr_demo_form( 'Tarrow Bay', array( array( 'win', 'Quillport', '2–0' ), array( 'draw', 'Port Sable', '1–1' ), array( 'win', 'Copperwick', '3–1' ), array( 'win', 'Ashmere Vale', '4–0' ), array( 'loss', 'Dunmarrow', '0–1' ) ) )
 			. gaffr_demo_form( 'Lantern Falls', array( array( 'win', 'Dunmarrow', '2–1' ), array( 'win', 'Vellum Heights', '1–0' ), array( 'loss', 'Port Sable', '1–2' ), array( 'draw', 'Quillport', '0–0' ), array( 'win', 'Copperwick', '3–0' ) ) ),
@@ -698,7 +788,8 @@ if ( ! function_exists( 'gaffr_save_entry' ) ) {
 	WP_CLI::error( 'Gaffr was just activated. Run this command again.' );
 }
 gaffr_demo_copy_images();
-$gaffr_demo_live = gaffr_demo_seed_live_match();
+$gaffr_demo_league = gaffr_demo_seed_competition();
+$gaffr_demo_live   = gaffr_demo_seed_live_match( $gaffr_demo_league );
 gaffr_demo_seed_report();
-gaffr_demo_configure( gaffr_demo_seed_pages( $gaffr_demo_live ) );
+gaffr_demo_configure( gaffr_demo_seed_pages( $gaffr_demo_live, $gaffr_demo_league ) );
 WP_CLI::success( 'Seeded. The live match is at ' . get_permalink( $gaffr_demo_live ) );
