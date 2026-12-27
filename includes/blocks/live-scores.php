@@ -18,14 +18,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function gaffr_render_live_scores( $attributes, $content, $block ) {
-	$competition_id = (int) $attributes['competition'];
+	$post_id        = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+	$competition_id = gaffr_get_block_competition( $attributes, gaffr_get_rendered_content( $post_id ) );
 	if ( ! gaffr_is_competition_public( $competition_id ) ) {
 		return '';
 	}
-	$data    = gaffr_get_competition_updates( $competition_id )['data'];
-	$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
-	$here    = array_column( gaffr_get_matches_here( $competition_id, $post_id ), 'id' );
-	$scores  = $data['scores'];
+	$data   = gaffr_get_competition_updates( $competition_id )['data'];
+	$here   = array_column( gaffr_get_matches_here( $competition_id, $post_id ), 'id' );
+	$scores = $data['scores'];
 	foreach ( $here as $match_id ) {
 		$scores = preg_replace( '/<li class="([^"]*)" data-gaffr-key="' . $match_id . '"/', '<li class="$1 is-here" data-gaffr-key="' . $match_id . '"', $scores );
 	}

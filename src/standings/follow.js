@@ -16,6 +16,7 @@ import { __ } from '@wordpress/i18n';
 import { getColumns } from './columns';
 import CompetitionSelect from '../shared/competition-select';
 import { findCompetition, useCompetitions } from '../shared/competitions';
+import { useLiveblogCompetition } from '../shared/follow';
 import useServerHTML from '../shared/server-html';
 
 /**
@@ -30,6 +31,7 @@ import useServerHTML from '../shared/server-html';
 export function SourceSettings( { attributes, setAttributes } ) {
 	const { source, competition } = attributes;
 	const competitions = useCompetitions();
+	const fromLiveblog = useLiveblogCompetition();
 	const isFollowing = source === 'competition';
 	return (
 		<InspectorControls>
@@ -53,7 +55,9 @@ export function SourceSettings( { attributes, setAttributes } ) {
 							source: value,
 							...( value &&
 								! competition && {
-									competition: competitions?.[ 0 ]?.id ?? 0,
+									competition: fromLiveblog
+										? 0
+										: ( competitions?.[ 0 ]?.id ?? 0 ),
 									showMovement: true,
 								} ),
 						} )
@@ -88,13 +92,14 @@ export function SourceSettings( { attributes, setAttributes } ) {
 export default function FollowingTable( { attributes, setAttributes } ) {
 	const {
 		source,
-		competition,
 		caption,
 		labels,
 		hiddenColumns,
 		showMovement,
 		showPlaying,
 	} = attributes;
+	const fromLiveblog = useLiveblogCompetition();
+	const competition = attributes.competition || fromLiveblog;
 	const { postId, isPreview } = useSelect(
 		( select ) => ( {
 			postId: select( 'core/editor' )?.getCurrentPostId?.(),
@@ -179,7 +184,7 @@ export default function FollowingTable( { attributes, setAttributes } ) {
 										'gaffr'
 									)
 								: __(
-										'Choose a competition in the settings of the block.',
+										'Choose a competition in the settings of this block, or of the live blog.',
 										'gaffr'
 									) ) }
 					</Notice>

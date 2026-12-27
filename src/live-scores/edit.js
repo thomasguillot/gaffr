@@ -16,6 +16,7 @@ import { __ } from '@wordpress/i18n';
 
 import CompetitionSelect from '../shared/competition-select';
 import { useCompetitions } from '../shared/competitions';
+import { useLiveblogCompetition } from '../shared/follow';
 import { liveScoresIcon } from '../shared/icons';
 import useServerHTML from '../shared/server-html';
 
@@ -68,7 +69,9 @@ export default function Edit( {
 	setAttributes,
 	context: { postId },
 } ) {
-	const { competition, showPostponed, showLinks } = attributes;
+	const { showPostponed, showLinks } = attributes;
+	const fromLiveblog = useLiveblogCompetition();
+	const competition = attributes.competition || fromLiveblog;
 	const isPreview = useSelect(
 		( select ) => !! select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
@@ -99,7 +102,7 @@ export default function Edit( {
 			<InspectorControls>
 				<PanelBody title={ __( 'Settings', 'gaffr' ) }>
 					<CompetitionSelect
-						value={ competition }
+						value={ attributes.competition }
 						competitions={ competitions }
 						none={ __( 'Choose a competition', 'gaffr' ) }
 						help={ __(

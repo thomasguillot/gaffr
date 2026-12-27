@@ -232,6 +232,7 @@ export default function MatchSettings( { attributes, setAttributes, postId } ) {
 				<CompetitionSelect
 					value={ competition }
 					competitions={ competitions }
+					isShown={ false }
 					none={ __( 'None', 'gaffr' ) }
 					help={
 						competition

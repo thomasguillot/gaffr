@@ -333,7 +333,7 @@ function gaffr_render_standings_updated( $time ) {
  *                    readers.
  */
 function gaffr_get_standings_source( $attributes ) {
-	$competition_id = (int) $attributes['competition'];
+	$competition_id = gaffr_get_block_competition( $attributes, gaffr_get_rendered_content( (int) get_the_ID() ) );
 	if ( ! gaffr_is_competition_public( $competition_id ) ) {
 		return null;
 	}

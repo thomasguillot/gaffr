@@ -192,6 +192,28 @@ export function getLinkedTeams( select, liveblogId ) {
 	return home && away ? { title, home, away } : null;
 }
 
+/**
+ * Get the competition of the first live blog in the post that has one. Blocks show it until
+ * another one is chosen.
+ *
+ * Mirrors gaffr_get_block_competition() in PHP.
+ *
+ * @return {number} ID, or 0.
+ */
+export const useLiveblogCompetition = () =>
+	useSelect(
+		( select ) =>
+			getBlocksInPost( select, 'gaffr/liveblog' )
+				.map(
+					( clientId ) =>
+						select( blockEditorStore ).getBlockAttributes(
+							clientId
+						)?.competition
+				)
+				.find( Boolean ) ?? 0,
+		[]
+	);
+
 const useHasCompetition = () =>
 	useSelect(
 		( select ) =>
