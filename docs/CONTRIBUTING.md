@@ -25,6 +25,8 @@ Every page has a file in `docs/`. Choose **Improve this page on GitHub** at the 
 
 Before a larger change, open an issue. It saves you work that may not fit.
 
+[AGENTS.md](../AGENTS.md) has all the rules in one place, for people and for coding agents: which files are written by scripts, what changes together, and how to take a picture.
+
 1. Copy the repository, and build it. You need Node 22.22 or later:
 
    ```sh
