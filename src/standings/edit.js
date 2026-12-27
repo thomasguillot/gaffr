@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
-import { getColumns } from './columns';
+import { getColumnClass, getColumns } from './columns';
 import { getGoalDifference } from './difference';
 import { fillRows, hasTeams, readTable } from './paste';
 import {
@@ -335,7 +335,7 @@ function TeamRow( {
 				return (
 					<td
 						key={ key }
-						className={ 'gaffr-standings__' + key + classes[ key ] }
+						className={ getColumnClass( key ) + classes[ key ] }
 					>
 						<Text
 							{ ...getProps( key ) }
@@ -681,8 +681,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 										key={ key }
 										scope="col"
 										className={
-											'gaffr-standings__' +
-											key +
+											getColumnClass( key ) +
 											( classes[ key ] ?? '' )
 										}
 										role={

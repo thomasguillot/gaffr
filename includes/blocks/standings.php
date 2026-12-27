@@ -32,6 +32,20 @@ function gaffr_get_standings_columns( $sport ) {
 }
 
 /**
+ * Get the class of a column. One that a sport adds has a prefix, so that no name of it
+ * can be the class of a part of the table.
+ *
+ * Mirrored in src/standings/columns.js.
+ *
+ * @param string $key Column key.
+ * @return string
+ */
+function gaffr_get_column_class( $key ) {
+	$is_own = 'form' === $key || 'goals' === $key || array_key_exists( $key, gaffr_get_standings_columns( null ) );
+	return ( $is_own ? 'gaffr-standings__' : 'gaffr-standings__column--' ) . $key;
+}
+
+/**
  * Count for how many columns a table needs room before each of its columns shows.
  *
  * The points always show. The others come back as the table gets wider, those with the
@@ -326,7 +340,7 @@ function gaffr_render_standings( $attributes ) {
 	$roles   = array( 'form' => array( ' role="columnheader"', ' role="cell"' ) );
 	$classes = array();
 	foreach ( $columns as $key => list( $short, $full ) ) {
-		$classes[ $key ] = 'gaffr-standings__' . $key;
+		$classes[ $key ] = gaffr_get_column_class( $key );
 		if ( isset( $room[ $key ] ) && $room[ $key ] > 1 ) {
 			$classes[ $key ] .= ' gaffr-standings__room--' . gaffr_get_standings_width( $room[ $key ], $with );
 		}

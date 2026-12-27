@@ -255,6 +255,16 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A column that a sport adds cannot take the class of a part of the table.
+	 */
+	public function test_column_classes() {
+		$this->assertSame(
+			array( 'gaffr-standings__points', 'gaffr-standings__goals', 'gaffr-standings__column--results' ),
+			array_map( 'gaffr_get_column_class', array( 'points', 'goals', 'results' ) )
+		);
+	}
+
+	/**
 	 * A sport says which of Gaffr's kinds without a sport the editor offers for it.
 	 */
 	public function test_kinds_that_a_sport_offers() {
@@ -395,7 +405,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 
 		$GLOBALS['wp_locale']->text_direction = 'ltr';
 		$this->assertStringContainsString( '--gaffr-x:19.50%;--gaffr-y:60.00%', $right_to_left );
-		$this->assertMatchesRegularExpression( '#rugby-bonus gaffr-standings__room--13">.*BP.*Bonus points.*rugby-bonus gaffr-standings__room--13">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
+		$this->assertMatchesRegularExpression( '#column--rugby-bonus gaffr-standings__room--13">.*BP.*Bonus points.*column--rugby-bonus gaffr-standings__room--13">7</td><td class="gaffr-standings__points">12<#s', $this->render( 'standings', $table ) );
 	}
 
 	/**
@@ -462,7 +472,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		);
 		$this->assertStringNotContainsString( 'Zone', $table );
 		$this->assertStringNotContainsString( 'Old shape', $table );
-		$this->assertStringContainsString( '<td class="gaffr-standings__rugby-bonus">7</td></tr>', $table );
+		$this->assertStringContainsString( '<td class="gaffr-standings__column--rugby-bonus">7</td></tr>', $table );
 		$this->assertStringNotContainsString( 'Never', $this->render( 'standings', array( 'rows' => $rows ) ) );
 	}
 

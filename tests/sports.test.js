@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getPlaces } from '../src/lineup/formation';
 import { getOfferedKinds, getSport, getSportKinds } from '../src/shared/sports';
-import { getColumns } from '../src/standings/columns';
+import { getColumnClass, getColumns } from '../src/standings/columns';
 
 const slugs = ( kinds ) => kinds.map( ( { slug } ) => slug );
 
@@ -104,6 +104,19 @@ describe( 'columns', () => {
 		).toEqual( [ 'played', 'rugby-bonus', 'points' ] );
 		expect( getColumns( 'tennis' ) ).toEqual( getColumns( 'soccer' ) );
 		expect( getSport( 'soccer' ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'the class of a column', () => {
+	it( 'has a prefix for one that a sport adds', () => {
+		expect(
+			[ 'points', 'goals', 'form', 'results' ].map( getColumnClass )
+		).toEqual( [
+			'gaffr-standings__points',
+			'gaffr-standings__goals',
+			'gaffr-standings__form',
+			'gaffr-standings__column--results',
+		] );
 	} );
 } );
 

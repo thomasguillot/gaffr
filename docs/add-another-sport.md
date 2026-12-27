@@ -70,6 +70,7 @@ Icons are drawn on a grid of 24 by 24. `tests/php/extension-test.php` plays a ma
 ## Rules
 
 - **Start the slugs of kinds, icons and columns with the name of your plugin**, such as `rugby-try`. They are saved with entries and tables, so they cannot change later, and a plain `penalty` can clash with another plugin. Gaffr's own columns keep their names. `team`, `crest`, `zone`, `highlight`, `form`, `movement`, `was` and `position` are not free: a column with one of these names is left out.
+- **To style a column of your own**, use `.gaffr-standings__column--` and its name, such as `.gaffr-standings__column--rugby-bonus`. Gaffr's own columns, and `goals`, have `.gaffr-standings__points` and so on.
 - **Use the plain name of the sport as its slug**, such as `rugby`, and not that of your plugin. It is saved in every block. Plugins for the same sport share it, so that another one can take over old posts. If two are active, the last one wins, so use only one at a time.
 - **Give your kinds a `sport`.** Without one they are offered in every live blog and timeline on the site, also those for soccer.
 - **Never remove or replace Gaffr's own kinds.** The filter is for the whole site, and other matches on it use them. If a site removes one anyway, entries that have it keep their mark and their result, but nobody can enter new ones.

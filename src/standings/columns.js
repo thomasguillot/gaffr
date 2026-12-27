@@ -29,6 +29,22 @@ export const getSoccerColumns = () => [
 ];
 
 /**
+ * Get the class of a column. One that a sport adds has a prefix.
+ *
+ * Mirrors gaffr_get_column_class() in includes/blocks/standings.php.
+ *
+ * @param {string} key Column key.
+ * @return {string} Class.
+ */
+export function getColumnClass( key ) {
+	const isOwn =
+		key === 'form' ||
+		key === 'goals' ||
+		getSoccerColumns().some( ( [ own ] ) => own === key );
+	return ( isOwn ? 'gaffr-standings__' : 'gaffr-standings__column--' ) + key;
+}
+
+/**
  * Get the columns of a table for a sport.
  *
  * @param {string} slug Slug of the sport.
