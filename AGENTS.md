@@ -120,7 +120,7 @@ In one pull request:
 - Every fact has one home. Link to it instead of writing it again.
 - Docs say how things are now, not what changed.
 - Docs are in US English, in short and plain sentences, with labels exactly as they are on the screen. No em dashes and no praise.
-- The website is https://gaffr.space.fast. It shows `docs/` of the latest release, with pictures of its own. It is a repository of its own, which the maintainers keep, together with the scripts that take its pictures. It follows after a release, so the docs of your change go live with your change.
+- The website is https://gaffr.space.fast. It shows `docs/` of the latest release, with pictures of its own. It has [a repository of its own](https://github.com/thomasguillot/gaffr-site), with the scripts that take its pictures. It follows after a release, so the docs of your change go live with your change.
 
 ## Pictures
 
@@ -158,8 +158,8 @@ Alternative text:
 ### Pictures of Gaffr
 
 - **Files:** the website is the source of every picture. `docs/images/` has copies, which GitHub shows in the docs. A maintainer puts new copies there after a release.
-- **A picture that changes:** attach it to the pull request, and do not commit it.
-- **A new picture:** commit it to `docs/images/` with its page, or GitHub shows a gap until the release. The copy from the website replaces it.
+- **A picture that changes:** do not commit it here. It goes into the pull request for the website.
+- **A new picture:** copy it from the website to `docs/images/` and commit it with its page, or GitHub shows a gap until the release. The copy from the website replaces it.
 - **Site:** a new post in the editor, or a page of the demo.
 - **Theme:** Ipsum, which the demo has. Twenty Twenty-Five where the page is about themes. Never Gunnr or another theme with styles for Gaffr, because a picture shows what everybody gets.
 - **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. When the demo or an older picture shows another league, do not use it in a new one.
@@ -230,130 +230,61 @@ In the docs a picture is plain Markdown. The text in brackets is the alternative
 ![A player card in the editor, with buttons for a photo, the name Cal Osterman, his number, position and team, and three figures](../images/player-card-new.png)
 ```
 
-### Take one picture
+### Take a picture
 
-Start the demo, and leave it running:
+The scripts are in [the repository of the website](https://github.com/thomasguillot/gaffr-site). They start a throwaway WordPress with your change, take the picture and stop it. Needs Node 22.23 or later, and no account.
 
-```sh
-npx playwright install chromium    # once
-npx @wp-playground/cli@latest server --port=9484 --blueprint=demo/blueprint-local.json --mount=.:/wordpress/wp-content/plugins/gaffr
-```
-
-Then run this in a second terminal, in the root of the repository. The values at the top are for `player-card-new.png`. Change them for yours. When it fails on a site that has just started, run it again:
+Commit your change first, because the scripts read a commit and not your files. Then, in the folder of this repository:
 
 ```sh
-node --input-type=module - <<'JS'
-import { chromium } from 'playwright';
-
-const site = 'http://127.0.0.1:9484';
-const path = '/wp-admin/post-new.php';
-const file = 'release/player-card-new.png';
-const [ width, height, scale ] = [ 1280, 900, 2 ];
-const show = [ '.wp-block-gaffr-player-card', '.block-editor-block-contextual-toolbar' ]; // What to crop to. Empty for the whole window.
-const [ edge, least ] = [ 24, 800 ]; // Room around it, and the least width of the crop.
-const insert = '<!-- wp:gaffr/player-card {"name":"Cal Osterman","number":"2","position":"Right back","team":"Port Ellery"} /-->'; // Editor: blocks to add.
-const select = 'gaffr/player-card'; // Editor: the block to select: its name, and after a space a word it holds.
-const click = []; // Editor: buttons to press, in order.
-const sidebar = false; // Editor: whether the settings are open.
-const css = ''; // What must not show.
-
-const admin = path.startsWith( '/wp-admin/' );
-const browser = await chromium.launch();
-const context = await browser.newContext( { viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce' } );
-if ( ! admin ) {
-	await context.addCookies( [ { name: 'playground_auto_login_already_happened', value: '1', url: site } ] );
-}
-const page = await context.newPage();
-await page.goto( site + path );
-await page.waitForLoadState( 'networkidle' );
-await page.addStyleTag( { content: '#wpadminbar,.notice,.components-snackbar-list{display:none!important}html,html.wp-toolbar{margin-top:0!important;padding-top:0!important}.interface-interface-skeleton,.edit-site-layout{top:0!important}' + css } );
-if ( await page.evaluate( () => !! window.wp?.data?.select( 'core/block-editor' ) ) ) {
-	await page.waitForTimeout( 3000 );
-	await page.evaluate( ( [ text, name, isOpen ] ) => {
-		const { dispatch, select: read } = window.wp.data;
-		for ( const guide of [ 'welcomeGuide', 'welcomeGuideStyles', 'welcomeGuidePage', 'welcomeGuideTemplate' ] ) {
-			dispatch( 'core/preferences' ).set( 'core/edit-post', guide, false );
-			dispatch( 'core/preferences' ).set( 'core/edit-site', guide, false );
-		}
-		dispatch( 'core/interface' )[ isOpen ? 'enableComplementaryArea' : 'disableComplementaryArea' ]( 'core', 'edit-post/block' );
-		if ( text ) {
-			dispatch( 'core/block-editor' ).insertBlocks( window.wp.blocks.parse( text ) );
-		}
-		const blocks = read( 'core/block-editor' );
-		const [ type, word = '' ] = name.split( ' ' );
-		const id = type && blocks.getClientIdsWithDescendants().find( ( item ) => blocks.getBlockName( item ) === type && JSON.stringify( blocks.getBlockAttributes( item ) ).includes( word ) );
-		dispatch( 'core/block-editor' )[ id ? 'selectBlock' : 'clearSelectedBlock' ]( id );
-	}, [ insert, select, sidebar ] );
-	await page.waitForTimeout( 3000 );
-	await page.mouse.move( 100, 300 );
-	await page.mouse.move( width / 2, height - 2 );
-	for ( const name of click ) {
-		await page.getByRole( 'button', { name, exact: true } ).or( page.getByRole( 'menuitem', { name, exact: true } ) ).first().click();
-		await page.waitForTimeout( 1000 );
-	}
-}
-await page.evaluate( async () => {
-	for ( let y = 0; y < document.body.scrollHeight; y += 500 ) {
-		window.scrollTo( 0, y );
-		await new Promise( ( done ) => setTimeout( done, 100 ) );
-	}
-	window.scrollTo( 0, 0 );
-	await document.fonts.ready;
-	await Promise.all( [ ...document.images ].map( ( image ) => {
-		image.loading = 'eager';
-		return image.decode().catch( () => {} );
-	} ) );
-} );
-const canvas = page.frame( 'editor-canvas' ) ?? page.mainFrame();
-await canvas.addStyleTag( { content: '.editor-visual-editor__post-title-wrapper{visibility:' + ( show.length ? 'hidden' : 'visible' ) + '}' + css } );
-await page.waitForTimeout( 1000 );
-const boxes = [];
-for ( const selector of show ) {
-	const part = canvas.locator( selector ).first();
-	boxes.push( await ( ( await part.count() ) ? part : page.locator( selector ).first() ).boundingBox() );
-}
-let clip;
-if ( boxes.length ) {
-	const y = Math.max( 0, Math.min( ...boxes.map( ( box ) => box.y ) ) - edge );
-	let left = Math.min( ...boxes.map( ( box ) => box.x ) ) - edge;
-	let right = Math.max( ...boxes.map( ( box ) => box.x + box.width ) ) + edge;
-	const more = Math.max( 0, least - right + left ) / 2;
-	[ left, right ] = [ Math.max( 0, left - more ), Math.min( width, right + more ) ];
-	clip = { x: left, y, width: right - left, height: Math.max( ...boxes.map( ( box ) => box.y + box.height ) ) + edge - y };
-}
-await page.screenshot( { path: file, ...( file.endsWith( '.jpg' ) && { type: 'jpeg', quality: 86 } ), ...( clip && { clip, fullPage: ! admin } ) } );
-await browser.close();
-JS
+git clone https://github.com/thomasguillot/gaffr-site.git ../gaffr-site
+cd ../gaffr-site
+npm ci
+npx playwright-core install chromium
+GAFFR_FROM=../gaffr GAFFR_REF=my-branch npm run sources
+npm run pictures -- player-card-new
+git restore generated
+npm run build
 ```
 
-Run `npm run build` first, because the site shows what is in `build/`.
-
-By hand: only what needs two people or a moment that passes, such as an entry that somebody else has changed. Open the site in a browser window of 1280 x 900 at density 2, follow the rules above, and say in the pull request how you got there.
+- Put the name of your branch in place of `my-branch`. After another commit, run it again from `npm run sources`.
+- `npm run pictures` takes the start of one name or several. Without a name it takes all of them.
+- The picture is in `images/`, such as `images/player-card-new.png`.
+- The script says which pictures it could not take, for example because a button has another name now. Correct that in `scripts/pictures.mjs`.
+- A new picture gets an entry in `scripts/pictures.mjs`. Copy the one of a picture that is like it.
+- When the script still has another size or format than the rules above, change it for your picture.
+- `git restore generated` takes back the note of your branch. Without it the build fails.
+- The last line of the build has to say 0 problems.
+- npm 12 refuses packages from GitHub. Use `npm ci --allow-git=root` there.
+- The sites use port 9474. Set `PORT` for another one.
+- A picture of a moment, such as an entry that somebody else has changed, is made by its script too. None is taken by hand.
 
 ### Check a picture
 
 1. Look at it at full size, and at 700 pixels wide, which is how wide a page shows it. The labels that the step names can be read.
 2. Compare every label with the text of the page and with the alternative text.
 3. Go through the rules above, from the first to the last.
-4. Compare the size: `file release/player-card-new.png` says how many pixels it has. The width of the window times the density is the most it can be.
+4. Compare the size: `file images/player-card-new.png` says how many pixels it has. The width of the window times the density is the most it can be.
 5. Put it beside its neighbors on the same page of the website. Same style, same site, same people.
 
-### For maintainers
+### Two pull requests
 
-The scripts for the pictures are in the repository of the website. After the release, raise the version there first. For a branch that is not released, fetch it from a checkout. Then name one picture or several, by the start of their names:
+1. **Here:** the code and the docs. Say which pictures change.
+2. **On [the website](https://github.com/thomasguillot/gaffr-site):** the picture. Link to the first pull request in its text. Commit `images/`, and `scripts/` when you changed it, and nothing in `generated/`.
+
+They go in this order:
+
+1. The first one is merged.
+2. A maintainer releases a version with it.
+3. The second one is merged, and a maintainer raises the version in `site.config.mjs` there and writes `generated/` again.
+4. A maintainer publishes the website. Nobody else does, and merging does not publish it.
+
+Keep the second one a draft until the release. Merged earlier, the website would show something that nobody can install.
+
+After that, a maintainer copies the pictures into this repository. In the folder of the website:
 
 ```sh
-GAFFR_FROM=/path/to/gaffr GAFFR_REF=my-branch npm run sources -- gaffr
-npm run pictures -- player-card-new
-npm run build    # fails on a picture that is missing
-```
-
-The script says which pictures it could not take. It does not see an ugly crop, so check each one as above.
-
-After a release, copy the pictures into this repository, so that both show the same. In the folder of the website:
-
-```sh
-for picture in /path/to/gaffr/docs/images/*.png; do cp "images/$(basename "$picture")" "$picture"; done
+for picture in ../gaffr/docs/images/*.png; do cp "images/$(basename "$picture")" "$picture"; done
 ```
 
 Commit them as `docs: take the pictures of the website`.
@@ -378,7 +309,7 @@ There are none yet. When there are, they go into `.wordpress-org/`: `icon-256x25
 - The subject of a `fix` or `feat` is a line in the public changelog. Write it for the people who use the plugin: what they notice, not what you did.
 - One change in one commit, with its tests and docs.
 - Open the pull request against `main`. Say what changes for people, and list what you did not test. The branch can have any name.
-- When people can see the change, attach a picture from before and one from after to the pull request. Take the first on `main` with the same values. These are for the review, so do not commit them.
+- When people can see the change, attach a picture from before and one from after to the pull request. The one from before is in `images/` on the website, or comes from the same script with `main` as the branch.
 
 [Releasing](README.md#releasing) is for the maintainers.
 
