@@ -4,7 +4,7 @@ A league table with zones for promotion and relegation.
 
 <!-- site: BlockExample block="standings" -->
 
-A table is typed in the block, or it follows a [competition](../cover/competition.md) and changes with every goal. The rest of this page is about typed tables.
+A table is typed in the block, or it follows a [competition](../cover/competition.md) and changes with every goal. The next section is about a table that follows, and the rest of this page about typed tables.
 
 ## Follow a competition
 

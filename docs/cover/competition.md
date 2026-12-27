@@ -11,7 +11,7 @@ You need to be able to edit the posts of others, as editors can, to set it up an
 <!-- site: Shot name="competition-1" alt="The screen of a competition, with the matches of a round above the starting table, and the settings beside them" -->
 
 1. Go to **Competitions** in the menu of WordPress and choose **Add Competition**. Give it the name that readers know.
-2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. Under **This is the table before**, choose **Today’s matches** or **The next round**: earlier matches are in the table, and adding one later does not count it twice. No table yet? Choose **Add Team** for each team.
+2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. Under **This is the table before**, choose **Today’s matches** or **The next round**: earlier matches are in the table, and adding one later does not count it twice. Then choose **Replace Table**. No table yet? Choose **Add Team** for each team.
 3. Check **Points** and **Teams Level on Points** in the settings. If your league puts head-to-head results first, choose **By hand**.
 4. Name the **Zones**, such as Promotion or Relegation, and type their places: `1`, or `2-3`. A zone belongs to the places, so teams move in and out of it.
 5. Publish it. Readers see nothing yet: a competition has no page of its own.
@@ -23,7 +23,7 @@ If a name in a pasted table is not in the competition, Gaffr proposes the team t
 ## Add the matches
 
 1. Choose **Add Match**, then the two teams and the kickoff. The time is that of your site.
-2. The round follows from the date. A match some days later starts the next one. To change the name, such as Matchday 18, use **Round** in the settings.
+2. The round follows from the date. A match some days later starts the next one. If that is wrong, choose the **Round** yourself. To change its name, such as Matchday 18, use **Round** in the settings.
 
 You can leave out the matches that have a live blog. They are added when that post is published.
 
@@ -32,13 +32,13 @@ You can leave out the matches that have a live blog. They are added when that po
 1. Select the **Live Blog** block in the match post and open its settings.
 2. Under **Competition**, choose the competition, the home team and the away team.
 3. Check the **Kickoff**. A new match has none until you type it, and readers do not see the match before it begins.
-4. The settings say whether the match was found, or will be added. Save the post, or publish it.
+4. The settings say whether the match was found, or will be added. The scoreboard in the post now has the names and crests of the competition. Save the post, or publish it.
 
 <!-- site: Shot name="competition-3" alt="The settings of a live blog, with the competition, both teams, the kickoff and the scores under Other Matches" -->
 
 The live blog can be on long before the kickoff. The match starts with the first entry that has a minute, or with the type Kickoff, or at its kickoff if there is none.
 
-From then on, every goal, correction and final whistle in the live blog changes the match. The live blog also takes over a score that somebody typed for the match, up to two days after its kickoff. The scoreboard in the post takes the names and crests from the competition, whatever is typed in it. Nothing counts while the post is a draft, is private or has a password.
+From then on, every goal, correction and final whistle in the live blog changes the match. The live blog also takes over a score that somebody typed for the match, up to two days after its kickoff. Set the live blog itself to **Live** when it begins, or open pages look for goals only every five minutes. Nothing counts while the post is a draft, is private or has a password.
 
 ## Show it to readers
 
@@ -77,7 +77,7 @@ Set it to **Abandoned**. It does not count. If the league lets the score stand, 
 
 ### The league takes points away
 
-Open **Starting Table** and type the number under **Taken away**, then the reason. Readers see both under the table. If the table that you pasted has the lower points already, a notice offers to show the difference as points taken away, and the total stays the same. Save the competition.
+Open **Starting Table** and type the number under **Taken away**, at the end of the row. You may have to scroll the table sideways. A field for the reason opens below the table. Readers see both. If the table that you pasted has the lower points already, a notice offers to show the difference as points taken away, and the total stays the same. Save the competition.
 
 ### Two teams are level on everything
 

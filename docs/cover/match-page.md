@@ -15,10 +15,10 @@ Choose the first one if you are not sure. Everything is in sight, and a reader c
 
 1. Create a post, open the inserter and choose **Patterns**, then **Soccer**.
 2. Choose **Live Match** or **Live Match with Tabs**.
-3. Type the teams in the scoreboard. The stats and the lineups can wait. On one page, remove what you will not fill, because its heading stays, and write an excerpt.
-4. Select the live blog, and choose the [competition](competition.md) and both teams in its settings. Live Scores and the table show the same competition. You do not have to choose it again.
+3. Select the live blog, and choose the [competition](competition.md) and both teams in its settings, under **Competition**. The scoreboard, Live Scores and the table take them from there. You do not have to choose them again.
+4. The stats and the lineups can wait. In **Live Match**, remove what you will not fill, because its heading stays, and write an excerpt.
 
-No competition? Remove Live Scores and the table, and their tabs. Readers see neither until there is one.
+No competition? Type the teams in the scoreboard. Remove Live Scores and the table, and their tabs. Readers see neither until there is a competition.
 
 A pattern is a start. Move, add and remove blocks as you like.
 
