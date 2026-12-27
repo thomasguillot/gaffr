@@ -2,7 +2,7 @@
 
 The scores of all matches of a round, up to date while they are played.
 
-<!-- picture: Live Scores on a phone, with two matches that have a live blog, a typed one and a postponed one -->
+<!-- site: Shot name="live-scores-1" alt="Live Scores on a phone, with a finished match, two that are on, one of them marked This match, and a postponed one with a note" -->
 
 ## Add it
 

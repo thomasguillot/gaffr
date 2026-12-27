@@ -8,7 +8,7 @@ You need to be able to edit the posts of others, as editors can, to set it up an
 
 ## Set up the competition
 
-<!-- picture: the screen of a competition, with the matches of a round above the table and the settings beside them -->
+<!-- site: Shot name="competition-1" alt="The screen of a competition, with the matches of a round above the starting table, and the settings beside them" -->
 
 1. Go to **Competitions** in the menu of WordPress and choose **Add Competition**. Give it the name that readers know.
 2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. No table yet? Choose **Add Team** for each team.
@@ -18,7 +18,7 @@ You need to be able to edit the posts of others, as editors can, to set it up an
 
 If a name in a pasted table is not in the competition, Gaffr proposes the team that it most likely is. Check it, or add a new one.
 
-<!-- picture: Paste Table with a name that is spelled in another way, and the proposed team -->
+<!-- site: Shot name="competition-2" alt="The Paste Table window, with a team name that is spelled in another way and the team that Gaffr proposes for it" -->
 
 ## Add the matches
 
@@ -34,7 +34,7 @@ You can leave out the matches that have a live blog. They are added when that po
 3. Check the **Kickoff**. A new match has none until you type it, and readers do not see the match before it begins.
 4. The settings say whether the match was found, or will be added. Save the post, or publish it.
 
-<!-- picture: the settings of a live blog, with the competition, both teams and the other matches -->
+<!-- site: Shot name="competition-3" alt="The settings of a live blog, with the competition, both teams, the kickoff and the scores under Other Matches" -->
 
 The live blog can be on long before the kickoff. The match starts with the first entry that has a minute, or with the type Kickoff, or at its kickoff if there is none.
 

@@ -8,7 +8,7 @@ A table is typed in the block, or it follows a [competition](../cover/competitio
 
 ## Follow a competition
 
-<!-- picture: Standings that follow a competition while matches are on, with dots beside the teams that play -->
+<!-- site: Shot name="standings-1" alt="A table with As it stands under its title, dots beside the teams that play, and marks for teams that went up or down" -->
 
 Choose **Follow a competition** under **Source** in the sidebar, then the competition. In a post with a live blog, it starts with that of the live blog. What you typed before stays in the block, in case you go back.
 

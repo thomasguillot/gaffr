@@ -11,7 +11,7 @@ Choose the first one if you are not sure. Everything is in sight, and a reader c
 
 ## Add it
 
-<!-- picture: the category Soccer in the inserter, with both patterns -->
+<!-- site: Shot name="match-page-1" alt="The inserter with the category Soccer open and the patterns Live Match and Live Match with Tabs" -->
 
 1. Create a post, open the inserter and choose **Patterns**, then **Soccer**.
 2. Choose **Live Match** or **Live Match with Tabs**.
@@ -24,7 +24,7 @@ A pattern is a start. Move, add and remove blocks as you like.
 
 ## What readers notice in the tabs
 
-<!-- picture: the tabs on a phone, with a 3 after Live and a 1 after Scores -->
+<!-- site: Shot name="match-page-2" alt="The tabs Live, Stats, Lineups, Table and Scores on a phone, with a 3 after Live and a 1 after Scores" -->
 
 - **A number after the name** says how much is new in a closed tab: entries after **Live**, and other matches with a new score after **Scores**. It goes when the tab opens. Nothing moves for it.
 - **New entries are there** when a reader comes back to the live blog, marked for a moment. There is no button to press.
