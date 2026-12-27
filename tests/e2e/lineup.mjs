@@ -8,7 +8,6 @@
  * Usage: node tests/e2e/lineup.mjs
  */
 
-/* eslint-disable no-console -- command-line script. */
 import {
 	EDITOR,
 	check,
@@ -311,7 +310,12 @@ async function checkMatch( context, { post, url } ) {
 	const getRow = ( name ) =>
 		canvas.locator( '.gaffr-liveblog__entry', { hasText: name } ).first();
 	const checkMarks = async ( label, expected ) => {
-		const edited = await readMarks( lineups );
+		// The editor asks the server after a change, and has to wait for the answer.
+		let edited = await readMarks( lineups );
+		for ( let tries = 0; tries < 25 && edited !== expected; tries++ ) {
+			await page.waitForTimeout( 200 );
+			edited = await readMarks( lineups );
+		}
 		await nextPoll( reader );
 		const shown = await readMarks( reader );
 		check(
