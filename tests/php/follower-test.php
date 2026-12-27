@@ -32,6 +32,7 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 		register_block_type(
 			self::NAME,
 			array(
+				'title'           => 'Names',
 				'attributes'      => array(
 					'source'       => $text,
 					'liveblogId'   => $text,
@@ -53,7 +54,7 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 			static fn( $kinds ) => $kinds + array(
 				'list-first' => array(
 					'label'      => 'First',
-					'subject'    => 'Name',
+					'player'     => 'Name',
 					'value'      => 'Reason',
 					'value_text' => 'for %s',
 				),
@@ -63,9 +64,9 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 			'gaffr_followers',
 			static fn( $followers ) => $followers + array(
 				self::NAME => array(
-					'fields'   => array( 'names' ),
-					'subjects' => static fn( $attributes ) => array_map( static fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
-					'follow'   => static function ( $attributes, $entries ) {
+					'fields'  => array( 'names' ),
+					'players' => static fn( $attributes ) => array_map( static fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
+					'follow'  => static function ( $attributes, $entries ) {
 						$problems = array();
 						foreach ( $entries as $entry ) {
 							if ( 'list-first' !== $entry['kind'] ) {
@@ -152,9 +153,10 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 	 *
 	 * @param string[]    $names   Names.
 	 * @param string|null $version Version they were based on.
+	 * @param int[]|null  $as_of   Time and last entry they are from.
 	 * @return WP_REST_Response
 	 */
-	private function publish( $names, $version = null ) {
+	private function publish( $names, $version = null, $as_of = null ) {
 		return $this->send(
 			'PUT',
 			'',
@@ -166,7 +168,7 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 						'note'  => 'Not a field',
 					),
 					'version'    => $version,
-				),
+				) + ( $as_of ? array( 'asOf' => $as_of ) : array() ),
 			)
 		);
 	}
@@ -237,16 +239,210 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Nobody overwrites what somebody else did meanwhile without knowing.
+	 * Nobody overwrites what somebody else published meanwhile without knowing. An entry
+	 * that came in meanwhile is no conflict: it counts on top.
 	 */
 	public function test_two_editors() {
-		$version = $this->get_state()['version'];
+		$start = $this->get_state();
 		$this->enter( 'Bob' );
-		$refused = $this->publish( array( 'Cy' ), $version );
+		$this->assertSame( 200, $this->publish( array( 'Cy', 'Ann', 'Bob' ), $start['version'], $start['asOf'] )->get_status() );
+		$this->assertSame( 'Bob Cy Ann', $this->get_names() );
+
+		$refused = $this->publish( array( 'Ann', 'Bob' ), $start['version'], $start['asOf'] );
 		$this->assertSame( array( 409, 'gaffr_follower_changed' ), array( $refused->get_status(), $refused->get_data()['code'] ) );
-		$this->assertSame( 'Bob Ann Cy', $this->get_names() );
-		$this->assertSame( 200, $this->publish( array( 'Cy' ), $this->get_state()['version'] )->get_status() );
-		$this->assertSame( 'Cy', $this->get_names() );
+		$this->assertSame( 'Bob Cy Ann', $this->get_names() );
+		$this->assertSame( 200, $this->publish( array( 'Ann', 'Bob' ), null, $start['asOf'] )->get_status() );
+		$this->assertSame( 'Bob Ann', $this->get_names() );
+	}
+
+	/**
+	 * The editor reads that an entry from before the last update no longer changes anything,
+	 * but only when it was added or corrected since.
+	 */
+	public function test_entries_that_come_too_late() {
+		$this->enter( 'Cy', array( 'date' => time() - HOUR_IN_SECONDS ) );
+		$old = $this->enter( 'Bob', array( 'date' => time() - HOUR_IN_SECONDS ) );
+		$this->publish( array( 'Ann', 'Bob', 'Cy' ), null, array( time() - MINUTE_IN_SECONDS, $old['id'] ) );
+		foreach ( get_posts( array( 'post_type' => 'gaffr_entry' ) ) as $entry ) {
+			$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'ID' => $entry->ID ) );
+			clean_post_cache( $entry->ID );
+		}
+		wp_cache_flush();
+		$this->assertSame( array(), (array) $this->get_state()['problems'] );
+		$this->send( 'PUT', '/entries/' . $old['id'], array( 'player' => 'Cy' ) );
+		$this->assertSame( 'Ann Bob Cy', $this->get_names() );
+		$this->assertSame( array( $old['id'] => 'Not counted: Names has been updated since then. Change it there.' ), (array) $this->get_state()['problems'] );
+	}
+
+	/**
+	 * A block that was typed again, and then follows, shows that and not an older update.
+	 */
+	public function test_an_old_update_is_over() {
+		$this->publish( array( 'Old', 'Cy' ) );
+		$this->enter( 'Cy' );
+		$write = fn( $since ) => wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => $this->get_liveblog() . $this->get_block(
+					array(
+						'names'        => array( 'Ann', 'Bob' ),
+						'source'       => 'liveblog',
+						'followsSince' => $since,
+					)
+				),
+			)
+		);
+		$write( time() );
+		$this->assertSame( 'Ann Bob', $this->get_names() );
+		$this->assertTrue( $this->get_state()['isSaved'] );
+		$write( time() - MINUTE_IN_SECONDS );
+		$this->assertSame( 'Cy Old', $this->get_names() );
+		$this->assertFalse( $this->get_state()['isSaved'] );
+	}
+
+	/**
+	 * Other plugins, and WordPress for a block style, change attributes before a block is
+	 * rendered.
+	 */
+	public function test_attributes_from_elsewhere() {
+		register_block_style(
+			self::NAME,
+			array(
+				'name'       => 'striped',
+				'label'      => 'Striped',
+				'style_data' => array( 'color' => array( 'background' => '#eee' ) ),
+			)
+		);
+		$early = static function ( $block ) {
+			$block['attrs']['anchor'] = 'names';
+			return $block;
+		};
+		add_filter( 'render_block_data', $early, 1 );
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => $this->get_liveblog() . $this->get_block(
+					array(
+						'names'     => array( 'Ann', 'Bob' ),
+						'className' => 'is-style-striped',
+					)
+				),
+			)
+		);
+		$this->enter( 'Bob' );
+		$this->assertSame( 'Bob Ann', $this->get_names() );
+		remove_filter( 'render_block_data', $early, 1 );
+		unregister_block_style( self::NAME, 'striped' );
+	}
+
+	/**
+	 * Of two copies only the first follows, however often the post is rendered.
+	 */
+	public function test_copies() {
+		$copy = $this->get_block( array( 'names' => array( 'Ann', 'Bob' ) ) );
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => $this->get_liveblog() . $copy . $copy,
+			)
+		);
+		$this->enter( 'Bob' );
+		$this->go_to( get_permalink( $this->post_id ) );
+		the_post();
+		$content = get_post( $this->post_id )->post_content;
+		foreach ( array( 1, 2 ) as $time ) {
+			$html = apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the one of WordPress.
+			$this->assertSame( 1, substr_count( $html, 'data-gaffr-follows' ), 'Time ' . $time );
+			$this->assertLessThan( strpos( $html, '<li>Ann</li><li>Bob</li>' ), strpos( $html, '<li>Bob</li><li>Ann</li>' ) );
+		}
+	}
+
+	/**
+	 * An error in another plugin leaves the page, open pages and the editor with what was
+	 * last published.
+	 *
+	 * @throws TypeError Never: Gaffr catches it.
+	 */
+	public function test_errors() {
+		$this->publish( array( 'Cy', 'Ann' ) );
+		$this->enter( 'Ann' );
+		$results  = array(
+			static fn() => throw new TypeError( 'Oops' ),
+			static fn() => new WP_Error( 'oops', 'Oops' ),
+			static fn() => null,
+		);
+		$messages = array();
+		$catch    = static function ( $name, $message ) use ( &$messages ) {
+			$messages[] = $message;
+		};
+		add_action( 'wp_trigger_error_always_run', $catch, 10, 2 );
+		add_filter( 'wp_trigger_error_trigger_error', '__return_false' );
+		foreach ( $results as $result ) {
+			foreach ( array( 'follow', 'players' ) as $key ) {
+				$break = static function ( $followers ) use ( $key, $result ) {
+					$followers[ self::NAME ][ $key ] = $result;
+					return $followers;
+				};
+				add_filter( 'gaffr_followers', $break, 11 );
+				// Something new, or open pages get the answer that is stored.
+				$this->enter( 'Ann' );
+				$messages = array();
+				$this->assertSame( 'follow' === $key ? 'Cy Ann' : 'Ann Cy', $this->get_names() );
+				$state = $this->get_state();
+				$this->assertStringContainsString( 'Names does not follow', $state['error'] );
+				$this->assertNotEmpty( $messages );
+				$this->assertStringContainsString( self::NAME, $messages[0] );
+				remove_filter( 'gaffr_followers', $break, 11 );
+			}
+		}
+		$this->assertSame( '', $this->get_state()['error'] );
+	}
+
+	/**
+	 * A name that an entry would cut or clean is not offered, since it could not be found.
+	 */
+	public function test_names_that_do_not_fit() {
+		$this->publish( array( 'Ann', str_repeat( 'n', 81 ), 'Ann  Bee', '<b>Cy</b>' ) );
+		$this->assertSame( array( 'Ann' ), array_column( $this->get_state()['players'], 'value' ) );
+	}
+
+	/**
+	 * A sport can have something else than minutes. A number alone is that.
+	 */
+	public function test_a_number_alone() {
+		$sports = static fn( $sports ) => $sports + array(
+			'laps' => array(
+				'minute' => array(
+					'label' => 'Lap or time',
+					'short' => 'Lap',
+					'text'  => 'Lap %s',
+				),
+			),
+		);
+		add_filter( 'gaffr_sports', $sports );
+		foreach ( array( '23', 'Lap 23', '3 h 45', "23'" ) as $minute ) {
+			$this->enter(
+				'Ann',
+				array(
+					'minute' => $minute,
+					'pinned' => true,
+				)
+			);
+		}
+		$read = fn() => array_reverse( array_column( $this->send( 'GET' )->get_data()['entries'], 'label' ) );
+		$this->assertSame( array( "23'", 'Lap 23', '3 h 45', "23'" ), $read() );
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_content' => str_replace( '"liveblogId"', '"sport":"laps","liveblogId"', $this->get_liveblog() ) . '<!-- wp:gaffr/timeline /-->',
+			)
+		);
+		$this->assertSame( array( 'Lap 23', 'Lap 23', '3 h 45', "23'" ), $read() );
+		$this->go_to( get_permalink( $this->post_id ) );
+		the_post();
+		// In the live blog and in the timeline.
+		$this->assertSame( 4, substr_count( do_blocks( get_post( $this->post_id )->post_content ), '>Lap 23<' ) );
+		remove_filter( 'gaffr_sports', $sports );
 	}
 
 	/**
@@ -255,7 +451,7 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 	public function test_what_the_editor_gets() {
 		$entry = $this->enter( 'Zoe' );
 		$state = $this->get_state();
-		$this->assertSame( array( 'Ann', 'Bob', 'Cy' ), array_column( $state['subjects'], 'value' ) );
+		$this->assertSame( array( 'Ann', 'Bob', 'Cy' ), array_column( $state['players'], 'value' ) );
 		$this->assertSame( array( $entry['id'] => 'Nobody has this name.' ), (array) $state['problems'] );
 		$this->assertFalse( $state['isUpdated'] );
 	}

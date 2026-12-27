@@ -119,6 +119,12 @@ function gaffr_register_routes() {
 								'required' => true,
 							),
 							'version'    => array( 'type' => array( 'string', 'null' ) ),
+							'asOf'       => array(
+								'type'     => 'array',
+								'items'    => array( 'type' => 'integer' ),
+								'minItems' => 2,
+								'maxItems' => 2,
+							),
 						),
 					),
 				),
@@ -522,6 +528,7 @@ function gaffr_rest_get_liveblog( $request ) {
 
 	$data = array(
 		'status'  => $state['status'],
+		'time'    => time(),
 		'labels'  => (object) $state['labels'],
 		'cursor'  => $cursor,
 		'entries' => $entries,
@@ -585,7 +592,7 @@ function gaffr_rest_update_liveblog( $request ) {
 	$liveblog_id = $request['liveblog'];
 	if ( isset( $request['follower'] ) ) {
 		$follower = $request['follower'];
-		$saved    = gaffr_update_follower( $post_id, $liveblog_id, $follower['name'], (array) $follower['attributes'], $follower['version'] ?? null );
+		$saved    = gaffr_update_follower( $post_id, $liveblog_id, $follower['name'], (array) $follower['attributes'], $follower['version'] ?? null, $follower['asOf'] ?? null );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
 		}

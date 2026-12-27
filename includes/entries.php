@@ -311,6 +311,10 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 	if ( ! empty( $args['pinned'] ) ) {
 		$entries = array_values( array_filter( $entries, static fn( $entry ) => $entry['pinned'] ) );
 	}
+	$text = gaffr_get_number_text( $post_id, $liveblog_id );
+	if ( '' !== $text ) {
+		$entries = array_map( static fn( $entry ) => $entry + array( 'numberText' => $text ), $entries );
+	}
 	return isset( $args['order'] ) && 'asc' === $args['order'] ? $entries : array_reverse( $entries );
 }
 
@@ -538,6 +542,16 @@ function gaffr_get_entry_post( $post_id, $liveblog_id, $entry_id ) {
 }
 
 /**
+ * Clean the name of a player, or of what an entry is about.
+ *
+ * @param mixed $name Name.
+ * @return string
+ */
+function gaffr_clean_name( $name ) {
+	return mb_substr( sanitize_text_field( $name ), 0, 80 );
+}
+
+/**
  * Create an entry, or update one.
  *
  * @param int    $post_id     ID of the post that contains the block.
@@ -577,15 +591,15 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$is_same = '' !== $current['kind'] && $data['kind'] === $current['kind'];
 	// The plugin that added the kind can be turned off for now. The entry keeps all it has.
 	$kind    = $is_same || isset( $kinds[ $data['kind'] ] ) ? $data['kind'] : '';
-	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ! empty( $kinds[ $kind ]['subject'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
+	$is_side = ! empty( $kinds[ $kind ]['team'] ) || ! empty( $kinds[ $kind ]['player'] ) || ( $is_same && '' !== $current['team'] . $current['player'] . $current['playerOff'] );
 	$known   = gaffr_find_kind( $kind );
 	$points  = '' === $kind || $known ? (int) ( $known['points'] ?? 0 ) : '';
 	$points  = $is_same && isset( $saved_points ) ? $saved_points : $points;
-	$team    = $is_side && empty( $kinds[ $kind ]['subject'] ) && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
-	$player  = $is_side ? mb_substr( sanitize_text_field( $data['player'] ), 0, 80 ) : '';
+	$team    = $is_side && empty( $kinds[ $kind ]['player'] ) && in_array( $data['team'], array( 'home', 'away' ), true ) ? $data['team'] : '';
+	$player  = $is_side ? gaffr_clean_name( $data['player'] ) : '';
 	$player  = 'goal' === $kind ? gaffr_store_own_goal( $player ) : $player;
-	$off     = 'substitution' === $kind ? mb_substr( sanitize_text_field( $data['playerOff'] ), 0, 80 ) : '';
-	$value   = ! empty( $kinds[ $kind ]['value'] ) || ( $is_same && '' !== $current['value'] ) ? mb_substr( sanitize_text_field( $data['value'] ), 0, 80 ) : '';
+	$off     = 'substitution' === $kind ? gaffr_clean_name( $data['playerOff'] ) : '';
+	$value   = ! empty( $kinds[ $kind ]['value'] ) || ( $is_same && '' !== $current['value'] ) ? gaffr_clean_name( $data['value'] ) : '';
 	$image   = absint( $data['image'] );
 	$content = trim( gaffr_kses_entry( $data['content'] ) );
 	$text    = trim( wp_strip_all_tags( str_replace( '<br', ' <br', $content ) ) );

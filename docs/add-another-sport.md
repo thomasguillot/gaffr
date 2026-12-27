@@ -154,7 +154,7 @@ add_filter( 'gaffr_followers', function ( $followers ) {
 		// Attributes that an editor can update without saving the post.
 		'fields'   => array( 'names' ),
 		// Whom an entry can be about.
-		'subjects' => fn( $attributes ) => array_map( fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
+		'players'  => fn( $attributes ) => array_map( fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
 		'follow'   => function ( $attributes, $entries ) {
 			$problems = array();
 			foreach ( $entries as $entry ) {
@@ -178,27 +178,38 @@ add_filter( 'gaffr_followers', function ( $followers ) {
 } );
 ```
 
-The kind asks for the name with `subject`, and for a second short text with `value`:
+The kind asks for the name with `player`, and for a second short text with `value`:
 
 ```php
-'darts-lead' => array( 'label' => 'New leader', 'subject' => 'Player', 'value' => 'Average', 'value_text' => 'average %s', 'sport' => 'darts' ),
+'darts-lead' => array( 'label' => 'New leader', 'player' => 'Player', 'value' => 'Average', 'value_text' => 'average %s', 'sport' => 'darts' ),
 ```
 
-**The block.** It is dynamic, with a render callback, and has the attributes `source` and `liveblogId`, both strings, and `followsSince`, a number. Its callback gets the attributes that your function returned. Gaffr marks the outer element, so there has to be one. Give each part that can change its place, such as a row, a `data-gaffr-key` that stays the same. Open pages then move the row in place of making a new one, and it slides unless the reader asks for less motion.
+The word is `player` everywhere: in the kind, in the entry and in `players`. It can be anything with a name, such as a driver, a boat or a candidate.
 
-**Which one follows.** One block of each name for a live blog: the first with the source `liveblog`, or else the first with an empty one. `manual` never follows.
+**The block.** It is dynamic, with a render callback, and has the attributes `source` and `liveblogId`, both strings, and `followsSince`, a number. Its callback gets the attributes that your function returned.
 
-**The state.** It is worked out from the start each time: the attributes in the post, or what was last published for the block, and then every later entry in the order of publishing. A corrected or deleted entry needs no code of yours. Do nothing when an entry is not clear, and say why in `problems`. The editor shows that next to the entry.
+- **One outer element.** Gaffr marks it with `data-gaffr-follows` and `data-gaffr-block`. Its other attributes change on open pages like the rest of the block, so a class or a style on it is fine.
+- **No inner blocks.** Open pages get the block made from its attributes alone. A block with inner blocks, or without a render callback, does not follow.
+- **Keys.** Give each part that can change its place, such as a row, a `data-gaffr-key` that stays the same. Open pages then move the row in place of making a new one, keep the focus in it, and let it slide unless the reader asks for less motion. A key is there once in a block. Two people can have the same name, so add a number to the key if that can happen.
+- **Scripts of yours.** What a script or a reader changes in an attribute, such as opening details, stays until the server sends another value for it. Elements that a script adds go with the next change.
+
+**Which one follows.** One block of each name for a live blog: the first with the source `liveblog`, or else the first with an empty one. `manual` never follows. For a second list that follows the same live blog, such as teams next to riders, register a second block with a name of its own. Both can use the same functions.
+
+**The state.** It is worked out from the start each time: the attributes in the post, or what was last published for the block, and then every later entry in the order of publishing. A corrected or deleted entry needs no code of yours. Do nothing when an entry is not clear, and say why in `problems`. The editor shows that next to the entry. When somebody corrects an entry from before the last update, Gaffr says there by itself that it does not count.
+
+**Names.** An entry keeps a name as plain text of 80 characters at most, without double spaces. `players` that would not survive that are not offered. Give a long one a short `value`, and say more in `label`.
+
+**Errors.** When one of your functions fails, or returns something else than an array, the page still works: the block shows what was last published for it, or what the post has. The editor says that the block does not follow now, and with `WP_DEBUG` on, WordPress reports the error.
 
 **The editor.** `window.gaffr.useFollower()` is there for scripts that depend on `gaffr-liveblog-editor-script`:
 
 ```js
-const { liveblogId, status, state, follow, publish } = window.gaffr.useFollower( {
+const { liveblogId, status, state, kept, keepNow, follow, publish } = window.gaffr.useFollower( {
 	name: 'darts/order',
 	clientId,
 	postId: context.postId,
 	attributes,
-	// The live blog was removed: keep what shows now. Return a function that takes that back.
+	// Save what shows now: the live blog has ended, or is removed. Return a function that takes that back.
 	keep: ( current ) => { setAttributes( current ); return () => setAttributes( attributes ); },
 } );
 ```
@@ -207,10 +218,14 @@ const { liveblogId, status, state, follow, publish } = window.gaffr.useFollower(
 | --- | --- |
 | `liveblogs`, `liveblogId` | The live blogs in the post, and the one that this block follows, or an empty string |
 | `status` | Status of that live blog. Empty until it is known. |
-| `state` | `attributes` as they are now, those `before` any entry, their `version`, and `isUpdated` once something was published without saving the post. Null until the post is saved with the block. |
-| `publish( attributes, version )` | Publishes attributes at once. Resolves to null, or to an error. Its code is `gaffr_follower_changed` when they have changed since that version. |
+| `state` | `attributes` as they are now, those `before` any entry with their `version`, `isUpdated` once something was published without saving the post, and `isSaved` when the post has the attributes as they are now. Null until the post is saved with the block. |
+| `publish( attributes, from, isForced )` | Publishes attributes at once. `from` is the `state` that they are based on. Entries that came in after it count on top. Resolves to null, or to an error. Its code is `gaffr_follower_changed` when somebody else has published since, unless it is forced. |
+| `kept` | `post` when the saved post has what shows now, `block` when only the block has it, or an empty string |
+| `keepNow()` | Puts what shows now into the block, for a button |
 | `follow( id )` | Follows a live blog, or none with an empty string |
 | `isPublishing`, `error` | Whether a request is running, and the last message |
+
+**After the end.** When the live blog is set to Ended, the open editor puts what shows into the block, as an ordinary change. **Save** in the editor keeps it, so that it is there without your plugin and after an export. Later entries still count, also when the live blog goes on, and earlier ones do not count twice. In a post that is opened after that, nothing changes by itself: show a button that calls `keepNow()` while `kept` is empty. Pass `isEditing`, a function that returns true while the editor has changes that are not published yet, and Gaffr waits for them.
 
 When your plugin is off, the block prints what it saved, and the entries keep their text.
 
@@ -239,7 +254,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Marsh 13′ (con)". Without a player, the list has the label in place of the name. |
-| `subject` | Label of a field for whom or what the entry is about, such as "Driver". It shows when a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog) the live blog. |
+| `player` | Label of a field for whom or what the entry is about, such as "Driver". It shows when a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog) the live blog. It has no effect in a kind with `team` or `points`, which asks for a player of a team. |
 | `value`, `value_text` | Label of a second field for a short text, such as "New place", and how it is printed, such as `P%s`. |
 | `sport` | Offered only in blocks with this `sport`. The kinds of Gaffr without one, such as cards, substitutions and halftime, are there in every sport that does not [list its own](#choose-gaffrs-types-for-your-sport). |
 | `optional` | Offered only once an editor renames it, or when a sport [lists it](#choose-gaffrs-types-for-your-sport). |
@@ -249,6 +264,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | Key | What it does |
 | --- | --- |
 | `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
+| `minute` | For a sport that does not count in minutes, what the first field of an entry is: a `label` such as "Lap or time", a `short` one that shows in the empty field, such as "Lap", a `help` that says what to type, and a `text` with `%s`, such as "Lap %s". A number that is typed alone then shows as "Lap 23", in the language of the site, and still sets the order of the timeline. Without `text`, it is a minute. |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. A column with `text` set to true has words, such as the team of a driver. It starts at the same side as the names and has room for its longest text. Where a table has no room for it, the first one goes in small letters under the name. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
@@ -261,7 +277,7 @@ Gaffr ignores keys that it does not know, so a plugin can use one from a newer v
 - Scorers are listed by team with their minutes, also on open pages.
 - The timeline puts each event on the side of its team.
 - Halftime and full time work at any minute, such as 40 and 80. For quarters, add kinds with a `period`.
-- The minute is free text. A number is a minute, gets its prime and sets the order. Any other text, such as "Q3 4 left" or "Lap 34", prints as typed, and those entries keep the order of publishing.
+- The minute is free text. A number is a minute, gets its prime and sets the order, unless your sport [says otherwise](#what-a-sport-can-say). Any other text, such as "Q3 4 left" or "Lap 34", prints as typed, and those entries keep the order of publishing.
 - An editor can rename kinds and the headings of Standings, in each block.
 
 ## What an extension cannot change yet

@@ -153,7 +153,7 @@ function gaffr_get_player_label( $entry ) {
 
 /**
  * Say who an entry is about: the player of a goal or card, or the substitution, or the
- * subject of a kind from another plugin with its value.
+ * name in a kind from another plugin with its value.
  *
  * @param array $entry Entry. See gaffr_prepare_entry().
  * @return string Unescaped text.

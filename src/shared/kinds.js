@@ -26,11 +26,11 @@ export const hasPoints = ( slug ) =>
  * plugin that follows the live blog.
  *
  * @param {string} slug Kind slug.
- * @return {{subject: string, value: string}} Labels of the fields. Empty for none.
+ * @return {{player: string, value: string}} Labels of the fields. Empty for none.
  */
 export const getExtraFields = ( slug ) => {
 	const kind = getKinds().find( ( item ) => item.slug === slug );
-	return { subject: kind?.subject ?? '', value: kind?.value ?? '' };
+	return { player: kind?.player ?? '', value: kind?.value ?? '' };
 };
 
 /**

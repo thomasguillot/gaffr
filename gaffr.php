@@ -94,6 +94,7 @@ function gaffr_prepare_editor_sport( $sport ) {
 	}
 	return array(
 		'kinds'      => $sport['kinds'],
+		'minute'     => $sport['minute'],
 		'columns'    => $columns,
 		'formations' => $formations,
 		'field'      => $sport['field'],
@@ -117,7 +118,7 @@ function gaffr_editor_data() {
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],
-			'subject'  => $kind['subject'],
+			'player'   => $kind['player'],
 			'value'    => $kind['value'],
 			'sport'    => $kind['sport'],
 			'own'      => isset( $own[ $slug ] ),

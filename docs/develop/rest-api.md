@@ -54,7 +54,7 @@ For a block that [follows the live blog](../add-another-sport.md#let-a-block-of-
 { "follower": { "name": "gaffr-racing/results", "attributes": { "rows": [ { "name": "Ilse Varnholt" } ] }, "version": null } }
 ```
 
-The attributes are the state from now on, and only later entries change it. With a `version`, from `/?counted=1`, the answer is a 409 when the block has changed since.
+The attributes are the state from now on, and only later entries change it. `/?counted=1` gives a `version` and an `asOf` with each block. With that `version`, the answer is a 409 when somebody else has published since. With that `asOf`, entries from after it count as well.
 
 ## When two people change the same entry
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 
 import { CHANGE_EVENT } from '../shared/follow';
+import { setServerTime } from '../shared/server-time';
 
 const REFRESH_INTERVAL = 10000;
 
@@ -47,6 +48,7 @@ export default function useLiveblog( postId, liveblogId ) {
 			const data = await apiFetch( {
 				path: addQueryArgs( path, { since } ),
 			} );
+			setServerTime( data.time );
 			if ( before !== changes.current || since !== cursor.current ) {
 				return null;
 			}

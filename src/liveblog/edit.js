@@ -52,9 +52,15 @@ import {
 	useTeams,
 } from '../shared/follow';
 import { liveblogIcon } from '../shared/icons';
-import { KindChip, getKindLabel, startsPlay } from '../shared/kinds';
+import {
+	KindChip,
+	getExtraFields,
+	getKindLabel,
+	startsPlay,
+} from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
+import { getSport } from '../shared/sports';
 import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
 
@@ -443,12 +449,21 @@ function LiveBlog( {
 		'counted'
 	);
 	const followers = Object.values( counted?.followers ?? {} );
-	const subjects = hasFollower
-		? followers.flatMap( ( follower ) => follower.subjects )
+	// The first of two that can have the same player. The label can differ.
+	const players = hasFollower
+		? followers
+				.flatMap( ( follower ) => follower.players )
+				.filter(
+					( { value }, index, all ) =>
+						all.findIndex( ( other ) => other.value === value ) ===
+						index
+				)
 		: null;
-	const problems = Object.assign(
-		{},
-		...followers.map( ( follower ) => follower.problems )
+	// What one block has taken in is no problem.
+	const problems = Object.fromEntries(
+		Object.entries( followers[ 0 ]?.problems ?? {} ).filter( ( [ id ] ) =>
+			followers.every( ( follower ) => follower.problems[ id ] )
+		)
 	);
 	// Without a choice, one of the two has the key events, as on the page.
 	const hasTimeline = useHasTimeline( liveblogId );
@@ -568,6 +583,7 @@ function LiveBlog( {
 			! isAsked &&
 			status === 'live' &&
 			! isEmpty( draft ) &&
+			! getSport( sport )?.minute.text &&
 			isMinuteForgotten( draft, entries, attributes )
 		) {
 			setIsAsked( true );
@@ -610,7 +626,17 @@ function LiveBlog( {
 				'[data-entry="' + next.id + '"] .gaffr-liveblog__options button'
 			);
 		( target || contentRef.current )?.focus();
-		createNotice( 'info', __( 'Entry deleted.', 'gaffr' ), {
+		const isOld =
+			entry.player &&
+			getExtraFields( entry.kind ).player &&
+			followers.some( ( { since } ) => entry.date <= since );
+		const message = isOld
+			? __(
+					'Entry deleted. The block that follows this live blog was updated later and stays as it is.',
+					'gaffr'
+				)
+			: __( 'Entry deleted.', 'gaffr' );
+		createNotice( 'info', message, {
 			type: 'snackbar',
 			actions: [
 				{
@@ -769,15 +795,26 @@ function LiveBlog( {
 					<SelectControl
 						__next40pxDefaultSize
 						label={ __( 'Time', 'gaffr' ) }
-						help={ __(
-							'A number is a minute. Any other text, such as Lap 34, is shown as typed. An entry without either shows the time it was published.',
-							'gaffr'
-						) }
+						help={
+							getSport( sport )?.minute.help
+								? getSport( sport ).minute.help +
+									' ' +
+									__(
+										'An entry without one shows the time it was published.',
+										'gaffr'
+									)
+								: __(
+										'A number is a minute. Any other text, such as Lap 34, is shown as typed. An entry without either shows the time it was published.',
+										'gaffr'
+									)
+						}
 						value={ timeFormat }
 						options={ [
 							{
 								value: 'label',
-								label: __( 'Minute, as typed', 'gaffr' ),
+								label: getSport( sport )?.minute.label
+									? __( 'As typed', 'gaffr' )
+									: __( 'Minute, as typed', 'gaffr' ),
 							},
 							{
 								value: 'clock',
@@ -902,6 +939,17 @@ function LiveBlog( {
 								) }
 							</Notice>
 						) }
+						{ followers
+							.filter( ( follower ) => follower.error )
+							.map( ( follower ) => (
+								<Notice
+									key={ follower.error }
+									status="warning"
+									isDismissible={ false }
+								>
+									{ follower.error }
+								</Notice>
+							) ) }
 						{ formError && (
 							<Notice
 								status="error"
@@ -940,7 +988,7 @@ function LiveBlog( {
 							sport={ sport }
 							teams={ teams }
 							lineups={ lineups }
-							subjects={ subjects }
+							players={ players }
 							entries={ entries }
 							contentRef={ contentRef }
 						/>
@@ -973,7 +1021,7 @@ function LiveBlog( {
 								sport={ sport }
 								teams={ teams }
 								lineups={ lineups }
-								subjects={ subjects }
+								players={ players }
 								problem={ problems[ entry.id ] }
 								entries={ entries }
 								showKinds={ showKinds }

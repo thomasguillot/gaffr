@@ -27,6 +27,7 @@ import PlayerField from './player-field';
 import PublishTime from './publish-time';
 import { getExtraFields, hasPoints, hasTeam } from '../shared/kinds';
 import { isSecondYellow } from '../shared/lineups';
+import { getSport } from '../shared/sports';
 import { TypeDropdown } from '../shared/type-menu';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
@@ -93,7 +94,7 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
- * @param {?Array}   props.subjects    What an entry can be about, from a block of another plugin that follows. Null without one.
+ * @param {?Array}   props.players     What an entry can be about, from a block of another plugin that follows. Null without one.
  * @param {Object[]} props.entries     Published entries, without this one.
  * @param {Object}   props.contentRef  Ref for the text field.
  */
@@ -109,7 +110,7 @@ export default function EntryForm( {
 	sport,
 	teams,
 	lineups,
-	subjects,
+	players,
 	entries,
 	contentRef,
 } ) {
@@ -159,15 +160,18 @@ export default function EntryForm( {
 		onChange( { ...changes, pinned: next.pinned } );
 	};
 
-	const minuteHelp = __(
-		'A number is a minute. Any other text, such as Lap 34, is shown as typed.',
-		'gaffr'
-	);
+	const minute = getSport( sport )?.minute;
+	const minuteHelp =
+		minute?.help ||
+		__(
+			'A number is a minute. Any other text, such as Lap 34, is shown as typed.',
+			'gaffr'
+		);
 	const isSubstitution = value.kind === 'substitution';
 	const suggestions = getSuggestions( value, teams, lineups );
 	const extra = getExtraFields( value.kind );
-	const hasSubject = extra.subject && ( subjects || value.player );
-	const hasValue = extra.value && ( subjects || value.value );
+	const hasPlayer = extra.player && ( players || value.player );
+	const hasValue = extra.value && ( players || value.value );
 
 	const onSubmit = () => {
 		if ( onFormSubmit() !== false ) {
@@ -222,9 +226,9 @@ export default function EntryForm( {
 				<TextControl
 					__next40pxDefaultSize
 					className="gaffr-entry-form__minute"
-					label={ __( 'Minute or time', 'gaffr' ) }
+					label={ minute?.label || __( 'Minute or time', 'gaffr' ) }
 					hideLabelFromVision
-					placeholder={ __( 'Minute', 'gaffr' ) }
+					placeholder={ minute?.short || __( 'Minute', 'gaffr' ) }
 					title={ minuteHelp }
 					help={
 						<VisuallyHidden as="span">
@@ -233,7 +237,7 @@ export default function EntryForm( {
 					}
 					maxLength={ 20 }
 					value={ value.minute }
-					onChange={ ( minute ) => onChange( { minute } ) }
+					onChange={ ( text ) => onChange( { minute: text } ) }
 				/>
 				<div className="gaffr-entry-form__content">
 					<RichText
@@ -263,12 +267,12 @@ export default function EntryForm( {
 					labels={ labels }
 					sport={ sport }
 				/>
-				{ hasSubject && (
+				{ hasPlayer && (
 					<PlayerField
-						label={ extra.subject }
+						label={ extra.player }
 						value={ value.player }
 						onChange={ ( player ) => onChange( { player } ) }
-						suggestions={ subjects ?? [] }
+						suggestions={ players ?? [] }
 					/>
 				) }
 				{ hasValue && (

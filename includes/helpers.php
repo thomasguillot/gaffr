@@ -196,9 +196,10 @@ function gaffr_get_kinds() {
 	 *                       such as "con", goes after the minute of a scorer, and without a
 	 *                       player the label takes the place of the name. One with "sport"
 	 *                       is offered only in blocks for that sport, and one without in all
-	 *                       of them. One with "subject", the label of a field, asks whom or
+	 *                       of them. One with "player", the label of a field, asks whom or
 	 *                       what it is about when a block in the post follows the live blog
-	 *                       and has a list of them. "value" is the label of a second field
+	 *                       and has a list of them. It has no effect with "team" or "points",
+	 *                       which ask for a player of a team. "value" is the label of a second field
 	 *                       next to it, for a short text such as a new place, and
 	 *                       "value_text", such as "P%s", says how it is printed. See the
 	 *                       gaffr_followers filter.
@@ -282,7 +283,7 @@ function gaffr_clean_kinds( $kinds ) {
 				'optional'   => ! empty( $kind['optional'] ),
 				'team'       => $points > 0 || ! empty( $kind['team'] ),
 				'points'     => $points,
-				'subject'    => isset( $kind['subject'] ) && is_string( $kind['subject'] ) ? $kind['subject'] : '',
+				'player'     => $points <= 0 && empty( $kind['team'] ) && isset( $kind['player'] ) && is_string( $kind['player'] ) ? $kind['player'] : '',
 				'value'      => isset( $kind['value'] ) && is_string( $kind['value'] ) ? $kind['value'] : '',
 				'value_text' => isset( $kind['value_text'] ) && is_string( $kind['value_text'] ) && str_contains( $kind['value_text'], '%s' ) ? $kind['value_text'] : '%s',
 				'short'      => isset( $kind['short'] ) ? (string) $kind['short'] : '',

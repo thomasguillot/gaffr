@@ -21,6 +21,7 @@ import EntryForm from './entry-form';
 import getWho from './who';
 import { KindChip, hasPoints } from '../shared/kinds';
 import { getPlayerProblem } from '../shared/lineups';
+import { getTimeLabel } from '../shared/sports';
 
 const FIELDS = [
 	'minute',
@@ -86,7 +87,7 @@ function getHint( entry, teams, lineups ) {
  * @param {string}   props.sport       Slug of the sport.
  * @param {?Object}  props.teams       Names for home and away, if known.
  * @param {Object[]} props.lineups     Lineups in the post.
- * @param {?Array}   props.subjects    What an entry can be about. See EntryForm.
+ * @param {?Array}   props.players     What an entry can be about. See EntryForm.
  * @param {string}   props.problem     Why the entry changes nothing in a block that follows.
  * @param {Object[]} props.entries     Published entries.
  * @param {boolean}  props.showKinds   Whether to show the chip.
@@ -105,7 +106,7 @@ export default function Entry( {
 	sport,
 	teams,
 	lineups,
-	subjects,
+	players,
 	problem,
 	entries,
 	showKinds,
@@ -279,7 +280,7 @@ export default function Entry( {
 					sport={ sport }
 					teams={ teams }
 					lineups={ lineups }
-					subjects={ subjects }
+					players={ players }
 					entries={ entries.filter(
 						( { id: other } ) => other !== entry.id
 					) }
@@ -291,7 +292,8 @@ export default function Entry( {
 
 	const hint = problem || getHint( entry, teams, lineups );
 	const who = getWho( entry, teams );
-	const time = timeFormat === 'clock' ? entry.clock : entry.label;
+	const time =
+		timeFormat === 'clock' ? entry.clock : getTimeLabel( entry, sport );
 
 	return (
 		<li
