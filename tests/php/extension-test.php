@@ -616,7 +616,7 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 		}
 		$read = function () use ( $content ) {
 			setup_postdata( get_post( $this->post_id ) );
-			$html = preg_replace( '/gaffr-(standings|key-events)-\d+/', '', do_blocks( $content ) );
+			$html = preg_replace( '/gaffr-(standings|key-events)-\d+|&quot;time&quot;:\d+/', '', do_blocks( $content ) );
 			return array( $html, wp_json_encode( $this->send( 'GET', '/updates', array( 'timeline' => 1 ) ) ) );
 		};
 
