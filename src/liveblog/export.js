@@ -4,9 +4,10 @@ import { __ } from '@wordpress/i18n';
 
 import getWho, { getLine } from './who';
 import { getKindLabel } from '../shared/kinds';
+import { getTimeLabel } from '../shared/sports';
 
-const timeOf = ( entry, timeFormat ) =>
-	timeFormat === 'clock' ? entry.clock : entry.label;
+const timeOf = ( entry, timeFormat, sport ) =>
+	timeFormat === 'clock' ? entry.clock : getTimeLabel( entry, sport );
 
 /**
  * Turn entries into core blocks: a heading and a list for the key events, then
@@ -19,13 +20,13 @@ const timeOf = ( entry, timeFormat ) =>
  * @return {Object[]} Blocks.
  */
 export default function toBlocks( entries, attributes, labels, teams ) {
-	const { order, timeFormat, showKinds, showKeyEvents } = attributes;
+	const { order, sport, timeFormat, showKinds, showKeyEvents } = attributes;
 	const blocks = [];
 	const oldestFirst = [ ...entries ].reverse();
 
 	const lead = ( entry, withKind = false, who = '' ) => {
 		const kind = withKind ? getKindLabel( entry.shown, labels ) : '';
-		const text = [ timeOf( entry, timeFormat ), kind, who ]
+		const text = [ timeOf( entry, timeFormat, sport ), kind, who ]
 			.filter( Boolean )
 			.join( ' · ' );
 		return '<strong>' + escapeHTML( text ) + '</strong>';

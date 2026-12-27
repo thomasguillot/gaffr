@@ -4,11 +4,32 @@ export const SOCCER = 'soccer';
  * Get a sport that another plugin adds, printed by gaffr_editor_data() in PHP.
  *
  * @param {string} slug Slug of the sport.
- * @return {?{columns: Array, formations: Object[], field: Object}} The sport. Undefined
+ * @return {?{minute: Object, columns: Array, formations: Object[], field: Object}} The sport. Undefined
  *         for soccer, and for a sport whose plugin is turned off.
  */
 export const getSport = ( slug ) =>
-	slug === SOCCER ? undefined : window.gaffrEditor?.sports?.[ slug ];
+	! slug || slug === SOCCER
+		? undefined
+		: window.gaffrEditor?.sports?.[ slug ];
+
+/**
+ * Get what an entry shows for its minute.
+ *
+ * Mirrors gaffr_get_time_label() in PHP. The server knows the sport only once the post is
+ * saved with the block.
+ *
+ * @param {Object} entry        Entry.
+ * @param {string} entry.minute What was typed.
+ * @param {string} entry.label  What the server shows for it.
+ * @param {string} sport        Slug of the sport.
+ * @return {string} A number as the sport says it, such as "Lap 23", or the label.
+ */
+export const getTimeLabel = ( { minute, label }, sport ) => {
+	const text = getSport( sport )?.minute.text;
+	return text && /^\p{Nd}+$/u.test( minute )
+		? text.replace( '%s', () => minute )
+		: label;
+};
 
 /**
  * Entry kinds, printed by gaffr_editor_data() in PHP.

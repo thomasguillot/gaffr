@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  *     @type ?string[] $kinds    Slugs of Gaffr's kinds without a sport to offer, or
  *                               null for all.
+ *     @type string[] $minute    "label", "short" and "help" of the first field of an entry,
+ *                               and "text" for a number alone. Empty without them.
  *     @type array[] $columns    Heading, full name, priority or null, and true for one with
  *                               text, keyed by column.
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
@@ -60,6 +62,11 @@ function gaffr_get_sports() {
 	 *                        all of them by default, and none with an empty array.
 	 *                        A listed optional one needs no new name.
 	 *                        Kinds of other plugins are not affected.
+	 *                        "minute" is for a sport that does not count in minutes: an
+	 *                        array with a "label" for the first field of an entry, such as
+	 *                        "Lap or time", a "short" one that shows in the empty field, a
+	 *                        "help" that says more, and a "text" with "%s", such as "Lap %s",
+	 *                        for a number that is typed alone.
 	 *                        Other keys are ignored.
 	 */
 	$sports = (array) apply_filters( 'gaffr_sports', array() );
@@ -71,8 +78,15 @@ function gaffr_get_sports() {
 		if ( '' === $slug || 'soccer' === $slug || ! is_array( $sport ) ) {
 			continue;
 		}
-		$sport         += array_fill_keys( array( 'columns', 'formations', 'field' ), array() );
+		$sport         += array_fill_keys( array( 'minute', 'columns', 'formations', 'field' ), array() );
+		$number         = $text( $sport['minute'], 'text' );
 		$clean[ $slug ] = array(
+			'minute'     => array(
+				'label' => $text( $sport['minute'], 'label' ),
+				'short' => $text( $sport['minute'], 'short', $text( $sport['minute'], 'label' ) ),
+				'help'  => $text( $sport['minute'], 'help' ),
+				'text'  => str_contains( $number, '%s' ) ? $number : '',
+			),
 			'kinds'      => isset( $sport['kinds'] ) && is_array( $sport['kinds'] ) ? array_values( array_map( 'sanitize_key', array_filter( $sport['kinds'], 'is_string' ) ) ) : null,
 			'columns'    => array(),
 			'formations' => array(),
