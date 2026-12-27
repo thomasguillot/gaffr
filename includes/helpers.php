@@ -422,20 +422,6 @@ function gaffr_join_items( $content, $tag ) {
 }
 
 /**
- * Get the wrapper attributes of a block that cannot be full width. One that was saved
- * so is wide.
- *
- * WordPress keeps printing the class of a width that a block no longer offers. Mirrored
- * in src/shared/wide-only.js.
- *
- * @param string[] $extra See get_block_wrapper_attributes().
- * @return string
- */
-function gaffr_get_wide_attributes( $extra = array() ) {
-	return preg_replace( '/\balignfull\b/', 'alignwide', get_block_wrapper_attributes( $extra ), 1 );
-}
-
-/**
  * Get the wrapper attributes that apply a block's own block spacing.
  *
  * Mirrored in src/shared/gap.js.

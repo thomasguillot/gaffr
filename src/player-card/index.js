@@ -6,7 +6,6 @@ import metadata from './block.json';
 import Edit from './edit';
 import transforms from './transforms';
 import { playerIcon as icon } from '../shared/icons';
-import getFullWidth from '../shared/wide-only';
 import './style.scss';
 import './editor.scss';
 
@@ -16,7 +15,6 @@ registerBlockType( metadata.name, {
 	icon,
 	edit: Edit,
 	save,
-	deprecated: [ getFullWidth( metadata, save ) ],
 	transforms,
 	template: [
 		__( 'Games', 'gaffr' ),
