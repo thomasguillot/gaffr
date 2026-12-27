@@ -97,6 +97,25 @@ describe( 'standings', () => {
 		expect( getTeams( sortRows( rows ) ) ).toEqual( [ 'B', 'A', 'C' ] );
 	} );
 
+	it( 'sorts numbers in the digits of other scripts', () => {
+		const rows = [
+			{ team: 'A', points: '٩' },
+			{ team: 'B', points: '١٢', difference: '+١' },
+			{ team: 'C', points: '١٢', difference: '+٣' },
+		];
+		expect( getTeams( sortRows( rows ) ) ).toEqual( [ 'C', 'B', 'A' ] );
+	} );
+
+	it( 'reads headings above digits of other scripts', () => {
+		const cells = [
+			[ 'Team', 'P', 'Pts' ],
+			[ 'Alder', '٣', '٧' ],
+		];
+		expect( fillRows( [], cells ) ).toMatchObject( [
+			{ team: 'Alder', played: '٣', points: '٧' },
+		] );
+	} );
+
 	it( 'inserts, moves and deletes a team without touching the others', () => {
 		expect( getTeams( insertRow( ROWS, 1 ) ) ).toEqual( [
 			'A',

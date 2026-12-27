@@ -1,8 +1,9 @@
 import { getGoalDifference } from './difference';
+import { toAsciiDigits } from '../shared/digits';
 
 const toNumber = ( value ) =>
 	parseFloat(
-		String( value ?? '' )
+		toAsciiDigits( String( value ?? '' ) )
 			.replace( '−', '-' )
 			.replace( ',', '.' )
 	) || 0;

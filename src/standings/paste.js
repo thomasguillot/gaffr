@@ -13,7 +13,7 @@ const parse = ( html ) =>
 const toText = ( element ) => element.textContent.replace( /\s+/g, ' ' ).trim();
 
 const hasLetter = ( cell ) => /\p{L}/u.test( cell );
-const hasDigit = ( cell ) => /\d/.test( cell );
+const hasDigit = ( cell ) => /\p{Nd}/u.test( cell );
 
 export const htmlToText = ( html ) => toText( parse( String( html ?? '' ) ) );
 
