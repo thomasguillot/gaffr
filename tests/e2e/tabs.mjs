@@ -96,11 +96,26 @@ async function openPage( url, options = {} ) {
 	return page;
 }
 
-async function pass( page, seconds = 40 ) {
-	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
-		await page.clock.runFor( 10000 );
+/**
+ * Let time go by until something is there.
+ *
+ * How long a page waits depends on how long the last answer took, and on the clock of the test
+ * a fast answer can take many seconds. So no fixed time is enough.
+ *
+ * @param {Object}   page   Page.
+ * @param {Function} isDone Whether it is there.
+ */
+async function passUntil( page, isDone ) {
+	for (
+		let elapsed = 0;
+		elapsed < 600 && ! ( await isDone() );
+		elapsed += 5
+	) {
+		await page.clock.runFor( 5000 );
 		await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
 	}
+	// An announcement comes a moment after the news.
+	await page.clock.runFor( 1000 );
 	await settle();
 }
 
@@ -118,6 +133,8 @@ const getTabs = ( page ) =>
 			);
 		} ).join( ', ' )
 	);
+const passUntilTabs = ( page, expected ) =>
+	passUntil( page, async () => expected.test( await getTabs( page ) ) );
 const getPlaces = ( page ) =>
 	page.evaluate( () =>
 		JSON.stringify(
@@ -168,7 +185,7 @@ async function checkOtherPages( ids ) {
 		await lists.nth( index ).getByRole( 'tab', { name: 'Stats' } ).click();
 	}
 	publish( { post: ids.twoId }, { content: 'Second' }, SECOND );
-	await pass( two );
+	await passUntilTabs( two, /Live \d/ );
 	check(
 		'of two Tabs blocks, the one with the news gets the number',
 		( await getTabs( two ) ).startsWith(
@@ -186,7 +203,7 @@ async function checkOtherPages( ids ) {
 	await open( bare, 'Table' );
 	const before = await getPlaces( bare );
 	scoreElsewhere( ids );
-	await pass( bare, 80 );
+	await passUntilTabs( bare, /Scores \d/ );
 	check(
 		'the numbers have their style without a live blog on the page',
 		( await getTabs( bare ) ).endsWith( 'Scores 1' ) &&
@@ -275,7 +292,7 @@ await run( async () => {
 	} );
 	scoreElsewhere( ids );
 	for ( const other of pages ) {
-		await pass( other );
+		await passUntilTabs( other, /Live \d.*Scores \d/ );
 		check(
 			'the tabs say what is new',
 			( await getTabs( other ) ) ===
@@ -331,7 +348,7 @@ await run( async () => {
 		await getTabs( page )
 	);
 	scoreElsewhere( ids, -1 );
-	await pass( page, 80 );
+	await passUntilTabs( page, /Scores$/ );
 	check(
 		'a goal that is taken back is nothing new',
 		( await getTabs( page ) ) === 'Live, Stats, Lineups, Table, Scores',
@@ -339,11 +356,14 @@ await run( async () => {
 	);
 	const seen = pages[ 2 ];
 	await open( seen, 'Scores' );
-	scoreElsewhere( ids );
-	await pass( seen );
+	scoreElsewhere( ids, 2 );
+	await passUntil( seen, async () =>
+		/Cedar\s*2/.test( await seen.locator( '#scores' ).textContent() )
+	);
 	check(
-		'scores in the open tab are not counted',
-		( await getTabs( seen ) ).endsWith( 'Scores' ),
+		'scores in the open tab are there, and not counted',
+		/Cedar\s*2/.test( await seen.locator( '#scores' ).textContent() ) &&
+			( await getTabs( seen ) ).endsWith( 'Scores' ),
 		await getTabs( seen )
 	);
 
@@ -351,7 +371,7 @@ await run( async () => {
 	for ( let minute = 20; minute < 30; minute++ ) {
 		publish( ids, { minute: String( minute ), content: 'More' } );
 	}
-	await pass( page, 60 );
+	await passUntilTabs( page, /Live 9\+/ );
 	check(
 		'more than nine are 9+',
 		( await getTabs( page ) ).startsWith( 'Live 9+' ) &&

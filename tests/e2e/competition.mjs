@@ -538,6 +538,42 @@ async function checkEditors( ids ) {
 			saved.tableUntil > 0,
 		JSON.stringify( saved.teams.map( ( { name } ) => name ) )
 	);
+	await canvas.getByRole( 'button', { name: 'Add Match' } ).click();
+	const late = first.getByRole( 'dialog' );
+	await late.getByLabel( 'Home team' ).selectOption( 'alder' );
+	await late.getByLabel( 'Away team' ).selectOption( 'cedar' );
+	const addLate = late.getByRole( 'button', { name: 'Add Match' } );
+	const asks = [];
+	for ( const days of [ 9, -9 ] ) {
+		await late
+			.getByLabel( 'Kickoff' )
+			.fill(
+				new Date( Date.now() + days * 86400000 )
+					.toISOString()
+					.slice( 0, 10 ) + 'T15:00'
+			);
+		asks.push(
+			( await late
+				.getByRole( 'option', { name: 'Choose a round' } )
+				.count() ) +
+				( ( await addLate.getAttribute( 'aria-disabled' ) ) === 'true'
+					? ' waits'
+					: '' )
+		);
+	}
+	await late
+		.getByLabel( 'Round', { exact: true } )
+		.selectOption( 'An earlier round' );
+	await addLate.click();
+	await canvas.getByRole( 'heading', { name: 'Matchday 3' } ).waitFor();
+	check(
+		'Add Match asks for the round of a match from before the table only',
+		asks.join() === '0,1 waits' &&
+			( await canvas
+				.getByText( 'This match does not change the table' )
+				.count() ) === 1,
+		asks.join()
+	);
 	check(
 		'no errors in the editor of a competition',
 		[ ...first.problems, ...second.problems ].every( ( problem ) =>
