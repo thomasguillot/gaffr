@@ -39,7 +39,14 @@ export function announce( message ) {
 	element.gaffrMessages = [ message ];
 	element.textContent = '';
 	setTimeout( () => {
-		element.textContent = element.gaffrMessages.join( ' ' );
+		// A paragraph each, so that there is a pause between them.
+		element.replaceChildren(
+			...element.gaffrMessages.map( ( text ) => {
+				const paragraph = document.createElement( 'p' );
+				paragraph.textContent = text;
+				return paragraph;
+			} )
+		);
 		element.gaffrMessages = null;
 	}, DELAY );
 }
