@@ -20,6 +20,34 @@ import {
 
 const NO_MATCH = { competition: 0, homeTeam: '', awayTeam: '', kickoff: 0 };
 
+/**
+ * Get the text about a match that the competition does not have yet.
+ *
+ * @param {number}  kickoff  Kickoff, or 0.
+ * @param {boolean} isPublic Whether the post is published.
+ * @return {string} Text with a place for the round.
+ */
+function getNewText( kickoff, isPublic ) {
+	if ( ! kickoff ) {
+		/* translators: %s: round, such as "Matchday 18". */
+		return __(
+			'This match is new. It is added to %s when it begins.',
+			'gaffr'
+		);
+	}
+	return isPublic
+		? /* translators: %s: round, such as "Matchday 18". */
+			__(
+				'This match is new. It is added to %s when you save the post.',
+				'gaffr'
+			)
+		: /* translators: %s: round, such as "Matchday 18". */
+			__(
+				'This match is new. It is added to %s when you publish the post.',
+				'gaffr'
+			);
+}
+
 function Kickoff( { value, help, onChange } ) {
 	return (
 		<TextControl
@@ -91,23 +119,7 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 					onChange={ onKickoff }
 				/>
 				<p className="gaffr-hint">
-					{ isPublic
-						? sprintf(
-								/* translators: %s: round, such as "Matchday 18". */
-								__(
-									'This match is new. It is added to %s when you save the post.',
-									'gaffr'
-								),
-								found.round
-							)
-						: sprintf(
-								/* translators: %s: round, such as "Matchday 18". */
-								__(
-									'This match is new. It is added to %s when you publish the post.',
-									'gaffr'
-								),
-								found.round
-							) }{ ' ' }
+					{ sprintf( getNewText( kickoff, isPublic ), found.round ) }{ ' ' }
 					{ names }
 				</p>
 			</>
