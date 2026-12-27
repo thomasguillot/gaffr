@@ -647,7 +647,7 @@ function gaffr_save_entry( $post_id, $liveblog_id, $data, $entry_id = 0 ) {
 	$entry = gaffr_prepare_entry( get_post( $saved ) );
 
 	/**
-	 * Fires after a live blog entry is published or edited.
+	 * Fires after a live blog entry is published, edited or restored.
 	 *
 	 * @param array  $entry       The entry. See gaffr_prepare_entry().
 	 * @param int    $post_id     ID of the post that contains the block.

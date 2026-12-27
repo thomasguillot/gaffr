@@ -217,7 +217,7 @@ In `includes/entries.php`.
 
 ### `gaffr_entry_saved`
 
-Fires after a live blog entry is published or edited.
+Fires after a live blog entry is published, edited or restored.
 
 | Parameter | Type | What it is |
 | --- | --- | --- |
