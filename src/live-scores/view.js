@@ -6,7 +6,12 @@
  */
 
 import { remember, slide, syncChildren } from '../liveblog/blocks';
-import { createTimer, getClockOffset, getDelay } from '../liveblog/polling';
+import {
+	createTimer,
+	getClockOffset,
+	getDelay,
+	getPause,
+} from '../liveblog/polling';
 import { describe, getWait } from './news';
 
 const DAY = 86400;
@@ -248,12 +253,18 @@ const isFedNow = ( competition ) =>
 		'[data-gaffr-liveblog]:is([data-status="live"], [data-status="paused"])'
 	);
 
+/**
+ * Set the time of the next request. Nothing else does, so that every way out of a request
+ * leads to a pause.
+ *
+ * @param {Object} competition Competition.
+ */
 function schedule( competition ) {
 	timer.clear( competition.poll );
-	if ( document.hidden || competition.isStopped ) {
+	if ( document.hidden || competition.isStopped || competition.isPolling ) {
 		return;
 	}
-	const { from, until, lastNews, errors, took } = competition;
+	const { from, until, lastNews, lastTry, errors, took } = competition;
 	// The live blog waits longer when the site is slow. Asking in between would not help.
 	const interval = isFedNow( competition )
 		? Math.max( PATIENCE, competition.interval )
@@ -261,9 +272,16 @@ function schedule( competition ) {
 	const wait = getWait( {
 		from,
 		until,
-		interval: getDelay( { interval, errors, took, pace } ),
+		interval: getDelay( { interval, errors: 0, took, pace } ),
 		lastNews,
 		now: getNow(),
+		pause: getPause( {
+			interval,
+			errors,
+			took,
+			pace,
+			sinceTry: ( Date.now() - lastTry ) / 1000,
+		} ),
 	} );
 	if ( wait !== null ) {
 		timer.set( competition.poll, Math.min( wait, DAY ) );
@@ -271,42 +289,30 @@ function schedule( competition ) {
 }
 
 async function poll( competition ) {
-	const { from, until, interval, lastNews } = competition;
-	const now = getNow();
-	if (
-		competition.isPolling ||
-		document.hidden ||
-		getWait( { from, until, interval: 0, lastNews, now } ) !== 0
-	) {
-		schedule( competition );
-		return;
-	}
-	const started = Date.now();
 	competition.isPolling = true;
+	competition.lastTry = Date.now();
 	const isFirst = ! competition.data;
 	try {
 		const response = await fetch( apiRoot + competition.id + '/updates', {
 			credentials: 'omit',
 			signal: AbortSignal.timeout( 20000 ),
 		} );
-		offset = getClockOffset( response.headers, Date.now() ) ?? offset;
 		if ( response.status === 404 ) {
 			competition.isStopped = true;
 		} else if ( ! response.ok ) {
 			throw new Error( response.status );
 		} else {
-			apply( competition, await response.json(), isFirst );
+			const data = await response.json();
+			offset = getClockOffset( response.headers, Date.now() ) ?? offset;
+			apply( competition, data, isFirst );
+			competition.lastNews = getNow();
 		}
 		competition.errors = 0;
 	} catch {
 		competition.errors = Math.min( competition.errors + 1, 5 );
 	} finally {
-		competition.lastNews = getNow();
-		competition.took = ( Date.now() - started ) / 1000;
-		// A failure at the end is no answer.
-		if ( competition.errors && competition.lastNews >= until ) {
-			competition.lastNews = until - interval;
-		}
+		competition.took = ( Date.now() - competition.lastTry ) / 1000;
+		competition.lastTry = Date.now();
 		competition.isPolling = false;
 		schedule( competition );
 	}
@@ -333,6 +339,7 @@ function setUp( { id, revision, from, until, interval, here, time } ) {
 		data: null,
 		errors: 0,
 		took: 0,
+		lastTry: 0,
 		// The first answer of a live blog is on its way.
 		lastNews: hasLiveblog ? getNow() - interval + 10 : 0,
 	};

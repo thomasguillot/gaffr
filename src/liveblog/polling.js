@@ -4,6 +4,7 @@
 
 export const SLOW_INTERVAL = 300;
 const MAX_INTERVAL = 900;
+const MIN_GAP = 5;
 const SAME_TICK = 1000;
 
 /**
@@ -27,6 +28,19 @@ export function getDelay( { interval, errors, took, pace } ) {
 	const wait = Math.max( interval * 2 ** errors, duration * 10 );
 	const spread = errors ? 0.5 : 0.2;
 	return Math.min( wait, longest ) * ( 1 - spread * pace );
+}
+
+/**
+ * Get the seconds that have to pass before a page may ask again, whatever makes it want to.
+ *
+ * @param {Object} options          Also those of getDelay().
+ * @param {number} options.sinceTry Seconds since the last request, whatever became of it.
+ * @return {number} Seconds, 0 for now.
+ */
+export function getPause( { sinceTry, ...options } ) {
+	const gap = options.errors ? getDelay( options ) : MIN_GAP;
+	// A clock that was set back makes nobody wait longer.
+	return Math.max( 0, Math.min( gap, gap - sinceTry ) );
 }
 
 /**

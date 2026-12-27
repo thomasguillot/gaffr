@@ -16,11 +16,11 @@ import {
 	createTimer,
 	getClockOffset,
 	getDelay,
+	getPause,
 	getUpdates,
 	SLOW_INTERVAL,
 } from './polling';
 
-const MIN_GAP = 5000;
 const RECONNECT_SPREAD = 3000;
 
 const timer = createTimer();
@@ -420,14 +420,18 @@ function setUp( root ) {
 		revision = data.revision;
 	}
 
+	function getPacing() {
+		const isActive = status === 'live' || status === 'paused';
+		const interval = isActive ? config.interval : SLOW_INTERVAL;
+		return { interval, errors, took, pace };
+	}
+
 	function schedule() {
 		timer.clear( poll );
 		if ( document.hidden || isStopped || status === 'ended' ) {
 			return;
 		}
-		const isActive = status === 'live' || status === 'paused';
-		const interval = isActive ? config.interval : SLOW_INTERVAL;
-		timer.set( poll, getDelay( { interval, errors, took, pace } ) );
+		timer.set( poll, getDelay( getPacing() ) );
 	}
 
 	async function request( since ) {
@@ -489,8 +493,14 @@ function setUp( root ) {
 		if ( document.hidden ) {
 			timer.clear( poll );
 		} else if ( status !== 'ended' ) {
-			if ( Date.now() - lastPoll > MIN_GAP ) {
+			const pause = getPause( {
+				...getPacing(),
+				sinceTry: ( Date.now() - lastPoll ) / 1000,
+			} );
+			if ( ! pause ) {
 				poll();
+			} else if ( errors ) {
+				timer.set( poll, pause );
 			} else {
 				schedule();
 			}
@@ -583,9 +593,7 @@ function setUp( root ) {
 			// Not all at once, when a whole train leaves the tunnel.
 			setTimeout( () => {
 				errors = 0;
-				if ( ! document.hidden && status !== 'ended' ) {
-					poll();
-				}
+				resume();
 			}, Math.random() * RECONNECT_SPREAD );
 		} );
 		window.addEventListener( 'pageshow', ( event ) => {

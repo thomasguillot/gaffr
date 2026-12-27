@@ -7,6 +7,7 @@ import {
 	readPastedTable,
 	replaceTable,
 } from '../src/competition/teams';
+import { getPause } from '../src/liveblog/polling';
 import { describe as say, getWait } from '../src/live-scores/news';
 import { predict } from '../src/shared/competitions';
 import { getSoccerColumns } from '../src/standings/columns';
@@ -147,6 +148,27 @@ describe( 'asking for scores', () => {
 	it( 'asks once more when the matches must be over', () => {
 		expect( wait( 2100, 1990 ) ).toBe( 0 );
 		expect( wait( 2100, 2001 ) ).toBeNull();
+	} );
+
+	it( 'waits after a failure, also long after the end', () => {
+		const late = ( errors ) =>
+			getWait( {
+				from: 1000,
+				until: 2000,
+				interval: 60,
+				lastNews: 1990,
+				now: 2000 + 6 * 3600,
+				pause: getPause( {
+					interval: 60,
+					errors,
+					took: 0.1,
+					pace: 1,
+					sinceTry: 0,
+				} ),
+			} );
+		expect( [ 1, 2, 3, 4, 5 ].map( late ) ).toEqual( [
+			60, 120, 240, 450, 450,
+		] );
 	} );
 
 	it( 'never asks without matches', () => {

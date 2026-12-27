@@ -335,6 +335,7 @@ async function checkReaders( ids ) {
 			.locator( '.gaffr-standings__playing:not([data-off])' )
 			.count() ) === 0
 	);
+	await checkFailures( ids );
 	const problems = [ ...pages, front, calm ].flatMap(
 		( page ) => page.problems
 	);
@@ -342,6 +343,32 @@ async function checkReaders( ids ) {
 		'no errors in readers',
 		problems.length === 0,
 		problems.join( ' ' )
+	);
+}
+
+// A site that is down long after the last match, and an open page that comes back.
+async function checkFailures( ids ) {
+	php(
+		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'status' => 'live' ) ); echo '@@1';`
+	);
+	for ( const url of [ ids.pageUrl, ids.postUrl ] ) {
+		const page = await openPage( url );
+		await pass( page, 80 );
+		await page.route( /gaffr\/v1\/.*updates/, ( route ) =>
+			route.fulfill( { status: 500, body: '' } )
+		);
+		await page.clock.fastForward( 6 * 3600 * 1000 );
+		const before = page.asked.competitions + page.asked.liveblogs;
+		await pass( page, 1800 );
+		const asked = page.asked.competitions + page.asked.liveblogs - before;
+		check(
+			'a page asks a site that is down only now and then',
+			asked > 0 && asked <= 20,
+			asked + ' requests in half an hour'
+		);
+	}
+	php(
+		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'status' => 'full-time' ) ); echo '@@1';`
 	);
 }
 
@@ -385,6 +412,39 @@ async function checkEditors( ids ) {
 		'three clicks of two editors are three goals',
 		getMatch( ids, ids.other ).numbers.home.score === start + 3,
 		getMatch( ids, ids.other ).numbers.home.score - start
+	);
+
+	const statuses = await second.evaluate(
+		( path ) =>
+			Promise.all(
+				Array.from( { length: 6 }, () =>
+					window.wp
+						.apiFetch( {
+							path,
+							method: 'POST',
+							data: {
+								home: 'dogwood',
+								away: 'alder',
+								kickoff:
+									Math.floor( Date.now() / 1000 ) +
+									30 * 86400,
+							},
+						} )
+						.then(
+							( { id } ) => id,
+							() => 0
+						)
+				)
+			),
+		'/gaffr/v1/competitions/' + ids.competition + '/matches'
+	);
+	check(
+		'a match that is added six times at once is there once',
+		statuses.filter( Boolean ).length === 1,
+		statuses.join()
+	);
+	php(
+		`wp_delete_post( ${ statuses.find( Boolean ) }, true ); wp_cache_flush(); gaffr_raise_revision( ${ ids.competition } ); echo '@@1';`
 	);
 
 	const field = canvas.getByRole( 'textbox', { name: cedar } );
@@ -475,12 +535,15 @@ async function checkEditors( ids ) {
 			'Alder Athletic,Birch Athletic,Elmfield,Cedar Athletic,Dogwood Athletic' &&
 			saved.teams[ 2 ].deducted === 2 &&
 			saved.teams[ 2 ].note === 'Late.' &&
-			saved.countsFrom > 0,
+			saved.tableUntil > 0,
 		JSON.stringify( saved.teams.map( ( { name } ) => name ) )
 	);
 	check(
 		'no errors in the editor of a competition',
-		first.problems.length + second.problems.length <= 1,
+		[ ...first.problems, ...second.problems ].every( ( problem ) =>
+			// Asked for above.
+			problem.includes( '409 (Conflict)' )
+		),
 		[ ...first.problems, ...second.problems ].join( ' ' )
 	);
 	await second.close();

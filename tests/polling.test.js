@@ -4,6 +4,7 @@ import {
 	createTimer,
 	getClockOffset,
 	getDelay,
+	getPause,
 	getUpdates,
 } from '../src/liveblog/polling';
 
@@ -26,6 +27,28 @@ describe( 'getClockOffset', () => {
 
 	it( 'does not guess when the answer has no date', () => {
 		expect( getClockOffset( new Headers(), now ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'getPause', () => {
+	const pause = ( errors, sinceTry ) =>
+		getPause( { interval: 60, errors, took: 0.1, pace: 0, sinceTry } );
+
+	it( 'keeps a page from asking again right after a failure', () => {
+		expect(
+			[ 1, 2, 3, 4, 5 ].map( ( errors ) => pause( errors, 0 ) )
+		).toEqual( [ 120, 240, 480, 900, 900 ] );
+		expect( pause( 2, 200 ) ).toBe( 40 );
+		expect( pause( 5, 86400 ) ).toBe( 0 );
+	} );
+
+	it( 'keeps a tab that comes and goes from asking each time', () => {
+		expect( pause( 0, 1 ) ).toBe( 4 );
+		expect( pause( 0, 6 ) ).toBe( 0 );
+	} );
+
+	it( 'does not wait longer when a clock was set back', () => {
+		expect( pause( 1, -3600 ) ).toBe( 120 );
 	} );
 } );
 
