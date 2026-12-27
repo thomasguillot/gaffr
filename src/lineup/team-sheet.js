@@ -12,18 +12,35 @@ const isBenchHeading = ( line ) => {
 	].includes( text );
 };
 
-const ONLY_NUMBER = /^#?(\p{Nd}{1,3})[.):]?$/u;
+const CAPTAIN = /\s*\((?:c|captain)\)/i;
+
+const ONLY_NUMBER = /^#?(\p{Nd}{1,3})[.):]?(?:\s*\((?:c|captain)\))?$/iu;
+
+function readNumber( line ) {
+	const [ , number ] = line.match( ONLY_NUMBER ) ?? [];
+	return number
+		? { number, ...( CAPTAIN.test( line ) && { captain: true } ) }
+		: null;
+}
+
+// A gap in a column keeps those after it in their places.
+function readNumbers( lines ) {
+	const players = lines.map( readNumber );
+	while ( players.length && ! players.at( -1 ) ) {
+		players.pop();
+	}
+	return players;
+}
 
 function readPlayer( line ) {
-	const captain = /\s*\((?:c|captain)\)/i;
-	const text = line.replace( captain, '' ).trim();
+	const text = line.replace( CAPTAIN, '' ).trim();
 	const [ , before, name, after ] = text.match(
 		/^(?:#?(\d{1,3})(?:\s*[.):-]\s*|\s+))?(.*?)(?:\s+#?(\d{1,3}))?$/
 	);
 	return {
 		number: before ?? after ?? '',
 		name: escapeHTML( before && after ? name + ' ' + after : name ),
-		...( captain.test( line ) && { captain: true } ),
+		...( CAPTAIN.test( line ) && { captain: true } ),
 	};
 }
 
@@ -33,32 +50,36 @@ function readPlayer( line ) {
  * @param {string} text Text from the clipboard.
  * @return {?{players: Object[], bench: Object[]}} Players: number, name and captain. The
  *                                                 bench has those after a heading for it.
- *                                                 A sheet of numbers alone has no names.
+ *                                                 A sheet of numbers alone has no names, and null
+ *                                                 at a gap.
  *                                                 Null for less than two lines.
  */
 export function readTeamSheet( text ) {
-	const lines = text
-		.split( /[\r\n]+/ )
-		.map( ( line ) => line.replace( /\s+/g, ' ' ).trim() )
-		.filter( Boolean );
-	const heading = lines.findIndex( isBenchHeading );
-	const split = heading < 0 ? lines.length : heading;
+	const all = text
+		.split( /\r\n|\r|\n/ )
+		.map( ( line ) => line.replace( /\s+/g, ' ' ).trim() );
+	const filled = all.filter( Boolean );
 	// A column of shirt numbers is for the players who are there.
-	const isNumbers = lines.every(
+	const isNumbers = filled.every(
 		( line ) => ONLY_NUMBER.test( line ) || isBenchHeading( line )
 	);
+	const lines = isNumbers ? all : filled;
+	const heading = lines.findIndex( isBenchHeading );
+	const split = heading < 0 ? lines.length : heading;
 	const read = ( list ) =>
 		isNumbers
-			? list
-					.filter( ( line ) => ONLY_NUMBER.test( line ) )
-					.map( ( line ) => ( {
-						number: line.match( ONLY_NUMBER )[ 1 ],
-					} ) )
+			? readNumbers( list )
 			: list.map( readPlayer ).filter( ( { name } ) => name );
-	return lines.length > 1
+	return filled.length > 1
 		? {
 				players: read( lines.slice( 0, split ) ),
-				bench: read( lines.slice( split + 1 ) ),
+				bench: read(
+					lines
+						.slice( split + 1 )
+						.join( '\n' )
+						.trim()
+						.split( '\n' )
+				),
 			}
 		: null;
 }
@@ -79,8 +100,15 @@ export function fillLineup( players, bench, sheet, start, canAddMore ) {
 	const size = canAddMore ? Infinity : all.length;
 	let left = 0;
 	const put = ( pasted, from ) =>
-		pasted.forEach( ( { number, ...player }, index ) => {
+		pasted.forEach( ( entry, index ) => {
 			const place = from + index;
+			if ( ! entry ) {
+				if ( place < size ) {
+					all[ place ] ??= { number: '', name: '', note: '' };
+				}
+				return;
+			}
+			const { number, ...player } = entry;
 			if ( place >= size ) {
 				left++;
 				return;
@@ -105,10 +133,14 @@ export function fillLineup( players, bench, sheet, start, canAddMore ) {
 	);
 
 	const captain = [ ...sheet.players, ...sheet.bench ].find(
-		( player ) => player.captain
+		( player ) => player?.captain
 	);
+	const isSame = ( player ) =>
+		captain.name === undefined
+			? player.number === captain.number
+			: player.name === captain.name;
 	const next = all.map( ( { captain: isCaptain, ...player } ) =>
-		( captain ? player.name === captain.name : isCaptain )
+		( captain ? isSame( player ) : isCaptain )
 			? { ...player, captain: true }
 			: player
 	);

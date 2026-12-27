@@ -119,6 +119,40 @@ describe( 'a team sheet pasted in a lineup', () => {
 		} );
 	} );
 
+	it( 'leaves a player alone at a gap in a column of numbers', () => {
+		const current = [
+			{ name: 'A' },
+			{ name: 'B', number: '2' },
+			{ name: 'C' },
+		];
+		const sheet = readTeamSheet(
+			'21\r\n\r\n23\r\n\r\nSubs\r\n\r\n24 (C)\r\n'
+		);
+		const filled = fillLineup( current, [], sheet, 0, true );
+		expect( filled.players ).toMatchObject( [
+			{ name: 'A', number: '21' },
+			{ name: 'B', number: '2' },
+			{ name: 'C', number: '23' },
+		] );
+		expect( filled.bench ).toEqual( [
+			{ name: '', note: '', number: '24', captain: true },
+		] );
+		expect( filled.left ).toBe( 0 );
+
+		const added = fillLineup(
+			current,
+			[],
+			readTeamSheet( '1\n\n3' ),
+			3,
+			true
+		);
+		expect( added.bench.map( ( { number } ) => number ) ).toEqual( [
+			'1',
+			'',
+			'3',
+		] );
+	} );
+
 	it( 'reads numbers as before when the list has names too', () => {
 		const { players } = readTeamSheet( '21\n22 Ann' );
 		expect( players.map( ( { name } ) => name ) ).toEqual( [

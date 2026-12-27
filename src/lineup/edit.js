@@ -333,7 +333,9 @@ export default function Edit( props ) {
 		setAttributes(
 			showBench ? filled : { ...filled, bench: attributes.bench }
 		);
-		const count = sheet.players.length + sheet.bench.length - left;
+		const count =
+			[ ...sheet.players, ...sheet.bench ].filter( Boolean ).length -
+			left;
 		speak(
 			sprintf(
 				/* translators: %d: number of players. */
