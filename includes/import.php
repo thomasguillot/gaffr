@@ -13,10 +13,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Check whether posts are being imported. Matches wait until everything is there.
+ *
+ * @return bool
+ */
+function gaffr_is_importing() {
+	return defined( 'WP_IMPORTING' ) && WP_IMPORTING;
+}
+
+/**
+ * Remember which ID a post had on the site that it comes from.
+ *
+ * The importer has the same list, but WP-CLI has an importer of its own, and nobody else can
+ * reach that one.
+ *
+ * @param int $new_id ID of the post.
+ * @param int $old_id ID that it had.
+ * @return int[] New post IDs, keyed by the old ones.
+ */
+function gaffr_remember_import( $new_id = 0, $old_id = 0 ) {
+	static $ids = array();
+	if ( $new_id && $old_id && ! is_wp_error( $new_id ) ) {
+		$ids[ (int) $old_id ] = (int) $new_id;
+	}
+	return $ids;
+}
+add_action( 'wp_import_insert_post', 'gaffr_remember_import', 10, 2 );
+
+/**
  * Correct what was just imported.
  */
 function gaffr_finish_import() {
-	$ids = isset( $GLOBALS['wp_import']->processed_posts ) ? array_map( 'intval', (array) $GLOBALS['wp_import']->processed_posts ) : array();
+	$ids = gaffr_remember_import();
 	if ( $ids ) {
 		gaffr_correct_links( $ids );
 	}
@@ -42,7 +70,7 @@ function gaffr_correct_links( $ids ) {
 	}
 	foreach ( $ids as $new_id ) {
 		$post = get_post( $new_id );
-		if ( ! $post || ! str_contains( $post->post_content, '"competition":' ) ) {
+		if ( ! $post || 'revision' === $post->post_type || ! str_contains( $post->post_content, '"competition":' ) ) {
 			continue;
 		}
 		$content = preg_replace_callback(
@@ -67,8 +95,9 @@ function gaffr_correct_links( $ids ) {
 					)
 				)
 			);
-		} elseif ( str_contains( $content, '"homeTeam"' ) ) {
-			gaffr_sync_matches_of_post( $new_id, $post );
+		}
+		foreach ( str_contains( $content, '"homeTeam"' ) ? gaffr_get_liveblog_ids( $content ) : array() as $liveblog_id ) {
+			gaffr_sync_match( $new_id, $liveblog_id );
 		}
 	}
 }

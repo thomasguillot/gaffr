@@ -50,6 +50,10 @@ foreach ( $gaffr_sites as $gaffr_site ) {
 		delete_transient( substr( $gaffr_answer, strlen( '_transient_' ) ) );
 	}
 
+	// Left behind by a request that was stopped while it added a match.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'gaffr_adding_' ) . '%' ) );
+
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

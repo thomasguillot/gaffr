@@ -36,7 +36,7 @@ A number you typed has a mark, and stays until you choose **Use Live Blog** in t
 - The post with the live blog has to be published, without a password.
 - Look under **Competition** in the settings of the live blog. It says when another live blog has the match, or when one of the teams already plays at that time.
 - The goal needs a team.
-- A match before the starting table does not count. See **This is the table before** in [Paste Table](competition.md#the-table-does-not-agree-with-the-league).
+- A match that the starting table has already does not count again. Its row in the competition says so. See **This is the table before** in [Paste Table](competition.md#the-table-does-not-agree-with-the-league).
 
 ## A player did not get the goal or the card
 

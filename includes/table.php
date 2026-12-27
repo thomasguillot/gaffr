@@ -75,7 +75,7 @@ function gaffr_get_table_rules( $sport ) {
  *     @type array[]       $numbers      What is counted besides the score: "label" and "kinds",
  *                                       keyed by slug.
  *     @type string[]      $order        Columns that decide the order.
- *     @type string[]      $words        "score", "order", "round" and "name".
+ *     @type string[]      $words        "score", "order" and "round".
  *     @type int           $lasts        Seconds after which a match is taken for over.
  * }
  */
@@ -97,7 +97,6 @@ function gaffr_clean_table_rules( $rules ) {
 			'score' => $text( $words, 'score', __( 'Goals', 'gaffr' ) ),
 			'order' => $text( $words, 'order', __( 'Goal difference, then goals scored', 'gaffr' ) ),
 			'round' => str_contains( $round, '%s' ) ? $round : $round . ' %s',
-			'name'  => $text( $words, 'name', '' ),
 		),
 		'lasts'        => max( MINUTE_IN_SECONDS, (int) $text( $rules, 'lasts', (string) ( 3 * HOUR_IN_SECONDS ) ) ),
 	);
@@ -114,10 +113,11 @@ function gaffr_clean_table_rules( $rules ) {
 			$clean['options'][ $slug ] = $label;
 		}
 	}
+	// These columns have numbers already, and would count twice.
+	$taken = array( '', 'score', 'played', 'won', 'drawn', 'lost', 'for', 'against', 'goals', 'difference', 'points', $clean['bonus_column'] );
 	foreach ( (array) ( $rules['numbers'] ?? array() ) as $slug => $number ) {
 		$slug = sanitize_key( $slug );
-		// The score is always there.
-		if ( '' !== $slug && 'score' !== $slug && '' !== $text( $number, 'label', '' ) ) {
+		if ( ! in_array( $slug, $taken, true ) && '' !== $text( $number, 'label', '' ) ) {
 			$clean['numbers'][ $slug ] = array(
 				'label' => $text( $number, 'label', '' ),
 				'kinds' => array_values( array_map( 'sanitize_key', array_filter( (array) ( $number['kinds'] ?? array() ), 'is_string' ) ) ),
@@ -166,10 +166,21 @@ function gaffr_is_match_counted( $matchup ) {
 }
 
 /**
+ * Check whether a match is added to the starting table, and not in it already.
+ *
+ * @param array $competition See gaffr_clean_competition().
+ * @param array $matchup     Match. See gaffr_prepare_match().
+ * @return bool
+ */
+function gaffr_is_match_added( $competition, $matchup ) {
+	return $matchup['kickoff'] > $competition['tableUntil'];
+}
+
+/**
  * Put matches together that are played together.
  *
  * That is mostly a round. A match that was moved keeps the name of its round, and belongs to
- * the round that is on when it is played, or stands alone.
+ * the round that is on or just over when it is played, or stands alone.
  *
  * @param array[] $matches Matches. See gaffr_prepare_match().
  * @return array[] {
@@ -179,6 +190,7 @@ function gaffr_is_match_counted( $matchup ) {
  *     @type int     $start   First kickoff.
  *     @type int     $end     Last kickoff.
  *     @type array[] $matches Matches, by kickoff.
+ *     @type bool    $alone   Whether it has only matches that were moved.
  * }
  */
 function gaffr_group_matches( $matches ) {
@@ -204,22 +216,39 @@ function gaffr_group_matches( $matches ) {
 			'start'   => $near[0]['kickoff'],
 			'end'     => end( $near )['kickoff'],
 			'matches' => $near,
+			'alone'   => false,
 		);
 	}
-	foreach ( $moved as $matchup ) {
-		$found = null;
-		foreach ( $groups as $index => $group ) {
-			if ( $matchup['kickoff'] >= $group['start'] - DAY_IN_SECONDS && $matchup['kickoff'] <= $group['end'] + DAY_IN_SECONDS ) {
-				$found = $index;
+	// What is left of an earlier round, played after a bigger one has begun, was moved too. A
+	// competition that starts in mid-season has no other matches of that round.
+	foreach ( $groups as $index => $group ) {
+		foreach ( $groups as $other ) {
+			if ( $other['round'] > $group['round'] && $other['start'] < $group['start'] && count( $other['matches'] ) > count( $group['matches'] ) ) {
+				$moved = array_merge( $moved, $group['matches'] );
+				unset( $groups[ $index ] );
 				break;
 			}
 		}
+	}
+	$groups = array_values( $groups );
+	// Not the ends as they grow, or one moved match could draw the next one in.
+	$ends = array_column( $groups, 'end' );
+	foreach ( $moved as $matchup ) {
+		$found = null;
+		foreach ( $groups as $index => $group ) {
+			if ( $matchup['kickoff'] >= $group['start'] - DAY_IN_SECONDS && $matchup['kickoff'] <= $ends[ $index ] + GAFFR_ROUND_STAYS ) {
+				// A later round goes first: the day before it is closer than two days after.
+				$found = null === $found || $group['start'] > $groups[ $found ]['start'] ? $index : $found;
+			}
+		}
 		if ( null === $found ) {
+			$ends[]   = $matchup['kickoff'];
 			$groups[] = array(
 				'round'   => $matchup['round'],
 				'start'   => $matchup['kickoff'],
 				'end'     => $matchup['kickoff'],
 				'matches' => array( $matchup ),
+				'alone'   => true,
 			);
 			continue;
 		}
@@ -375,7 +404,7 @@ function gaffr_count_table( $competition, $matches, $rules, $before = null ) {
 	}
 	foreach ( $matches as $matchup ) {
 		$is_later = null !== $before && $matchup['kickoff'] >= $before;
-		if ( $is_later || $matchup['kickoff'] < $competition['countsFrom'] || ! gaffr_is_match_counted( $matchup ) || ! isset( $rows[ $matchup['home'] ], $rows[ $matchup['away'] ] ) || $matchup['home'] === $matchup['away'] ) {
+		if ( $is_later || ! gaffr_is_match_added( $competition, $matchup ) || ! gaffr_is_match_counted( $matchup ) || ! isset( $rows[ $matchup['home'] ], $rows[ $matchup['away'] ] ) || $matchup['home'] === $matchup['away'] ) {
 			continue;
 		}
 		foreach ( array( 'home', 'away' ) as $side ) {
@@ -447,7 +476,8 @@ function gaffr_get_live_table( $competition, $matches, $rules, $now ) {
 	$current = gaffr_get_current_group( $groups, $rules, $now );
 	$group   = null;
 	foreach ( $groups as $index => $candidate ) {
-		if ( $index <= $current && array_filter( $candidate['matches'], 'gaffr_is_match_counted' ) ) {
+		// A moved match that is played alone falls in the last round, and its arrows go on.
+		if ( $index <= $current && ( ! $group || ! $candidate['alone'] ) && array_filter( $candidate['matches'], 'gaffr_is_match_counted' ) ) {
 			$group = $candidate;
 		}
 	}

@@ -22,8 +22,8 @@
 		},
 		"ties": {
 			"type": "string",
-			"enum": [ "difference", "hand" ],
-			"default": "difference"
+			"enum": [ "sport", "hand" ],
+			"default": "sport"
 		},
 		"zones": {
 			"type": "array",
@@ -33,7 +33,7 @@
 			"type": "array",
 			"default": []
 		},
-		"countsFrom": {
+		"tableUntil": {
 			"type": "number",
 			"default": 0
 		}

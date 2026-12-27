@@ -1,12 +1,13 @@
 import { InspectorControls } from '@wordpress/block-editor';
 import {
-	Button,
 	Notice,
 	PanelBody,
 	SelectControl,
 	TextControl,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
+import { dateI18n } from '@wordpress/date';
+import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import Match, { isLastOne, toTimestamp } from '../competition/match';
@@ -19,6 +20,24 @@ import {
 
 const NO_MATCH = { competition: 0, homeTeam: '', awayTeam: '', kickoff: 0 };
 
+function Kickoff( { value, help, onChange } ) {
+	return (
+		<TextControl
+			__next40pxDefaultSize
+			type="datetime-local"
+			label={ __( 'Kickoff', 'gaffr' ) }
+			help={ help }
+			value={ value }
+			onChange={ ( local ) =>
+				onChange( local ? toTimestamp( local ) : 0 )
+			}
+		/>
+	);
+}
+
+const toLocal = ( time ) =>
+	time ? dateI18n( 'Y-m-d\\TH:i', new Date( time * 1000 ) ) : '';
+
 function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 	const { state, match: matchup } = found;
 	const names = __(
@@ -26,29 +45,50 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 		'gaffr'
 	);
 	if ( state === 'found' ) {
+		// The competition can have moved the match since the block did.
+		const isWaiting = kickoff > 0 && kickoff !== matchup.asked;
 		return (
-			<p className="gaffr-hint">
-				{ sprintf(
-					/* translators: 1: round, such as "Matchday 18", 2: time. */
-					__( 'Found in %1$s, kickoff %2$s.', 'gaffr' ),
-					matchup.roundName,
-					matchup.time
-				) }{ ' ' }
-				{ names }
-			</p>
+			<>
+				{ matchup.status !== 'full-time' && (
+					<Kickoff
+						value={ isWaiting ? toLocal( kickoff ) : matchup.local }
+						help={
+							isWaiting
+								? __(
+										'Readers see the new time when you save the post.',
+										'gaffr'
+									)
+								: undefined
+						}
+						onChange={ onKickoff }
+					/>
+				) }
+				<p className="gaffr-hint">
+					{ sprintf(
+						/* translators: 1: round, such as "Matchday 18", 2: time. */
+						__( 'Found in %1$s, kickoff %2$s.', 'gaffr' ),
+						matchup.roundName,
+						matchup.time
+					) }{ ' ' }
+					{ names }
+				</p>
+			</>
 		);
 	}
 	if ( state === 'add' ) {
 		return (
 			<>
-				<TextControl
-					__next40pxDefaultSize
-					type="datetime-local"
-					label={ __( 'Kickoff', 'gaffr' ) }
-					value={ found.local }
-					onChange={ ( local ) =>
-						local && onKickoff( toTimestamp( local ) )
+				<Kickoff
+					value={ toLocal( kickoff ) }
+					help={
+						kickoff
+							? undefined
+							: __(
+									'Type the kickoff. Without it, readers do not see the match before it begins.',
+									'gaffr'
+								)
 					}
+					onChange={ onKickoff }
 				/>
 				<p className="gaffr-hint">
 					{ isPublic
@@ -78,7 +118,7 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 	}
 	const isSwapped =
 		matchup.home === teams.away && matchup.away === teams.home;
-	return (
+	const notice = (
 		<Notice
 			status="warning"
 			isDismissible={ false }
@@ -106,12 +146,15 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 						),
 						matchup.title
 					) }
-			{ kickoff > 0 && state === 'busy' && (
-				<Button variant="link" onClick={ () => onKickoff( 0 ) }>
-					{ __( 'Reset kickoff', 'gaffr' ) }
-				</Button>
-			) }
 		</Notice>
+	);
+	return state === 'busy' ? (
+		<>
+			<Kickoff value={ toLocal( kickoff ) } onChange={ onKickoff } />
+			{ notice }
+		</>
+	) : (
+		notice
 	);
 }
 
@@ -144,7 +187,17 @@ export default function MatchSettings( { attributes, setAttributes, postId } ) {
 			liveblog: postId + '/' + liveblogId,
 		} ),
 	} );
-	const { data } = round;
+	const { data, refresh } = round;
+	const isSaving = useSelect( ( select ) => {
+		const editor = select( 'core/editor' );
+		return !! editor?.isSavingPost?.() && ! editor.isAutosavingPost();
+	}, [] );
+	// The match can have been added or moved by saving the post.
+	useEffect( () => {
+		if ( ! isSaving ) {
+			refresh();
+		}
+	}, [ isSaving, refresh ] );
 	if ( ! hasTable ) {
 		return null;
 	}

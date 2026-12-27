@@ -512,7 +512,77 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 		$this->add( 'alder', 'birch', -WEEK_IN_SECONDS );
 		$this->assertSame( 'full-time 2-0', $this->type( array( 'home' => array( 'score' => 2 ) ) ) );
 		$this->assertSame( 'postponed 2-0', $this->type( array( 'status' => 'postponed' ) ) );
+		$this->assertSame( 'gaffr_match_postponed', $this->type( array( 'home' => array( 'score' => 3 ) ) ) );
 		$this->assertSame( 'scheduled 2-0', $this->type( array( 'kickoff' => time() + DAY_IN_SECONDS ) ) );
+	}
+
+	/**
+	 * Plus and then minus before the kickoff was a slip, and no draw.
+	 */
+	public function test_slip_before_the_kickoff() {
+		$this->add( 'alder', 'birch', 2 * HOUR_IN_SECONDS );
+		$step = static fn( $by ) => array( 'add' => array( 'home' => array( 'score' => $by ) ) );
+		$this->assertSame( 'live 1-0', $this->type( $step( 1 ) ) );
+		$this->assertSame( 'scheduled 0-0', $this->type( $step( -1 ) ) );
+		$this->assertSame( 0, $this->match()['started'] );
+
+		$this->type( array( 'kickoff' => time() - 60 ) );
+		$this->type( $step( 1 ) );
+		$this->assertSame( 'live 0-0', $this->type( $step( -1 ) ), 'A goal that is taken back.' );
+	}
+
+	/**
+	 * Nobody guesses a kickoff. The last one that was typed counts, in the live blog or in
+	 * the competition.
+	 */
+	public function test_kickoff() {
+		$post_id = $this->create_post();
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertNull( $this->match() );
+		$save    = fn( $kickoff ) => wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $this->get_content( array( 'kickoff' => $kickoff ) ) ),
+			)
+		);
+		$evening = time() + 7 * HOUR_IN_SECONDS;
+		$save( $evening );
+		$this->assertSame( $evening, $this->match()['kickoff'] );
+		$this->type( array( 'kickoff' => $evening + 900 ) );
+		$save( $evening );
+		$this->assertSame( $evening + 900, $this->match()['kickoff'], 'Saving the post again changes nothing.' );
+		$save( $evening + 1800 );
+		$this->assertSame( $evening + 1800, $this->match()['kickoff'] );
+
+		$this->type( array( 'status' => 'postponed' ) );
+		$save( $evening + WEEK_IN_SECONDS );
+		$this->assertSame( 'scheduled 0-0', $this->score() );
+		$this->assertSame( $evening + WEEK_IN_SECONDS, $this->match()['kickoff'] );
+	}
+
+	/**
+	 * A match that comes back from the trash must not be there twice.
+	 */
+	public function test_restore_with_another_one() {
+		$id = $this->add( 'alder', 'birch' )['id'];
+		gaffr_set_match_deleted( $this->competition, $id, true );
+		$this->add( 'alder', 'birch' );
+		$this->assertSame( 'gaffr_team_busy', gaffr_set_match_deleted( $this->competition, $id, false )->get_error_code() );
+	}
+
+	/**
+	 * What the editor saves for a table that is from before a round.
+	 */
+	public function test_how_far_a_table_goes() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$first = $this->add( 'alder', 'birch', -8 * DAY_IN_SECONDS );
+		$this->add( 'cedar', 'dogwood', -8 * DAY_IN_SECONDS );
+		$last = $this->add( 'birch', 'cedar', -DAY_IN_SECONDS );
+		gaffr_update_match( $this->competition, $first['id'], array( 'status' => 'full-time' ) );
+		gaffr_update_match( $this->competition, $last['id'], array( 'status' => 'full-time' ) );
+		$data = $this->request( 'GET' )->get_data();
+		$this->assertSame( array( 0, $first['kickoff'] ), array_column( $data['rounds'], 'tableUntil' ) );
+		$this->assertSame( $last['kickoff'], $data['played'] );
 	}
 
 	/**
@@ -724,6 +794,7 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 		$old_match = $this->match()['id'];
 		$new       = $this->create_competition();
 		$new_post  = self::factory()->post->create( array( 'post_content' => wp_slash( get_post( $post_id )->post_content ) ) );
+		gaffr_save_entry( $new_post, self::ID, array( 'kind' => 'goal', 'team' => 'away' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$new_match = self::factory()->post->create(
 			array(
 				'post_type'   => 'gaffr_match',
@@ -742,6 +813,9 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 		$this->assertSame( array_fill( 0, 3, (string) $new ), $found[1] );
 		$this->assertSame( $new_post . '/' . self::ID, get_post_meta( $new_match, '_gaffr_match_liveblog', true ) );
 		$this->assertCount( 1, gaffr_get_matches( $new ) );
+		$this->assertSame( 1, gaffr_get_matches( $new )[0]['numbers']['away']['score'], 'Counted once everything is there.' );
+		do_action( 'wp_import_insert_post', 12, 7 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		$this->assertSame( 12, gaffr_remember_import()[7], 'WP-CLI has an importer of its own.' );
 		$this->assertSame( $post_id . '/' . self::ID, $this->match()['liveblog'] );
 	}
 

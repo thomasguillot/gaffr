@@ -498,7 +498,7 @@ function gaffr_render_standings( $attributes, $content = '', $block = null, $pre
 		}
 		if ( $has_dots ) {
 			$name .= sprintf(
-				'<span class="gaffr-standings__playing"%1$s><span class="gaffr-standings__dot" aria-hidden="true"></span><span class="gaffr-visually-hidden">, %2$s</span></span>',
+				'<span class="gaffr-standings__playing"%1$s><span class="gaffr-visually-hidden">, %2$s</span></span>',
 				$row['playing'] ? '' : ' data-off',
 				esc_html__( 'playing now', 'gaffr' )
 			);

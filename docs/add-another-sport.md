@@ -384,6 +384,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 
 | Key | What it does |
 | --- | --- |
+| `label` | Name of the sport, such as "Rugby". Editors see it when a site has several. |
 | `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
 | `units` | For a sport that does not count in minutes: laps, hours, stages, rounds. Arrays keyed by slug. A live blog uses the one in its `unit` attribute, which a variation or a pattern can set and the editor can change, or else the first. Each has a `label` such as "Lap", and a `text` with `%s`, such as "Lap %s": a number that is typed alone shows like that, in the language of the site, and still sets the order of the timeline. Optional are a `help` that says what else can be typed, and `lasts`, the seconds that a number is true for. When a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog), the live blog in the editor also has buttons to count without an entry. |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. A column with `text` set to true has words, such as the team of a driver. It starts at the same side as the names and has room for its longest text. Where a table has no room for it, the first one goes in small letters under the name. |
@@ -400,6 +401,7 @@ With `table`, editors can make [competitions](cover/competition.md) for your spo
 
 ```php
 add_filter( 'gaffr_sports', function ( $sports ) {
+	$sports['hoopla']['label'] = 'Hoopla';
 	$sports['hoopla']['table'] = array(
 		'win'          => 5,
 		'draw'         => 2,
@@ -424,7 +426,6 @@ add_filter( 'gaffr_sports', function ( $sports ) {
 		'bonus_column' => 'hoopla-bonus',
 		'order'        => array( 'points', 'rings', 'difference' ),
 		'words'        => array(
-			'name'  => 'Hoopla',
 			'score' => 'Pegs',
 			'order' => 'Rings, then the difference',
 			'round' => 'Fair %s',
@@ -437,12 +438,12 @@ add_filter( 'gaffr_sports', function ( $sports ) {
 | Key | What it does |
 | --- | --- |
 | `win`, `draw`, `loss` | Points. An editor can change them in each competition. 3, 1 and 0 without them. |
-| `numbers` | What is counted besides the score, such as tries. Each has a `label`, and `kinds`: every entry of one of these kinds adds one for its team. In a match without a live blog the number is typed next to the score. A column with the same slug adds them up. |
+| `numbers` | What is counted besides the score, such as tries. Each has a `label`, and `kinds`: every entry of one of these kinds adds one for its team. In a match without a live blog the number is typed next to the score. A column with the same slug adds them up. Slugs that Gaffr fills itself, such as `points` and `for`, are not free. |
 | `bonus` | A function that returns more points for a team in one match. It gets the numbers of the team, with its `score`, those of the other team, and an array with the `side`, the `status` and the `options` that are on. It runs again and again while a match is on, so it only works with what it gets. When it fails, the team gets no bonus and `WP_DEBUG` reports it. |
 | `bonus_column` | Slug of the column that adds these points up. They count in `points` in any case. |
 | `options` | Rules that an editor can turn off, as labels keyed by slug. |
 | `order` | Columns that decide the order, the first one first. `points`, `difference` and `for` without it. |
-| `words` | The `name` of the sport, the name of the `score`, the `order` after the points in words, and the `round` with `%s` for its number. |
+| `words` | The name of the `score`, the `order` after the points in words, and the `round` with `%s` for its number. |
 | `lasts` | Seconds after which a match that nobody has closed is taken for over. Three hours without it. |
 
 Gaffr fills the columns `played`, `won`, `drawn`, `lost`, `for`, `against`, `goals`, `difference` and `points`, and those of `numbers` and `bonus_column`. Any other column keeps what the starting table has.

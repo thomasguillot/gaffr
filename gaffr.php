@@ -111,6 +111,7 @@ function gaffr_prepare_editor_sport( $sport ) {
 		'columns'    => $columns,
 		'formations' => $formations,
 		'field'      => $sport['field'],
+		'label'      => $sport['label'],
 	);
 }
 

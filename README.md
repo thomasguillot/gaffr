@@ -217,11 +217,11 @@ add_filter( 'gaffr_updates_max_age', function () {
 
 | Where | What |
 | --- | --- |
-| `gaffr_competition` posts | One block, `gaffr/competition`, with `sport`, `rules`, `options`, `ties`, `zones`, `teams` and `countsFrom`. The type has a screen and no page. Its capabilities are all `edit_others_posts`, and its core REST routes are only for people who have it. |
+| `gaffr_competition` posts | One block, `gaffr/competition`, with `sport`, `rules`, `options`, `ties`, `zones`, `teams` and `tableUntil`. The type has a screen and no page. Its capabilities are all `edit_others_posts`, and its core REST routes are only for people who have it. |
 | `_gaffr_competition_rounds` | Names of rounds that were renamed, keyed by number. |
 | `gaffr_match` posts | One for each match, child of the competition. |
 | `_gaffr_match_home`, `_gaffr_match_away` | IDs of the teams. They stay when a name changes. |
-| `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, status, when it went live, whether the score of an abandoned match counts, and the note for readers. |
+| `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_asked`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, the kickoff that its live blog asked for last, status, when it went live, whether the score of an abandoned match counts, and the note for readers. |
 | `_gaffr_match_home_score`, `_gaffr_match_away_score` | The score. Other numbers of a sport end in their slug. |
 | `_gaffr_match_liveblog`, `_gaffr_match_former`, `_gaffr_match_minute`, `_gaffr_match_origin`, `_gaffr_match_fed` | The live blog that feeds it, the last one that did, its minute, whether only a live blog has added the match, and whether the score is from it. |
 
@@ -230,6 +230,10 @@ add_filter( 'gaffr_updates_max_age', function () {
 **The date decides, not the round.** `gaffr_group_matches()` puts matches together that are played within some days. A match that was moved keeps the name of its round and belongs to the group of its date. Movement compares with the table before the first kickoff of the group.
 
 **The live blog says which match it is about**, in `competition`, `homeTeam`, `awayTeam` and `kickoff`. `gaffr_sync_match()` finds or adds the match when the post is public, and writes the score after each entry. It then reads the revision of the live blog again, and starts over if somebody else has published in the meantime. No route lets an author write to a match.
+
+**A match is added once.** `gaffr_with_matches_locked()` writes an option with the name of the competition for that moment, because only one request can.
+
+**The starting table goes until a kickoff**, in `tableUntil`: that of the last match it has. Any later match counts, whatever its round is called.
 
 **Typed scores** change in one SQL statement each: an addition, or a value that is only written while the one that was seen is still there.
 

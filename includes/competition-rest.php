@@ -300,7 +300,7 @@ function gaffr_rest_prepare_match( $competition, $matchup ) {
 	$rules = gaffr_get_table_rules( $competition['sport'] ) ?? gaffr_get_table_rules( 'soccer' );
 	$feed  = gaffr_get_feeding_liveblog( $matchup );
 	$over  = in_array( $matchup['status'], array( 'live', 'half-time' ), true ) && ! gaffr_is_match_on( $matchup, $rules, time() );
-	return array_intersect_key( $matchup, array_flip( array( 'id', 'home', 'away', 'round', 'kickoff', 'status', 'counts', 'note', 'numbers' ) ) ) + array(
+	return array_intersect_key( $matchup, array_flip( array( 'id', 'home', 'away', 'round', 'kickoff', 'asked', 'status', 'counts', 'note', 'numbers' ) ) ) + array(
 		'title'       => gaffr_get_match_title( $competition, $matchup ),
 		'roundName'   => gaffr_get_round_name( $competition, $matchup['round'] ),
 		'time'        => wp_date( get_option( 'time_format' ), $matchup['kickoff'] ),
@@ -309,6 +309,7 @@ function gaffr_rest_prepare_match( $competition, $matchup ) {
 		'liveblog'    => $feed ? $feed[0] . '/' . $feed[1] : '',
 		'editUrl'     => $feed ? (string) get_edit_post_link( $feed[0], 'raw' ) : '',
 		'isForgotten' => $over,
+		'isAdded'     => gaffr_is_match_added( $competition, $matchup ),
 	);
 }
 
@@ -339,6 +340,11 @@ function gaffr_rest_get_competition( $request ) {
 		$rounds[ $round ]['end']    = $matchup['kickoff'];
 		$rounds[ $round ]['isOver'] = $rounds[ $round ]['isOver'] && in_array( $matchup['status'], array( 'full-time', 'abandoned', 'postponed' ), true );
 	}
+	// Up to where a table goes that is from before a round, or from now.
+	$counted = array_column( array_filter( $matches, 'gaffr_is_match_counted' ), 'kickoff' );
+	foreach ( $rounds as $number => $round ) {
+		$rounds[ $number ]['tableUntil'] = max( 0, 0, ...array_filter( $counted, static fn( $kickoff ) => $kickoff < $round['start'] ) );
+	}
 	$now   = null === $current ? 0 : $groups[ $current ]['round'];
 	$shown = $request['number'] ? $request['number'] : $now;
 	// Those of the round, also when they were moved, and those that were moved into it.
@@ -362,6 +368,7 @@ function gaffr_rest_get_competition( $request ) {
 		'number'   => $shown,
 		'round'    => $shown ? gaffr_get_round_name( $competition, $shown ) : '',
 		'rounds'   => array_values( $rounds ),
+		'played'   => max( 0, 0, ...$counted ),
 		'busy'     => array_values( array_unique( array_merge( array_column( $matches, 'home' ), array_column( $matches, 'away' ) ) ) ),
 		'matches'  => array_map( static fn( $matchup ) => gaffr_rest_prepare_match( $competition, $matchup ), $listed ),
 	);
@@ -378,9 +385,8 @@ function gaffr_rest_get_competition( $request ) {
 		$data['found'] = array(
 			'state' => $found['state'],
 			'match' => $found['match'] ? gaffr_rest_prepare_match( $competition, $found['match'] ) : null,
-			'round' => 'add' === $found['state'] ? gaffr_get_round_name( $competition, gaffr_find_round( $competition, $matches, $request['home'], $request['away'], $found['time'] ) ) : '',
-			'time'  => $found['time'],
-			'local' => wp_date( 'Y-m-d\TH:i', $found['time'] ),
+			'round' => 'add' === $found['state'] ? gaffr_get_round_name( $competition, gaffr_find_round( $competition, $matches, $request['home'], $request['away'], $found['kickoff'] ? $found['kickoff'] : time() ) ) : '',
+			'local' => $found['kickoff'] ? wp_date( 'Y-m-d\TH:i', $found['kickoff'] ) : '',
 		);
 	}
 	return $data;

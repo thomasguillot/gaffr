@@ -59,6 +59,7 @@ wp_cache_add_non_persistent_groups( 'gaffr_matches' );
  *     @type string  $away     ID of the away team.
  *     @type int     $round    Number of the round.
  *     @type int     $kickoff  Unix timestamp.
+ *     @type int     $asked    Kickoff that the live blog asked for last, or 0.
  *     @type string  $status   One of the keys of gaffr_get_match_statuses().
  *     @type int     $started  When it first went live, or 0.
  *     @type bool    $counts   Whether the score counts although the match was abandoned.
@@ -91,6 +92,7 @@ function gaffr_prepare_match( $post ) {
 		'away'     => (string) $get( 'away' ),
 		'round'    => (int) $get( 'round' ),
 		'kickoff'  => (int) $get( 'kickoff' ),
+		'asked'    => (int) $get( 'asked' ),
 		'status'   => isset( gaffr_get_match_statuses()[ $status ] ) ? $status : 'scheduled',
 		'started'  => (int) $get( 'started' ),
 		'counts'   => '1' === (string) $get( 'counts' ),
@@ -257,6 +259,22 @@ function gaffr_find_busy_match( $competition, $matches, $home, $away, $kickoff )
 }
 
 /**
+ * Say that there is no room for a match.
+ *
+ * @param array $competition See gaffr_get_competition().
+ * @param array $busy        The match that is in the way.
+ * @return WP_Error
+ */
+function gaffr_get_busy_error( $competition, $busy ) {
+	return new WP_Error(
+		'gaffr_team_busy',
+		/* translators: %s: two teams, such as "Lakemont Athletic v Port Ellery". */
+		sprintf( __( 'There is a match with one of these teams at that time: %s.', 'gaffr' ), gaffr_get_match_title( $competition, $busy ) ),
+		array( 'status' => 409 )
+	);
+}
+
+/**
  * Write the names of the teams of a match.
  *
  * @param array $competition See gaffr_get_competition().
@@ -270,6 +288,38 @@ function gaffr_get_match_title( $competition, $matchup ) {
 }
 
 /**
+ * Run a function while nobody else adds a match to a competition.
+ *
+ * Two people who add the same match at once would both find that it is not there. The name of
+ * an option is unique in the database, so only one of them can write it.
+ *
+ * @param int      $competition_id ID of the competition.
+ * @param callable $callback       Function. Reads the matches from the database.
+ * @return mixed What the function returns.
+ */
+function gaffr_with_matches_locked( $competition_id, $callback ) {
+	global $wpdb;
+	$name = 'gaffr_adding_' . $competition_id;
+	for ( $try = 0; $try < 60; $try++ ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, %d, 'off' )", $name, time() ) ) ) {
+			break;
+		}
+		// One that failed in between must not keep everybody out.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value < %d", $name, time() - 10 ) );
+		usleep( 100000 );
+	}
+	try {
+		gaffr_read_past_cache( $competition_id, 'gaffr_get_matches', array( $competition_id ) );
+		return $callback();
+	} finally {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+	}
+}
+
+/**
  * Add a match to a competition.
  *
  * @param int    $competition_id ID of the competition.
@@ -278,6 +328,18 @@ function gaffr_get_match_title( $competition, $matchup ) {
  * @return array|WP_Error The match.
  */
 function gaffr_create_match( $competition_id, $data, $origin = '' ) {
+	return gaffr_with_matches_locked( $competition_id, static fn() => gaffr_insert_match( $competition_id, $data, $origin ) );
+}
+
+/**
+ * Add a match, when there is room for it.
+ *
+ * @param int    $competition_id ID of the competition.
+ * @param array  $data           See gaffr_create_match().
+ * @param string $origin         See gaffr_create_match().
+ * @return array|WP_Error The match.
+ */
+function gaffr_insert_match( $competition_id, $data, $origin ) {
 	$competition = gaffr_get_competition( $competition_id );
 	$teams       = $competition ? gaffr_get_teams( $competition ) : array();
 	$matches     = gaffr_get_matches( $competition_id );
@@ -289,15 +351,7 @@ function gaffr_create_match( $competition_id, $data, $origin = '' ) {
 	}
 	$busy = gaffr_find_busy_match( $competition, $matches, $data['home'], $data['away'], $data['kickoff'] );
 	if ( $busy ) {
-		return new WP_Error(
-			'gaffr_team_busy',
-			/* translators: %s: two teams, such as "Lakemont Athletic v Port Ellery". */
-			sprintf( __( 'There is a match with one of these teams at that time: %s.', 'gaffr' ), gaffr_get_match_title( $competition, $busy ) ),
-			array(
-				'status' => 409,
-				'match'  => $busy['id'],
-			)
-		);
+		return gaffr_get_busy_error( $competition, $busy );
 	}
 	$round = ! empty( $data['round'] ) ? max( 1, min( 9999, (int) $data['round'] ) ) : gaffr_find_round( $competition, $matches, $data['home'], $data['away'], $data['kickoff'] );
 	$saved = wp_insert_post(
@@ -395,6 +449,9 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 	if ( $is_fed && ( $typed || ! in_array( $changes['status'] ?? '', array( '', 'postponed', 'abandoned' ), true ) ) ) {
 		return new WP_Error( 'gaffr_match_has_liveblog', __( 'This match follows a live blog. Change it there.', 'gaffr' ), array( 'status' => 409 ) );
 	}
+	if ( $typed && 'postponed' === $before['status'] && ! in_array( $changes['status'] ?? '', array( 'live', 'half-time', 'full-time' ), true ) ) {
+		return new WP_Error( 'gaffr_match_postponed', __( 'This match is postponed. Give it a new kickoff first.', 'gaffr' ), array( 'status' => 400 ) );
+	}
 	if ( isset( $seen['status'] ) && $seen['status'] !== $before['status'] && ( isset( $changes['status'] ) || $typed ) ) {
 		return $conflict();
 	}
@@ -411,7 +468,7 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 	$fields = array();
 	if ( isset( $changes['kickoff'] ) ) {
 		$fields['kickoff'] = max( 0, (int) $changes['kickoff'] );
-		if ( 'postponed' === $before['status'] && $fields['kickoff'] > time() ) {
+		if ( 'postponed' === $before['status'] ) {
 			$fields['status'] = 'scheduled';
 		}
 	}
@@ -430,6 +487,13 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 		// A result from another day is not live.
 		$fields['status'] = 'scheduled' === $before['status'] && time() >= $before['kickoff'] + $rules['lasts'] ? 'full-time' : 'live';
 	}
+	if ( $typed && time() < $before['kickoff'] - 10 * MINUTE_IN_SECONDS && 'live' === ( $fields['status'] ?? $before['status'] ) ) {
+		$now = gaffr_prepare_match( get_post( $match_id ) )['numbers'];
+		if ( 0 === array_sum( $now['home'] ) + array_sum( $now['away'] ) ) {
+			// Plus, and then minus: a slip, and not a draw.
+			$fields['status'] = 'scheduled';
+		}
+	}
 	if ( isset( $fields['status'] ) ) {
 		if ( 'scheduled' === $fields['status'] ) {
 			$fields['started'] = 0;
@@ -441,7 +505,7 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 		$fields['origin'] = '';
 	}
 	gaffr_write_match( $match_id, $fields );
-	if ( $is_fed && '' === ( $changes['status'] ?? null ) ) {
+	if ( $is_fed && ( '' === ( $changes['status'] ?? null ) || isset( $changes['kickoff'] ) ) ) {
 		list( $post_id, $liveblog_id ) = gaffr_get_feeding_liveblog( $before );
 		gaffr_sync_match( $post_id, $liveblog_id );
 	}
@@ -463,6 +527,13 @@ function gaffr_set_match_deleted( $competition_id, $match_id, $deleted ) {
 	}
 	if ( $deleted && gaffr_get_feeding_liveblog( $matchup ) ) {
 		return new WP_Error( 'gaffr_match_has_liveblog', __( 'This match follows a live blog. Change it there.', 'gaffr' ), array( 'status' => 409 ) );
+	}
+	if ( ! $deleted ) {
+		$competition = gaffr_get_competition( $competition_id );
+		$busy        = gaffr_find_busy_match( $competition, gaffr_get_matches( $competition_id ), $matchup['home'], $matchup['away'], $matchup['kickoff'] );
+		if ( $busy ) {
+			return gaffr_get_busy_error( $competition, $busy );
+		}
 	}
 	if ( $deleted ) {
 		update_post_meta( $match_id, '_wp_trash_meta_status', 'publish' );
@@ -528,7 +599,7 @@ function gaffr_get_liveblog_link( $content, $liveblog_id ) {
  *                             blog, "busy" when a team plays another match then, or "unknown"
  *                             without the competition or a team.
  *     @type array|null $match The match that is found, or in the way.
- *     @type int        $time  Kickoff of a new one.
+ *     @type int        $kickoff Kickoff of a new one, or 0 while nobody knows it.
  * }
  */
 function gaffr_look_up_match( $link, $liveblog ) {
@@ -538,11 +609,12 @@ function gaffr_look_up_match( $link, $liveblog ) {
 	$state       = gaffr_get_state( (int) $post_id, $liveblog_id );
 	$post        = get_post( (int) $post_id );
 	$published   = $post && 'publish' === $post->post_status ? (int) get_post_time( 'U', true, $post ) : time();
-	$time        = $link['kickoff'] ? $link['kickoff'] : ( $state['started'] ? $state['started'] : $published );
+	$kickoff     = $link['kickoff'] ? $link['kickoff'] : gaffr_get_match_start( (int) $post_id, $liveblog_id );
+	$time        = $kickoff ? $kickoff : ( $state['started'] ? $state['started'] : $published );
 	$answer      = static fn( $state, $matchup = null ) => array(
-		'state' => $state,
-		'match' => $matchup,
-		'time'  => $time,
+		'state'   => $state,
+		'match'   => $matchup,
+		'kickoff' => $kickoff,
 	);
 	$teams       = $competition ? gaffr_get_teams( $competition ) : array();
 	if ( ! isset( $teams[ $link['home'] ], $teams[ $link['away'] ] ) ) {
@@ -575,6 +647,10 @@ function gaffr_look_up_match( $link, $liveblog ) {
 		return $answer( 'taken', $taken );
 	}
 	$busy = gaffr_find_busy_match( $competition, $matches, $link['home'], $link['away'], $time );
+	if ( $busy && ! $kickoff && array_diff( array( $busy['home'], $busy['away'] ), array( $link['home'], $link['away'] ) ) ) {
+		// Another opponent is only in the way at a time that somebody has typed.
+		$busy = null;
+	}
 	return $busy ? $answer( 'busy', $busy ) : $answer( 'add' );
 }
 
@@ -714,19 +790,25 @@ function gaffr_sync_match( $post_id, $liveblog_id ) {
 		return;
 	}
 	$found = gaffr_look_up_match( $link, $liveblog );
-	if ( 'add' === $found['state'] ) {
-		$added = gaffr_create_match(
+	if ( 'add' === $found['state'] && $found['kickoff'] ) {
+		// Another live blog can have added it since. This one is then too late.
+		$found = gaffr_with_matches_locked(
 			$link['competition'],
-			array(
-				'home'    => $link['home'],
-				'away'    => $link['away'],
-				'kickoff' => $found['time'],
-			),
-			'liveblog'
-		);
-		$found = array(
-			'state' => is_wp_error( $added ) ? '' : 'found',
-			'match' => $added,
+			static function () use ( $link, $liveblog ) {
+				$found = gaffr_look_up_match( $link, $liveblog );
+				if ( 'add' !== $found['state'] ) {
+					return $found;
+				}
+				$added = gaffr_insert_match( $link['competition'], array_intersect_key( $link, array_flip( array( 'home', 'away' ) ) ) + array( 'kickoff' => $found['kickoff'] ), 'liveblog' );
+				if ( is_wp_error( $added ) ) {
+					return array( 'state' => '' );
+				}
+				gaffr_write_match( $added['id'], array( 'liveblog' => $liveblog, 'asked' => $link['kickoff'] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				return array(
+					'state' => 'found',
+					'match' => gaffr_prepare_match( get_post( $added['id'] ) ),
+				);
+			}
 		);
 	}
 	if ( 'found' !== $found['state'] ) {
@@ -734,7 +816,7 @@ function gaffr_sync_match( $post_id, $liveblog_id ) {
 	}
 
 	$match_id = $found['match']['id'];
-	$kickoff  = $found['match']['kickoff'];
+	$kickoff  = gaffr_apply_kickoff( $link['competition'], $found['match'], $link['kickoff'], $liveblog );
 	$rules    = gaffr_get_table_rules( gaffr_get_competition( $link['competition'] )['sport'] );
 	for ( $try = 0; $rules && $try < 3; $try++ ) {
 		$revision = gaffr_read_revision( $post_id );
@@ -747,6 +829,36 @@ function gaffr_sync_match( $post_id, $liveblog_id ) {
 			break;
 		}
 	}
+}
+
+/**
+ * Move a match when its live blog has another kickoff than the one it had last.
+ *
+ * So the last change counts, whether it was made in the live blog or in the competition.
+ *
+ * @param int    $competition_id ID of the competition.
+ * @param array  $matchup        Match. See gaffr_prepare_match().
+ * @param int    $asked          Kickoff in the block of the live blog, or 0.
+ * @param string $liveblog       Post ID and live blog ID.
+ * @return int Kickoff of the match.
+ */
+function gaffr_apply_kickoff( $competition_id, $matchup, $asked, $liveblog ) {
+	$is_new = ! in_array( $liveblog, array( $matchup['liveblog'], $matchup['former'] ), true );
+	if ( ! $asked || ( $asked === $matchup['asked'] && ! $is_new ) ) {
+		return $matchup['kickoff'];
+	}
+	$fields = array( 'asked' => $asked );
+	if ( $asked !== $matchup['kickoff'] ) {
+		$fields['kickoff'] = $asked;
+		if ( 'postponed' === $matchup['status'] ) {
+			$fields['status'] = 'scheduled';
+		}
+	}
+	gaffr_write_match( $matchup['id'], $fields );
+	if ( isset( $fields['kickoff'] ) ) {
+		gaffr_announce_match( $competition_id, $matchup['id'], $matchup );
+	}
+	return $asked;
 }
 
 /**
@@ -801,7 +913,7 @@ function gaffr_feed_match( $competition_id, $match_id, $liveblog, $news ) {
  * @param string $liveblog_id Live blog ID.
  */
 function gaffr_sync_match_of_entry( $saved, $post_id, $liveblog_id ) {
-	if ( str_contains( (string) get_post_field( 'post_content', $post_id ), '"homeTeam"' ) ) {
+	if ( ! gaffr_is_importing() && str_contains( (string) get_post_field( 'post_content', $post_id ), '"homeTeam"' ) ) {
 		gaffr_sync_match( (int) $post_id, $liveblog_id );
 	}
 }
@@ -817,7 +929,7 @@ add_action( 'gaffr_score_saved', 'gaffr_sync_match_of_entry', 20, 3 );
  * @param string $status      New status.
  */
 function gaffr_sync_match_of_status( $post_id, $liveblog_id, $status ) {
-	if ( ! str_contains( (string) get_post_field( 'post_content', $post_id ), '"homeTeam"' ) ) {
+	if ( gaffr_is_importing() || ! str_contains( (string) get_post_field( 'post_content', $post_id ), '"homeTeam"' ) ) {
 		return;
 	}
 	if ( 'live' === $status ) {
@@ -842,7 +954,7 @@ add_action( 'gaffr_liveblog_status_changed', 'gaffr_sync_match_of_status', 20, 3
  * @param WP_Post|null $before  Post before the change.
  */
 function gaffr_sync_matches_of_post( $post_id, $post, $update = true, $before = null ) {
-	if ( in_array( $post->post_type, array( 'revision', 'gaffr_entry', 'gaffr_match', 'gaffr_competition' ), true ) ) {
+	if ( gaffr_is_importing() || in_array( $post->post_type, array( 'revision', 'gaffr_entry', 'gaffr_match', 'gaffr_competition' ), true ) ) {
 		return;
 	}
 	$content = $post->post_content . ( $before ? $before->post_content : '' );

@@ -264,8 +264,14 @@
 	}
 
 	.gaffr-standings__playing {
-		margin-inline-start: 0.5em;
-		white-space: nowrap;
+		background: radial-gradient(circle closest-side, var(--_live) 95%, transparent) 100% 50% / 0.625em 0.625em no-repeat;
+		forced-color-adjust: none;
+		padding-inline-start: 1.125em;
+		print-color-adjust: exact;
+
+		&:dir(rtl) {
+			background-position-x: 0;
+		}
 	}
 
 	[data-off] {

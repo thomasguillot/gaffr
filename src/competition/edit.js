@@ -149,7 +149,7 @@ function Matches( { competition, hasUnsavedTeams } ) {
 }
 
 function Table( { attributes, setAttributes, postId, data } ) {
-	const { sport, teams, rules: given, countsFrom } = attributes;
+	const { sport, teams, rules: given, tableUntil } = attributes;
 	const rules = getRules( sport );
 	const columns = useMemo( () => getColumns( sport ), [ sport ] );
 	const [ which, setWhich ] = useState( 'now' );
@@ -162,7 +162,10 @@ function Table( { attributes, setAttributes, postId, data } ) {
 		teams.length > 0 && which === 'now'
 	);
 	const busy = data?.busy ?? [];
-	const first = data?.rounds.find( ( { start } ) => start >= countsFrom );
+	const first = data?.rounds.find( ( { end } ) => end > tableUntil );
+	const missing = busy.some(
+		( id ) => ! teams.some( ( team ) => team.id === id )
+	);
 	const setTeams = ( value ) => setAttributes( { teams: value } );
 
 	const rows = Array.from( element?.querySelectorAll( 'tbody tr' ) ?? [] );
@@ -252,6 +255,14 @@ function Table( { attributes, setAttributes, postId, data } ) {
 							label={ __( 'Starting Table', 'gaffr' ) }
 						/>
 					</ToggleGroupControl>
+					{ missing && (
+						<Notice status="warning" isDismissible={ false }>
+							{ __(
+								'A team with matches is not in the table any more. Its matches count for nobody. Undo the change, or go back to a revision that has the team.',
+								'gaffr'
+							) }
+						</Notice>
+					) }
 					{ which === 'now' && above && below && (
 						<Notice
 							status="info"
@@ -347,12 +358,11 @@ function Table( { attributes, setAttributes, postId, data } ) {
 						const round = data?.rounds.find(
 							( { number } ) => number === from
 						);
-						const ends = ( data?.rounds ?? [] ).map(
-							( { end } ) => end + 1
-						);
 						setAttributes( {
 							teams: value,
-							countsFrom: round?.start ?? Math.max( 0, ...ends ),
+							tableUntil: round
+								? round.tableUntil
+								: ( data?.played ?? 0 ),
 						} );
 						setWhich( 'before' );
 						createNotice(

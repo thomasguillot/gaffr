@@ -261,7 +261,7 @@ class Gaffr_Table_Test extends WP_UnitTestCase {
 		$groups     = gaffr_group_matches( $matches );
 		$this->assertSame( array( 4, 5, 4 ), array_column( $groups, 'round' ) );
 		$this->assertSame(
-			array( 'alder 5 3 1 1 7-3 10', 'birch 4 2 0 2 5-5 6', 'cedar 4 2 0 2 4-5 6 up 1', 'dogwood 5 1 1 3 3-6 4 down 1' ),
+			array( 'alder 5 3 1 1 7-3 10', 'birch 4 2 0 2 5-5 6', 'cedar 4 2 0 2 4-5 6', 'dogwood 5 1 1 3 3-6 4' ),
 			self::table( $matches, array(), $late + HOUR_IN_SECONDS )
 		);
 	}
@@ -311,12 +311,71 @@ class Gaffr_Table_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Results that a newer starting table has already are not added again.
+	 * Results that a newer starting table has already are not added again. A match of the
+	 * next round counts whenever it is played.
 	 */
-	public function test_counts_from() {
-		$old = self::play( 'alder', 'birch', '5-0', array( 'status' => 'full-time' ) );
-		$this->assertSame( 'alder 3 2 1 0 6-2 7', self::table( array( $old ), array( 'countsFrom' => self::KICKOFF + 1 ) )[0] );
-		$this->assertSame( 'alder 4 3 1 0 11-2 10', self::table( array( $old ), array( 'countsFrom' => self::KICKOFF ) )[0] );
+	public function test_table_until() {
+		$until = array( 'tableUntil' => self::KICKOFF );
+		$old   = self::play( 'alder', 'birch', '5-0', array( 'status' => 'full-time' ) );
+		$this->assertSame( 'alder 3 2 1 0 6-2 7', self::table( array( $old ), $until )[0] );
+		$this->assertSame( 'alder 4 3 1 0 11-2 10', self::table( array( $old ), array( 'tableUntil' => 0 ) )[0] );
+
+		$next = static fn( $days ) => self::play(
+			'alder',
+			'birch',
+			'5-0',
+			array(
+				'round'   => 5,
+				'status'  => 'full-time',
+				'kickoff' => self::KICKOFF + $days * DAY_IN_SECONDS,
+			)
+		);
+		foreach ( array( 5, 6, 7 ) as $days ) {
+			$this->assertSame( 'alder 4 3 1 0 11-2 10', self::table( array( $old, $next( $days ) ), $until, 8 * DAY_IN_SECONDS )[0], $days . ' days later' );
+		}
+	}
+
+	/**
+	 * A match of an earlier round, played after the last one, hides neither the round nor its
+	 * arrows.
+	 */
+	public function test_moved_match_keeps_the_round() {
+		$done    = static fn( $home, $away, $score, $round, $days ) => self::play(
+			$home,
+			$away,
+			$score,
+			array(
+				'round'   => $round,
+				'status'  => 'full-time',
+				'kickoff' => self::KICKOFF + $days * DAY_IN_SECONDS,
+			)
+		);
+		$week    = array( $done( 'alder', 'birch', '0-1', 5, 7 ), $done( 'cedar', 'dogwood', '0-0', 5, 7 ), $done( 'birch', 'dogwood', '1-0', 4, 0 ), $done( 'alder', 'cedar', '1-0', 4, 0 ) );
+		$groups  = static fn( $days ) => gaffr_group_matches( array_merge( $week, array( $done( 'dogwood', 'cedar', '0-1', 3, $days ) ) ) );
+		$rules   = gaffr_get_table_rules( 'soccer' );
+		$current = static fn( $days, $later ) => $groups( $days )[ gaffr_get_current_group( $groups( $days ), $rules, self::KICKOFF + $later * DAY_IN_SECONDS ) ];
+		$state   = static function ( $days, $later ) use ( $week, $done, $rules ) {
+			$table = gaffr_get_live_table( self::league(), array_merge( $week, array( $done( 'dogwood', 'cedar', '0-1', 3, $days ) ) ), $rules, self::KICKOFF + $later * DAY_IN_SECONDS );
+			return array( $table['state'], $table['round'], array_column( $table['rows'], 'moved' ) );
+		};
+		$this->assertCount( 3, $current( 8, 9 )['matches'], 'The next day it is one of the round.' );
+		$this->assertSame( array( 'after', 5, array( 1, -1, 0, 0 ) ), $state( 8, 9 ) );
+		$this->assertCount( 1, $current( 11, 12 )['matches'], 'Days later it is alone in the scores.' );
+		$this->assertSame( array( 'after', 5, array( 1, -1, 0, 0 ) ), $state( 11, 12 ) );
+	}
+
+	/**
+	 * A sport cannot count a column twice.
+	 */
+	public function test_numbers_that_are_taken() {
+		$number = static fn( $label ) => array( 'label' => $label );
+		$rules  = gaffr_clean_table_rules(
+			array(
+				'bonus_column' => 'extra',
+				'numbers'      => array_fill_keys( array( 'score', 'points', 'for', 'won', 'extra', 'tries' ), $number( 'Tries' ) ),
+			)
+		);
+		$this->assertSame( array( 'tries' ), array_keys( $rules['numbers'] ) );
 	}
 
 	/**

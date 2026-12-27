@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array[] {
  *     Keyed by slug.
  *
+ *     @type string    $label    Name of the sport.
  *     @type ?string[] $kinds    Slugs of Gaffr's kinds without a sport to offer, or
  *                               null for all.
  *     @type array[] $units      What the sport counts in place of minutes: label, text, help
@@ -41,7 +42,8 @@ function gaffr_get_sports() {
 	 * The slug is the plain name of the sport, such as "rugby", and not that of the
 	 * plugin: it is saved in the blocks, and another plugin for the sport can take over.
 	 *
-	 * @param array[] $sports Arrays keyed by slug, with any of these keys. "columns"
+	 * @param array[] $sports Arrays keyed by slug, with any of these keys. "label" is the
+	 *                        name of the sport, such as "Rugby". "columns"
 	 *                        are those of a table after the team, in order: arrays keyed
 	 *                        by slug, with a "short" heading and a "label" for the full
 	 *                        name. On a narrow screen some columns do not show. An optional
@@ -77,7 +79,8 @@ function gaffr_get_sports() {
 	 *                        score, such as tries: arrays keyed by slug, each with a "label"
 	 *                        and "kinds", the slugs of the entries that add one for their
 	 *                        team. In a match without a live blog they are typed. A column
-	 *                        with the same slug adds them up. "bonus" is a function that
+	 *                        with the same slug adds them up. The slugs of columns that
+	 *                        Gaffr fills itself, such as "points", are not free. "bonus" is a function that
 	 *                        returns more points for a team. It gets the numbers of the team,
 	 *                        with the "score", those of the other team, and an array with
 	 *                        the "side", the "status" and the "options" that are on.
@@ -85,10 +88,9 @@ function gaffr_get_sports() {
 	 *                        "options" are rules that an editor can turn off: labels keyed
 	 *                        by slug. "order" lists the columns that decide the order, the
 	 *                        first one first: "points", "difference" and "for" by default.
-	 *                        "words" are the "name" of the sport, the "score", such as
-	 *                        "Points", the "order" after the points, such as "Points
-	 *                        difference, then points scored", and the "round" with "%s", such
-	 *                        as "Round %s". "lasts" are the seconds
+	 *                        "words" are the "score", such as "Points", the "order" after the
+	 *                        points, such as "Points difference, then points scored", and the
+	 *                        "round" with "%s", such as "Round %s". "lasts" are the seconds
 	 *                        after which a match that nobody has closed is taken for over.
 	 *                        Without it, that is three hours.
 	 *                        Other keys are ignored.
@@ -104,6 +106,7 @@ function gaffr_get_sports() {
 		}
 		$sport         += array_fill_keys( array( 'units', 'columns', 'formations', 'field' ), array() );
 		$clean[ $slug ] = array(
+			'label'      => $text( $sport, 'label', $slug ),
 			'units'      => array(),
 			'kinds'      => isset( $sport['kinds'] ) && is_array( $sport['kinds'] ) ? array_values( array_map( 'sanitize_key', array_filter( $sport['kinds'], 'is_string' ) ) ) : null,
 			'columns'    => array(),

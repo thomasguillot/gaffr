@@ -155,6 +155,7 @@ export default function Match( { matchup, competition, isCompact, isLast } ) {
 	const isTyped = ! isFed && data.canEdit;
 	const isOff = status === 'postponed' || status === 'abandoned';
 	const hasScore = status !== 'postponed';
+	const isOver = status === 'full-time' || status === 'abandoned';
 	const nameOf = ( side ) =>
 		data.teams.find( ( team ) => team.id === matchup[ side ] )?.name ?? '?';
 	const label = statuses.find( ( { value } ) => value === status ).label;
@@ -346,35 +347,32 @@ export default function Match( { matchup, competition, isCompact, isLast } ) {
 					/>
 				) }
 			</div>
-			{ data.canEdit &&
-				! isCompact &&
-				( status === 'postponed' ||
-					( isTyped && status === 'scheduled' ) ) && (
-					<CommittedText
-						type="datetime-local"
-						label={
-							status === 'postponed'
-								? __( 'New kickoff', 'gaffr' )
-								: __( 'Kickoff', 'gaffr' )
-						}
-						help={
-							status === 'postponed'
-								? __(
-										'The match keeps its round, and counts from the day it is played.',
-										'gaffr'
-									)
-								: undefined
-						}
-						value={ matchup.local }
-						onChange={ ( local ) =>
-							local &&
-							change(
-								{ kickoff: toTimestamp( local ) },
-								__( 'Kickoff published.', 'gaffr' )
-							)
-						}
-					/>
-				) }
+			{ data.canEdit && ! isCompact && ! isOver && (
+				<CommittedText
+					type="datetime-local"
+					label={
+						status === 'postponed'
+							? __( 'New kickoff', 'gaffr' )
+							: __( 'Kickoff', 'gaffr' )
+					}
+					help={
+						status === 'postponed'
+							? __(
+									'The match keeps its round, and counts from the day it is played.',
+									'gaffr'
+								)
+							: undefined
+					}
+					value={ matchup.local }
+					onChange={ ( local ) =>
+						local &&
+						change(
+							{ kickoff: toTimestamp( local ) },
+							__( 'Kickoff published.', 'gaffr' )
+						)
+					}
+				/>
+			) }
 			{ data.canEdit && ! isCompact && status === 'abandoned' && (
 				<ToggleControl
 					label={ __( 'Count the score in the table', 'gaffr' ) }
@@ -393,6 +391,14 @@ export default function Match( { matchup, competition, isCompact, isLast } ) {
 						change( { note }, __( 'Note published.', 'gaffr' ) )
 					}
 				/>
+			) }
+			{ ! matchup.isAdded && ! isCompact && status !== 'postponed' && (
+				<Notice status="info" isDismissible={ false }>
+					{ __(
+						'This match does not change the table, because the starting table is from after it.',
+						'gaffr'
+					) }
+				</Notice>
 			) }
 			{ isTyped &&
 				[ 'live', 'half-time' ].includes( status ) &&

@@ -104,11 +104,12 @@ add_filter( 'block_editor_settings_all', 'gaffr_competition_editor_settings', 20
  *     @type string  $sport      Slug.
  *     @type int[]   $rules      Points for "win", "draw" and "loss".
  *     @type bool[]  $options    Rules of the sport that are on, keyed by slug.
- *     @type string  $ties       "difference", or "hand" for the order of the teams.
+ *     @type string  $ties       "sport" for the rules of the sport, or "hand" for the order of
+ *                               the teams.
  *     @type array[] $zones      "label", and "from" and "to", the places.
  *     @type array[] $teams      "id", "name", "crest", "start" with numbers keyed by column,
  *                               "deducted" for points taken away, and a "note" about them.
- *     @type int     $countsFrom Matches with an earlier kickoff are in the starting table.
+ *     @type int     $tableUntil Kickoff of the last match that the starting table has, or 0.
  * }
  */
 function gaffr_clean_competition( $attributes ) {
@@ -119,10 +120,10 @@ function gaffr_clean_competition( $attributes ) {
 		'sport'      => $sport,
 		'rules'      => array(),
 		'options'    => array(),
-		'ties'       => 'hand' === ( $attributes['ties'] ?? '' ) ? 'hand' : 'difference',
+		'ties'       => 'hand' === ( $attributes['ties'] ?? '' ) ? 'hand' : 'sport',
 		'zones'      => array(),
 		'teams'      => array(),
-		'countsFrom' => max( 0, (int) $integer( $attributes['countsFrom'] ?? 0, 0, PHP_INT_MAX ) ),
+		'tableUntil' => max( 0, (int) $integer( $attributes['tableUntil'] ?? 0, 0, PHP_INT_MAX ) ),
 	);
 	foreach ( array( 'win', 'draw', 'loss' ) as $result ) {
 		$clean['rules'][ $result ] = $integer( $attributes['rules'][ $result ] ?? null, 0, 99 ) ?? $rules[ $result ];

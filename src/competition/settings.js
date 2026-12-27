@@ -11,6 +11,7 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { CommittedText } from './match';
 import { getRules } from '../shared/competitions';
+import { getSport } from '../shared/sports';
 
 const readPlaces = ( text ) => {
 	const [ , from, to ] =
@@ -164,7 +165,7 @@ export default function Settings( {
 						hideLabelFromVision
 						selected={ ties }
 						options={ [
-							{ value: 'difference', label: rules.words.order },
+							{ value: 'sport', label: rules.words.order },
 							{
 								value: 'hand',
 								label: __(
@@ -216,8 +217,7 @@ export default function Settings( {
 							label:
 								slug === 'soccer'
 									? __( 'Soccer', 'gaffr' )
-									: window.gaffrEditor.rules[ slug ].words
-											.name || slug,
+									: getSport( slug ).label,
 						} ) ) }
 						onChange={ ( value ) =>
 							setAttributes( {

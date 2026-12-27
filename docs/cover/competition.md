@@ -31,13 +31,14 @@ You can leave out the matches that have a live blog. They are added when that po
 
 1. Select the **Live Blog** block in the match post and open its settings.
 2. Under **Competition**, choose the competition, the home team and the away team.
-3. The settings say whether the match was found, or will be added. Save the post, or publish it.
+3. Check the **Kickoff**. A new match has none until you type it, and readers do not see the match before it begins.
+4. The settings say whether the match was found, or will be added. Save the post, or publish it.
 
 <!-- picture: the settings of a live blog, with the competition, both teams and the other matches -->
 
 The live blog can be on long before the kickoff. The match starts with the first entry that has a minute, or with the type Kickoff, or at its kickoff if there is none.
 
-From then on, every goal, correction and final whistle in the live blog changes the match. The scoreboard in the post takes the names and crests from the competition, whatever is typed in it. Nothing counts while the post is a draft, is private or has a password.
+From then on, every goal, correction and final whistle in the live blog changes the match. The live blog also takes over a score that somebody typed for the match, up to two days after its kickoff. The scoreboard in the post takes the names and crests from the competition, whatever is typed in it. Nothing counts while the post is a draft, is private or has a password.
 
 ## Show it to readers
 
@@ -63,7 +64,11 @@ Correct the entry in the live blog, or the typed score, also a week later. Choos
 
 ### A match is postponed
 
-Set it to **Postponed** and write a **Note for readers**. When there is a new date, type it under **New kickoff**. The match keeps its round, and counts from the day it is played.
+Set it to **Postponed** and write a **Note for readers**. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played.
+
+### The kickoff changes
+
+Type the new one in the competition, or in the settings of the live blog. The last change counts.
 
 ### A match is abandoned
 
@@ -79,7 +84,7 @@ They keep the order of the starting table. A notice offers to put the other one 
 
 ### The table does not agree with the league
 
-Paste the official one, and say under **This is the table before** from which round on results are added.
+Paste the official one, and say under **This is the table before** from which round on results are added. A match that is in the table already says so in its row.
 
 ### The live blog is unpublished or deleted
 
