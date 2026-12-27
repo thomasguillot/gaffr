@@ -52,7 +52,11 @@ function gaffr_get_schema( $post_id, $liveblog_id, $state, $entries, $options ) 
 	);
 
 	foreach ( $entries as $entry ) {
-		$text     = trim( html_entity_decode( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ), ENT_QUOTES, 'UTF-8' ) );
+		$text = trim( html_entity_decode( wp_strip_all_tags( str_replace( '<br', ' <br', gaffr_entry_text( $entry ) ) ), ENT_QUOTES, 'UTF-8' ) );
+		// Names alone do not say what happened.
+		if ( '' === $entry['content'] && '' !== $entry['player'] ) {
+			$text = gaffr_get_entry_line( $entry, $options['labels'] );
+		}
 		$kind     = gaffr_kind_label( $entry['kind'], $options['labels'] );
 		$headline = trim( ( '' === $entry['minute'] ? '' : gaffr_get_time_label( $entry ) ) . ' ' . ( '' === $text ? $kind : wp_trim_words( $text, 12, '…' ) ) );
 		$update   = array(

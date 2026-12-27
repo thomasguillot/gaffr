@@ -384,7 +384,8 @@ class Gaffr_Match_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Goal · A &amp; B</a>', $data['keyEvents'] );
 		$this->assertStringContainsString( '>A &amp; B</span>', $data['timeline'] );
 		$schema = gaffr_get_schema( $this->post_id, self::ID, gaffr_get_state( $this->post_id, self::ID ), array( $entry ), array( 'labels' => array() ) );
-		$this->assertSame( 'A & B', $schema['liveBlogUpdate'][0]['articleBody'] );
+		$this->assertSame( 'Goal · A & B', $schema['liveBlogUpdate'][0]['articleBody'] );
+		$this->assertSame( "13' Goal · A & B", $schema['liveBlogUpdate'][0]['headline'] );
 	}
 
 	/**
