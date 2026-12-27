@@ -19,7 +19,7 @@ Tested in December 2026 with every block: live, paused, ended and empty, at cont
 | Ollie | 1.6.6 | 12 | Nothing. |
 | Base Layr | 1.0.0 | 28 | A plain starting point for a site of your own. Nothing to watch out for. |
 | Plastc | 1.0.0 | 1 | A theme with one style. Nothing to watch out for. |
-| Gunnr | 1.0.0 | 17 | Has its own style for Gaffr. |
+| Gunnr | 1.0.0 | All | Has its own style for Gaffr. |
 
 In Ipsum, Twenty Twenty-Three, Twenty Twenty-Four, Ollie, Plastc and Gunnr, links in a group with its own colors keep the link color of the page, and can be hard to see. Set a link color on the group. Links inside Gaffr's blocks use the text color of the group.
 
