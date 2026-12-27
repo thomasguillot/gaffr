@@ -160,6 +160,26 @@ async function checkEditor( context, post ) {
 	);
 }
 
+async function checkEmptyPlaces( context, user ) {
+	const post = returns( `
+	$r = wp_insert_post( array( 'post_title' => 'E2E empty lineup', 'post_status' => 'publish', 'post_author' => ${ user }, 'post_content' => '<!-- wp:gaffr/lineup {"formation":"1-2","bench":[{"name":"Sorrel","goals":2}]} /-->' ) );
+	` );
+	const page = await openLineup( context, post );
+	const block = page
+		.frameLocator( EDITOR )
+		.locator( '.wp-block-gaffr-lineup' );
+	const marked = ( list ) =>
+		block.locator( list + ' .gaffr-lineup__marks:not([hidden])' ).count();
+	await block.locator( '.gaffr-lineup__substitutes' ).waitFor();
+	await settle();
+	check(
+		'An empty place shows nothing of what a substitute has',
+		( await marked( '.gaffr-lineup__players' ) ) === 0 &&
+			( await marked( '.gaffr-lineup__substitutes' ) ) === 1
+	);
+	await page.close();
+}
+
 // Widths of the block at which the armband leaves the end of the name.
 const findBreaks = ( page, dir ) =>
 	page.evaluate( ( direction ) => {
@@ -490,5 +510,6 @@ await run( async () => {
 			" /-->' ) );"
 	);
 	await checkPage( url );
+	await checkEmptyPlaces( context, user );
 	await checkMatch( context, setUpMatch( user ) );
 } );
