@@ -205,6 +205,9 @@ function gaffr_announce_match( $competition_id, $match_id, $previous ) {
  * Get the number of the round that a new match belongs to.
  *
  * That is one with matches around its date in which neither team plays, or else a new one.
+ * One from before a starting table is taken for a match of the last round in that table. If
+ * that is wrong, its row says that it does not change the table. The other mistake would count
+ * it twice, and nobody would see it.
  *
  * @param array   $competition See gaffr_get_competition().
  * @param array[] $matches     Matches. See gaffr_prepare_match().
@@ -233,6 +236,10 @@ function gaffr_find_round( $competition, $matches, $home, $away, $kickoff ) {
 			$best    = $group['round'];
 			$nearest = $distance;
 		}
+	}
+	$before = $competition['tableBefore'];
+	if ( $before > 1 && $kickoff <= $competition['tableUntil'] && in_array( $best, array( null, $before ), true ) && ! isset( $busy[ $before - 1 ] ) ) {
+		return $before - 1;
 	}
 	return $best ?? 1 + max( array_column( $matches, 'round' ) );
 }

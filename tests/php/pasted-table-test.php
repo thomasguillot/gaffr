@@ -291,6 +291,34 @@ class Gaffr_Pasted_Table_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A match of the round before is added when only the next round is in the competition. A
+	 * live blog cannot ask for the round, so it takes the one that the table has.
+	 */
+	public function test_late_match_without_a_round() {
+		$season = array(
+			array( 'alder', 'birch', 4, -3, 1, 0 ),
+			array( 'cedar', 'dogwood', 4, -3, 2, 2 ),
+			array( 'alder', 'cedar', 5, 0.01, 0, 3 ),
+			array( 'birch', 'dogwood', 5, 1, 1, 1 ),
+		);
+		$first  = $this->add( $season[2] );
+		$this->paste( $season, 5 );
+		$late = gaffr_create_match(
+			$this->competition,
+			array(
+				'home'    => 'cedar',
+				'away'    => 'dogwood',
+				'kickoff' => $this->get_kickoff( -3 ),
+			)
+		);
+		$this->assertSame( 4, $late['round'] );
+		$this->type( $late['id'], $season[1] );
+		$this->type( $first, $season[2] );
+		$this->type( $this->add( $season[3] ), $season[3] );
+		$this->check( $season, 'added late' );
+	}
+
+	/**
 	 * A match of a late round was played long before it, so the table has it. That neither
 	 * hides the matches in between, nor makes them count twice.
 	 */

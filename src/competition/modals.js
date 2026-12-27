@@ -21,11 +21,13 @@ import { matchNames, readPastedTable, replaceTable } from './teams';
  *
  * @param {Object}   props
  * @param {Object}   props.data    See useCompetition().
+ * @param {number}   props.until   Up to when the starting table goes. For a match from before
+ *                                 that, the round decides whether it is added to the table.
  * @param {string}   props.kickoff Kickoff to start with, as a field has it.
  * @param {Function} props.onAdd   Gets the match. Rejects with an error.
  * @param {Function} props.onClose Closes the dialog.
  */
-export function AddMatch( { data, kickoff: proposed, onAdd, onClose } ) {
+export function AddMatch( { data, until, kickoff: proposed, onAdd, onClose } ) {
 	const [ home, setHome ] = useState( '' );
 	const [ away, setAway ] = useState( '' );
 	const [ kickoff, setKickoff ] = useState( proposed );
@@ -50,7 +52,11 @@ export function AddMatch( { data, kickoff: proposed, onAdd, onClose } ) {
 			disabled: id === other,
 		} ) ),
 	];
-	const isReady = home && away && kickoff;
+	const isAsked =
+		data.rounds.length > 0 && kickoff && toTimestamp( kickoff ) <= until;
+	const isReady = home && away && kickoff && ( number || ! isAsked );
+	const earlier =
+		Math.min( ...data.rounds.map( ( round ) => round.number ) ) - 1;
 	const add = async ( event ) => {
 		event.preventDefault();
 		if ( ! isReady || isBusy ) {
@@ -101,13 +107,42 @@ export function AddMatch( { data, kickoff: proposed, onAdd, onClose } ) {
 					type="datetime-local"
 					label={ __( 'Kickoff', 'gaffr' ) }
 					value={ kickoff }
-					onChange={ setKickoff }
+					onChange={ ( value ) => {
+						setKickoff( value );
+						if ( Number( number ) === earlier ) {
+							setNumber( '' );
+						}
+					} }
 				/>
 				<SelectControl
 					__next40pxDefaultSize
 					label={ __( 'Round', 'gaffr' ) }
+					help={
+						isAsked
+							? __(
+									'The starting table is from after this kickoff. Choose the round, so that the match does not count twice.',
+									'gaffr'
+								)
+							: undefined
+					}
 					options={ [
-						{ value: '', label: __( 'From the date', 'gaffr' ) },
+						{
+							value: '',
+							label: isAsked
+								? __( 'Choose a round', 'gaffr' )
+								: __( 'From the date', 'gaffr' ),
+						},
+						...( isAsked && earlier > 0
+							? [
+									{
+										value: String( earlier ),
+										label: __(
+											'An earlier round',
+											'gaffr'
+										),
+									},
+								]
+							: [] ),
 						...data.rounds.map( ( round ) => ( {
 							value: String( round.number ),
 							label: round.name,

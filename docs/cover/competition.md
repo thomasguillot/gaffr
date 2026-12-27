@@ -90,6 +90,8 @@ Paste the official one, and choose under **This is the table before**:
 - **The next round**, for a table from today. It has all matches that began until now, also those whose score you type later.
 - **A round**, such as Matchday 18, for a table from before it. All its matches are added, also one that was played a day or two before the others.
 
+A match that you add later, and that began before the table was made, needs its round: **Add Match** asks for it. For a live blog, Gaffr takes the last round of the table.
+
 A match that is in the table already says so in its row, and shows its score without changing the table. While a match is on, choose its round and not the next one, or its goals are not added.
 
 ### The live blog is unpublished or deleted

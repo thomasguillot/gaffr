@@ -30,7 +30,7 @@ import useServerHTML from '../shared/server-html';
 
 const FIELD_FORMAT = 'Y-m-d\\TH:i';
 
-function Matches( { competition, hasUnsavedTeams } ) {
+function Matches( { competition, hasUnsavedTeams, tableUntil } ) {
 	const { data, error, addMatch } = competition;
 	const [ isAdding, setIsAdding ] = useState( false );
 	const { createNotice } = useDispatch( noticesStore );
@@ -120,6 +120,7 @@ function Matches( { competition, hasUnsavedTeams } ) {
 			{ isAdding && (
 				<AddMatch
 					data={ data }
+					until={ tableUntil }
 					kickoff={
 						last && last.status === 'scheduled'
 							? last.local
@@ -420,6 +421,7 @@ export default function Edit( {
 			/>
 			<Matches
 				competition={ { ...competition, setNumber } }
+				tableUntil={ attributes.tableUntil }
 				hasUnsavedTeams={ attributes.teams.some(
 					( { id } ) => ! saved.includes( id )
 				) }
