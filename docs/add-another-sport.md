@@ -327,7 +327,7 @@ A block that has to show without your plugin needs a `save()` that writes its at
 
 **Errors.** When one of your functions fails, or returns something else than an array, the page still works: the block shows what was last published for it, or what the post has. The editor says that the block does not follow now, and with `WP_DEBUG` on, WordPress reports the error.
 
-**The third argument of `follow`.** An array with where the live blog is: its `status`, all its `entries`, also those from before the last update, and for a sport with [`units`](#what-a-sport-can-say) the `unit`, such as `lap`, and the `count`. That has the `number`, `since` and `until` when it is true, the `entry` that said so, or null, and `steps`: every number so far with its `time`, oldest first.
+**The third argument of `follow`.** An array with where the live blog is: its `status`, all its `entries`, also those from before the last update, and for a sport with [`units`](#what-a-sport-can-say) the `unit`, such as `lap`, and the `count`. That has the `number`, `since` and `until` when it is true, the `entry` that said so, or null, and `steps`: the numbers so far with their `time`, at most the last 200 of those that came without an entry, oldest first.
 
 **Text that is only true for a while.** Give an element in your block `data-gaffr-until`, a Unix timestamp, and `data-gaffr-late`, the text from then on. Open pages replace it without a request.
 
