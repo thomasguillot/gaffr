@@ -17,24 +17,25 @@ const PAUSE = 1000;
  * @param {Object}   props.count   Published number, and until when it shows.
  * @param {Object}   props.unit    See getUnit().
  * @param {Function} props.onSave  Publishes a number, with the one it was counted from.
- *                                 Resolves when readers can get it.
+ *                                 Resolves when readers can get it, or rejects.
  * @param {Function} props.onDraft Called with the number that shows, and null once it is
  *                                 published.
  */
 export default function Counter( { count, unit, onSave, onDraft } ) {
 	// What is not published yet: text, and the number that it was counted from.
 	const [ draft, setDraft ] = useState( null );
+	const [ progress, setProgress ] = useState( '' );
 	const latest = useRef();
 	latest.current = { count, draft, onSave };
 	const timer = useRef();
 	const number = String( ( draft ? draft.text : count.number ) || '' );
-	const say = ( value ) => unit.text.replace( '%s', () => value );
-	const shownNumber = Number( number );
+	latest.current.say = ( value ) => unit.text.replace( '%s', () => value );
 
 	const change = ( next ) => {
 		// The next event can come before the next render.
 		latest.current.draft = next;
 		setDraft( next );
+		setProgress( '' );
 		onDraft( next && next.text );
 	};
 	const publish = useCallback( async () => {
@@ -45,7 +46,24 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 		}
 		const value = Number( sent.text );
 		if ( value > 0 && value !== published.number ) {
-			await save( value, sent.from );
+			setProgress( 'publishing' );
+			try {
+				await save( value, sent.from );
+			} catch {
+				if ( latest.current.draft === sent ) {
+					setProgress( 'failed' );
+				}
+				return;
+			}
+			if ( latest.current.draft === sent ) {
+				speak(
+					sprintf(
+						/* translators: %s: what readers see now, such as Lap 42. */
+						__( '%s published.', 'gaffr' ),
+						latest.current.say( value )
+					)
+				);
+			}
 		}
 		if ( latest.current.draft === sent ) {
 			change( null );
@@ -66,27 +84,28 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 					text: String( next ),
 					from: current ? current.from : published.number,
 				} );
-				speak(
-					unit.text.replace( '%s', () => next ),
-					'assertive'
-				);
 			}
 			clearTimeout( timer.current );
 			timer.current = setTimeout( publish, PAUSE );
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- reads the latest of everything.
-		[ publish, unit.text ]
+		[ publish ]
 	);
 	const ref = useArrowSteps( press );
 
 	const isOld = count.until > 0 && getServerTime() >= count.until;
+	const states = {
+		waiting: __( 'Not published yet', 'gaffr' ),
+		publishing: __( 'Publishing…', 'gaffr' ),
+		failed: __( 'Could not be published', 'gaffr' ),
+		old: __( 'Readers see “Live” now', 'gaffr' ),
+		published: __( 'Published', 'gaffr' ),
+	};
 	let state = '';
 	if ( draft ) {
-		state = __( 'Not published yet', 'gaffr' );
+		state = progress || 'waiting';
 	} else if ( number ) {
-		state = isOld
-			? __( 'Readers see “Live” now', 'gaffr' )
-			: __( 'Published', 'gaffr' );
+		state = isOld ? 'old' : 'published';
 	}
 
 	return (
@@ -100,11 +119,11 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 				__next40pxDefaultSize
 				icon={ lineSolid }
 				label={ sprintf(
-					/* translators: %s: what comes before, such as Lap 41. */
-					__( 'Back: %s', 'gaffr' ),
-					say( Math.max( 1, shownNumber - 1 ) )
+					/* translators: %s: what is counted, such as Lap. */
+					__( '%s: one less', 'gaffr' ),
+					unit.label
 				) }
-				disabled={ shownNumber <= 1 }
+				disabled={ Number( number ) <= 1 }
 				accessibleWhenDisabled
 				onClick={ () => press( -1 ) }
 			/>
@@ -144,13 +163,24 @@ export default function Counter( { count, unit, onSave, onDraft } ) {
 				__next40pxDefaultSize
 				icon={ plus }
 				label={ sprintf(
-					/* translators: %s: what comes next, such as Lap 43. */
-					__( 'Next: %s', 'gaffr' ),
-					say( shownNumber + 1 )
+					/* translators: %s: what is counted, such as Lap. */
+					__( '%s: one more', 'gaffr' ),
+					unit.label
 				) }
 				onClick={ () => press( 1 ) }
 			/>
-			<span className="gaffr-counter__state">{ state }</span>
+			{ /* All of them, so that the widest one always holds the room. */ }
+			<span className="gaffr-counter__states">
+				{ Object.entries( states ).map( ( [ key, text ] ) => (
+					<span
+						key={ key }
+						className={ key === state ? 'is-shown' : undefined }
+						aria-hidden={ key !== state }
+					>
+						{ text }
+					</span>
+				) ) }
+			</span>
 		</div>
 	);
 }

@@ -942,7 +942,10 @@ function LiveBlog( {
 							onSave={ ( number, from ) =>
 								updateState( {
 									count: { number, from },
-								} ).catch( fail )
+								} ).catch( ( failure ) => {
+									fail( failure );
+									throw failure;
+								} )
 							}
 							onDraft={ setWaiting }
 						/>

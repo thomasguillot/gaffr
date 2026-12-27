@@ -183,14 +183,25 @@
 		}
 
 		.components-text-control__input {
+			font-variant-numeric: tabular-nums;
 			inline-size: 64px;
 			text-align: center;
 		}
 	}
 
-	.gaffr-counter__state {
+	.gaffr-counter__states {
+		display: grid;
 		font-weight: 400;
 		padding-inline-start: 4px;
+
+		> * {
+			grid-area: 1 / 1;
+			visibility: hidden;
+		}
+
+		> .is-shown {
+			visibility: visible;
+		}
 	}
 
 	.gaffr-liveblog__status-button.components-button {
