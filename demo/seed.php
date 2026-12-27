@@ -35,6 +35,11 @@ function gaffr_demo_prepare_site() {
 	if ( 'ipsum' !== get_stylesheet() ) {
 		switch_theme( 'ipsum' );
 	}
+
+	// Before any page is written, because the pages have links to each other.
+	global $wp_rewrite;
+	$wp_rewrite->set_permalink_structure( '/%postname%/' );
+	flush_rewrite_rules();
 }
 
 /**
@@ -852,10 +857,6 @@ function gaffr_demo_configure( $pages ) {
 			wp_trash_post( $sample->ID );
 		}
 	}
-
-	global $wp_rewrite;
-	$wp_rewrite->set_permalink_structure( '/%postname%/' );
-	flush_rewrite_rules();
 }
 
 gaffr_demo_prepare_site();
