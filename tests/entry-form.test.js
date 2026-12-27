@@ -39,7 +39,7 @@ describe( 'a yellow card that is being written', () => {
 
 	it( 'is the second one of a player who has one', () => {
 		expect(
-			isSecondYellow( { ...card, player: 'jo marsh' }, [ card ] )
+			isSecondYellow( { ...card, player: 'jo morvy' }, [ card ] )
 		).toBe( true );
 	} );
 
