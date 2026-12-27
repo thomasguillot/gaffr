@@ -96,25 +96,6 @@ function gaffr_get_time_label( $entry, $time = 'label' ) {
 }
 
 /**
- * Get how the sport of a live blog prints a number in place of a minute.
- *
- * @param int    $post_id     ID of the post that contains the block.
- * @param string $liveblog_id Live blog ID.
- * @return string Text with "%s", such as "Lap %s". Empty where a number is a minute.
- */
-function gaffr_get_number_text( $post_id, $liveblog_id ) {
-	$texts = array_filter( array_map( static fn( $sport ) => $sport['minute']['text'], gaffr_get_sports() ) );
-	if ( $texts ) {
-		foreach ( gaffr_find_match_blocks( gaffr_get_rendered_content( $post_id ) ) as list( $name, $attributes ) ) {
-			if ( 'liveblog' === $name && gaffr_field( $attributes, 'liveblogId' ) === $liveblog_id ) {
-				return $texts[ gaffr_field( $attributes, 'sport' ) ] ?? '';
-			}
-		}
-	}
-	return '';
-}
-
-/**
  * Put entries in the order of play, which is not always the order they were
  * published in.
  *

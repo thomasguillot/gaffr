@@ -114,10 +114,7 @@ function gaffr_register_routes() {
 								'type'     => 'string',
 								'required' => true,
 							),
-							'attributes' => array(
-								'type'     => 'object',
-								'required' => true,
-							),
+							'attributes' => array( 'type' => 'object' ),
 							'version'    => array( 'type' => array( 'string', 'null' ) ),
 							'asOf'       => array(
 								'type'     => 'array',
@@ -125,6 +122,24 @@ function gaffr_register_routes() {
 								'minItems' => 2,
 								'maxItems' => 2,
 							),
+							'answer'     => array(
+								'type'        => 'string',
+								'enum'        => array( '', 'update', 'keep' ),
+								'description' => __( 'In place of attributes: get what the block in the post needs after the end. "update" and "keep" say what to do with a corrected entry.', 'gaffr' ),
+							),
+						),
+					),
+					'count'    => array(
+						'type'        => 'object',
+						'description' => __( 'The lap, or what else the live blog counts, without an entry. With the number that it was counted from, it is left alone when somebody else has changed it.', 'gaffr' ),
+						'properties'  => array(
+							'number' => array(
+								'type'     => 'integer',
+								'minimum'  => 1,
+								'maximum'  => 9999,
+								'required' => true,
+							),
+							'from'   => array( 'type' => array( 'integer', 'null' ) ),
 						),
 					),
 				),
@@ -526,7 +541,7 @@ function gaffr_rest_get_liveblog( $request ) {
 		}
 	}
 
-	$data = array(
+	$data  = array(
 		'status'  => $state['status'],
 		'time'    => time(),
 		'labels'  => (object) $state['labels'],
@@ -536,12 +551,25 @@ function gaffr_rest_get_liveblog( $request ) {
 		'ids'     => gaffr_get_entry_ids( $post_id, $liveblog_id ),
 		'score'   => gaffr_get_score( $post_id, $liveblog_id ),
 	);
+	$data += gaffr_rest_count( $post_id, $liveblog_id );
 	if ( $request['counted'] ) {
 		$data['counted']   = gaffr_get_counted_match( $post_id, $liveblog_id );
 		$data['players']   = gaffr_get_player_events( $post_id, $liveblog_id );
 		$data['followers'] = (object) gaffr_get_follower_states( $post_id, $liveblog_id );
 	}
 	return $data;
+}
+
+/**
+ * Get what a live blog counts, for the editor.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array "count", or nothing for a live blog with minutes.
+ */
+function gaffr_rest_count( $post_id, $liveblog_id ) {
+	$count = gaffr_get_count( $post_id, $liveblog_id );
+	return $count ? array( 'count' => array_diff_key( $count, array( 'entry' => true ) ) ) : array();
 }
 
 /**
@@ -592,9 +620,17 @@ function gaffr_rest_update_liveblog( $request ) {
 	$liveblog_id = $request['liveblog'];
 	if ( isset( $request['follower'] ) ) {
 		$follower = $request['follower'];
-		$saved    = gaffr_update_follower( $post_id, $liveblog_id, $follower['name'], (array) $follower['attributes'], $follower['version'] ?? null, $follower['asOf'] ?? null );
+		$saved    = isset( $follower['answer'] )
+			? gaffr_remember_final( $post_id, $liveblog_id, $follower['name'], $follower['answer'] )
+			: gaffr_update_follower( $post_id, $liveblog_id, $follower['name'], (array) ( $follower['attributes'] ?? array() ), $follower['version'] ?? null, $follower['asOf'] ?? null );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
+		}
+	}
+	if ( isset( $request['count'] ) ) {
+		$counted = gaffr_update_count( $post_id, $liveblog_id, (int) $request['count']['number'], $request['count']['from'] ?? null );
+		if ( is_wp_error( $counted ) ) {
+			return $counted;
 		}
 	}
 	$changes = array_intersect_key( $request->get_params(), array_flip( array( 'status', 'labels' ) ) );
@@ -604,7 +640,7 @@ function gaffr_rest_update_liveblog( $request ) {
 		'status' => $state['status'],
 		'labels' => (object) $state['labels'],
 		'score'  => $score,
-	) + ( isset( $follower ) ? array( 'followers' => (object) gaffr_get_follower_states( $post_id, $liveblog_id ) ) : array() );
+	) + ( isset( $saved ) && is_array( $saved ) ? array( 'final' => $saved ) : array() ) + gaffr_rest_count( $post_id, $liveblog_id ) + ( isset( $follower ) ? array( 'followers' => (object) gaffr_get_follower_states( $post_id, $liveblog_id ) ) : array() );
 }
 
 /**

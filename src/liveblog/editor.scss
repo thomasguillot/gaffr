@@ -155,6 +155,44 @@
 		color: #757575;
 	}
 
+	.gaffr-counter {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		font-size: 13px;
+		gap: 0 4px;
+
+		.components-button {
+			color: inherit;
+			inline-size: 40px;
+			justify-content: center;
+			min-inline-size: 40px;
+			padding: 0;
+
+			&:hover:not([aria-disabled="true"]) {
+				background: color-mix(in oklab, currentcolor 12%, transparent);
+			}
+
+			&:focus-visible {
+				outline-color: currentcolor;
+			}
+		}
+
+		.components-base-control__field {
+			margin: 0;
+		}
+
+		.components-text-control__input {
+			inline-size: 64px;
+			text-align: center;
+		}
+	}
+
+	.gaffr-counter__state {
+		font-weight: 400;
+		padding-inline-start: 4px;
+	}
+
 	.gaffr-liveblog__status-button.components-button {
 		block-size: auto;
 		color: inherit;

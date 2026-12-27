@@ -22,6 +22,8 @@ export default function useLiveblog( postId, liveblogId ) {
 		status: 'not-started',
 		labels: {},
 		entries: [],
+		// Where the live blog is in its laps. Null for minutes.
+		count: null,
 	} );
 	const cursor = useRef( 0 );
 	// Counts changes made here, so that a refresh which started before one of
@@ -29,6 +31,8 @@ export default function useLiveblog( postId, liveblogId ) {
 	const changes = useRef( 0 );
 	const known = useRef( [] );
 	known.current = state.entries;
+	const hasCount = useRef( false );
+	hasCount.current = !! state.count;
 	const path = `/gaffr/v1/liveblogs/${ postId }/${ liveblogId }`;
 
 	const mergeEntry = useCallback( ( entry ) => {
@@ -71,6 +75,7 @@ export default function useLiveblog( postId, liveblogId ) {
 				status: data.status,
 				labels: data.labels,
 				entries,
+				count: data.count ?? null,
 			} );
 			return data;
 		} catch ( error ) {
@@ -115,6 +120,12 @@ export default function useLiveblog( postId, liveblogId ) {
 		[ path ]
 	);
 
+	// An entry can have another lap. The server says which one counts.
+	const recount = useCallback(
+		() => hasCount.current && refresh(),
+		[ refresh ]
+	);
+
 	const saveEntry = useCallback(
 		async ( data, id ) => {
 			const entry = await request(
@@ -123,23 +134,28 @@ export default function useLiveblog( postId, liveblogId ) {
 				data
 			);
 			mergeEntry( entry );
+			recount();
 			return entry;
 		},
-		[ request, mergeEntry ]
+		[ request, mergeEntry, recount ]
 	);
 
 	const deleteEntry = useCallback(
-		async ( id ) =>
-			mergeEntry( await request( 'DELETE', '/entries/' + id ) ),
-		[ request, mergeEntry ]
+		async ( id ) => {
+			mergeEntry( await request( 'DELETE', '/entries/' + id ) );
+			recount();
+		},
+		[ request, mergeEntry, recount ]
 	);
 
 	const restoreEntry = useCallback(
-		async ( id ) =>
+		async ( id ) => {
 			mergeEntry(
 				await request( 'POST', '/entries/' + id + '/restore' )
-			),
-		[ request, mergeEntry ]
+			);
+			recount();
+		},
+		[ request, mergeEntry, recount ]
 	);
 
 	const updateState = useCallback(

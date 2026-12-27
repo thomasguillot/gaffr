@@ -12,8 +12,9 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
+import { speak } from '@wordpress/a11y';
 import { useInstanceId } from '@wordpress/compose';
-import { useRef } from '@wordpress/element';
+import { useCallback, useRef } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import {
 	image as imageIcon,
@@ -27,8 +28,8 @@ import PlayerField from './player-field';
 import PublishTime from './publish-time';
 import { getExtraFields, hasPoints, hasTeam } from '../shared/kinds';
 import { isSecondYellow } from '../shared/lineups';
-import { getSport } from '../shared/sports';
 import { TypeDropdown } from '../shared/type-menu';
+import useArrowSteps from '../shared/use-arrow-steps';
 
 const FORMATS = [ 'core/bold', 'core/italic', 'core/link' ];
 
@@ -92,6 +93,8 @@ function getSuggestions( { kind, team }, teams, lineups ) {
  * @param {boolean}  props.isBusy      Whether a request is running.
  * @param {Object}   props.labels      Replacement kind labels.
  * @param {string}   props.sport       Slug of the sport.
+ * @param {Object}   props.unit        What the live blog counts in place of minutes. Undefined for minutes.
+ * @param {string}   props.lastNumber  Latest lap, or what else it counts, to start from.
  * @param {?Object}  props.teams       Names for home and away. Null when no scoreboard or timeline needs them.
  * @param {Object[]} props.lineups     Lineups in the post, to suggest players from.
  * @param {?Array}   props.players     What an entry can be about, from a block of another plugin that follows. Null without one.
@@ -108,6 +111,8 @@ export default function EntryForm( {
 	isBusy,
 	labels,
 	sport,
+	unit,
+	lastNumber = '',
 	teams,
 	lineups,
 	players,
@@ -120,7 +125,12 @@ export default function EntryForm( {
 	// The entry is not part of the post, so the editor's undo does not cover it.
 	const history = useRef( { past: [], future: [], time: 0 } );
 	const wasUsed = useRef(
-		!! ( value.minute || value.kind || value.content || value.image )
+		!! (
+			( value.minute && value.minute !== lastNumber ) ||
+			value.kind ||
+			value.content ||
+			value.image
+		)
 	);
 
 	const onChange = ( changes ) => {
@@ -160,9 +170,26 @@ export default function EntryForm( {
 		onChange( { ...changes, pinned: next.pinned } );
 	};
 
-	const minute = getSport( sport )?.minute;
+	const latestStep = useRef();
+	latestStep.current = ( by ) => {
+		const text = value.minute.trim() || lastNumber;
+		if ( ! /^\d{0,4}$/.test( text ) ) {
+			return false;
+		}
+		const next = String( Math.max( 1, Number( text ) + by ) );
+		onChange( { minute: next, hasMinute: true } );
+		speak(
+			unit.text.replace( '%s', () => next ),
+			'assertive'
+		);
+	};
+	const onStep = useCallback( ( by ) => latestStep.current( by ), [] );
+	const ref = useArrowSteps(
+		unit && onStep,
+		'.gaffr-entry-form__minute input'
+	);
 	const minuteHelp =
-		minute?.help ||
+		unit?.help ||
 		__(
 			'A number is a minute. Any other text, such as Lap 34, is shown as typed.',
 			'gaffr'
@@ -217,6 +244,7 @@ export default function EntryForm( {
 
 	return (
 		<div
+			ref={ ref }
 			className="gaffr-ui gaffr-entry-form"
 			role="group"
 			aria-label={ label }
@@ -226,9 +254,17 @@ export default function EntryForm( {
 				<TextControl
 					__next40pxDefaultSize
 					className="gaffr-entry-form__minute"
-					label={ minute?.label || __( 'Minute or time', 'gaffr' ) }
+					label={
+						unit
+							? sprintf(
+									/* translators: %s: what is counted, such as Lap. */
+									__( '%s or time', 'gaffr' ),
+									unit.label
+								)
+							: __( 'Minute or time', 'gaffr' )
+					}
 					hideLabelFromVision
-					placeholder={ minute?.short || __( 'Minute', 'gaffr' ) }
+					placeholder={ unit?.label || __( 'Minute', 'gaffr' ) }
 					title={ minuteHelp }
 					help={
 						<VisuallyHidden as="span">
@@ -237,7 +273,9 @@ export default function EntryForm( {
 					}
 					maxLength={ 20 }
 					value={ value.minute }
-					onChange={ ( text ) => onChange( { minute: text } ) }
+					onChange={ ( text ) =>
+						onChange( { minute: text, hasMinute: true } )
+					}
 				/>
 				<div className="gaffr-entry-form__content">
 					<RichText

@@ -5,7 +5,7 @@
  * has no directive to insert, so this is a plain module without dependencies.
  */
 
-import { rememberBlocks, updateBlocks } from './blocks';
+import { dropOldText, rememberBlocks, updateBlocks } from './blocks';
 import {
 	dropOldMinute,
 	hasTimeline,
@@ -470,6 +470,7 @@ function setUp( root ) {
 		} finally {
 			took = ( Date.now() - lastPoll ) / 1000;
 			dropOldMinute( config.key, getNow(), status === 'paused' );
+			dropOldText( config.key, getNow() );
 			isPolling = false;
 			schedule();
 		}
@@ -560,6 +561,7 @@ function setUp( root ) {
 		// The first answer says what time it is, and this device can be wrong.
 		if ( lastPoll || ! isPublic ) {
 			dropOldMinute( config.key, getNow(), status === 'paused' );
+			dropOldText( config.key, getNow() );
 		}
 	}
 

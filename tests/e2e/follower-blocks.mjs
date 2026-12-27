@@ -169,6 +169,34 @@ await run( async () => {
 		JSON.stringify( [ unchanged.changes, first, second ] )
 	);
 
+	const line = ( text, until ) =>
+		getHTML( [ [ 'Ann' ] ] ).replace(
+			'<ol>',
+			`<p data-gaffr-until="${ until }" data-gaffr-late="Live">${ text }</p><ol>`
+		);
+	await start( line( 'Lap 41', 1000 ) );
+	const readLine = ( now ) =>
+		page.evaluate(
+			async ( [ source, time ] ) => {
+				const { dropOldText } = await import(
+					'data:text/javascript;charset=utf-8,' +
+						encodeURIComponent( source )
+				);
+				dropOldText( '7/abc', time );
+				return document.querySelector( '[data-gaffr-until]' )
+					.textContent;
+			},
+			[ SOURCE, now ]
+		);
+	const lines = [ await readLine( 999000 ), await readLine( 1000000 ) ];
+	await update( line( 'Lap 42', 2000 ) );
+	lines.push( await readLine( 1001000 ) );
+	check(
+		'A text that is only true for a while goes by itself',
+		lines.join() === 'Lap 41,Live,Lap 42',
+		lines.join()
+	);
+
 	const nested = ( names ) =>
 		`<div data-gaffr-follows="7/abc" data-gaffr-block="${ NAME }">` +
 		names

@@ -214,6 +214,29 @@ function slide( root, change ) {
 }
 
 /**
+ * Replace what is only true for a while, such as a lap.
+ *
+ * @param {string} key Post ID and live blog ID.
+ * @param {number} now Time in milliseconds.
+ */
+export function dropOldText( key, now ) {
+	for ( const root of document.querySelectorAll( '[data-gaffr-block]' ) ) {
+		if ( root.dataset.gaffrFollows !== key ) {
+			continue;
+		}
+		for ( const element of root.querySelectorAll( '[data-gaffr-until]' ) ) {
+			const { gaffrLate = '', gaffrUntil } = element.dataset;
+			if (
+				now >= Number( gaffrUntil ) * 1000 &&
+				element.textContent !== gaffrLate
+			) {
+				element.textContent = gaffrLate;
+			}
+		}
+	}
+}
+
+/**
  * Update the blocks on the page that follow a live blog.
  *
  * @param {string}  key     Post ID and live blog ID.

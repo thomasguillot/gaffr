@@ -29,6 +29,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { chevronDownSmall } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 
+import Counter from './counter';
 import DeletedEntries from './deleted-entries';
 import Entry from './entry';
 import EntryForm from './entry-form';
@@ -60,7 +61,7 @@ import {
 } from '../shared/kinds';
 import { TypeLabelSettings } from '../shared/label-settings';
 import { SettingsItem, SettingsPanel } from '../shared/settings-panel';
-import { getSport } from '../shared/sports';
+import { getSport, getUnit } from '../shared/sports';
 import useLiveblogData from '../shared/use-liveblog-data';
 import useTabWithin from '../shared/use-tab-within';
 
@@ -392,6 +393,7 @@ function LiveBlog( {
 } ) {
 	const {
 		sport,
+		unit: unitSlug,
 		liveblogId,
 		order,
 		perPage,
@@ -405,6 +407,7 @@ function LiveBlog( {
 		status,
 		labels,
 		entries,
+		count,
 		saveEntry,
 		deleteEntry,
 		restoreEntry,
@@ -465,10 +468,23 @@ function LiveBlog( {
 			followers.every( ( follower ) => follower.problems[ id ] )
 		)
 	);
+	const units = Object.entries( getSport( sport )?.units ?? {} );
+	const unit = getUnit( sport, unitSlug );
+	const isCounting = !! count && [ 'live', 'paused' ].includes( status );
+	// What the counter shows before it is published.
+	const [ waiting, setWaiting ] = useState( null );
+	const lastNumber = isCounting
+		? String( ( waiting ?? count.number ) || '' )
+		: '';
+	// A new entry starts with the latest lap, until somebody types another one.
+	const composed =
+		draft.hasMinute || draft.minute
+			? draft
+			: { ...draft, minute: lastNumber };
 	// Without a choice, one of the two has the key events, as on the page.
 	const hasTimeline = useHasTimeline( liveblogId );
 	const showKeyEvents = attributes.showKeyEvents ?? ! hasTimeline;
-	const { createNotice } = useDispatch( noticesStore );
+	const { createNotice, removeNotice } = useDispatch( noticesStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
 	useEffect( () => writeDraft( draftKey, draft ), [ draftKey, draft ] );
@@ -527,7 +543,7 @@ function LiveBlog( {
 		setIsAsked( false );
 		const sent = {
 			id: String( Date.now() ),
-			entry: draft,
+			entry: isEmpty( draft ) ? draft : composed,
 			after:
 				isLoading || error
 					? null
@@ -539,7 +555,7 @@ function LiveBlog( {
 		setDraft( EMPTY );
 		contentRef.current?.focus();
 		try {
-			const { imageUrl, imageAlt, ...data } = sent.entry;
+			const { imageUrl, imageAlt, hasMinute, ...data } = sent.entry;
 			await saveEntry( data );
 			dropUnsent( draftKey, sent.id );
 			speak( __( 'Entry published.', 'gaffr' ) );
@@ -583,7 +599,7 @@ function LiveBlog( {
 			! isAsked &&
 			status === 'live' &&
 			! isEmpty( draft ) &&
-			! getSport( sport )?.minute.text &&
+			! unit &&
 			isMinuteForgotten( draft, entries, attributes )
 		) {
 			setIsAsked( true );
@@ -626,22 +642,37 @@ function LiveBlog( {
 				'[data-entry="' + next.id + '"] .gaffr-liveblog__options button'
 			);
 		( target || contentRef.current )?.focus();
-		const isOld =
-			entry.player &&
-			getExtraFields( entry.kind ).player &&
-			followers.some( ( { since } ) => entry.date <= since );
-		const message = isOld
-			? __(
-					'Entry deleted. The block that follows this live blog was updated later and stays as it is.',
-					'gaffr'
+		const kind = getExtraFields( entry.kind );
+		followers
+			.filter(
+				( { since } ) =>
+					entry.player && kind.player && entry.date <= since
+			)
+			.forEach( ( { title } ) =>
+				createNotice(
+					'warning',
+					sprintf(
+						/* translators: 1: type of an entry, such as Disqualified, 2: player, 3: title of a block, such as Race Results. */
+						__(
+							'Deleted: %1$s, %2$s. %3$s still has what it changed, because it was updated later. Change it there.',
+							'gaffr'
+						),
+						getKindLabel( entry.kind, labels ),
+						entry.player,
+						title
+					),
+					{ id: 'gaffr-deleted-' + entry.id }
 				)
-			: __( 'Entry deleted.', 'gaffr' );
-		createNotice( 'info', message, {
+			);
+		createNotice( 'info', __( 'Entry deleted.', 'gaffr' ), {
 			type: 'snackbar',
 			actions: [
 				{
 					label: __( 'Undo', 'gaffr' ),
-					onClick: () => restoreEntry( entry.id ).catch( fail ),
+					onClick: () => {
+						removeNotice( 'gaffr-deleted-' + entry.id );
+						restoreEntry( entry.id ).catch( fail );
+					},
 				},
 			],
 		} );
@@ -788,6 +819,23 @@ function LiveBlog( {
 						}
 					/>
 				</SettingsItem>
+				{ units.length > 1 && (
+					<SettingsItem
+						attribute="unit"
+						label={ __( 'Counts in', 'gaffr' ) }
+					>
+						<SelectControl
+							__next40pxDefaultSize
+							label={ __( 'Counts in', 'gaffr' ) }
+							value={ unitSlug || units[ 0 ][ 0 ] }
+							options={ units.map( ( [ value, { label } ] ) => ( {
+								value,
+								label,
+							} ) ) }
+							onChange={ set( 'unit' ) }
+						/>
+					</SettingsItem>
+				) }
 				<SettingsItem
 					attribute="timeFormat"
 					label={ __( 'Time', 'gaffr' ) }
@@ -796,12 +844,14 @@ function LiveBlog( {
 						__next40pxDefaultSize
 						label={ __( 'Time', 'gaffr' ) }
 						help={
-							getSport( sport )?.minute.help
-								? getSport( sport ).minute.help +
-									' ' +
-									__(
-										'An entry without one shows the time it was published.',
-										'gaffr'
+							unit?.help
+								? sprintf(
+										/* translators: %s: what can be typed, such as "A number is a lap." */
+										__(
+											'%s An entry without one shows the time it was published.',
+											'gaffr'
+										),
+										unit.help
 									)
 								: __(
 										'A number is a minute. Any other text, such as Lap 34, is shown as typed. An entry without either shows the time it was published.',
@@ -812,7 +862,7 @@ function LiveBlog( {
 						options={ [
 							{
 								value: 'label',
-								label: getSport( sport )?.minute.label
+								label: unit
 									? __( 'As typed', 'gaffr' )
 									: __( 'Minute, as typed', 'gaffr' ),
 							},
@@ -885,6 +935,18 @@ function LiveBlog( {
 							/>
 						) }
 					</span>
+					{ isCounting && hasFollower && unit && (
+						<Counter
+							count={ count }
+							unit={ unit }
+							onSave={ ( number, from ) =>
+								updateState( {
+									count: { number, from },
+								} ).catch( fail )
+							}
+							onDraft={ setWaiting }
+						/>
+					) }
 				</div>
 
 				{ visibility && (
@@ -973,7 +1035,7 @@ function LiveBlog( {
 							) ) }
 						<EntryForm
 							key={ formKey }
-							value={ draft }
+							value={ composed }
 							onChange={ ( changes ) =>
 								setDraft( ( current ) => ( {
 									...current,
@@ -986,6 +1048,8 @@ function LiveBlog( {
 							isBusy={ isPublishing }
 							labels={ labels }
 							sport={ sport }
+							unit={ unit }
+							lastNumber={ lastNumber }
 							teams={ teams }
 							lineups={ lineups }
 							players={ players }
@@ -1019,6 +1083,7 @@ function LiveBlog( {
 								entry={ entry }
 								labels={ labels }
 								sport={ sport }
+								unit={ unit }
 								teams={ teams }
 								lineups={ lineups }
 								players={ players }

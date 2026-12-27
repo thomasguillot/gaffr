@@ -24,7 +24,9 @@ require_once __DIR__ . '/includes/sports.php';
 require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/match.php';
 require_once __DIR__ . '/includes/players.php';
+require_once __DIR__ . '/includes/count.php';
 require_once __DIR__ . '/includes/followers.php';
+require_once __DIR__ . '/includes/finals.php';
 require_once __DIR__ . '/includes/cache.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
@@ -94,7 +96,8 @@ function gaffr_prepare_editor_sport( $sport ) {
 	}
 	return array(
 		'kinds'      => $sport['kinds'],
-		'minute'     => $sport['minute'],
+		// An object, also when it is empty.
+		'units'      => (object) $sport['units'],
 		'columns'    => $columns,
 		'formations' => $formations,
 		'field'      => $sport['field'],

@@ -311,9 +311,9 @@ function gaffr_get_entries( $post_id, $liveblog_id, $args = array() ) {
 	if ( ! empty( $args['pinned'] ) ) {
 		$entries = array_values( array_filter( $entries, static fn( $entry ) => $entry['pinned'] ) );
 	}
-	$text = gaffr_get_number_text( $post_id, $liveblog_id );
-	if ( '' !== $text ) {
-		$entries = array_map( static fn( $entry ) => $entry + array( 'numberText' => $text ), $entries );
+	$unit = gaffr_get_unit( $post_id, $liveblog_id );
+	if ( $unit ) {
+		$entries = array_map( static fn( $entry ) => $entry + array( 'numberText' => $unit['text'] ), $entries );
 	}
 	return isset( $args['order'] ) && 'asc' === $args['order'] ? $entries : array_reverse( $entries );
 }

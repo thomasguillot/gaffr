@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  *     @type ?string[] $kinds    Slugs of Gaffr's kinds without a sport to offer, or
  *                               null for all.
- *     @type string[] $minute    "label", "short" and "help" of the first field of an entry,
- *                               and "text" for a number alone. Empty without them.
+ *     @type array[] $units      What the sport counts in place of minutes: label, text, help
+ *                               and lasts, keyed by slug. Empty for minutes.
  *     @type array[] $columns    Heading, full name, priority or null, and true for one with
  *                               text, keyed by column.
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
@@ -62,11 +62,13 @@ function gaffr_get_sports() {
 	 *                        all of them by default, and none with an empty array.
 	 *                        A listed optional one needs no new name.
 	 *                        Kinds of other plugins are not affected.
-	 *                        "minute" is for a sport that does not count in minutes: an
-	 *                        array with a "label" for the first field of an entry, such as
-	 *                        "Lap or time", a "short" one that shows in the empty field, a
-	 *                        "help" that says more, and a "text" with "%s", such as "Lap %s",
-	 *                        for a number that is typed alone.
+	 *                        "units" are for a sport that does not count in minutes: arrays
+	 *                        keyed by slug, of which a live blog uses the one in its "unit"
+	 *                        attribute, or else the first. Each has a "label", such as
+	 *                        "Lap", and a "text" with "%s", such as "Lap %s", for a number
+	 *                        that is typed alone. Optional are a "help" that says what else
+	 *                        can be typed, and "lasts": the seconds that a number is true
+	 *                        for. Without it, that is until there is another one.
 	 *                        Other keys are ignored.
 	 */
 	$sports = (array) apply_filters( 'gaffr_sports', array() );
@@ -78,15 +80,9 @@ function gaffr_get_sports() {
 		if ( '' === $slug || 'soccer' === $slug || ! is_array( $sport ) ) {
 			continue;
 		}
-		$sport         += array_fill_keys( array( 'minute', 'columns', 'formations', 'field' ), array() );
-		$number         = $text( $sport['minute'], 'text' );
+		$sport         += array_fill_keys( array( 'units', 'columns', 'formations', 'field' ), array() );
 		$clean[ $slug ] = array(
-			'minute'     => array(
-				'label' => $text( $sport['minute'], 'label' ),
-				'short' => $text( $sport['minute'], 'short', $text( $sport['minute'], 'label' ) ),
-				'help'  => $text( $sport['minute'], 'help' ),
-				'text'  => str_contains( $number, '%s' ) ? $number : '',
-			),
+			'units'      => array(),
 			'kinds'      => isset( $sport['kinds'] ) && is_array( $sport['kinds'] ) ? array_values( array_map( 'sanitize_key', array_filter( $sport['kinds'], 'is_string' ) ) ) : null,
 			'columns'    => array(),
 			'formations' => array(),
@@ -95,6 +91,18 @@ function gaffr_get_sports() {
 				'shapes' => gaffr_clean_shapes( $text( $sport['field'], 'shapes' ) ),
 			),
 		);
+		foreach ( (array) $sport['units'] as $key => $unit ) {
+			$key   = sanitize_key( $key );
+			$label = $text( $unit, 'label' );
+			if ( '' !== $key && '' !== $label && str_contains( $text( $unit, 'text' ), '%s' ) ) {
+				$clean[ $slug ]['units'][ $key ] = array(
+					'label' => $label,
+					'text'  => $text( $unit, 'text' ),
+					'help'  => $text( $unit, 'help' ),
+					'lasts' => max( 0, (int) $text( $unit, 'lasts', '0' ) ),
+				);
+			}
+		}
 		foreach ( (array) $sport['columns'] as $key => $column ) {
 			$key   = sanitize_key( $key );
 			$label = $text( $column, 'label' );

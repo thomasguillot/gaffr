@@ -48,7 +48,11 @@ function gaffr_get_followers() {
 	 *                           function that gets the attributes and the entries since they
 	 *                           were last updated, oldest first. It returns an array with the
 	 *                           new "attributes", and "problems": messages for the editor,
-	 *                           keyed by the ID of an entry that could change nothing.
+	 *                           keyed by the ID of an entry that could change nothing. The
+	 *                           function also gets a third array: the "status" of the live
+	 *                           blog, its "unit", such as "lap", the
+	 *                           "count" with its "number", "since", "until" and "entry", or
+	 *                           null for minutes, and all "entries".
 	 *                           "fields" are the names of the attributes that an editor can
 	 *                           update without saving the post. "players" is optional: a
 	 *                           function that gets the attributes and returns whom or what an
@@ -105,6 +109,60 @@ function gaffr_call_follower( $name, $callback, ...$args ) {
 }
 
 /**
+ * Check the value of an attribute that comes from an editor or from another plugin.
+ *
+ * @param string $name  Block name.
+ * @param string $field Name of the attribute.
+ * @param mixed  $value Value.
+ * @return array|WP_Error The value in the type that the block has, in an array.
+ */
+function gaffr_check_field( $name, $field, $value ) {
+	$type   = WP_Block_Type_Registry::get_instance()->get_registered( $name );
+	$schema = array_intersect_key( $type->attributes[ $field ] ?? array(), array_flip( array( 'type', 'enum', 'items', 'properties' ) ) );
+	if ( 'rich-text' === ( $schema['type'] ?? '' ) ) {
+		$schema['type'] = 'string';
+	}
+	// REST takes text with commas for a list.
+	$is_list = in_array( $schema['type'] ?? '', array( 'array', 'object' ), true );
+	$valid   = isset( $schema['type'] ) && ( ! $is_list || is_array( $value ) ) ? rest_validate_value_from_schema( $value, $schema, $field ) : false;
+	if ( true !== $valid ) {
+		/* translators: %s: name of an attribute of a block. */
+		return new WP_Error( 'rest_invalid_param', is_wp_error( $valid ) ? $valid->get_error_message() : sprintf( __( 'The attribute %s has no type in the block, or this is not of that type.', 'gaffr' ), $field ), array( 'status' => 400 ) );
+	}
+	return array( rest_sanitize_value_from_schema( $value, $schema, $field ) );
+}
+
+/**
+ * Let another plugin apply entries to the attributes of its block.
+ *
+ * @param string  $name       Block name.
+ * @param array   $attributes Attributes.
+ * @param array[] $entries    Entries, oldest first.
+ * @param array   $live       See gaffr_get_live_state().
+ * @return array|null What it returns. Null when it failed, or returned something else than
+ *                    the attributes that the block has.
+ */
+function gaffr_apply( $name, $attributes, $entries, $live ) {
+	$follower = gaffr_get_followers()[ $name ];
+	return gaffr_call_follower(
+		$name,
+		static function () use ( $name, $follower, $attributes, $entries, $live ) {
+			$result = call_user_func( $follower['follow'], $attributes, $entries, $live );
+			if ( ! is_array( $result ) || ! isset( $result['attributes'] ) || ! is_array( $result['attributes'] ) ) {
+				throw new UnexpectedValueException( '"follow" has to return an array with "attributes".' );
+			}
+			foreach ( array_intersect_key( $result['attributes'], array_flip( $follower['fields'] ) ) as $field => $value ) {
+				$checked = gaffr_check_field( $name, $field, $value );
+				if ( is_wp_error( $checked ) ) {
+					throw new UnexpectedValueException( '"follow": ' . $checked->get_error_message() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped where it is reported.
+				}
+			}
+			return $result;
+		}
+	);
+}
+
+/**
  * Get the block of one name that follows a live blog.
  *
  * Mirrored by findBlockFollower() in src/shared/follow.js.
@@ -150,6 +208,27 @@ function gaffr_get_follower_update( $post_id, $liveblog_id, $name ) {
 }
 
 /**
+ * Get where a live blog is, for the functions of other plugins.
+ *
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array {
+ *     @type string     $status  One of the keys of gaffr_get_statuses().
+ *     @type string     $unit    What it counts, such as "lap". Empty for minutes.
+ *     @type array|null $count   See gaffr_get_count().
+ *     @type array[]    $entries All entries, oldest first.
+ * }
+ */
+function gaffr_get_live_state( $post_id, $liveblog_id ) {
+	return array(
+		'status'  => gaffr_get_state( $post_id, $liveblog_id )['status'],
+		'unit'    => gaffr_get_unit( $post_id, $liveblog_id )['slug'] ?? '',
+		'count'   => gaffr_get_count( $post_id, $liveblog_id ),
+		'entries' => gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => 'asc' ) ),
+	);
+}
+
+/**
  * Work out what a block shows now.
  *
  * An update is the state at its moment. Only entries that are later change it. One from
@@ -161,41 +240,54 @@ function gaffr_get_follower_update( $post_id, $liveblog_id, $name ) {
  * @param array  $attributes  Attributes that the block has in the post.
  * @return array {
  *     @type array      $attributes Attributes as they are now.
- *     @type array      $before     Attributes before any entry.
+ *     @type array      $before     Attributes in the post, or as last published.
+ *     @type array      $base       Attributes that the entries are applied to.
+ *     @type int[]      $from       Time and highest ID of an entry that these are from.
  *     @type string[]   $problems   Messages keyed by entry ID.
  *     @type array|null $update     Update without saving the post, if it counts.
- *     @type int        $since      Entries until this time do not count.
+ *     @type int        $since      Entries until this time change nothing, and nobody is asked.
  *     @type bool       $has_failed Whether the function of the plugin failed.
  * }
  */
 function gaffr_follow( $post_id, $liveblog_id, $name, $attributes ) {
-	$type       = WP_Block_Type_Registry::get_instance()->get_registered( $name );
-	$attributes = $type->prepare_attributes_for_render( $attributes );
-	$written    = (int) ( $attributes['followsSince'] ?? 0 );
-	$update     = gaffr_get_follower_update( $post_id, $liveblog_id, $name );
-	$update     = $update && $update['time'] > $written ? $update : null;
-	$since      = $update ? $update['since'] : array( $written, PHP_INT_MAX );
+	$type    = WP_Block_Type_Registry::get_instance()->get_registered( $name );
+	$final   = gaffr_get_final( $post_id, $liveblog_id, $name, $attributes );
+	$before  = $type->prepare_attributes_for_render( $attributes );
+	$written = (int) ( $before['followsSince'] ?? 0 );
+	$update  = gaffr_get_follower_update( $post_id, $liveblog_id, $name );
+	$update  = $update && $update['time'] > $written ? $update : null;
+	$from    = $update ? $update['since'] : array( $written, PHP_INT_MAX );
 	if ( $update ) {
-		$attributes = array_merge( $attributes, $update['attributes'] );
+		$before = array_merge( $before, $update['attributes'] );
+	}
+	$live = gaffr_get_live_state( $post_id, $liveblog_id );
+	$base = $before;
+	if ( $final && ! $update && $final['is_resumed'] && gaffr_hash_fields( $before, $name ) === $final['final'] ) {
+		// It had ended, and goes on: entries from before that count again.
+		$base = array_merge( $before, array_intersect_key( $final['attributes'], array_flip( gaffr_get_followers()[ $name ]['fields'] ) ) );
+		$from = $final['since'];
 	}
 
 	$entries  = array();
 	$problems = array();
-	foreach ( gaffr_get_entries( $post_id, $liveblog_id, array( 'order' => 'asc' ) ) as $entry ) {
-		if ( array( $entry['date'], $entry['id'] ) > $since ) {
+	$since    = $final ? $final['since'][0] : $from[0];
+	foreach ( $live['entries'] as $entry ) {
+		if ( array( $entry['date'], $entry['id'] ) > $from ) {
 			$entries[] = $entry;
-		} elseif ( $entry['modified'] > $since[0] && '' !== $entry['player'] && ! empty( gaffr_find_kind( $entry['kind'] )['player'] ) ) {
+		} elseif ( $entry['date'] <= $since && $entry['modified'] > $since && '' !== $entry['player'] && ! empty( gaffr_find_kind( $entry['kind'] )['player'] ) ) {
 			/* translators: %s: title of a block, such as Race Results. */
 			$problems[ $entry['id'] ] = sprintf( __( 'Not counted: %s has been updated since then. Change it there.', 'gaffr' ), $type->title );
 		}
 	}
-	$result = gaffr_call_follower( $name, gaffr_get_followers()[ $name ]['follow'], $attributes, $entries );
+	$result = gaffr_apply( $name, $base, $entries, $live );
 	return array(
-		'attributes' => isset( $result['attributes'] ) && is_array( $result['attributes'] ) ? $result['attributes'] : $attributes,
-		'before'     => $attributes,
+		'attributes' => $result ? $result['attributes'] : $before,
+		'before'     => $before,
+		'base'       => $base,
+		'from'       => $from,
 		'problems'   => $problems + ( isset( $result['problems'] ) && is_array( $result['problems'] ) ? array_filter( $result['problems'], 'is_string' ) : array() ),
 		'update'     => $update,
-		'since'      => $since[0],
+		'since'      => $since,
 		'has_failed' => null === $result,
 	);
 }
@@ -209,14 +301,18 @@ function gaffr_follow( $post_id, $liveblog_id, $name, $attributes ) {
  *     Keyed by block name.
  *
  *     @type array    $attributes The fields as they are now.
- *     @type array    $before     The fields before any entry.
- *     @type string   $version    Of the fields before any entry. Changes when they do.
+ *     @type array    $before     The fields in the post, or as last published.
+ *     @type string   $version    Of these. Changes when they do.
  *     @type int[]    $asOf       Time and highest ID of an entry that this is from.
- *     @type int      $since      Entries until this time do not count.
+ *     @type int      $since      Entries until this time change nothing, and nobody is asked.
+ *     @type int      $written    "followsSince" of the block in the post.
+ *     @type string   $title      Title of the block.
  *     @type bool     $isUpdated  Whether there was an update without saving the post.
  *     @type bool     $isSaved    Whether the block in the post has the fields as they are now.
  *     @type array[]  $players    Whom or what an entry can be about.
  *     @type object   $problems   Messages keyed by entry ID.
+ *     @type ?array   $correction What corrected entries would make of a block that was put
+ *                                into the post after the end. See gaffr_get_correction().
  *     @type string   $error      Message when the function of the plugin failed.
  * }
  */
@@ -243,11 +339,14 @@ function gaffr_get_follower_states( $post_id, $liveblog_id ) {
 			'version'    => md5( wp_json_encode( array( $before, $state['update']['time'] ?? 0 ) ) ),
 			'asOf'       => array( $time, $ids ? max( $ids ) : 0 ),
 			'since'      => $state['since'],
+			'written'    => (int) ( $attributes['followsSince'] ?? 0 ),
+			'title'      => $title,
 			'isUpdated'  => null !== $state['update'],
 			'isSaved'    => null === $state['update'] && $now === $before,
 			// One that an entry cannot keep as it is would never be found.
 			'players'    => array_values( array_filter( (array) $players, static fn( $player ) => is_array( $player ) && isset( $player['value'] ) && is_string( $player['value'] ) && gaffr_clean_name( $player['value'] ) === $player['value'] ) ),
 			'problems'   => (object) $state['problems'],
+			'correction' => gaffr_get_correction( $post_id, $liveblog_id, $name, $attributes, $state ),
 			/* translators: %s: title of a block, such as Race Results. */
 			'error'      => $state['has_failed'] || null === $players ? sprintf( __( '%s does not follow this live blog now, because of an error in its plugin. It shows what was last published.', 'gaffr' ), $title ) : '',
 		);
@@ -269,7 +368,6 @@ function gaffr_get_follower_states( $post_id, $liveblog_id ) {
  */
 function gaffr_update_follower( $post_id, $liveblog_id, $name, $attributes, $version = null, $as_of = null ) {
 	$followers = gaffr_get_followers();
-	$type      = WP_Block_Type_Registry::get_instance()->get_registered( $name );
 	$current   = isset( $followers[ $name ] ) ? gaffr_get_follower_states( $post_id, $liveblog_id )[ $name ] ?? null : null;
 	if ( ! $current ) {
 		return new WP_Error( 'gaffr_no_follower', __( 'No block in the saved post follows this live blog. Save the post first.', 'gaffr' ), array( 'status' => 400 ) );
@@ -278,29 +376,30 @@ function gaffr_update_follower( $post_id, $liveblog_id, $name, $attributes, $ver
 		return new WP_Error( 'gaffr_follower_changed', __( 'This has changed since you started.', 'gaffr' ), array( 'status' => 409 ) );
 	}
 
-	$fields = (array) $current['attributes'];
-	foreach ( array_intersect_key( $attributes, array_flip( $followers[ $name ]['fields'] ) ) as $field => $value ) {
-		$schema = array_intersect_key( $type->attributes[ $field ] ?? array(), array_flip( array( 'type', 'enum', 'items', 'properties' ) ) );
-		if ( 'rich-text' === ( $schema['type'] ?? '' ) ) {
-			$schema['type'] = 'string';
+	$as_of = $as_of && $as_of < $current['asOf'] ? array_map( 'intval', $as_of ) : $current['asOf'];
+	$state = gaffr_follow( $post_id, $liveblog_id, $name, gaffr_find_block_follower( (string) get_post_field( 'post_content', $post_id ), $liveblog_id, $name ) );
+	// Those that are not sent are from the same moment, or later entries would count twice.
+	$then   = gaffr_follow_until( $post_id, $liveblog_id, $name, $state['base'], $state['from'], $as_of ) ?? $state['before'];
+	$keys   = array_flip( $followers[ $name ]['fields'] );
+	$fields = array_intersect_key( $then, $keys );
+	foreach ( array_intersect_key( $attributes, $keys ) as $field => $value ) {
+		$checked = gaffr_check_field( $name, $field, $value );
+		if ( is_wp_error( $checked ) ) {
+			return $checked;
 		}
-		// REST takes text with commas for a list.
-		$is_list = in_array( $schema['type'] ?? '', array( 'array', 'object' ), true );
-		$valid   = $schema && ( ! $is_list || is_array( $value ) ) ? rest_validate_value_from_schema( $value, $schema, $field ) : false;
-		if ( true !== $valid ) {
-			return is_wp_error( $valid ) ? $valid : new WP_Error( 'rest_invalid_param', __( 'This is not what the block expects.', 'gaffr' ), array( 'status' => 400 ) );
-		}
-		$value = rest_sanitize_value_from_schema( $value, $schema, $field );
 		// As WordPress does with the attributes of blocks in a post.
-		$fields[ $field ] = current_user_can( 'unfiltered_html' ) ? $value : map_deep( $value, static fn( $text ) => is_string( $text ) ? wp_kses_post( $text ) : $text );
+		$fields[ $field ] = current_user_can( 'unfiltered_html' ) ? $checked[0] : map_deep( $checked[0], static fn( $text ) => is_string( $text ) ? wp_kses_post( $text ) : $text );
 	}
 
-	$latest = (array) $current['asOf'];
 	$update = array(
 		'attributes' => $fields,
 		'time'       => time(),
-		'since'      => $as_of && $as_of < $latest ? array_map( 'intval', $as_of ) : $latest,
+		'since'      => $as_of,
 	);
+	if ( 'ended' !== gaffr_get_state( $post_id, $liveblog_id )['status'] ) {
+		// It goes on from here, and not from what was final before.
+		delete_post_meta( $post_id, wp_slash( gaffr_get_finals_key( $liveblog_id, $name ) ) );
+	}
 	update_post_meta( $post_id, wp_slash( '_gaffr_liveblog_follower_' . $liveblog_id . '_' . $name ), wp_slash( $update ) );
 
 	/**

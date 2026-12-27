@@ -85,6 +85,7 @@ function getHint( entry, teams, lineups ) {
  * @param {Object}   props.entry       Entry.
  * @param {Object}   props.labels      Replacement kind labels.
  * @param {string}   props.sport       Slug of the sport.
+ * @param {Object}   props.unit        What the live blog counts in place of minutes.
  * @param {?Object}  props.teams       Names for home and away, if known.
  * @param {Object[]} props.lineups     Lineups in the post.
  * @param {?Array}   props.players     What an entry can be about. See EntryForm.
@@ -104,6 +105,7 @@ export default function Entry( {
 	entry,
 	labels,
 	sport,
+	unit,
 	teams,
 	lineups,
 	players,
@@ -278,6 +280,7 @@ export default function Entry( {
 					isBusy={ isBusy }
 					labels={ labels }
 					sport={ sport }
+					unit={ unit }
 					teams={ teams }
 					lineups={ lineups }
 					players={ players }
@@ -293,7 +296,7 @@ export default function Entry( {
 	const hint = problem || getHint( entry, teams, lineups );
 	const who = getWho( entry, teams );
 	const time =
-		timeFormat === 'clock' ? entry.clock : getTimeLabel( entry, sport );
+		timeFormat === 'clock' ? entry.clock : getTimeLabel( entry, unit );
 
 	return (
 		<li

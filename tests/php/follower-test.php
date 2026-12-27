@@ -256,6 +256,43 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Fields that are not sent are from the same moment as those that are. No entry counts
+	 * twice in them.
+	 */
+	public function test_some_of_the_fields() {
+		add_filter(
+			'gaffr_followers',
+			static function ( $followers ) {
+				$followers[ self::NAME ]['fields'] = array( 'names', 'note' );
+				$followers[ self::NAME ]['follow'] = static function ( $attributes, $entries ) {
+					$attributes['note'] .= str_repeat( '+', count( $entries ) );
+					return compact( 'attributes' );
+				};
+				return $followers;
+			},
+			12
+		);
+		$this->enter( 'Ann' );
+		$start = $this->get_state();
+		$this->enter( 'Bob' );
+		$this->publish( array( 'Cy' ), $start['version'], $start['asOf'] );
+		$this->assertSame( 'Not a field+', $this->get_state()['attributes']->note, 'Sent with it' );
+		$this->send(
+			'PUT',
+			'',
+			array(
+				'follower' => array(
+					'name'       => self::NAME,
+					'attributes' => array( 'names' => array( 'Dee' ) ),
+					'asOf'       => $start['asOf'],
+				),
+			)
+		);
+		$this->assertSame( 'Dee', implode( ' ', $this->get_state()['attributes']->names ) );
+		$this->assertSame( 'Not a field+', $this->get_state()['attributes']->note );
+	}
+
+	/**
 	 * The editor reads that an entry from before the last update no longer changes anything,
 	 * but only when it was added or corrected since.
 	 */
@@ -370,6 +407,8 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 			static fn() => throw new TypeError( 'Oops' ),
 			static fn() => new WP_Error( 'oops', 'Oops' ),
 			static fn() => null,
+			static fn() => array( 'names' => array( 'Not in attributes' ) ),
+			static fn() => array( 'attributes' => array( 'names' => 'No list' ) ),
 		);
 		$messages = array();
 		$catch    = static function ( $name, $message ) use ( &$messages ) {
@@ -377,8 +416,8 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 		};
 		add_action( 'wp_trigger_error_always_run', $catch, 10, 2 );
 		add_filter( 'wp_trigger_error_trigger_error', '__return_false' );
-		foreach ( $results as $result ) {
-			foreach ( array( 'follow', 'players' ) as $key ) {
+		foreach ( $results as $index => $result ) {
+			foreach ( $index < 3 ? array( 'follow', 'players' ) : array( 'follow' ) as $key ) {
 				$break = static function ( $followers ) use ( $key, $result ) {
 					$followers[ self::NAME ][ $key ] = $result;
 					return $followers;
@@ -392,6 +431,10 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 				$this->assertStringContainsString( 'Names does not follow', $state['error'] );
 				$this->assertNotEmpty( $messages );
 				$this->assertStringContainsString( self::NAME, $messages[0] );
+				if ( 'follow' === $key ) {
+					// What shows now lacks an entry, so it does not go into the post.
+					$this->assertWPError( gaffr_remember_final( $this->post_id, self::LIVEBLOG, self::NAME ) );
+				}
 				remove_filter( 'gaffr_followers', $break, 11 );
 			}
 		}
@@ -412,10 +455,11 @@ class Gaffr_Follower_Test extends WP_UnitTestCase {
 	public function test_a_number_alone() {
 		$sports = static fn( $sports ) => $sports + array(
 			'laps' => array(
-				'minute' => array(
-					'label' => 'Lap or time',
-					'short' => 'Lap',
-					'text'  => 'Lap %s',
+				'units' => array(
+					'lap' => array(
+						'label' => 'Lap',
+						'text'  => 'Lap %s',
+					),
 				),
 			),
 		);
