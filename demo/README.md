@@ -44,8 +44,9 @@ npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mou
 | --- | --- | --- |
 | Home | `/` | Tonight's scoreboard, the live scores of the matchday and the table that follows them. |
 | Live match | `/lakemont-athletic-port-ellery-live/` | A live blog with 21 entries, a scoreboard, live scores, the table, a timeline read from the live blog, stats and two lineups with goals and cards from the live blog. |
+| Live match in tabs | `/saltmarsh-quarry-town-live/` | The pattern Live Match with Tabs, for another match of the same round. |
 | Report | `/port-ellery-fort-adeline-report/` | A finished match, with a timeline typed by hand. |
 | Table | `/table/` | The table of the league and two form guides. |
-| Competition | Competitions in the menu of WordPress | The league: the table before matchday 18, a match from the live blog, a finished one, a live one that is typed, and a postponed one. |
+| Competition | Competitions in the menu of WordPress | The league: the table before matchday 18, two matches from their live blogs, a finished one that is typed, and a postponed one. |
 | Player | `/player/` | A player card. |
 | Matches | `/news/` | The posts. |

@@ -220,6 +220,63 @@ function gaffr_demo_entries() {
 }
 
 /**
+ * Put the entries of a match into its live blog, in place of those from the last time.
+ *
+ * @param int     $post_id     Post ID.
+ * @param string  $liveblog_id Live blog ID.
+ * @param array[] $entries     See gaffr_demo_entries().
+ */
+function gaffr_demo_publish( $post_id, $liveblog_id, $entries ) {
+	$old = get_posts(
+		array(
+			'post_type'   => 'gaffr_entry',
+			'post_parent' => $post_id,
+			'post_status' => array( 'publish', 'trash' ),
+			'fields'      => 'ids',
+			'numberposts' => -1,
+		)
+	);
+	foreach ( $old as $entry_id ) {
+		wp_delete_post( $entry_id, true );
+	}
+
+	$now = time();
+	foreach ( $entries as $row ) {
+		list( $minute, $kind, $text, $pinned, $ago, $team, $player, $off ) = array_pad( $row, 8, '' );
+
+		$entry = gaffr_save_entry(
+			$post_id,
+			$liveblog_id,
+			array(
+				'minute'    => $minute,
+				'kind'      => $kind,
+				'content'   => $text,
+				'pinned'    => $pinned,
+				'team'      => $team,
+				'player'    => $player,
+				'playerOff' => $off,
+				'date'      => $now - $ago * MINUTE_IN_SECONDS,
+			)
+		);
+		if ( is_wp_error( $entry ) ) {
+			WP_CLI::error( $entry );
+		}
+	}
+
+	update_post_meta(
+		$post_id,
+		'_gaffr_liveblog_' . $liveblog_id,
+		array(
+			'status'   => 'live',
+			'started'  => $now - 98 * MINUTE_IN_SECONDS,
+			'modified' => $now,
+		)
+	);
+	delete_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id );
+	gaffr_sync_match( $post_id, $liveblog_id );
+}
+
+/**
  * Get the ID of a team in the league.
  *
  * @param string $team Name of the team.
@@ -230,8 +287,8 @@ function gaffr_demo_team( $team ) {
 }
 
 /**
- * Create the league, with the table before matchday 18 and three of its four matches. The
- * live blog adds its own.
+ * Create the league, with the table before matchday 18 and two of its four matches. The
+ * live blogs add their own.
  *
  * @return int Post ID.
  */
@@ -295,7 +352,6 @@ function gaffr_demo_seed_competition() {
 	}
 	foreach ( array(
 		array( 'Fort Adeline', 'Bell River', 4 * HOUR_IN_SECONDS, 'full-time', 1, 0 ),
-		array( 'Saltmarsh', 'Quarry Town', 82 * MINUTE_IN_SECONDS, 'live', 1, 1 ),
 		array( 'Three Pines', 'Ashgrove', 82 * MINUTE_IN_SECONDS, 'postponed', 0, 0 ),
 	) as list( $home, $away, $ago, $status, $home_score, $away_score ) ) {
 		$added = gaffr_create_match(
@@ -454,54 +510,92 @@ function gaffr_demo_seed_live_match( $competition_id ) {
 		)
 	);
 
-	$old = get_posts(
+	gaffr_demo_publish( $post_id, $liveblog_id, gaffr_demo_entries() );
+	return $post_id;
+}
+
+/**
+ * Create a second match of the round from the pattern with tabs.
+ *
+ * @param int $competition_id ID of the league.
+ * @return int Post ID.
+ */
+function gaffr_demo_seed_tabs_match( $competition_id ) {
+	$liveblog_id = 'gaffr-demo-tabs-match';
+	$teams       = array(
 		array(
-			'post_type'   => 'gaffr_entry',
-			'post_parent' => $post_id,
-			'post_status' => array( 'publish', 'trash' ),
-			'fields'      => 'ids',
-			'numberposts' => -1,
-		)
+			'teamName'  => 'Saltmarsh',
+			'formation' => '4-3-3',
+			'players'   => gaffr_demo_players( array( '1 Tillery', '2 Marchetta', '5 Vasko', '4 Haddow', '3 Pell', '8 Norling', '6 Brisk', '10 Quist', '7 Bramhall', '9 Sorley', '11 Wick' ), 'Haddow' ),
+			'bench'     => gaffr_demo_players( array( '12 Applegarth', '14 Dorn', '17 Kettle' ) ),
+			'coach'     => 'Ines Farrow',
+		),
+		array(
+			'teamName'  => 'Quarry Town',
+			'formation' => '4-4-2',
+			'players'   => gaffr_demo_players( array( '1 Garrow', '2 Lindqvale', '5 Thorne-Abbot', '4 Masden', '3 Ilves', '7 Dask', '8 Corrigan', '6 Stannick', '11 Holm', '9 Fennimore', '10 Yarrowby' ), 'Stannick' ),
+			'bench'     => gaffr_demo_players( array( '13 Osterby', '15 Rusk', '16 Penhale' ) ),
+			'coach'     => 'Tobias Wrenfield',
+		),
 	);
-	foreach ( $old as $entry_id ) {
-		wp_delete_post( $entry_id, true );
-	}
+	$numbers     = array( array( '47%', '53%' ), array( '8', '10' ), array( '3', '5' ), array( '4', '4' ), array( '11', '7' ) );
 
-	$now = time();
-	foreach ( gaffr_demo_entries() as $row ) {
-		list( $minute, $kind, $text, $pinned, $ago, $team, $player, $off ) = array_pad( $row, 8, '' );
-
-		$entry = gaffr_save_entry(
-			$post_id,
-			$liveblog_id,
-			array(
-				'minute'    => $minute,
-				'kind'      => $kind,
-				'content'   => $text,
-				'pinned'    => $pinned,
-				'team'      => $team,
-				'player'    => $player,
-				'playerOff' => $off,
-				'date'      => $now - $ago * MINUTE_IN_SECONDS,
-			)
-		);
-		if ( is_wp_error( $entry ) ) {
-			WP_CLI::error( $entry );
+	$fill    = static function ( $blocks ) use ( &$fill, &$teams, &$numbers, $competition_id, $liveblog_id ) {
+		foreach ( $blocks as $index => $block ) {
+			$more = array();
+			if ( 'gaffr/scoreboard' === $block['blockName'] ) {
+				$more = array(
+					'homeName'  => 'Saltmarsh',
+					'awayName'  => 'Quarry Town',
+					'homeCrest' => gaffr_demo_image( 'saltmarsh' ),
+					'awayCrest' => gaffr_demo_image( 'quarry-town' ),
+					'venue'     => 'Reed Lane, Saltmarsh',
+				);
+			} elseif ( 'gaffr/liveblog' === $block['blockName'] ) {
+				$more = array(
+					'liveblogId'  => $liveblog_id,
+					'competition' => $competition_id,
+					'homeTeam'    => gaffr_demo_team( 'Saltmarsh' ),
+					'awayTeam'    => gaffr_demo_team( 'Quarry Town' ),
+					'kickoff'     => time() - 82 * MINUTE_IN_SECONDS,
+				);
+			} elseif ( 'gaffr/match-stat' === $block['blockName'] ) {
+				$more = array_combine( array( 'home', 'away' ), array_shift( $numbers ) );
+			} elseif ( 'gaffr/lineup' === $block['blockName'] ) {
+				$more = array_shift( $teams );
+			}
+			$blocks[ $index ]['attrs']      += $more;
+			$blocks[ $index ]['innerBlocks'] = $fill( $block['innerBlocks'] );
 		}
-	}
-
-	update_post_meta(
-		$post_id,
-		'_gaffr_liveblog_' . $liveblog_id,
+		return $blocks;
+	};
+	$pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( 'gaffr/live-match-tabs' );
+	$post_id = gaffr_demo_upsert(
 		array(
-			'status'   => 'live',
-			'started'  => $now - 98 * MINUTE_IN_SECONDS,
-			'modified' => $now,
+			'post_type'    => 'post',
+			'post_name'    => 'saltmarsh-quarry-town-live',
+			'post_title'   => 'Live: Saltmarsh v Quarry Town',
+			'post_excerpt' => 'Two teams that need the points, in the rain. The live blog, stats, lineups, table and scores are in tabs.',
+			'post_content' => serialize_blocks( $fill( parse_blocks( $pattern['content'] ) ) ),
+			'post_date'    => wp_date( 'Y-m-d H:i:s', time() - 105 * MINUTE_IN_SECONDS ),
 		)
 	);
-	delete_post_meta( $post_id, '_gaffr_liveblog_score_' . $liveblog_id );
-	gaffr_sync_match( $post_id, $liveblog_id );
-
+	gaffr_demo_publish(
+		$post_id,
+		$liveblog_id,
+		array(
+			array( '', 'update', 'It is raining sideways at Reed Lane, and the field is where the river would like to be.', false, 90 ),
+			array( "1'", 'kick-off', 'We are off. Quarry Town have the wind.', false, 81 ),
+			array( "11'", '', 'Holm hits a corner that the wind takes behind the goal. Nobody blames him.', false, 71 ),
+			array( "24'", 'goal', '<strong>Saltmarsh 0–1 Quarry Town.</strong> Tillery comes out, thinks again, and Fennimore rolls it past him.', true, 58, 'away', 'Fennimore' ),
+			array( "36'", 'yellow-card', 'Brisk is late on Corrigan, and slides a long way after it.', false, 46, 'home', 'Brisk' ),
+			array( "45'", 'half-time', 'Dry socks for everyone.', false, 36 ),
+			array( "46'", 'kick-off', 'Saltmarsh have the wind now.', false, 21 ),
+			array( "51'", 'goal', '<strong>1–1.</strong> Bramhall crosses, the wind does the rest, and Sorley is there.', true, 16, 'home', 'Sorley' ),
+			array( "60'", 'substitution', 'Fresh legs in the middle.', false, 7, 'home', 'Dorn', 'Brisk' ),
+			array( "66'", '', 'Garrow holds on to one at the second attempt. The ball is like soap.', false, 1 ),
+		)
+	);
 	return $post_id;
 }
 
@@ -613,10 +707,11 @@ function gaffr_demo_form( $team, $results ) {
  * Create the pages.
  *
  * @param int $live_id        ID of the live match.
+ * @param int $tabs_id        ID of the match with tabs.
  * @param int $competition_id ID of the league.
  * @return int[] Page IDs keyed by slug.
  */
-function gaffr_demo_seed_pages( $live_id, $competition_id ) {
+function gaffr_demo_seed_pages( $live_id, $tabs_id, $competition_id ) {
 	$pages = array(
 		'home'   => array(
 			'Home',
@@ -636,7 +731,7 @@ function gaffr_demo_seed_pages( $live_id, $competition_id ) {
 					'competition' => 'Seaboard League',
 				)
 			)
-			. gaffr_demo_text( '<a href="' . esc_url( get_permalink( $live_id ) ) . '">Follow the match live</a>' )
+			. gaffr_demo_text( '<a href="' . esc_url( get_permalink( $live_id ) ) . '">Follow the match live</a>, or <a href="' . esc_url( get_permalink( $tabs_id ) ) . '">Saltmarsh v Quarry Town</a>, a match page with tabs.' )
 			. gaffr_demo_heading( 'All scores, and the table' )
 			. gaffr_demo_league( $competition_id ),
 		),
@@ -770,6 +865,7 @@ if ( ! function_exists( 'gaffr_save_entry' ) ) {
 gaffr_demo_copy_images();
 $gaffr_demo_league = gaffr_demo_seed_competition();
 $gaffr_demo_live   = gaffr_demo_seed_live_match( $gaffr_demo_league );
+$gaffr_demo_tabs   = gaffr_demo_seed_tabs_match( $gaffr_demo_league );
 gaffr_demo_seed_report();
-gaffr_demo_configure( gaffr_demo_seed_pages( $gaffr_demo_live, $gaffr_demo_league ) );
+gaffr_demo_configure( gaffr_demo_seed_pages( $gaffr_demo_live, $gaffr_demo_tabs, $gaffr_demo_league ) );
 WP_CLI::success( 'Seeded. The live match is at ' . get_permalink( $gaffr_demo_live ) );
