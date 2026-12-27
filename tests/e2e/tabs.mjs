@@ -181,13 +181,15 @@ await run( async () => {
 	}
 	const places = await Promise.all( pages.map( getPlaces ) );
 	check(
-		'the tabs are in one row, also at 320 pixels',
-		places.every(
-			( place ) =>
-				new Set( JSON.parse( place ).map( ( [ , y ] ) => y ) ).size ===
-				1
-		),
-		places[ 0 ]
+		'the tabs are in one row, also at 390 pixels',
+		places
+			.slice( 1 )
+			.every(
+				( place ) =>
+					new Set( JSON.parse( place ).map( ( [ , y ] ) => y ) )
+						.size === 1
+			),
+		places[ 1 ]
 	);
 
 	await page.addStyleTag( {

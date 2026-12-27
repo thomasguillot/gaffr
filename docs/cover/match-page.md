@@ -40,7 +40,7 @@ Use the **Tabs** block of WordPress and put any block in a tab. For the numbers,
 
 Leave the **HTML anchor** of the Tabs block empty. With one, WordPress 7.2 handles each arrow key twice, and a keyboard skips every second tab. The tabs themselves can have an anchor. The patterns use `live`, `stats`, `lineups`, `table` and `scores`, so a link that ends in `#table` opens the table.
 
-Keep the names short. Five short ones fit in one row on a phone. Longer ones take a second row. The tabs have the font of the text around them, and the Tab List block has a setting for another one.
+Keep the names short. Five short ones fit in one row on a phone that is 390 pixels wide. Longer ones, or a narrower phone, can take a second row. The tabs have the font of the text around them, and the Tab List block has a setting for another one.
 
 This was tested with a keyboard and with automated checks, not with a screen reader.
 
