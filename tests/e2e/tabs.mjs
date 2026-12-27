@@ -191,7 +191,8 @@ await run( async () => {
 	);
 
 	await page.addStyleTag( {
-		content: '.wp-block-gaffr-liveblog { --gaffr-accent: rgb(10, 107, 61) }',
+		content:
+			'.wp-block-gaffr-liveblog { --gaffr-accent: rgb(10, 107, 61) }',
 	} );
 	const goal = publish( ids, {
 		kind: 'goal',
