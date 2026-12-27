@@ -390,7 +390,64 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
 
+| `table` | How a league counts. See [Let a league count your sport](#let-a-league-count-your-sport). Without it, the sport has no competitions. |
+
 Gaffr ignores keys that it does not know, so a plugin can use one from a newer version.
+
+## Let a league count your sport
+
+With `table`, editors can make [competitions](cover/competition.md) for your sport. The live blogs with that `sport` can belong to them, and the table counts as you say. A sport without a league, such as racing, leaves it out and offers nothing of this.
+
+```php
+add_filter( 'gaffr_sports', function ( $sports ) {
+	$sports['hoopla']['table'] = array(
+		'win'          => 5,
+		'draw'         => 2,
+		'loss'         => 1,
+		'numbers'      => array(
+			'rings' => array( 'label' => 'Rings', 'kinds' => array( 'hoopla-ring' ) ),
+		),
+		'options'      => array(
+			'rings' => 'Bonus point for three rings',
+			'close' => 'Bonus point for a defeat by one',
+		),
+		'bonus'        => function ( $own, $other, $play ) {
+			$points = 0;
+			if ( ! empty( $play['options']['rings'] ) && $own['rings'] >= 3 ) {
+				$points++;
+			}
+			if ( ! empty( $play['options']['close'] ) && 1 === $other['score'] - $own['score'] ) {
+				$points++;
+			}
+			return $points;
+		},
+		'bonus_column' => 'hoopla-bonus',
+		'order'        => array( 'points', 'rings', 'difference' ),
+		'words'        => array(
+			'name'  => 'Hoopla',
+			'score' => 'Pegs',
+			'order' => 'Rings, then the difference',
+			'round' => 'Fair %s',
+		),
+	);
+	return $sports;
+}, 20 );
+```
+
+| Key | What it does |
+| --- | --- |
+| `win`, `draw`, `loss` | Points. An editor can change them in each competition. 3, 1 and 0 without them. |
+| `numbers` | What is counted besides the score, such as tries. Each has a `label`, and `kinds`: every entry of one of these kinds adds one for its team. In a match without a live blog the number is typed next to the score. A column with the same slug adds them up. |
+| `bonus` | A function that returns more points for a team in one match. It gets the numbers of the team, with its `score`, those of the other team, and an array with the `side`, the `status` and the `options` that are on. It runs again and again while a match is on, so it only works with what it gets. When it fails, the team gets no bonus and `WP_DEBUG` reports it. |
+| `bonus_column` | Slug of the column that adds these points up. They count in `points` in any case. |
+| `options` | Rules that an editor can turn off, as labels keyed by slug. |
+| `order` | Columns that decide the order, the first one first. `points`, `difference` and `for` without it. |
+| `words` | The `name` of the sport, the name of the `score`, the `order` after the points in words, and the `round` with `%s` for its number. |
+| `lasts` | Seconds after which a match that nobody has closed is taken for over. Three hours without it. |
+
+Gaffr fills the columns `played`, `won`, `drawn`, `lost`, `for`, `against`, `goals`, `difference` and `points`, and those of `numbers` and `bonus_column`. Any other column keeps what the starting table has.
+
+When your plugin is turned off, the scores still show. The table does not, because it would be wrong without its bonus points.
 
 ## What works without more code
 

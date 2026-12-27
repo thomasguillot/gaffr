@@ -63,6 +63,10 @@ Choose **Delete** in the same menu, and **Undo** if that was a mistake. Later, *
 
 The settings are saved with the post, except for the type labels, which change at once.
 
+## Let it change a league table
+
+Choose the competition and the two teams under **Competition** in the settings, and save the post. Every goal then changes the live scores and the table on all pages. [Cover a whole matchday](../cover/competition.md) shows how.
+
 ## Turn it into ordinary blocks
 
 When it is over, you can keep the live blog as it is. It makes no more requests.

@@ -31,6 +31,13 @@ Choose **Undo** in the message at the bottom of the screen. If it is gone, choos
 
 A number you typed has a mark, and stays until you choose **Use Live Blog** in the toolbar. Do that once the entries are right, or the next goal will not count.
 
+## The league table does not change
+
+- The post with the live blog has to be published, without a password.
+- Look under **Competition** in the settings of the live blog. It says when another live blog has the match, or when one of the teams already plays at that time.
+- The goal needs a team.
+- A match before the starting table does not count. See **This is the table before** in [Paste Table](competition.md#the-table-does-not-agree-with-the-league).
+
 ## A player did not get the goal or the card
 
 The name in the entry has to fit one name in the lineup. The editor says so when it fits none, or more than one. Edit the entry and pick the player from the list.

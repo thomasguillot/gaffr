@@ -4,6 +4,20 @@ A league table with zones for promotion and relegation.
 
 <!-- site: BlockExample block="standings" -->
 
+A table is typed in the block, or it follows a [competition](../cover/competition.md) and changes with every goal. The rest of this page is about typed tables.
+
+## Follow a competition
+
+<!-- picture: Standings that follow a competition while matches are on, with dots beside the teams that play -->
+
+Choose **Follow a competition** under **Source** in the sidebar, then the competition. What you typed before stays in the block, in case you go back.
+
+- The line under the title says **As it stands** while matches are on, and **After Matchday 18** when they are over.
+- A dot marks the teams that play. Turn it off with **Playing now**.
+- **Movement** compares with the table before the first kickoff of the round.
+- In a match post, both teams of the match are highlighted.
+- Teams, points and zones are set in the competition, and columns in the block. Form and **Last updated** are only for typed tables.
+
 ## Create a table
 
 ![The empty block, with a field for the number of teams and a Create Table button](../images/standings-new.png)

@@ -2,7 +2,7 @@
 
 A live blog and match blocks for soccer (football). The live blog also works for other events.
 
-Add the Live Blog block to a post and publish entries from it. Each one goes live at once, without saving the post, and pages that readers have open update by themselves. Seven more blocks cover the rest of a match page: scoreboard, timeline, stats, lineup, form guide, player card and standings.
+Add the Live Blog block to a post and publish entries from it. Each one goes live at once, without saving the post, and pages that readers have open update by themselves. Eight more blocks cover the rest: scoreboard, timeline, stats, lineup, form guide, player card, standings and live scores. A competition ties the matches of a league together, so that a goal in one live blog changes the table on every page.
 
 Works with any block theme. Needs WordPress 7.2 and PHP 8.3.
 
@@ -25,7 +25,9 @@ npm run lint     # JavaScript, CSS and PHP
 | `includes/` | Storage, REST routes, structured data and the live blog. |
 | `includes/blocks/` | Rendering, one file per block. |
 | `src/<block>/` | Editor code and styles, one folder per block. A block's child block has a folder inside it. |
-| `src/liveblog/view.js` | The only front-end script: keeps open pages up to date, with `followers.js` and `polling.js`. |
+| `src/liveblog/view.js` | Keeps a live blog up to date on open pages, with `followers.js` and `polling.js`. |
+| `src/live-scores/view.js` | Does the same for live scores and tables that follow a competition. |
+| `src/competition/` | The screen of a competition. |
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
 | `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
@@ -40,7 +42,7 @@ They need the [WordPress test library](https://make.wordpress.org/core/handbook/
 
 ### Browser test
 
-Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then checks league tables and a live match on a phone. Then runs the live flow with a reader and an editor side by side. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
+Selects every block, filled and empty, and checks that its height stays the same. Then tries every block in the layouts of WordPress, undo, autosave, content-only editing and a synced pattern. Then checks league tables and a live match on a phone. Then runs the live flow with a reader and an editor side by side, and a round of a league with several of both. Needs a throwaway site with the plugin active, where it creates its own posts and users and deletes them afterward.
 
 ```bash
 SITE_URL=https://example.test WP_CLI="wp --path=/path/to/site" npm run test:e2e
@@ -211,6 +213,28 @@ add_filter( 'gaffr_updates_max_age', function () {
 
 `gaffr_updates_changed` runs after every change, and when a post with a live blog is unpublished, gets a password, has its content edited or is deleted for good. It does not run when a synced pattern that holds the block is edited or unpublished. The answer then stays in a shared cache until its time runs out.
 
+### Competitions
+
+| Where | What |
+| --- | --- |
+| `gaffr_competition` posts | One block, `gaffr/competition`, with `sport`, `rules`, `options`, `ties`, `zones`, `teams` and `countsFrom`. The type has a screen and no page. Its capabilities are all `edit_others_posts`, and its core REST routes are only for people who have it. |
+| `_gaffr_competition_rounds` | Names of rounds that were renamed, keyed by number. |
+| `gaffr_match` posts | One for each match, child of the competition. |
+| `_gaffr_match_home`, `_gaffr_match_away` | IDs of the teams. They stay when a name changes. |
+| `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, status, when it went live, whether the score of an abandoned match counts, and the note for readers. |
+| `_gaffr_match_home_score`, `_gaffr_match_away_score` | The score. Other numbers of a sport end in their slug. |
+| `_gaffr_match_liveblog`, `_gaffr_match_former`, `_gaffr_match_minute`, `_gaffr_match_origin`, `_gaffr_match_fed` | The live blog that feeds it, the last one that did, its minute, whether only a live blog has added the match, and whether the score is from it. |
+
+**The table is never saved.** `gaffr_get_live_table()` in `includes/table.php` adds the results to the starting table each time. So a correction needs no undo, and there is one place with arithmetic: the editor gets its preview from there too.
+
+**The date decides, not the round.** `gaffr_group_matches()` puts matches together that are played within some days. A match that was moved keeps the name of its round and belongs to the group of its date. Movement compares with the table before the first kickoff of the group.
+
+**The live blog says which match it is about**, in `competition`, `homeTeam`, `awayTeam` and `kickoff`. `gaffr_sync_match()` finds or adds the match when the post is public, and writes the score after each entry. It then reads the revision of the live blog again, and starts over if somebody else has published in the meantime. No route lets an author write to a match.
+
+**Typed scores** change in one SQL statement each: an addition, or a value that is only written while the one that was seen is still there.
+
+**Answers.** `/gaffr/v1/competitions/<id>/updates` is stored and sent like `/updates` of a live blog, with a revision of its own. It has the list of matches as HTML, and the table as data that the script puts into the rows of the page, because blocks can leave out columns. The route of a live blog adds the stored answers of the competitions in its post under `competitions`, so its pages do not ask twice, and a goal in another match does not make it old.
+
 ### Why not the Interactivity API
 
 Entries arrive as HTML from the server, and the Interactivity API has no directive that inserts HTML. The script would have had to work around it for its main job, so it is a small module without dependencies instead.
@@ -226,6 +250,8 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 | `gaffr_updates_max_age` | How many seconds a shared cache may keep a response. 10 by default. |
 | `gaffr_updates_stale_if_error` | How many seconds longer it may use one while the site fails. 60 by default. |
 | `gaffr_liveblog_is_public` | Whether everyone may read a live blog. |
+| `gaffr_competition_interval` | Seconds between requests for a competition. 15 or more, 60 by default. |
+| `gaffr_competition_is_public` | Whether everyone may see a competition. |
 | `gaffr_liveblog_schema` | The structured data. Return an empty array for none. |
 
 | Action | Runs after |
@@ -236,6 +262,8 @@ Entries arrive as HTML from the server, and the Interactivity API has no directi
 | `gaffr_follower_saved` | Attributes of a block of another plugin that follows a live blog are published without saving the post. |
 | `gaffr_score_saved` | Values are set by hand for scoreboards that follow a live blog. A goal runs `gaffr_entry_saved` instead. |
 | `gaffr_updates_changed` | The responses to readers have changed. Gets the post ID and the start of their URLs. |
+| `gaffr_match_saved` | A match of a competition is added or changed, by hand or by its live blog. |
+| `gaffr_competition_changed` | The scores or the table of a competition have changed. Gets its ID and the start of its URL. |
 
 ```php
 add_filter( 'gaffr_kinds', function ( $kinds ) {
@@ -246,7 +274,7 @@ add_filter( 'gaffr_kinds', function ( $kinds ) {
 
 ### Removing the plugin
 
-Deactivated, the blocks print nothing and the rest of the page is unchanged. Deleting the plugin keeps the entries, unless `GAFFR_REMOVE_DATA` is set to `true` in `wp-config.php`.
+Deactivated, the blocks print nothing and the rest of the page is unchanged. Deleting the plugin keeps the entries and competitions, unless `GAFFR_REMOVE_DATA` is set to `true` in `wp-config.php`.
 
 ## The other blocks
 

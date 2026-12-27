@@ -10,6 +10,8 @@ The score, the minute and the scorers. It counts them from a live blog, or shows
 
 Add the **Scoreboard** block and type the two teams. Everything else is optional, and what you leave empty does not show on the page. To add a crest, choose the picture above a team.
 
+If the live blog in the post belongs to a [competition](../cover/competition.md), the names come from there, and so do crests and the line above them until you set your own.
+
 ## Type a result
 
 1. Click a number and type the score.

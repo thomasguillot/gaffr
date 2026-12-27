@@ -1,0 +1,45 @@
+# Live Scores
+
+The scores of all matches of a round, up to date while they are played.
+
+<!-- picture: Live Scores on a phone, with two matches that have a live blog, a typed one and a postponed one -->
+
+## Add it
+
+1. Set up a [competition](../cover/competition.md) with its matches.
+2. Add the **Live Scores** block to a post, a page or a template, and choose the competition.
+
+There is nothing to type in the block. The scores come from live blogs and from the competition.
+
+## What it shows
+
+The round that is on, or else the next one. A round that is over stays for two days.
+
+| In place of the minute | Means |
+| --- | --- |
+| A time | The kickoff. The date is there too when it is not today. |
+| A minute, such as 71′ | That of the latest entry in the live blog, for about four minutes. |
+| **Live** | It is on. A typed match has no minute. |
+| **HT**, **FT** | Halftime, full time. |
+| **Latest** | It must be over, and nobody has said so. |
+| **Postponed**, **Abandoned** | With the note for readers, if there is one. |
+
+In a match post, the match of that post is marked with **This match**. The others link to their live blogs.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| **Competition** | Which one to show. |
+| **Show postponed matches** | Off leaves them out. |
+| **Link to live blogs** | Off leaves the links out. |
+
+## On open pages
+
+Scores change without a reload. On a page with a live blog that is on, they come along with its updates. Other pages ask once a minute, from ten minutes before a kickoff until the last match is over, and not in a tab in the background. A number that changes is marked for a moment, and nothing on the page moves down. Screen readers hear a goal once, such as "Cedar Athletic 1, Dogwood Athletic 0."
+
+This was tested with a keyboard and with automated checks, not with a screen reader.
+
+## Style it
+
+Colors, type, spacing and borders are in the block's **Styles** settings. For a whole theme, use `gaffr/live-scores` in `theme.json`. [Gaffr in your theme](../theming.md) shows how, and the [style reference](../reference.md) has every property, class name and [attribute](../reference.md#live-scores) of the block.

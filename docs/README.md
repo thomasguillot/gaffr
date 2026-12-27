@@ -11,6 +11,7 @@ These pages are also on [the site of Gaffr](https://gaffr.space.fast/docs/), wit
 
 - [Cover a match live](cover/live.md)
 - [Write a match report](cover/report.md)
+- [Cover a whole matchday](cover/competition.md)
 - [Work with other editors](cover/together.md)
 - [Live events other than soccer](cover/other-events.md)
 - [When something goes wrong](cover/trouble.md)
@@ -25,6 +26,7 @@ These pages are also on [the site of Gaffr](https://gaffr.space.fast/docs/), wit
 - [Form Guide](blocks/form-guide.md)
 - [Player Card](blocks/player-card.md)
 - [Standings](blocks/standings.md)
+- [Live Scores](blocks/live-scores.md)
 
 ## For theme makers
 

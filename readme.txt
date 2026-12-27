@@ -24,7 +24,7 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Works behind a page cache.** A cached page catches up as soon as it opens.
 * **Yours to keep.** When the event is over, convert the live blog to ordinary blocks.
 
-= Seven more blocks =
+= Eight more blocks =
 
 * **Scoreboard**: teams, crests, score, status, competition, venue and scorers. Next to a live blog it keeps itself up to date: publish a goal, and the score, scorers and minute follow on open pages too.
 * **Match Timeline**: events by minute, entered by hand or read from a live blog's key events.
@@ -33,6 +33,11 @@ Add the Live Blog block to a post and start typing. Each entry goes live the mom
 * **Form Guide**: a row of W, D and L chips.
 * **Player Card**: a photo, a position and a few numbers.
 * **Standings**: a league table with zones for promotion and relegation. Goal difference is worked out. Turn on the last five results, a mark for teams that went up or down, and a line that says when the table last changed. Paste one from a spreadsheet, or transform a Table block.
+* **Live Scores**: all matches of a round, with links to their live blogs.
+
+= A table that follows every match =
+
+Make a competition with the teams and the table of your league. A goal in a live blog then changes the scores and the table on every page that shows them, while readers watch. Matches without a live blog get their score typed in one place. Postponed and abandoned matches, corrections and points taken away are part of it. Head-to-head results are not worked out, but you can set the order by hand.
 
 You type the data in yourself: the plugin does not fetch scores, and makes no requests to any outside service.
 
@@ -77,6 +82,10 @@ The live blog can: each editor shows the entries of the others within 10 seconds
 
 Nobody but the people who can edit it. The same goes for private posts. On a password-protected post, entries show once the password is entered, but new ones need a reload.
 
+= Does the league table update by itself? =
+
+It can. Add a competition, choose it in the settings of your live blogs and of the Standings block, and the table follows the goals. The scores of matches without a live blog have to be typed: the plugin does not fetch any. A table that you type in the block stays as it is.
+
 = Can I add photos? =
 
 Yes, one image per entry, from the Media Library. Embeds are not supported.
@@ -91,7 +100,7 @@ The blocks stop showing, and the rest of the page stays as it is. Nothing is del
 
 = Is anything removed when I delete the plugin? =
 
-No. Entries are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp-config.php before you delete it.
+No. Entries and competitions are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp-config.php before you delete it.
 
 == Changelog ==
 
@@ -101,5 +110,6 @@ No. Entries are kept unless you add `define( 'GAFFR_REMOVE_DATA', true );` to wp
 * Live Blog: entries appear on open pages without a reload, with minutes, types, images and key events. It works for any event.
 * Scoreboard, Match Timeline and Lineup follow the live blog in the same post: a goal, card or substitution is typed once.
 * Match Stats, Form Guide, Player Card and Standings, and every block also works by hand.
+* Competitions, with Live Scores and a table that follow all matches of a round.
 * The blocks take their colors and type from any block theme.
 * Other plugins can add a sport, and blocks that follow the live blog.

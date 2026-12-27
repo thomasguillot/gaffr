@@ -1,0 +1,90 @@
+# Cover a whole matchday
+
+One table and one list of scores that follow every match, on every page.
+
+A competition holds the teams, the table and the matches of a league. A live blog that belongs to it changes its match with every goal. Matches without a live blog get their score typed. The **Live Scores** block and a **Standings** block that follows show the result, on match pages and on your home page.
+
+You need to be able to edit the posts of others, as editors can, to set it up and to type scores. Authors can link their live blog to a match.
+
+## Set up the competition
+
+<!-- picture: the screen of a competition, with the matches of a round above the table and the settings beside them -->
+
+1. Go to **Competitions** in the menu of WordPress and choose **Add Competition**. Give it the name that readers know.
+2. Choose **Paste Table**. Copy the table from a spreadsheet or a web page, with the headings if you can, and paste it. No table yet? Choose **Add Team** for each team.
+3. Check **Points** and **Teams Level on Points** in the settings. If your league puts head-to-head results first, choose **By hand**.
+4. Name the **Zones**, such as Promotion or Relegation, and type their places: `1`, or `2-3`. A zone belongs to the places, so teams move in and out of it.
+5. Publish it. Readers see nothing yet: a competition has no page of its own.
+
+If a name in a pasted table is not in the competition, Gaffr proposes the team that it most likely is. Check it, or add a new one.
+
+<!-- picture: Paste Table with a name that is spelled in another way, and the proposed team -->
+
+## Add the matches
+
+1. Choose **Add Match**, then the two teams and the kickoff. The time is that of your site.
+2. The round follows from the date. A match some days later starts the next one. To change the name, such as Matchday 18, use **Round** in the settings.
+
+You can leave out the matches that have a live blog. They are added when that post is published.
+
+## Link a live blog
+
+1. Select the **Live Blog** block in the match post and open its settings.
+2. Under **Competition**, choose the competition, the home team and the away team.
+3. The settings say whether the match was found, or will be added. Save the post, or publish it.
+
+<!-- picture: the settings of a live blog, with the competition, both teams and the other matches -->
+
+The live blog can be on long before the kickoff. The match starts with the first entry that has a minute, or with the type Kickoff, or at its kickoff if there is none.
+
+From then on, every goal, correction and final whistle in the live blog changes the match. The scoreboard in the post takes the names and crests from the competition, whatever is typed in it. Nothing counts while the post is a draft, is private or has a password.
+
+## Show it to readers
+
+- Add **Live Scores** to the match posts and the home page, and choose the competition. It shows the round that is on. A round that is over stays for two days, and then the next one takes its place.
+- Add **Standings**, choose **Follow a competition** under **Source**, and pick it.
+
+## During the matches
+
+Type the other scores in the competition, or under **Other Matches** in the settings of any live blog that belongs to it. They are published at once. You do not have to save.
+
+- **Plus and minus** add one goal and take one away. If a colleague does the same at that moment, both count.
+- **A number that you type** replaces the one that you saw. If somebody has changed it since, yours is not taken, and you see theirs.
+- **The first goal** sets a match to Live. A score that you type for a match of another day sets it to Full time.
+- **Full time** changes only the status. The points are in the table already.
+
+Three hours after the kickoff, a match that nobody has closed shows **Latest** in place of Live. Its score still counts. The competition asks you whether it is over.
+
+## When something changes
+
+### A goal is taken back, or a result is corrected
+
+Correct the entry in the live blog, or the typed score, also a week later. Choose the round above the matches to find an old one. The table works itself out again.
+
+### A match is postponed
+
+Set it to **Postponed** and write a **Note for readers**. When there is a new date, type it under **New kickoff**. The match keeps its round, and counts from the day it is played.
+
+### A match is abandoned
+
+Set it to **Abandoned**. It does not count. If the league lets the score stand, turn on **Count the score in the table**.
+
+### The league takes points away
+
+Open **Starting Table** and type the number under **Taken away**, then the reason. Readers see both under the table. If the table that you pasted has the lower points already, a notice offers to show the difference as points taken away, and the total stays the same. Save the competition.
+
+### Two teams are level on everything
+
+They keep the order of the starting table. A notice offers to put the other one first.
+
+### The table does not agree with the league
+
+Paste the official one, and say under **This is the table before** from which round on results are added.
+
+### The live blog is unpublished or deleted
+
+The match keeps the last score, and you can type the next one. If the post comes back, it takes over again.
+
+## What it cannot do
+
+Groups, matches over two legs and split seasons need a competition for each table. Head-to-head results are not worked out. Gaffr fetches no scores from anywhere: somebody has to type them.
