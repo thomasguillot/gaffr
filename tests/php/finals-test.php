@@ -300,6 +300,22 @@ class Gaffr_Finals_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A change by hand right before it goes into the post is in the post, and no longer newer.
+	 */
+	public function test_a_change_in_the_same_second() {
+		$this->start();
+		$this->enter( 'a' );
+		array_map( array( $this, 'step' ), array( 'end', 'save' ) );
+		gaffr_update_follower( $this->post_id, self::LIVEBLOG, self::NAME, array( 'names' => array( 'by hand' ) ) );
+		$this->time = null;
+		$this->put();
+		$this->save();
+		$this->assertSame( 'by hand', implode( ' ', $this->get_state()['attributes']->names ) );
+		$this->assertTrue( $this->get_state()['isSaved'] );
+		$this->assertFalse( $this->get_state()['isUpdated'] );
+	}
+
+	/**
 	 * Changes by hand after the end are named in the question, and stay without an answer.
 	 */
 	public function test_changes_by_hand() {

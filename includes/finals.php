@@ -137,8 +137,9 @@ function gaffr_remember_final( $post_id, $liveblog_id, $name, $answer = '', $tim
 	$failure = new WP_Error( 'gaffr_follower_failed', __( 'This did not work, because of an error in the plugin of the block.', 'gaffr' ), array( 'status' => 500 ) );
 	if ( null === $time ) {
 		$entries = gaffr_get_entries( $post_id, $liveblog_id );
-		if ( $entries && $entries[0]['date'] >= time() ) {
-			// The entry of this second belongs to it, and the second has to be over.
+		$update  = gaffr_get_follower_update( $post_id, $liveblog_id, $name );
+		if ( max( $entries ? $entries[0]['date'] : 0, $update ? $update['time'] : 0 ) >= time() ) {
+			// What came in this second belongs to it, and the second has to be over.
 			sleep( 1 );
 		}
 		$time = time() - 1;
