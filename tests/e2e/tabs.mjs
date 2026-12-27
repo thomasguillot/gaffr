@@ -1,0 +1,357 @@
+#!/usr/bin/env node
+/**
+ * Checks a match page in tabs: what a reader sees and hears of a live blog and of scores in a
+ * closed tab. It creates its own posts and user on a throwaway site, and deletes them. See
+ * helpers.mjs for the settings.
+ *
+ * Usage: node tests/e2e/tabs.mjs
+ */
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+import {
+	check,
+	logIn,
+	newContext,
+	openEditor,
+	php,
+	returns,
+	run,
+	settle,
+} from './helpers.mjs';
+
+const AXE = readFileSync(
+	createRequire( import.meta.url ).resolve( 'axe-core/axe.min.js' ),
+	'utf8'
+);
+const ID = 'e2e0matchtabs';
+
+const setUp = () =>
+	returns( `
+	$user  = wp_insert_user( array( 'user_login' => 'gaffr-e2e-editor', 'user_email' => 'gaffr-e2e-editor@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => 'editor' ) );
+	$teams = array();
+	foreach ( array( 'alder', 'birch', 'cedar', 'dogwood' ) as $id ) {
+		$teams[] = array( 'id' => $id, 'name' => ucfirst( $id ) );
+	}
+	$c     = wp_insert_post( array( 'post_type' => 'gaffr_competition', 'post_status' => 'publish', 'post_title' => 'E2E League', 'post_content' => wp_slash( get_comment_delimited_block_content( 'gaffr/competition', array( 'teams' => $teams ), '' ) ) ) );
+	$other = gaffr_create_match( $c, array( 'home' => 'cedar', 'away' => 'dogwood', 'kickoff' => time() - 600 ) );
+	gaffr_update_match( $c, $other['id'], array( 'status' => 'live' ) );
+	$get  = static fn( $name ) => WP_Block_Patterns_Registry::get_instance()->get_registered( 'gaffr/' . $name )['content'];
+	$link = get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => '${ ID }', 'competition' => $c, 'homeTeam' => 'alder', 'awayTeam' => 'birch', 'interval' => 30 ), '' );
+	$make = static fn( $title, $name ) => wp_insert_post( array( 'post_title' => 'E2E ' . $title, 'post_status' => 'publish', 'post_content' => wp_slash( str_replace( '<!-- wp:gaffr/liveblog /-->', $link, $get( $name ) ) ) ) );
+	$post = $make( 'tabs', 'live-match-tabs' );
+	gaffr_update_state( $post, '${ ID }', array( 'status' => 'live' ) );
+	$ids = array();
+	for ( $minute = 1; $minute <= 14; $minute++ ) {
+		$ids[] = gaffr_save_entry( $post, '${ ID }', array( 'minute' => (string) $minute, 'content' => 'Entry ' . $minute, 'date' => time() - 1000 + 10 * $minute ) )['id'];
+	}
+	$r = array( 'user' => $user, 'competition' => $c, 'other' => $other['id'], 'post' => $post, 'url' => get_permalink( $post ), 'entries' => $ids, 'patterns' => array( $get( 'live-match' ), $get( 'live-match-tabs' ) ) );
+` );
+
+const publish = ( { post }, data ) =>
+	returns(
+		`$r = gaffr_save_entry( ${ post }, '${ ID }', json_decode( '${ JSON.stringify(
+			data
+		) }', true ) );`
+	);
+const scoreElsewhere = ( { competition, other }, by = 1 ) =>
+	php(
+		`gaffr_update_match( ${ competition }, ${ other }, array( 'add' => array( 'home' => array( 'score' => ${ by } ) ) ) ); echo '@@1';`
+	);
+
+async function openPage( url, options = {} ) {
+	const context = await newContext( {
+		viewport: { width: 390, height: 844 },
+		...options,
+	} );
+	const page = await context.newPage();
+	page.problems = [];
+	page.on( 'pageerror', ( { message } ) => page.problems.push( message ) );
+	await page.clock.install();
+	// The clock of the test has no navigation timing, and the Tabs block does not start without.
+	await page.addInitScript( () => {
+		window.performance.getEntriesByType = () => [
+			{ domContentLoadedEventStart: 1 },
+		];
+	} );
+	await page.goto( url );
+	await settle();
+	await page.evaluate( () => {
+		window.heard = [];
+		const announcer = document.getElementById( 'gaffr-announcer' );
+		new window.MutationObserver( () => {
+			if ( announcer.textContent ) {
+				window.heard.push( announcer.textContent );
+			}
+		} ).observe( announcer, { childList: true } );
+	} );
+	return page;
+}
+
+async function pass( page, seconds = 40 ) {
+	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
+		await page.clock.runFor( 10000 );
+		await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
+	}
+	await settle();
+}
+
+const open = ( page, name ) =>
+	page.getByRole( 'tab', { name: new RegExp( '^' + name ) } ).click();
+const getTabs = ( page ) =>
+	page.evaluate( () =>
+		Array.from( document.querySelectorAll( '[role="tab"]' ), ( tab ) => {
+			const count = tab.querySelector( '.gaffr-tabs__count' );
+			return (
+				tab.firstChild.textContent +
+				( count && ! ( 'off' in count.dataset )
+					? ' ' + count.firstChild.textContent
+					: '' )
+			);
+		} ).join( ', ' )
+	);
+const getPlaces = ( page ) =>
+	page.evaluate( () =>
+		JSON.stringify(
+			[
+				...document.querySelectorAll(
+					'[role="tab"], [role="tablist"]'
+				),
+			].map( ( element ) => {
+				const { x, y, width, height } = element.getBoundingClientRect();
+				return [ x, y + window.scrollY, width, height ];
+			} )
+		)
+	);
+const getHeard = ( page ) =>
+	page.evaluate( () => window.heard.splice( 0 ).join( ' | ' ) );
+
+async function checkPatterns( { user, post, patterns } ) {
+	const page = await openEditor( await logIn( user ), post );
+	const results = await page.evaluate( ( contents ) => {
+		const { parse, serialize } = window.wp.blocks;
+		const isValid = ( block ) =>
+			block.isValid &&
+			block.name !== 'core/missing' &&
+			block.innerBlocks.every( isValid );
+		const plain = ( text ) => text.replace( /\s+/g, '' );
+		return contents.map(
+			( content ) =>
+				parse( content ).every( isValid ) &&
+				plain( serialize( parse( content ) ) ) === plain( content )
+		);
+	}, patterns );
+	check( 'the patterns are valid', results.every( Boolean ), results.join() );
+	check(
+		'the Tabs block has no anchor, because of its arrow keys',
+		! /<!-- wp:tabs [^>]*"anchor"/.test( patterns[ 1 ] )
+	);
+	check(
+		'no errors in the editor',
+		page.problems.length === 0,
+		page.problems.join( ' ' )
+	);
+}
+
+await run( async () => {
+	const ids = setUp();
+	await checkPatterns( ids );
+
+	const pages = [];
+	for ( const width of [ 320, 390, 1440 ] ) {
+		pages.push(
+			await openPage( ids.url, { viewport: { width, height: 844 } } )
+		);
+	}
+	const page = pages[ 1 ];
+	check( 'the first tab is open', await page.locator( '#live' ).isVisible() );
+	await page.getByRole( 'tab', { name: 'Live' } ).focus();
+	await page.keyboard.press( 'ArrowRight' );
+	await page.keyboard.press( 'ArrowRight' );
+	check(
+		'arrow keys go from tab to tab',
+		await page
+			.getByRole( 'tab', { name: 'Lineups' } )
+			.evaluate( ( tab ) => tab.matches( ':focus' ) )
+	);
+	for ( const other of pages ) {
+		await open( other, 'Table' );
+		await other.evaluate( () => window.scrollTo( 0, 500 ) );
+	}
+	const places = await Promise.all( pages.map( getPlaces ) );
+	check(
+		'the tabs are in one row, also at 320 pixels',
+		places.every(
+			( place ) =>
+				new Set( JSON.parse( place ).map( ( [ , y ] ) => y ) ).size ===
+				1
+		),
+		places[ 0 ]
+	);
+
+	await page.addStyleTag( {
+		content: '.wp-block-gaffr-liveblog { --gaffr-accent: rgb(10, 107, 61) }',
+	} );
+	const goal = publish( ids, {
+		kind: 'goal',
+		team: 'home',
+		minute: '15',
+		content: 'Goal',
+	} );
+	scoreElsewhere( ids );
+	for ( const other of pages ) {
+		await pass( other );
+		check(
+			'the tabs say what is new',
+			( await getTabs( other ) ) ===
+				'Live 1, Stats, Lineups, Table, Scores 1',
+			await getTabs( other )
+		);
+		const heard = await getHeard( other );
+		check(
+			'goals are heard in another tab, in one message',
+			/Alder 1, Birch 0\./.test( heard ) &&
+				/Cedar 1, Dogwood 0\./.test( heard ) &&
+				! heard.includes( ' | ' ),
+			heard
+		);
+	}
+	check(
+		'no tab moves for a number',
+		JSON.stringify( places ) ===
+			JSON.stringify( await Promise.all( pages.map( getPlaces ) ) )
+	);
+	check(
+		'a screen reader hears the number after the name',
+		( await page.getByRole( 'tab', { name: 'Live , 1 new' } ).count() ) +
+			( await page.getByRole( 'tab', { name: 'Live, 1 new' } ).count() ) >
+			0
+	);
+
+	check(
+		'the number has the accent color of the block',
+		( await page
+			.locator( '#tab__live .gaffr-tabs__count' )
+			.evaluate(
+				( count ) => window.getComputedStyle( count ).color
+			) ) === 'rgb(10, 107, 61)'
+	);
+	await open( page, 'Live' );
+	await page.waitForTimeout( 100 );
+	const isMarked = await page.evaluate(
+		( id ) =>
+			document
+				.getElementById( 'gaffr-entry-' + id )
+				?.classList.contains( 'is-new' ),
+		goal.id
+	);
+	check( 'a new entry is marked when its tab opens', isMarked );
+	check(
+		'it waits behind no button',
+		! ( await page.locator( '.gaffr-liveblog__new' ).isVisible() )
+	);
+	check(
+		'the number goes when the tab opens, and only there',
+		( await getTabs( page ) ) === 'Live, Stats, Lineups, Table, Scores 1',
+		await getTabs( page )
+	);
+	scoreElsewhere( ids, -1 );
+	await pass( page, 80 );
+	check(
+		'a goal that is taken back is nothing new',
+		( await getTabs( page ) ) === 'Live, Stats, Lineups, Table, Scores',
+		await getTabs( page )
+	);
+	const seen = pages[ 2 ];
+	await open( seen, 'Scores' );
+	scoreElsewhere( ids );
+	await pass( seen );
+	check(
+		'scores in the open tab are not counted',
+		( await getTabs( seen ) ).endsWith( 'Scores' ),
+		await getTabs( seen )
+	);
+
+	await open( page, 'Stats' );
+	for ( let minute = 20; minute < 30; minute++ ) {
+		publish( ids, { minute: String( minute ), content: 'More' } );
+	}
+	await pass( page, 60 );
+	check(
+		'more than nine are 9+',
+		( await getTabs( page ) ).startsWith( 'Live 9+' ) &&
+			( await getPlaces( page ) ) === places[ 1 ],
+		await getTabs( page )
+	);
+
+	const [ first ] = ids.entries;
+	await page.evaluate( ( id ) => {
+		window.location.hash = 'gaffr-entry-' + id;
+	}, first );
+	await page.waitForTimeout( 400 );
+	const isShown = ( target ) =>
+		target.locator( '#gaffr-entry-' + first ).isVisible();
+	check(
+		'a link to an old entry opens its tab and shows it',
+		await isShown( page )
+	);
+	const direct = await openPage( ids.url + '#gaffr-entry-' + first );
+	check( 'so does one from elsewhere', await isShown( direct ) );
+
+	const table = await openPage( ids.url + '#table' );
+	check(
+		'a link to a tab opens it',
+		await table.locator( '#table' ).isVisible()
+	);
+	check(
+		'the first tab is closed then',
+		! ( await table.locator( '#live' ).isVisible() )
+	);
+	await direct.emulateMedia( { media: 'print' } );
+	check(
+		'all panels are printed',
+		( await direct.evaluate(
+			() =>
+				Array.from(
+					document.querySelectorAll( '.wp-block-tab-panel' ),
+					( panel ) => window.getComputedStyle( panel )
+				).filter(
+					( { display, contentVisibility } ) =>
+						display === 'block' && contentVisibility === 'visible'
+				).length
+		) ) === 5 && ! ( await direct.getByRole( 'tablist' ).isVisible() )
+	);
+	await direct.emulateMedia( { media: 'screen' } );
+	await direct.evaluate( AXE );
+	const violations = await direct.evaluate( () =>
+		window.axe
+			.run( '.gaffr-tabs', {
+				runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ],
+			} )
+			.then( ( result ) =>
+				result.violations.map(
+					( { id, nodes } ) => id + ' ' + nodes[ 0 ].html
+				)
+			)
+	);
+	check( 'no problems for axe', violations.length === 0, violations.join() );
+	check(
+		'no page scrolls sideways',
+		(
+			await Promise.all(
+				pages.map( ( other ) =>
+					other.evaluate(
+						() =>
+							document.documentElement.scrollWidth <=
+							window.innerWidth
+					)
+				)
+			)
+		).every( Boolean )
+	);
+	const problems = [ ...pages, direct ].flatMap(
+		( other ) => other.problems
+	);
+	check( 'no errors', problems.length === 0, problems.join( ' ' ) );
+} );

@@ -18,7 +18,7 @@
 		"start": "wp-scripts start --experimental-modules",
 		"test": "wp-scripts test-unit-js",
 		"test:php": "vendor/bin/phpunit",
-		"test:e2e": "node tests/e2e/editor.mjs && node tests/e2e/blocks.mjs && node tests/e2e/lineup.mjs && node tests/e2e/scoreboard.mjs && node tests/e2e/standings.mjs && node tests/e2e/reader.mjs && node tests/e2e/follower-blocks.mjs && node tests/e2e/counter.mjs && node tests/e2e/live-flow.mjs && node tests/e2e/competition.mjs",
+		"test:e2e": "node tests/e2e/editor.mjs && node tests/e2e/blocks.mjs && node tests/e2e/lineup.mjs && node tests/e2e/scoreboard.mjs && node tests/e2e/standings.mjs && node tests/e2e/reader.mjs && node tests/e2e/follower-blocks.mjs && node tests/e2e/counter.mjs && node tests/e2e/live-flow.mjs && node tests/e2e/competition.mjs && node tests/e2e/tabs.mjs",
 		"docs:reference": "node bin/build-reference.js",
 		"docs:check": "node bin/build-reference.js --check",
 		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",

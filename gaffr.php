@@ -37,6 +37,7 @@ require_once __DIR__ . '/includes/competition-updates.php';
 require_once __DIR__ . '/includes/competition-rest.php';
 require_once __DIR__ . '/includes/liveblog.php';
 require_once __DIR__ . '/includes/schema.php';
+require_once __DIR__ . '/includes/patterns.php';
 require_once __DIR__ . '/includes/blocks/scoreboard.php';
 require_once __DIR__ . '/includes/blocks/timeline.php';
 require_once __DIR__ . '/includes/blocks/match-stats.php';
