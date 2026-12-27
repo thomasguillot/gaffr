@@ -54,7 +54,15 @@ For a block that [follows the live blog](../add-another-sport.md#let-a-block-of-
 { "follower": { "name": "gaffr-racing/results", "attributes": { "rows": [ { "name": "Ilse Varnholt" } ] }, "version": null } }
 ```
 
-The attributes are the state from now on, and only later entries change it. `/?counted=1` gives a `version` and an `asOf` with each block. With that `version`, the answer is a 409 when somebody else has published since. With that `asOf`, entries from after it count as well.
+The attributes are the state from now on, and only later entries change it. `/?counted=1` gives a `version` and an `asOf` with each block. With that `version`, the answer is a 409 when somebody else has published since. With that `asOf`, entries from after it count as well. Attributes that you leave out are those of that moment.
+
+For a live blog that counts laps or something else in place of minutes, the same address takes the number without an entry:
+
+```json
+{ "count": { "number": 42, "from": 41 } }
+```
+
+With `from`, the number that you counted from, nothing changes when somebody else has published another one since. The answer has the number that counts now.
 
 ## When two people change the same entry
 

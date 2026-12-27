@@ -146,16 +146,82 @@ Save it as `wp-content/plugins/sailing-for-gaffr/sailing-for-gaffr.php`, activat
 
 Some sports have no score of two sides. A race has a ranking, so [Gaffr Racing](https://github.com/thomasguillot/gaffr-extensions/tree/main/racing) has a block of its own for it. Such a block can follow the live blog in the same post, as the Scoreboard does: an entry changes it, and open pages get the change with the request that they make anyway.
 
-You write one function. It gets the attributes of your block and the entries, and returns the attributes as they are now:
+You write one function. It gets the attributes of your block and the entries, and returns the attributes as they are now.
+
+### A complete example of a block
+
+The order of a darts league. An entry of the Type **New leader** puts a player on top, on open pages too. The editor types the names, one on each line. Save this as `wp-content/plugins/darts-for-gaffr/darts-for-gaffr.php`:
 
 ```php
+<?php
+/**
+ * Plugin Name:      Darts for Gaffr
+ * Requires Plugins: gaffr
+ */
+
+add_filter( 'gaffr_kinds', function ( $kinds ) {
+	return $kinds + array(
+		'darts-lead' => array( 'label' => 'New leader', 'icon' => 'play', 'player' => 'Player', 'value' => 'Average', 'value_text' => 'average %s', 'sport' => 'darts' ),
+	);
+} );
+
+add_filter( 'gaffr_sports', function ( $sports ) {
+	$sports['darts'] = array( 'kinds' => array( 'update', 'full-time' ) );
+	return $sports;
+} );
+
+add_filter( 'get_block_type_variations', function ( $variations, $block_type ) {
+	if ( 'gaffr/liveblog' === $block_type->name ) {
+		$variations[] = array(
+			'name'       => 'darts',
+			'title'      => 'Darts Live Blog',
+			'attributes' => array( 'sport' => 'darts' ),
+			'isActive'   => array( 'sport' ),
+		);
+	}
+	return $variations;
+}, 10, 2 );
+
+add_action( 'init', function () {
+	wp_register_script(
+		'darts-order',
+		plugins_url( 'order.js', __FILE__ ),
+		// The script of the live blog has useFollower().
+		array( 'gaffr-liveblog-editor-script', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element' ),
+		'1.0.0',
+		true
+	);
+	$text = array( 'type' => 'string', 'default' => '' );
+	register_block_type( 'darts/order', array(
+		'api_version'     => 3,
+		'title'           => 'Darts Order',
+		'category'        => 'widgets',
+		'editor_script'   => 'darts-order',
+		// useFollower() needs the ID of the post.
+		'uses_context'    => array( 'postId' ),
+		'attributes'      => array(
+			'source'       => $text,
+			'liveblogId'   => $text,
+			'followsSince' => array( 'type' => 'number', 'default' => 0 ),
+			'names'        => array( 'type' => 'array', 'default' => array() ),
+		),
+		'render_callback' => function ( $attributes ) {
+			$rows = '';
+			foreach ( $attributes['names'] as $name ) {
+				$rows .= sprintf( '<li data-gaffr-key="%1$s">%2$s</li>', esc_attr( $name ), esc_html( $name ) );
+			}
+			return $rows ? sprintf( '<ol %1$s>%2$s</ol>', get_block_wrapper_attributes(), $rows ) : '';
+		},
+	) );
+}, 20 );
+
 add_filter( 'gaffr_followers', function ( $followers ) {
 	$followers['darts/order'] = array(
 		// Attributes that an editor can update without saving the post.
-		'fields'   => array( 'names' ),
+		'fields'  => array( 'names' ),
 		// Whom an entry can be about.
-		'players'  => fn( $attributes ) => array_map( fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
-		'follow'   => function ( $attributes, $entries ) {
+		'players' => fn( $attributes ) => array_map( fn( $name ) => array( 'value' => $name ), $attributes['names'] ),
+		'follow'  => function ( $attributes, $entries ) {
 			$problems = array();
 			foreach ( $entries as $entry ) {
 				if ( 'darts-lead' !== $entry['kind'] ) {
@@ -178,15 +244,75 @@ add_filter( 'gaffr_followers', function ( $followers ) {
 } );
 ```
 
-The kind asks for the name with `player`, and for a second short text with `value`:
+And this next to it, as `order.js`. It is plain JavaScript, so there is nothing to build:
 
-```php
-'darts-lead' => array( 'label' => 'New leader', 'player' => 'Player', 'value' => 'Average', 'value_text' => 'average %s', 'sport' => 'darts' ),
+```js
+( function ( { blocks, blockEditor, components, element } ) {
+	const { createElement: el, useState } = element;
+
+	function Edit( { attributes, setAttributes, clientId, context } ) {
+		// What is typed while the live blog runs, until it is published.
+		const [ typed, setTyped ] = useState( null );
+		const { liveblogId, status, state, kept, keepNow, correction, answerCorrection, publish, error } =
+			window.gaffr.useFollower( {
+				name: 'darts/order',
+				clientId,
+				postId: context.postId,
+				attributes,
+				// Save what shows now: the live blog has ended, or is removed. Return a function that takes that back.
+				keep: ( current ) => {
+					setAttributes( current );
+					return () => setAttributes( { names: attributes.names } );
+				},
+				isEditing: () => typed !== null,
+			} );
+		const isLive = !! liveblogId && !! state && status !== 'not-started';
+		const names = isLive && kept !== 'block' ? state.attributes.names : attributes.names;
+		const button = ( text, onClick ) =>
+			el( components.Button, { key: text, variant: 'secondary', onClick }, text );
+
+		return el(
+			'div',
+			blockEditor.useBlockProps(),
+			el( components.TextareaControl, {
+				label: 'Players, one on each line',
+				value: typed ?? names.join( '\n' ),
+				onChange: ( text ) =>
+					isLive
+						? setTyped( text )
+						: setAttributes( { names: text.split( '\n' ) } ),
+			} ),
+			typed !== null &&
+				button( 'Update Order', async () => {
+					const failure = await publish(
+						{ names: typed.split( '\n' ).filter( Boolean ) },
+						state
+					);
+					if ( ! failure ) {
+						setTyped( null );
+					}
+				} ),
+			correction && [
+				button( 'Update the final order', () => answerCorrection( true ) ),
+				button( 'Keep it', () => answerCorrection( false ) ),
+			],
+			isLive && status === 'ended' && ! kept && button( 'Keep in Post', keepNow ),
+			kept === 'block' && el( 'p', null, 'Save the post to keep this order.' ),
+			error && el( 'p', null, error )
+		);
+	}
+
+	blocks.registerBlockType( 'darts/order', { edit: Edit, save: () => null } );
+} )( window.wp );
 ```
 
-The word is `player` everywhere: in the kind, in the entry and in `players`. It can be anything with a name, such as a driver, a boat or a candidate.
+Activate **Darts for Gaffr**. Add a **Darts Live Blog** and a **Darts Order** to a post, type a few names, and publish the post. Set the live blog to **Live**. Then choose the Type **New leader** in an entry, pick a player and publish it.
 
-**The block.** It is dynamic, with a render callback, and has the attributes `source` and `liveblogId`, both strings, and `followsSince`, a number. Its callback gets the attributes that your function returned.
+A block that has to show without your plugin needs a `save()` that writes its attributes as HTML. [Gaffr Racing](https://github.com/thomasguillot/gaffr-extensions/tree/main/racing) does this.
+
+### What to know
+
+**The block.** It is dynamic, with a render callback, uses the context `postId`, and has the attributes `source` and `liveblogId`, both strings, and `followsSince`, a number. Without the context it never follows in the editor. Each attribute in `fields` needs a `type`: a value without one, or of another type, is refused. The callback gets the attributes that your function returned.
 
 - **One outer element.** Gaffr marks it with `data-gaffr-follows` and `data-gaffr-block`. Its other attributes change on open pages like the rest of the block, so a class or a style on it is fine.
 - **No inner blocks.** Open pages get the block made from its attributes alone. A block with inner blocks, or without a render callback, does not follow.
@@ -201,18 +327,11 @@ The word is `player` everywhere: in the kind, in the entry and in `players`. It 
 
 **Errors.** When one of your functions fails, or returns something else than an array, the page still works: the block shows what was last published for it, or what the post has. The editor says that the block does not follow now, and with `WP_DEBUG` on, WordPress reports the error.
 
-**The editor.** `window.gaffr.useFollower()` is there for scripts that depend on `gaffr-liveblog-editor-script`:
+**The third argument of `follow`.** An array with where the live blog is: its `status`, all its `entries`, also those from before the last update, and for a sport with [`units`](#what-a-sport-can-say) the `unit`, such as `lap`, and the `count`. That has the `number`, `since` and `until` when it is true, and the `entry` that said so, or null.
 
-```js
-const { liveblogId, status, state, kept, keepNow, follow, publish } = window.gaffr.useFollower( {
-	name: 'darts/order',
-	clientId,
-	postId: context.postId,
-	attributes,
-	// Save what shows now: the live blog has ended, or is removed. Return a function that takes that back.
-	keep: ( current ) => { setAttributes( current ); return () => setAttributes( attributes ); },
-} );
-```
+**Text that is only true for a while.** Give an element in your block `data-gaffr-until`, a Unix timestamp, and `data-gaffr-late`, the text from then on. Open pages replace it without a request.
+
+**The editor.** `window.gaffr.useFollower()` is there for scripts that depend on `gaffr-liveblog-editor-script`. It has to be called with every render of the block.
 
 | It returns | What it is |
 | --- | --- |
@@ -222,10 +341,12 @@ const { liveblogId, status, state, kept, keepNow, follow, publish } = window.gaf
 | `publish( attributes, from, isForced )` | Publishes attributes at once. `from` is the `state` that they are based on. Entries that came in after it count on top. Resolves to null, or to an error. Its code is `gaffr_follower_changed` when somebody else has published since, unless it is forced. |
 | `kept` | `post` when the saved post has what shows now, `block` when only the block has it, or an empty string |
 | `keepNow()` | Puts what shows now into the block, for a button |
-| `follow( id )` | Follows a live blog, or none with an empty string |
+| `correction`, `answerCorrection( isWanted )` | What a corrected entry from before the end would make of the block, with `attributes`, and `isEdited` when that would replace changes by hand. Null when there is nothing to ask. The answer puts it into the block, or keeps what is there. |
+| `unit`, `count` | What the live blog counts, such as `lap`, and the number that it is at. An empty string and 0 for minutes. |
+| `follow( id )` | Follows a live blog, or none with an empty string. The block then keeps what it shows. |
 | `isPublishing`, `error` | Whether a request is running, and the last message |
 
-**After the end.** When the live blog is set to Ended, the open editor puts what shows into the block, as an ordinary change. **Save** in the editor keeps it, so that it is there without your plugin and after an export. Later entries still count, also when the live blog goes on, and earlier ones do not count twice. In a post that is opened after that, nothing changes by itself: show a button that calls `keepNow()` while `kept` is empty. Pass `isEditing`, a function that returns true while the editor has changes that are not published yet, and Gaffr waits for them.
+**After the end.** When the live blog is set to Ended, the open editor puts what shows into the block, as an ordinary change. **Save** in the editor keeps it, so that it is there without your plugin and after an export. Later entries still count, and earlier ones do not count twice. When somebody corrects or deletes an earlier one, `correction` has what that would change, and nothing changes until you call `answerCorrection()`. When the live blog goes on again, all entries count as before the end. In a post that is opened after that, nothing changes by itself: show a button that calls `keepNow()` while `kept` is empty. While your function fails, nothing is put into the block, so that no entry is lost. Pass `isEditing`, a function that returns true while the editor has changes that are not published yet, and Gaffr waits for them.
 
 When your plugin is off, the block prints what it saved, and the entries keep their text.
 
@@ -264,7 +385,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | Key | What it does |
 | --- | --- |
 | `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
-| `minute` | For a sport that does not count in minutes, what the first field of an entry is: a `label` such as "Lap or time", a `short` one that shows in the empty field, such as "Lap", a `help` that says what to type, and a `text` with `%s`, such as "Lap %s". A number that is typed alone then shows as "Lap 23", in the language of the site, and still sets the order of the timeline. Without `text`, it is a minute. |
+| `units` | For a sport that does not count in minutes: laps, hours, stages, rounds. Arrays keyed by slug. A live blog uses the one in its `unit` attribute, which a variation or a pattern can set and the editor can change, or else the first. Each has a `label` such as "Lap", and a `text` with `%s`, such as "Lap %s": a number that is typed alone shows like that, in the language of the site, and still sets the order of the timeline. Optional are a `help` that says what else can be typed, and `lasts`, the seconds that a number is true for. When a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog), the live blog in the editor also has buttons to count without an entry. |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. A column with `text` set to true has words, such as the team of a driver. It starts at the same side as the names and has room for its longest text. Where a table has no room for it, the first one goes in small letters under the name. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
