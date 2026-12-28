@@ -11,10 +11,10 @@ Choose the first one if you are not sure. Everything is in sight, and a reader c
 
 ## Add it
 
-<!-- site: Shot name="match-page-1" alt="The inserter with the category Soccer open and the patterns Live Match and Live Match with Tabs" -->
+<!-- site: Shot name="match-page-1" alt="The inserter with the category Soccer open and two patterns, with the name Live Match with Tabs above the second one" -->
 
 1. Create a post, open the inserter and choose **Patterns**, then **Soccer**.
-2. Choose **Live Match** or **Live Match with Tabs**.
+2. Choose **Live Match** or **Live Match with Tabs**. Point at a pattern to see its name.
 3. Select the live blog, and choose the [competition](competition.md) and both teams in its settings, under **Competition**. The scoreboard, Live Scores and the table take them from there. You do not have to choose them again.
 4. The stats and the lineups can wait. In **Live Match**, remove what you will not fill, because its heading stays, and write an excerpt.
 
