@@ -476,6 +476,11 @@ class Gaffr_Table_Test extends WP_UnitTestCase {
 		$this->assertEquals( array( 24 - 1 / 6, 27 ), $ask( array( $at( 0, 'full-time' ), $at( 2, 'full-time' ), $at( 24 ) ), 6 ) );
 		$this->assertEquals( array( 0, 0 ), $ask( array( $at( 0, 'full-time' ), $at( 0, 'postponed' ), $at( 0, 'abandoned' ) ), 1 ) );
 		$this->assertEquals( array( 0, 0 ), $ask( array( $at( 0, 'live' ) ), 3 ) );
+		foreach ( array( 'postponed', 'abandoned' ) as $status ) {
+			$off = array( 'called' => self::KICKOFF + HOUR_IN_SECONDS ) + $at( 0, $status );
+			$this->assertEquals( array( 1, 1.25 ), $ask( array( $off, $at( 24 ) ), 1.1 ), 'It can be a slip.' );
+			$this->assertEquals( array( 24 - 1 / 6, 27 ), $ask( array( $off, $at( 24 ) ), 1.25 ) );
+		}
 	}
 
 	/**

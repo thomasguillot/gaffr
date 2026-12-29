@@ -62,6 +62,7 @@ wp_cache_add_non_persistent_groups( 'gaffr_matches' );
  *     @type int     $asked    Kickoff that the live blog asked for last, or 0.
  *     @type string  $status   One of the keys of gaffr_get_match_statuses().
  *     @type int     $started  When it first went live, or 0.
+ *     @type int     $called   When it was postponed or abandoned last, or 0.
  *     @type bool    $counts   Whether the score counts although the match was abandoned.
  *     @type string  $note     Note for readers.
  *     @type array[] $numbers  The "score" and what else the sport counts, keyed by side.
@@ -98,6 +99,7 @@ function gaffr_prepare_match( $post ) {
 		'asked'    => (int) $get( 'asked' ),
 		'status'   => isset( gaffr_get_match_statuses()[ $status ] ) ? $status : 'scheduled',
 		'started'  => (int) $get( 'started' ),
+		'called'   => (int) $get( 'called' ),
 		'counts'   => '1' === (string) $get( 'counts' ),
 		'note'     => (string) $get( 'note' ),
 		'numbers'  => $numbers,
@@ -512,7 +514,9 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 		}
 	}
 	if ( isset( $fields['status'] ) ) {
-		if ( 'scheduled' === $fields['status'] ) {
+		if ( $fields['status'] !== $before['status'] && in_array( $fields['status'], array( 'postponed', 'abandoned' ), true ) ) {
+			$fields['called'] = time();
+		} elseif ( 'scheduled' === $fields['status'] ) {
 			$fields['started'] = 0;
 		} elseif ( 'live' === $fields['status'] && ! gaffr_is_match_on( $before, $rules, time() ) ) {
 			$fields['started'] = time();

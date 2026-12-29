@@ -312,7 +312,8 @@ function gaffr_get_current_group( $groups, $rules, $now ) {
 /**
  * Get when open pages have to ask for scores.
  *
- * From ten minutes before a kickoff until every match that began in the meantime is over.
+ * From ten minutes before a kickoff until every match that began in the meantime is over. And
+ * for a quarter of an hour after a match was called off, because that can be a slip.
  *
  * @param array[] $matches Matches. See gaffr_prepare_match().
  * @param array   $rules   See gaffr_get_table_rules().
@@ -328,6 +329,8 @@ function gaffr_get_asking_time( $matches, $rules, $now ) {
 		if ( $is_open && $end > $now ) {
 			$start   = 'scheduled' === $matchup['status'] ? $matchup['kickoff'] - 10 * MINUTE_IN_SECONDS : 0;
 			$spans[] = array( $start, $end );
+		} elseif ( in_array( $matchup['status'], array( 'postponed', 'abandoned' ), true ) && ! empty( $matchup['called'] ) && $matchup['called'] + 15 * MINUTE_IN_SECONDS > $now ) {
+			$spans[] = array( $matchup['called'], $matchup['called'] + 15 * MINUTE_IN_SECONDS );
 		}
 	}
 	sort( $spans );
