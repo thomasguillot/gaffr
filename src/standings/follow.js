@@ -15,7 +15,11 @@ import { __ } from '@wordpress/i18n';
 
 import { getColumns } from './columns';
 import CompetitionSelect from '../shared/competition-select';
-import { findCompetition, useCompetitions } from '../shared/competitions';
+import {
+	findCompetition,
+	getRules,
+	useCompetitions,
+} from '../shared/competitions';
 import { useLiveblogCompetition } from '../shared/follow';
 import useServerHTML from '../shared/server-html';
 
@@ -29,10 +33,21 @@ import useServerHTML from '../shared/server-html';
  * @param {Function} props.setAttributes Changes them.
  */
 export function SourceSettings( { attributes, setAttributes } ) {
-	const { source, competition } = attributes;
-	const competitions = useCompetitions();
-	const fromLiveblog = useLiveblogCompetition();
+	const { source, competition, sport } = attributes;
 	const isFollowing = source === 'competition';
+	// Racing, for example, has tables and no league that Gaffr can count.
+	const canFollow = isFollowing || !! getRules( sport );
+	const competitions = useCompetitions( canFollow )?.filter(
+		( item ) => item.sport === sport || item.id === competition
+	);
+	const linked = useLiveblogCompetition();
+	const fromLiveblog =
+		! competitions || competitions.some( ( { id } ) => id === linked )
+			? linked
+			: 0;
+	if ( ! canFollow ) {
+		return null;
+	}
 	return (
 		<InspectorControls>
 			<PanelBody title={ __( 'Source', 'gaffr' ) }>

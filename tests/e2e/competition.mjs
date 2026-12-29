@@ -706,6 +706,57 @@ async function checkTypedScore( ids ) {
 	await page.close();
 }
 
+// A table offers the leagues of its own sport only, and none for a sport without leagues.
+async function checkSports( ids ) {
+	const [ id, other ] = returns( `
+		$block = static fn( $name, $attributes ) => get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' );
+		$other = wp_insert_post( array( 'post_type' => 'gaffr_competition', 'post_status' => 'publish', 'post_title' => 'E2E other sport', 'post_content' => wp_slash( $block( 'competition', array( 'sport' => 'e2e-hoopla' ) ) ) ) );
+		$rows  = array( 'rows' => array( array( 'team' => 'Alder' ) ) );
+		$r     = array( wp_insert_post( array( 'post_title' => 'E2E sports', 'post_status' => 'draft', 'post_content' => wp_slash( $block( 'standings', $rows ) . $block( 'standings', $rows + array( 'sport' => 'e2e-racing' ) ) . $block( 'standings', array( 'sport' => 'e2e-racing', 'source' => 'competition', 'competition' => ${ ids.competition } ) ) ) ) ), $other );
+	` );
+	const page = await openEditor( await logIn( ids.editor ), id );
+	const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+	const select = async ( index ) => {
+		await page.evaluate( ( place ) => {
+			const { select: get, dispatch } = window.wp.data;
+			dispatch( 'core/block-editor' ).selectBlock(
+				get( 'core/block-editor' ).getBlocks()[ place ].clientId
+			);
+			dispatch( 'core/interface' ).enableComplementaryArea(
+				'core',
+				'edit-post/block'
+			);
+		}, index );
+		await settle();
+	};
+	const follow = sidebar.getByLabel( 'Follow a competition' );
+	const list = sidebar.getByLabel( 'Competition', { exact: true } );
+	await select( 1 );
+	check(
+		'a sport without a league offers none',
+		( await follow.count() ) === 0
+	);
+	await select( 2 );
+	check(
+		'a table that follows a league already keeps it',
+		( await follow.isChecked() ) &&
+			( await list.inputValue() ) === String( ids.competition )
+	);
+	await select( 0 );
+	await follow.check();
+	await select( 0 );
+	const values = await list
+		.locator( 'option' )
+		.evaluateAll( ( options ) => options.map( ( { value } ) => value ) );
+	check(
+		'a table offers the leagues of its own sport',
+		values.includes( String( ids.competition ) ) &&
+			! values.includes( String( other ) ),
+		values.join()
+	);
+	await page.close();
+}
+
 async function checkAuthor( ids ) {
 	php( `delete_post_meta( ${ ids.post }, '_edit_lock' ); echo '@@1';` );
 	const page = await openEditor( await logIn( ids.author ), ids.post );
@@ -739,5 +790,6 @@ await run( async () => {
 	await checkEditors( ids );
 	await checkNewCompetition( ids );
 	await checkTypedScore( ids );
+	await checkSports( ids );
 	await checkAuthor( ids );
 } );
