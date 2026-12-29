@@ -1,5 +1,6 @@
 import { InspectorControls } from '@wordpress/block-editor';
 import {
+	ExternalLink,
 	Notice,
 	PanelBody,
 	SelectControl,
@@ -7,6 +8,7 @@ import {
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { dateI18n } from '@wordpress/date';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import Match, { isLastOne, toTimestamp } from '../competition/match';
@@ -51,10 +53,11 @@ function getNewText( kickoff, isPublic ) {
 /**
  * Get the text under the kickoff of a match that another live blog has.
  *
- * @param {string} status Status of that match.
- * @return {string} Text.
+ * @param {string} status  Status of that match.
+ * @param {number} kickoff Kickoff in the post, or 0.
+ * @return {string|undefined} Text, where another kickoff can help.
  */
-function getTakenHelp( status ) {
+function getTakenHelp( status, kickoff ) {
 	if ( status === 'abandoned' ) {
 		return __(
 			'That match was abandoned. The replay needs a kickoff of its own: type it here.',
@@ -67,7 +70,53 @@ function getTakenHelp( status ) {
 			'gaffr'
 		);
 	}
-	return __( 'For another match of these teams, type its kickoff.', 'gaffr' );
+	return kickoff
+		? undefined
+		: __( 'For another match of these teams, type its kickoff.', 'gaffr' );
+}
+
+/**
+ * Say which post has the match, and how this one can have it.
+ *
+ * @param {Object}  props
+ * @param {Object}  props.found   What the server has found.
+ * @param {boolean} props.canHave Whether it can be this one, once the other lets go.
+ */
+function Taken( { found, canHave } ) {
+	const { had, other } = found;
+	const post = other ? (
+		<ExternalLink href={ other.url }>{ other.title }</ExternalLink>
+	) : (
+		<>{ __( 'a post that you cannot see', 'gaffr' ) }</>
+	);
+	return (
+		<Notice status="warning" isDismissible={ false }>
+			<p>
+				{ createInterpolateElement(
+					had
+						? /* translators: <post />: title of a post. */
+							__(
+								'Another live blog has gone on with this match: <post />. This one no longer changes the score or the table.',
+								'gaffr'
+							)
+						: /* translators: <post />: title of a post. */
+							__(
+								'Another live blog has this match: <post />. This one does not change the score or the table.',
+								'gaffr'
+							),
+					{ post }
+				) }
+			</p>
+			{ canHave && (
+				<p>
+					{ __(
+						'Should it be this one? Set Competition to None in the other post and save it, or move it to the trash. Then save this post again.',
+						'gaffr'
+					) }
+				</p>
+			) }
+		</Notice>
+	);
 }
 
 function Kickoff( { value, help, onChange } ) {
@@ -142,12 +191,35 @@ function getFoundText( matchup, day, isWaiting ) {
 		: found;
 }
 
-function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
+function Found( {
+	found,
+	liveblog,
+	isPublic,
+	kickoff,
+	onKickoff,
+	onSwap,
+	teams,
+} ) {
 	const { state, match: matchup } = found;
 	const names = __(
 		'The scoreboard in this post takes its names from here.',
 		'gaffr'
 	);
+	if (
+		state === 'found' &&
+		matchup.status === 'abandoned' &&
+		( found.had || matchup.liveblog === liveblog )
+	) {
+		return (
+			<p className="gaffr-hint">
+				{ __(
+					'This match was abandoned. For the replay, make a new post.',
+					'gaffr'
+				) }{ ' ' }
+				{ names }
+			</p>
+		);
+	}
 	if ( state === 'found' ) {
 		// The competition can have moved the match since the block did.
 		const isWaiting = kickoff > 0 && kickoff !== matchup.asked;
@@ -225,21 +297,17 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 				{ ! found.had && (
 					<Kickoff
 						value={ toLocal( kickoff ) }
-						help={ getTakenHelp( matchup.status ) }
+						help={ getTakenHelp( matchup.status, kickoff ) }
 						onChange={ onKickoff }
 					/>
 				) }
-				<Notice status="warning" isDismissible={ false }>
-					{ found.had
-						? __(
-								'Another live blog has gone on with this match. This one no longer changes the score or the table.',
-								'gaffr'
-							)
-						: __(
-								'Another live blog has this match. This one does not change the score or the table.',
-								'gaffr'
-							) }
-				</Notice>
+				<Taken
+					found={ found }
+					canHave={
+						! found.had ||
+						[ 'scheduled', 'postponed' ].includes( matchup.status )
+					}
+				/>
 			</>
 		);
 	}
@@ -371,6 +439,7 @@ export default function MatchSettings( { attributes, setAttributes, postId } ) {
 						{ hasTeams && data.found && (
 							<Found
 								found={ data.found }
+								liveblog={ postId + '/' + liveblogId }
 								isPublic={ isPublic }
 								kickoff={ kickoff }
 								teams={ { home: homeTeam, away: awayTeam } }

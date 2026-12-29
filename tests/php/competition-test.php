@@ -584,6 +584,49 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The editor says which post has a match, with a link that this person can use, and gives
+	 * away no post that is not public.
+	 */
+	public function test_which_post_has_the_match() {
+		$this->add( 'alder', 'birch' );
+		$first = $this->create_post( array(), array( 'post_title' => 'Alder &amp; Birch, live' ) );
+		$user  = self::factory()->user->create( array( 'role' => 'author' ) );
+		$again = $this->create_post( array( 'liveblogId' => 'dddd1111bbbb2222cccc' ), array( 'post_author' => $user ) );
+		$get   = fn() => $this->request(
+			'GET',
+			'',
+			array(
+				'home'     => 'alder',
+				'away'     => 'birch',
+				'liveblog' => $again . '/dddd1111bbbb2222cccc',
+			)
+		)->get_data()['found'];
+		wp_set_current_user( $user );
+		$this->assertSame( 'taken', $get()['state'] );
+		$this->assertSame(
+			array(
+				'title' => 'Alder & Birch, live',
+				'url'   => get_permalink( $first ),
+			),
+			$get()['other']
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringContainsString( "post=$first", $get()['other']['url'] );
+
+		gaffr_update_match( $this->competition, $this->match()['id'], array( 'status' => 'abandoned' ) );
+		wp_update_post(
+			array(
+				'ID'          => $first,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( 'Alder & Birch, live', $get()['other']['title'] );
+		wp_set_current_user( $user );
+		$this->assertSame( 'taken', $get()['state'] );
+		$this->assertNull( $get()['other'] );
+	}
+
+	/**
 	 * Get the matches as text.
 	 *
 	 * @return string[] Status and score, keyed by match ID.

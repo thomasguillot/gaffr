@@ -901,6 +901,56 @@ async function checkReplay( ids ) {
 		( await hint.count() ) === 1
 	);
 	await page.close();
+
+	const first = await openEditor( await logIn( ids.editor ), alone.first );
+	await selectLiveblog( first );
+	const settings = first.getByRole( 'region', { name: 'Editor settings' } );
+	await settings.getByText( 'For the replay, make a new post.' ).waitFor();
+	check(
+		'the post of an abandoned match has no kickoff to change',
+		( await settings.getByLabel( 'Kickoff' ).count() ) === 0
+	);
+	await first.close();
+}
+
+// The settings name the post that has the match, and how this one gets it.
+async function checkTaken( ids ) {
+	const alone = setUpAlone( ids, 'taken' );
+	returns(
+		`$r = wp_update_post( array( 'ID' => ${ alone.first }, 'post_title' => 'E2E the first post' ) );`
+	);
+	const page = await openEditor( await logIn( ids.editor ), alone.second );
+	await selectLiveblog( page );
+	const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+	const link = sidebar.getByRole( 'link', { name: 'E2E the first post' } );
+	await link.waitFor();
+	check(
+		'the settings link to the post that has the match, and say what to do',
+		( await link.getAttribute( 'href' ) ).includes(
+			'post=' + alone.first
+		) &&
+			( await sidebar
+				.getByText( 'Set Competition to None in the other post' )
+				.count() ) > 0,
+		await link.getAttribute( 'href' )
+	);
+	returns( `$r = (bool) wp_trash_post( ${ alone.first } );` );
+	await page.evaluate( () =>
+		window.wp.data
+			.dispatch( 'core/editor' )
+			.editPost( { status: 'publish' } )
+	);
+	await page.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).savePost()
+	);
+	await sidebar.getByText( 'Found in Matchday', { exact: false } ).waitFor();
+	const { liveblog } = getMatch( alone, alone.match );
+	check(
+		'it has the match once the other post is gone',
+		liveblog === alone.second + '/e2e0alonesecond',
+		liveblog
+	);
+	await page.close();
 }
 
 // A postponed match gets its new kickoff in the competition, and then a new post.
@@ -1049,6 +1099,7 @@ await run( async () => {
 	await checkTypedScore( ids );
 	await checkSports( ids );
 	await checkReplay( ids );
+	await checkTaken( ids );
 	await checkNewDate( ids );
 	await checkLateStart( ids );
 	await checkKeyEvents( ids );

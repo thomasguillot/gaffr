@@ -315,6 +315,27 @@ function gaffr_rest_prepare_match( $competition, $matchup ) {
 }
 
 /**
+ * Get the post whose live blog has a match, or had it last.
+ *
+ * @param array  $matchup  Match. See gaffr_prepare_match().
+ * @param string $liveblog Post ID and live blog ID of the one that asks.
+ * @return array|null "title" and "url". Null when this person may not see it.
+ */
+function gaffr_rest_find_other_post( $matchup, $liveblog ) {
+	$feed    = gaffr_get_feeding_liveblog( $matchup );
+	$others  = array_diff( array_keys( $matchup['former'] ), array( $liveblog ) );
+	$post_id = $feed ? $feed[0] : (int) end( $others );
+	if ( ! $post_id || ! get_post( $post_id ) || ( ! $feed && ! current_user_can( 'edit_post', $post_id ) ) ) {
+		return null;
+	}
+	$title = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES );
+	return array(
+		'title' => '' === $title ? __( '(no title)', 'gaffr' ) : $title,
+		'url'   => current_user_can( 'edit_post', $post_id ) ? (string) get_edit_post_link( $post_id, 'raw' ) : (string) get_permalink( $post_id ),
+	);
+}
+
+/**
  * Return a round of a competition for the editor.
  *
  * @param WP_REST_Request $request Request.
@@ -393,6 +414,7 @@ function gaffr_rest_get_competition( $request ) {
 		);
 		$data['found'] = array(
 			'state' => $found['state'],
+			'other' => 'taken' === $found['state'] ? gaffr_rest_find_other_post( $found['match'], $request['liveblog'] ) : null,
 			'had'   => isset( $found['match']['former'][ $request['liveblog'] ] ),
 			'match' => $found['match'] ? gaffr_rest_prepare_match( $competition, $found['match'] ) : null,
 			'round' => 'add' === $found['state'] ? gaffr_get_round_name( $competition, gaffr_find_round( $competition, $matches, $request['home'], $request['away'], $found['kickoff'] ? $found['kickoff'] : time() ) ) : '',
