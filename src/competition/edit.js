@@ -27,6 +27,7 @@ import { createTeamId, getTableTime } from './teams';
 import { getColumns } from '../standings/columns';
 import { getRules, useCompetition } from '../shared/competitions';
 import useServerHTML from '../shared/server-html';
+import useAfterSave from '../shared/use-after-save';
 
 const FIELD_FORMAT = 'Y-m-d\\TH:i';
 
@@ -387,7 +388,9 @@ export default function Edit( {
 } ) {
 	const [ number, setNumber ] = useState( 0 );
 	const competition = useCompetition( postId ?? 0, { number } );
-	const { data } = competition;
+	const { data, refresh } = competition;
+	// New teams can play from now on.
+	useAfterSave( refresh );
 	const { selectBlock } = useDispatch( blockEditorStore );
 	const { hasSelection, isPreview } = useSelect( ( select ) => {
 		const { getSelectedBlockClientId, getSettings } =

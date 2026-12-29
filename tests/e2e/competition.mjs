@@ -317,7 +317,7 @@ async function checkReaders( ids ) {
 		} );
 	for ( const [ status, board, heard ] of [
 		[ 'abandoned', 'ended,Abandoned,true', 'Abandoned.' ],
-		[ '', 'live,Live,false', 'Live.' ],
+		[ '', 'live,9′,false', 'Live.' ],
 	] ) {
 		await live.evaluate( () => {
 			window.heard = [];
@@ -655,6 +655,37 @@ async function checkEditors( ids ) {
 	);
 }
 
+// Teams that are new are there for a match as soon as the competition is saved.
+async function checkNewCompetition( ids ) {
+	const id = returns(
+		`$r = wp_insert_post( array( 'post_type' => 'gaffr_competition', 'post_status' => 'draft', 'post_title' => 'E2E new league', 'post_content' => '<!-- wp:gaffr/competition /-->' ) );`
+	);
+	const page = await openEditor( await logIn( ids.editor ), id );
+	const canvas = page.frameLocator( EDITOR );
+	const add = canvas.getByRole( 'button', { name: 'Add Match' } );
+	await add.waitFor();
+	for ( const name of [ 'Team 1', 'Team 2' ] ) {
+		await canvas.getByRole( 'button', { name: 'Add Team' } ).click();
+		await canvas
+			.getByRole( 'textbox', { name, exact: true } )
+			.or( canvas.locator( `input[value="${ name }"]` ) )
+			.first()
+			.waitFor();
+	}
+	const isOff = () => add.getAttribute( 'aria-disabled' );
+	const before = await isOff();
+	await page.evaluate( () =>
+		window.wp.data.dispatch( 'core/editor' ).savePost()
+	);
+	await settle();
+	check(
+		'Add Match is on as soon as the competition is saved',
+		before === 'true' && ( await isOff() ) !== 'true',
+		before + ' ' + ( await isOff() )
+	);
+	await page.close();
+}
+
 async function checkAuthor( ids ) {
 	php( `delete_post_meta( ${ ids.post }, '_edit_lock' ); echo '@@1';` );
 	const page = await openEditor( await logIn( ids.author ), ids.post );
@@ -686,5 +717,6 @@ await run( async () => {
 	const ids = setUp();
 	await checkReaders( ids );
 	await checkEditors( ids );
+	await checkNewCompetition( ids );
 	await checkAuthor( ids );
 } );

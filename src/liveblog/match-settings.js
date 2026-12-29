@@ -7,7 +7,6 @@ import {
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { dateI18n } from '@wordpress/date';
-import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import Match, { isLastOne, toTimestamp } from '../competition/match';
@@ -17,6 +16,7 @@ import {
 	useCompetition,
 	useCompetitions,
 } from '../shared/competitions';
+import useAfterSave from '../shared/use-after-save';
 
 const NO_MATCH = { competition: 0, homeTeam: '', awayTeam: '', kickoff: 0 };
 
@@ -200,16 +200,8 @@ export default function MatchSettings( { attributes, setAttributes, postId } ) {
 		} ),
 	} );
 	const { data, refresh } = round;
-	const isSaving = useSelect( ( select ) => {
-		const editor = select( 'core/editor' );
-		return !! editor?.isSavingPost?.() && ! editor.isAutosavingPost();
-	}, [] );
 	// The match can have been added or moved by saving the post.
-	useEffect( () => {
-		if ( ! isSaving ) {
-			refresh();
-		}
-	}, [ isSaving, refresh ] );
+	useAfterSave( refresh );
 	if ( ! hasTable ) {
 		return null;
 	}
