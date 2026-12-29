@@ -224,7 +224,9 @@ function gaffr_find_round( $competition, $matches, $home, $away, $kickoff ) {
 	}
 	$busy = array();
 	foreach ( $matches as $matchup ) {
-		if ( array_intersect( array( $home, $away ), array( $matchup['home'], $matchup['away'] ) ) ) {
+		// The replay belongs to the round of the match that it replaces.
+		$is_replaced = 'abandoned' === $matchup['status'] && ! $matchup['counts'] && $matchup['home'] === $home && $matchup['away'] === $away;
+		if ( ! $is_replaced && array_intersect( array( $home, $away ), array( $matchup['home'], $matchup['away'] ) ) ) {
 			$busy[ $matchup['round'] ] = true;
 		}
 	}
@@ -604,6 +606,10 @@ function gaffr_get_liveblog_link( $content, $liveblog_id ) {
 /**
  * Look for the match that a live blog is about.
  *
+ * An abandoned match counts only when an editor says so. So a live blog of the replay never
+ * takes it, and adds a match of its own. Only one that is about the same kickoff can take the
+ * place of a live blog that is gone.
+ *
  * @param array  $link     See gaffr_get_liveblog_link().
  * @param string $liveblog Post ID and live blog ID.
  * @return array {
@@ -642,14 +648,15 @@ function gaffr_look_up_match( $link, $liveblog ) {
 		}
 	}
 	usort( $same, static fn( $a, $b ) => abs( $a['kickoff'] - $time ) <=> abs( $b['kickoff'] - $time ) );
+	$rules = gaffr_get_table_rules( $competition['sport'] ) ?? gaffr_get_table_rules( 'soccer' );
 	$taken = null;
 	foreach ( $same as $matchup ) {
-		$is_off = in_array( $matchup['status'], array( 'postponed', 'abandoned' ), true );
-		$is_far = abs( $matchup['kickoff'] - $time ) > 2 * DAY_IN_SECONDS;
-		if ( 'full-time' === $matchup['status'] && $is_far ) {
+		$distance = abs( $matchup['kickoff'] - $time );
+		$is_far   = $distance > 2 * DAY_IN_SECONDS;
+		if ( ( 'full-time' === $matchup['status'] && $is_far ) || ( 'abandoned' === $matchup['status'] && $distance >= $rules['lasts'] ) ) {
 			continue;
 		}
-		if ( ! $is_off && gaffr_get_feeding_liveblog( $matchup ) ) {
+		if ( 'postponed' !== $matchup['status'] && gaffr_get_feeding_liveblog( $matchup ) ) {
 			$taken = $taken ?? ( $is_far ? null : $matchup );
 			continue;
 		}
@@ -886,7 +893,7 @@ function gaffr_feed_match( $competition_id, $match_id, $liveblog, $news ) {
 	$fields = array( 'liveblog' => $liveblog );
 	$is_new = ! in_array( $liveblog, array( $before['liveblog'], $before['former'] ), true );
 	$is_off = in_array( $before['status'], array( 'postponed', 'abandoned' ), true );
-	if ( ! $is_off || ( $is_new && 'scheduled' !== $news['status'] ) ) {
+	if ( ! $is_off || ( 'postponed' === $before['status'] && $is_new && 'scheduled' !== $news['status'] ) ) {
 		// What was typed stays until the live blog has something.
 		$fields['status'] = $news['started'] || $before['fed'] ? $news['status'] : $before['status'];
 	}
@@ -905,7 +912,7 @@ function gaffr_feed_match( $competition_id, $match_id, $liveblog, $news ) {
 	}
 	if ( $news['started'] ) {
 		$fields['started'] = $news['started'];
-		if ( abs( $news['started'] - $before['kickoff'] ) > DAY_IN_SECONDS && in_array( $before['status'], array( 'scheduled', 'postponed', 'abandoned' ), true ) && 'live' === ( $fields['status'] ?? '' ) ) {
+		if ( abs( $news['started'] - $before['kickoff'] ) > DAY_IN_SECONDS && in_array( $before['status'], array( 'scheduled', 'postponed' ), true ) && 'live' === ( $fields['status'] ?? '' ) ) {
 			$fields['kickoff'] = $news['started'];
 		}
 	}
@@ -947,8 +954,10 @@ function gaffr_sync_match_of_status( $post_id, $liveblog_id, $status ) {
 	if ( 'live' === $status ) {
 		// It is played after all.
 		foreach ( gaffr_get_fed_matches( $post_id . '/' . $liveblog_id ) as $post ) {
-			if ( 'postponed' === gaffr_prepare_match( $post )['status'] ) {
+			$matchup = gaffr_prepare_match( $post );
+			if ( 'postponed' === $matchup['status'] ) {
 				gaffr_write_match( $post->ID, array( 'status' => 'scheduled' ) );
+				gaffr_announce_match( (int) $post->post_parent, $post->ID, $matchup );
 			}
 		}
 	}

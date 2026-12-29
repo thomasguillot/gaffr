@@ -480,6 +480,184 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Get the matches as text.
+	 *
+	 * @return string[] Status and score, keyed by match ID.
+	 */
+	private function scores() {
+		wp_cache_delete( $this->competition, 'gaffr_matches' );
+		$scores = array();
+		foreach ( gaffr_get_matches( $this->competition ) as $matchup ) {
+			$scores[ $matchup['id'] ] = $matchup['status'] . ' ' . $matchup['numbers']['home']['score'] . '-' . $matchup['numbers']['away']['score'];
+		}
+		return $scores;
+	}
+
+	/**
+	 * Get how many matches the table has added for a team.
+	 *
+	 * @param string $team ID of the team.
+	 * @return int
+	 */
+	private function added( $team ) {
+		$competition = gaffr_get_competition( $this->competition );
+		return gaffr_count_table( $competition, gaffr_get_matches( $this->competition ), gaffr_get_table_rules( 'soccer' ) )[ $team ]['played'] - 3;
+	}
+
+	/**
+	 * Play a match with its live blog, and call it off.
+	 *
+	 * @param int $kickoff Seconds from now.
+	 * @return int[] Match ID and post ID.
+	 */
+	private function abandon( $kickoff ) {
+		$id      = $this->add( 'alder', 'birch', $kickoff )['id'];
+		$post_id = $this->create_post( array( 'kickoff' => time() + $kickoff ) );
+		$this->publish( $post_id, 'goal', 'home', array( 'date' => time() + $kickoff + 60 ) );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'ended' ) );
+		gaffr_update_match( $this->competition, $id, array( 'status' => 'abandoned' ) );
+		$this->assertSame( 'abandoned 1-0', $this->scores()[ $id ] );
+		return array( $id, $post_id );
+	}
+
+	/**
+	 * Play the match again, with a live blog in another post.
+	 *
+	 * @param int $kickoff Kickoff in the block, or 0 for none.
+	 * @return int Post ID.
+	 */
+	private function replay( $kickoff = 0 ) {
+		$again = $this->create_post(
+			array(
+				'liveblogId' => 'dddd1111bbbb2222cccc',
+				'kickoff'    => $kickoff,
+			)
+		);
+		gaffr_save_entry(
+			$again,
+			'dddd1111bbbb2222cccc',
+			array(
+				'kind'   => 'goal',
+				'team'   => 'away',
+				'minute' => '5',
+			)
+		);
+		return $again;
+	}
+
+	/**
+	 * When a match is played again.
+	 *
+	 * @return array[]
+	 */
+	public function data_replays() {
+		return array(
+			'the next day'        => array( -DAY_IN_SECONDS, true ),
+			'without a kickoff'   => array( -DAY_IN_SECONDS, false ),
+			'weeks later'         => array( -20 * DAY_IN_SECONDS, true ),
+			'later in the season' => array( -120 * DAY_IN_SECONDS, false ),
+		);
+	}
+
+	/**
+	 * A replay is a match of its own. The abandoned one keeps its kickoff, its score and its
+	 * live blog, and only the replay counts.
+	 *
+	 * @dataProvider data_replays
+	 *
+	 * @param int  $kickoff  When the first match began, in seconds from now.
+	 * @param bool $is_typed Whether the new live blog has a kickoff.
+	 */
+	public function test_replay_of_an_abandoned_match( $kickoff, $is_typed ) {
+		list( $id, $post_id ) = $this->abandon( $kickoff );
+
+		$again  = $this->replay( $is_typed ? time() - 60 : 0 );
+		$scores = $this->scores();
+		$this->assertCount( 2, $scores );
+		$this->assertSame( 'abandoned 1-0', $scores[ $id ] );
+		$this->assertContains( 'live 0-1', $scores );
+		$first = gaffr_get_competition_match( $this->competition, $id );
+		$this->assertEqualsWithDelta( time() + $kickoff, $first['kickoff'], 5 );
+		$this->assertSame( $post_id . '/' . self::ID, $first['liveblog'] );
+		$this->assertSame( 1, $this->added( 'birch' ) );
+
+		// Saving either post again changes nothing.
+		wp_update_post( array( 'ID' => $post_id ) );
+		wp_update_post( array( 'ID' => $again ) );
+		$this->publish( $post_id, 'update' );
+		$this->assertSame( $scores, $this->scores() );
+
+		// An editor says that the first one counts after all, and it stays one match.
+		gaffr_update_match( $this->competition, $id, array( 'status' => '' ) );
+		wp_update_post( array( 'ID' => $post_id ) );
+		$scores[ $id ] = 'full-time 1-0';
+		$this->assertSame( $scores, $this->scores() );
+	}
+
+	/**
+	 * One that counts stays as it is when the teams meet again.
+	 */
+	public function test_abandoned_match_that_counts() {
+		list( $id ) = $this->abandon( -90 * DAY_IN_SECONDS );
+		$this->type( array( 'counts' => true ) );
+		$this->assertSame( 1, $this->added( 'alder' ) );
+		$this->replay();
+		$this->assertSame( 'abandoned 1-0', $this->scores()[ $id ] );
+		$this->assertSame( 2, $this->added( 'alder' ) );
+	}
+
+	/**
+	 * Another live blog of the same match, at the same time, does not bring it back.
+	 */
+	public function test_second_live_blog_of_an_abandoned_match() {
+		list( $id, $post_id ) = $this->abandon( -HOUR_IN_SECONDS );
+
+		$link   = array(
+			'competition' => $this->competition,
+			'home'        => 'alder',
+			'away'        => 'birch',
+			'kickoff'     => time() - HOUR_IN_SECONDS,
+		);
+		$second = $this->replay( $link['kickoff'] );
+		$this->assertSame( 'taken', gaffr_look_up_match( $link, $second . '/dddd1111bbbb2222cccc' )['state'] );
+		$this->assertSame( array( $id => 'abandoned 1-0' ), $this->scores() );
+
+		// The first post is gone, and this one is there in its place.
+		wp_trash_post( $post_id );
+		wp_update_post( array( 'ID' => $second ) );
+		$this->assertSame( array( $id => 'abandoned 0-1' ), $this->scores() );
+		$this->assertSame( $second . '/dddd1111bbbb2222cccc', $this->match()['liveblog'] );
+		$this->assertSame( 0, $this->added( 'alder' ) );
+	}
+
+	/**
+	 * A post that is unpublished for a while finds its abandoned match again.
+	 */
+	public function test_live_blog_of_an_abandoned_match_comes_back() {
+		list( $id, $post_id ) = $this->abandon( -20 * DAY_IN_SECONDS );
+		foreach ( array( 'draft', 'publish' ) as $status ) {
+			wp_update_post(
+				array(
+					'ID'          => $post_id,
+					'post_status' => $status,
+				)
+			);
+		}
+		$this->assertSame( array( $id => 'abandoned 1-0' ), $this->scores() );
+		$this->assertSame( $post_id . '/' . self::ID, $this->match()['liveblog'] );
+	}
+
+	/**
+	 * A replay in the days after belongs to the same round. The next match of a team does not.
+	 */
+	public function test_round_of_a_replay() {
+		$this->add( 'cedar', 'dogwood', -DAY_IN_SECONDS );
+		$this->abandon( -DAY_IN_SECONDS );
+		$this->assertSame( 4, $this->add( 'alder', 'birch', DAY_IN_SECONDS )['round'] );
+		$this->assertSame( 5, $this->add( 'alder', 'cedar', 2 * DAY_IN_SECONDS )['round'] );
+	}
+
+	/**
 	 * Plus is one more, and a number replaces only the one that was seen.
 	 */
 	public function test_two_editors() {

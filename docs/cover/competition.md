@@ -75,6 +75,13 @@ Type the new one in the competition, or in the settings of the live blog. The la
 
 Set it to **Abandoned**. It does not count. If the league lets the score stand, turn on **Count the score in the table**.
 
+The replay is a match of its own. Leave the abandoned one as it is, and do not use its live blog again.
+
+- **With a live blog:** choose the same teams in a new post. Gaffr adds a new match, and only that one counts.
+- **Without one:** choose **Add Match**.
+
+A replay within four days belongs to the same round. For a later one, choose **Add Match** first and pick the **Round** there. The live blog then finds that match.
+
 ### The league takes points away
 
 Open **Starting Table** and type the number under **Taken away**, at the end of the row. You may have to scroll the table sideways. A field for the reason opens below the table. Readers see both. If the table that you pasted has the lower points already, a notice offers to show the difference as points taken away, and the total stays the same. Save the competition.
