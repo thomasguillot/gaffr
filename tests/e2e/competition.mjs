@@ -824,6 +824,140 @@ async function checkSports( ids ) {
 	await page.close();
 }
 
+// The rest has a competition of its own, where nothing else is on.
+const setUpAlone = ( ids, title ) =>
+	returns( `
+	$block = static fn( $name, $attributes ) => get_comment_delimited_block_content( 'gaffr/' . $name, $attributes, '' );
+	$teams = array( array( 'id' => 'alder', 'name' => 'Alder Athletic' ), array( 'id' => 'birch', 'name' => 'Birch Athletic' ) );
+	$c     = wp_insert_post( array( 'post_type' => 'gaffr_competition', 'post_status' => 'publish', 'post_title' => 'E2E ${ title }', 'post_content' => wp_slash( $block( 'competition', array( 'teams' => $teams ) ) ) ) );
+	$match = gaffr_create_match( $c, array( 'home' => 'alder', 'away' => 'birch', 'kickoff' => time() - 600 ) )['id'];
+	$make  = static fn( $id, $status, $more = '' ) => wp_insert_post( array( 'post_title' => 'E2E ${ title }', 'post_status' => $status, 'post_author' => ${ ids.author }, 'post_content' => wp_slash( $block( 'liveblog', array( 'liveblogId' => $id, 'competition' => $c, 'homeTeam' => 'alder', 'awayTeam' => 'birch', 'interval' => 30 ) ) . $more ) ) );
+	$first = $make( 'e2e0alonefirst', 'publish', $block( 'scoreboard', array() ) );
+	$page  = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E ${ title } scores', 'post_status' => 'publish', 'post_content' => wp_slash( $block( 'live-scores', array( 'competition' => $c ) ) ) ) );
+	$r     = array( 'competition' => $c, 'match' => $match, 'first' => $first, 'second' => $make( 'e2e0alonesecond', 'draft' ), 'url' => get_permalink( $first ), 'pageUrl' => get_permalink( $page ) );
+` );
+
+const callOff = ( { competition, match }, status ) =>
+	php(
+		`gaffr_update_match( ${ competition }, ${ match }, array( 'status' => '${ status }' ) ); echo '@@1';`
+	);
+
+const passUntil = async ( page, isDone ) => {
+	for ( let tries = 0; tries < 60 && ! ( await isDone() ); tries++ ) {
+		await pass( page, 10 );
+	}
+	return isDone();
+};
+
+// Abandoned by mistake, with nothing else on, and played again in the evening.
+async function checkReplay( ids ) {
+	const alone = setUpAlone( ids, 'replay' );
+	returns(
+		`$r = gaffr_save_entry( ${ alone.first }, 'e2e0alonefirst', array( 'kind' => 'goal', 'team' => 'home', 'minute' => '3' ) );`
+	);
+	const front = await openPage( alone.pageUrl );
+	const status = front.locator( '.gaffr-live-scores__status' );
+	const says = ( text ) => async () =>
+		( await status.textContent() ).includes( text );
+	callOff( alone, 'abandoned' );
+	const isOff = await passUntil( front, says( 'Abandoned' ) );
+	await pass( front, 120 );
+	callOff( alone, '' );
+	check(
+		'open pages hear that a match is on after all, also when no other is',
+		isOff && ( await passUntil( front, says( 'Live' ) ) ),
+		await status.textContent()
+	);
+
+	callOff( alone, 'abandoned' );
+	const page = await openEditor( await logIn( ids.author ), alone.second );
+	await selectLiveblog( page );
+	const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+	await sidebar.getByText( 'The replay needs a kickoff' ).waitFor();
+	const local = returns(
+		`$r = wp_date( 'Y-m-d\\TH:i', time() + 5 * HOUR_IN_SECONDS );`
+	);
+	await sidebar.getByLabel( 'Kickoff' ).fill( local );
+	const hint = sidebar.getByText( 'This match is new.', { exact: false } );
+	await hint.waitFor();
+	check(
+		'a replay in the evening is a new match once it has a kickoff',
+		( await hint.count() ) === 1
+	);
+	await page.close();
+}
+
+// A postponed match that starts after all is one piece of news.
+async function checkLateStart( ids ) {
+	const alone = setUpAlone( ids, 'late start' );
+	callOff( alone, 'postponed' );
+	const page = await openPage( alone.url );
+	const board = page.locator( '.gaffr-scoreboard__status-text' );
+	await page.evaluate( () => {
+		window.heard = [];
+		const announcer = document.getElementById( 'gaffr-announcer' );
+		new window.MutationObserver( () => {
+			if ( announcer.textContent ) {
+				window.heard.push( announcer.textContent );
+			}
+		} ).observe( announcer, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		} );
+	} );
+	php(
+		`gaffr_update_state( ${ alone.first }, 'e2e0alonefirst', array( 'status' => 'live' ) ); echo '@@1';`
+	);
+	await passUntil(
+		page,
+		async () => ( await board.textContent() ) === 'Live'
+	);
+	await pass( page, 10 );
+	const heard = await page.evaluate( () => window.heard.join( ' ' ) );
+	check(
+		'the start of a postponed match is announced once',
+		heard.match( /Live\./g )?.length === 1,
+		heard
+	);
+}
+
+// A race has key events and no teams.
+async function checkKeyEvents( ids ) {
+	const id = returns(
+		`$r = wp_insert_post( array( 'post_title' => 'E2E race', 'post_status' => 'publish', 'post_content' => '<!-- wp:gaffr/liveblog {"liveblogId":"e2e0safetycar"} /-->' ) );`
+	);
+	const page = await openEditor( await logIn( ids.editor ), id );
+	await page.evaluate( () =>
+		window.gaffrEditor.kinds.push( {
+			slug: 'e2e-safety-car',
+			label: 'Safety car',
+			icon: '',
+			points: 0,
+			sport: '',
+			keyEvent: true,
+		} )
+	);
+	const form = page
+		.frameLocator( EDITOR )
+		.locator( '.gaffr-entry-form' )
+		.first();
+	const choose = async ( name ) => {
+		await form.getByRole( 'button', { name: 'Change type' } ).click();
+		await page.getByRole( 'menuitemradio', { name, exact: true } ).click();
+		return form
+			.getByRole( 'button', { name: 'Mark as key event' } )
+			.getAttribute( 'aria-pressed' );
+	};
+	const stars = [ await choose( 'Safety car' ), await choose( 'Kickoff' ) ];
+	check(
+		'a type without a team gives a new entry its star, and takes it away',
+		stars.join() === 'true,false',
+		stars.join()
+	);
+	await page.close();
+}
+
 async function checkAuthor( ids ) {
 	php( `delete_post_meta( ${ ids.post }, '_edit_lock' ); echo '@@1';` );
 	const page = await openEditor( await logIn( ids.author ), ids.post );
@@ -858,5 +992,8 @@ await run( async () => {
 	await checkNewCompetition( ids );
 	await checkTypedScore( ids );
 	await checkSports( ids );
+	await checkReplay( ids );
+	await checkLateStart( ids );
+	await checkKeyEvents( ids );
 	await checkAuthor( ids );
 } );
