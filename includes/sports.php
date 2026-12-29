@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                               null for all.
  *     @type array[] $units      What the sport counts in place of minutes: label, text, help
  *                               and lasts, keyed by slug. Empty for minutes.
+ *     @type int[]   $ends       Minutes at which periods end. Empty for those of soccer.
  *     @type array[] $columns    Heading, full name, priority or null, and true for one with
  *                               text, keyed by column.
  *     @type array[] $formations Arrays with a label and places, keyed by formation. Places
@@ -73,6 +74,9 @@ function gaffr_get_sports() {
 	 *                        that is typed alone. Optional are a "help" that says what else
 	 *                        can be typed, and "lasts": the seconds that a number is true
 	 *                        for. Without it, that is until there is another one.
+	 *                        "ends" are the minutes at which periods end, such as 40 and 80.
+	 *                        One that ends without a minute then goes after its stoppage time.
+	 *                        Without them, they are those of soccer.
 	 *                        "table" says how a league counts. Without it, the sport has no
 	 *                        competitions. "win", "draw" and "loss" are the points, which an
 	 *                        editor can change. "numbers" are what is counted besides the
@@ -109,6 +113,7 @@ function gaffr_get_sports() {
 			'label'      => $text( $sport, 'label', $slug ),
 			'units'      => array(),
 			'kinds'      => isset( $sport['kinds'] ) && is_array( $sport['kinds'] ) ? array_values( array_map( 'sanitize_key', array_filter( $sport['kinds'], 'is_string' ) ) ) : null,
+			'ends'       => isset( $sport['ends'] ) ? array_values( array_filter( array_map( 'intval', array_filter( (array) $sport['ends'], 'is_numeric' ) ), static fn( $end ) => $end > 0 && $end < 1000 ) ) : array(),
 			'columns'    => array(),
 			'formations' => array(),
 			'field'      => array(

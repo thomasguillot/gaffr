@@ -540,6 +540,42 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A half of a sport can end at another minute than one of soccer. Without a minute, its end
+	 * goes after the stoppage time.
+	 */
+	public function test_ends_of_a_sport() {
+		add_filter(
+			'gaffr_sports',
+			static fn( $sports ) => array( 'hockey' => array( 'ends' => array( 7, '14', 40, 80, 'x', -3 ) ) ) + $sports
+		);
+		add_filter(
+			'gaffr_kinds',
+			static fn( $kinds ) => $kinds + array(
+				'hockey-hit' => array(
+					'label' => 'Hit',
+					'sport' => 'hockey',
+				),
+			)
+		);
+		$this->assertSame( array( 7, 14, 40, 80 ), gaffr_get_sports()['hockey']['ends'] );
+		$play = static function ( ...$minutes ) {
+			$entries = array();
+			foreach ( $minutes as $index => $minute ) {
+				$entries[] = array(
+					'id'     => $index,
+					'date'   => $index,
+					'minute' => 'HT' === $minute ? '' : $minute,
+					'kind'   => 'HT' === $minute ? 'half-time' : 'hockey-hit',
+				);
+			}
+			return implode( ' ', array_map( static fn( $entry ) => '' === $entry['minute'] ? 'HT' : $entry['minute'], gaffr_order_by_play( $entries ) ) );
+		};
+		$this->assertSame( '38 40+2 HT 41', $play( '38', 'HT', '40+2', '41' ) );
+		$this->assertSame( '5 7+1 HT 8', $play( '5', 'HT', '7+1', '8' ) );
+		$this->assertSame( '20 HT 40+2', $play( '20', 'HT', '40+2' ), 'Too early for the end of a half.' );
+	}
+
+	/**
 	 * A kind says that its entries are key events, and the editor knows.
 	 */
 	public function test_kind_that_is_a_key_event() {

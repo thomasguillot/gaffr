@@ -388,6 +388,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `label` | Name of the sport, such as "Rugby". Editors see it when a site has several. |
 | `kinds` | Slugs of Gaffr's Types to offer. See [Choose Gaffr's Types for your sport](#choose-gaffrs-types-for-your-sport). |
 | `units` | For a sport that does not count in minutes: laps, hours, stages, rounds. Arrays keyed by slug. A live blog uses the one in its `unit` attribute, which a variation or a pattern can set and the editor can change, or else the first. Each has a `label` such as "Lap", and a `text` with `%s`, such as "Lap %s": a number that is typed alone shows like that, in the language of the site, and still sets the order of the timeline. Optional are a `help` that says what else can be typed, and `lasts`, the seconds that a number is true for. When a [block of yours follows](#let-a-block-of-yours-follow-the-live-blog), the live blog in the editor also has buttons to count without an entry. |
+| `ends` | Minutes at which periods end, as `array( 40, 80 )`. When **Halftime** comes without a minute, and the last minute is in the final tenth of the period or its last two minutes, it goes after the stoppage time of that period. Without it, the minutes are those of soccer. |
 | `columns` | Columns of a table after the team, in order, keyed by slug. Each has a `label` with the full name, and a `short` heading. Gaffr's own are `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference` and `points`. A table is sorted by `points`, then by `difference`, which is worked out from `for` and `against` when it is empty. With `goals` in place of those two, a sport has both numbers in one column. A narrow table leaves columns out, the one with the lowest `priority` first, and those with the same one together. It is a number from 1 to 99, and optional: `difference` has 90, `played` 80, `won`, `drawn` and `lost` 70, `for`, `against` and `goals` 40, and one of your own just under 60. `points` always shows. A column with `text` set to true has words, such as the team of a driver. It starts at the same side as the names and has room for its longest text. Where a table has no room for it, the first one goes in small letters under the name. |
 | `formations` | Formations of a lineup, keyed by numbers with hyphens such as `3-2-2`. Each has a `label` and `places`: x and y of every player, in percent of the field from the top left, as `array( 26, 10 )`, also in right-to-left languages. If one of them is not two numbers, the players go in rows. The first formation is the default. |
 | `field` | The markings: a `label` for the setting, and `shapes` in SVG on a field of 300 by 380. They are drawn as lines of 1.5 in the color of the text. |
@@ -455,7 +456,7 @@ When your plugin is turned off, the scores still show. The table does not, becau
 - The score is the sum of the points. Entries without a team never count.
 - Scorers are listed by team with their minutes, also on open pages.
 - The timeline puts each event on the side of its team.
-- Halftime and full time work at any minute, such as 40 and 80. For quarters, add kinds with a `period`.
+- Halftime and full time work at any minute, such as 40 and 80. Say so in [`ends`](#what-a-sport-can-say), for an editor who leaves the minute out. For quarters, add kinds with a `period`.
 - The minute is free text. A number is a minute, gets its prime and sets the order, unless your sport [says otherwise](#what-a-sport-can-say). Any other text, such as "Q3 4 left" or "Lap 34", prints as typed, and those entries keep the order of publishing.
 - An editor can rename kinds and the headings of Standings, in each block.
 
@@ -464,7 +465,6 @@ When your plugin is turned off, the scores still show. The table does not, becau
 - **Marks in a lineup.** Only goals, own goals, yellow and red cards and substitutions are shown by a player.
 - **Own goals.** Only the kind `goal` has them.
 - **Substitutions.** Only the kind `substitution` has a player who goes off.
-- **End of a period without a minute.** It is put after stoppage time at 45, 90, 105 and 120 minutes. In a sport with other periods, give that entry its minute.
 - **Words in the editor**, such as "Player", "Coach" and "Pitch", are the same for every sport. An editor can rename "Substitutes" and "Coach", and so can a variation.
 
 These need a change in Gaffr itself. Functions that start with `gaffr_` and are not in the [reference](reference.md) are private, and can change in any version.

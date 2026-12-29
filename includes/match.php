@@ -96,6 +96,34 @@ function gaffr_get_time_label( $entry, $time = 'label' ) {
 }
 
 /**
+ * Get the minutes at which the periods of a match end.
+ *
+ * The entries say which sport it is. Those that every sport has are taken for soccer.
+ *
+ * @param array[] $entries Entries. See gaffr_prepare_entry().
+ * @param array[] $kinds   See gaffr_get_known_kinds().
+ * @return int[] The minute from which the last one before the whistle can be, keyed by the end.
+ */
+function gaffr_get_period_ends( $entries, $kinds ) {
+	foreach ( $entries as $entry ) {
+		$sport = $kinds[ $entry['kind'] ]['sport'] ?? '';
+		if ( ! in_array( $sport, array( '', 'soccer' ), true ) ) {
+			$ends = gaffr_get_sports()[ $sport ]['ends'] ?? array();
+			if ( $ends ) {
+				return array_combine( $ends, array_map( static fn( $end ) => $end - max( 2, intdiv( $end, 10 ) ), $ends ) );
+			}
+			break;
+		}
+	}
+	return array(
+		45  => 41,
+		90  => 81,
+		105 => 101,
+		120 => 111,
+	);
+}
+
+/**
  * Put entries in the order of play, which is not always the order they were
  * published in.
  *
@@ -114,6 +142,7 @@ function gaffr_order_by_play( $entries ) {
 	);
 
 	$kinds     = gaffr_get_known_kinds();
+	$ends      = gaffr_get_period_ends( $entries, $kinds );
 	$positions = array();
 	$latest    = array( 0, 0, 0, 0 );
 	foreach ( $entries as $index => $entry ) {
@@ -128,14 +157,10 @@ function gaffr_order_by_play( $entries ) {
 			if ( ! $minute ) {
 				// Entries often stop a little before the whistle, and one from
 				// stoppage time may still follow.
-				foreach ( array(
-					45  => 41,
-					90  => 81,
-					105 => 101,
-					120 => 111,
-				) as $end => $from ) {
+				foreach ( $ends as $end => $from ) {
 					if ( $position[0] >= $from && $position[0] <= $end ) {
 						$position[0] = $end;
+						break;
 					}
 				}
 			}
