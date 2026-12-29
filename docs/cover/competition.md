@@ -69,9 +69,18 @@ Correct the entry in the live blog, or the typed score, also a week later. Choos
 2. When there is a new date, type it under **New kickoff**. The match is then **Not started** again. It keeps its round, and counts from the day it is played.
 3. On the day, go on in the same post: set its live blog to **Live** when the match begins.
 
-Do you prefer a new post? Publish it in place of step 3, with the same competition and teams. It takes the match over, and the first post stays out of it from then on. Do this before you write about the new date in the first post.
+Do you prefer a new post? Publish it in place of step 3, with the same competition and teams. It takes the match over, and the first post stays out of it from then on. You can still write a note about the new date in the first post, but do not set its live blog to **Live** and publish nothing about the match there.
 
 If you skip step 2, type the new **Kickoff** in the settings of the live blog. Do not skip step 1: a new post for another date would add a second match.
+
+**The new post came too late**, and its settings say that another live blog has the match? They name the post. Set **Competition** to **None** in that one and save it, or move it to the trash. Then save the new post again.
+
+**The new post came before step 1**, and there are two matches now?
+
+1. Set the first match to **Postponed**. The table is then right at once.
+2. In the new post, set **Competition** to **None** and save. The second match has no live blog now.
+3. Remove the second match in the competition.
+4. In the new post, choose the competition, the teams and the **Kickoff** again, and save. It has the first match now, with its round.
 
 ### The kickoff changes
 
