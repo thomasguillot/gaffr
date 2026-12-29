@@ -13,4 +13,10 @@ describe( 'blocks', () => {
 			).toBe( false );
 		}
 	);
+
+	it( 'has no toolbar over the fields of a competition', () => {
+		expect( read( 'competition' ).supports.__experimentalToolbar ).toBe(
+			false
+		);
+	} );
 } );
