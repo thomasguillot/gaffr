@@ -509,6 +509,51 @@ class Gaffr_Table_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The function for bonus points gets all numbers of the sport, also those that a match does
+	 * not have yet.
+	 */
+	public function test_bonus_function_gets_every_number() {
+		$got   = array();
+		$rules = gaffr_clean_table_rules(
+			array(
+				'numbers' => array( 'rings' => array( 'label' => 'Rings' ) ),
+				'bonus'   => static function ( $own, $other ) use ( &$got ) {
+					$got[] = array( $own, $other );
+					return $own['rings'] > $other['rings'] ? 1 : 0;
+				},
+			)
+		);
+		$typed = self::play( 'alder', 'birch', '2-1' );
+
+		$typed['numbers']['home']['rings'] = 3;
+		$this->assertSame( 1, gaffr_get_bonus_points( $rules, self::league(), $typed, 'home' ) );
+		$this->assertSame( 0, gaffr_get_bonus_points( $rules, self::league(), self::play( 'alder', 'birch' ), 'away' ) );
+		$this->assertEquals(
+			array(
+				array(
+					array(
+						'score' => 2,
+						'rings' => 3,
+					),
+					array(
+						'score' => 1,
+						'rings' => 0,
+					),
+				),
+				array_fill(
+					0,
+					2,
+					array(
+						'score' => 0,
+						'rings' => 0,
+					)
+				),
+			),
+			$got
+		);
+	}
+
+	/**
 	 * A made-up sport: 5 points for a win, 2 for a draw, 1 for a loss, one more for three
 	 * rings, and one for a defeat by one. Rings decide before the difference.
 	 */

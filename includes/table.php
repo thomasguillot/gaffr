@@ -383,11 +383,13 @@ function gaffr_get_bonus_points( $rules, $competition, $matchup, $side ) {
 	if ( ! $rules['bonus'] ) {
 		return 0;
 	}
+	// A match has a number only once somebody has typed it, or its live blog has begun.
+	$none = array_fill_keys( array( 'score', ...array_keys( $rules['numbers'] ) ), 0 );
 	try {
 		$points = call_user_func(
 			$rules['bonus'],
-			$matchup['numbers'][ $side ],
-			$matchup['numbers'][ 'home' === $side ? 'away' : 'home' ],
+			$matchup['numbers'][ $side ] + $none,
+			$matchup['numbers'][ 'home' === $side ? 'away' : 'home' ] + $none,
 			array(
 				'side'    => $side,
 				'status'  => $matchup['status'],
