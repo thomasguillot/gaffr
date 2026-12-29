@@ -14,14 +14,23 @@
  * @param {number} options.lastNews When the last answer came, or 0.
  * @param {number} options.now      Time.
  * @param {number} options.pause    Seconds that have to pass in any case. See getPause().
+ * @param {number} options.spread   Seconds that this page starts later than others.
  * @return {?number} Seconds, or null for never.
  */
-export function getWait( { from, until, interval, lastNews, now, pause = 0 } ) {
+export function getWait( {
+	from,
+	until,
+	interval,
+	lastNews,
+	now,
+	pause = 0,
+	spread = 0,
+} ) {
 	if ( ! until || lastNews >= until ) {
 		return null;
 	}
 	if ( now < from ) {
-		return from - now;
+		return from - now + spread;
 	}
 	return Math.max( pause, lastNews + interval - now );
 }

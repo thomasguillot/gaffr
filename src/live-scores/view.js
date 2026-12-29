@@ -305,6 +305,8 @@ function schedule( competition ) {
 		interval: getDelay( { interval, errors: 0, took, pace } ),
 		lastNews,
 		now: getNow(),
+		// All pages that wait for the same kickoff would ask in the same second.
+		spread: pace * competition.interval,
 		pause: getPause( {
 			interval,
 			errors,

@@ -146,6 +146,20 @@ describe( 'asking for scores', () => {
 		expect( wait( 1100, 1090 ) ).toBe( 50 );
 	} );
 
+	it( 'does not wake all pages in the same second', () => {
+		const wake = ( now, spread ) =>
+			getWait( {
+				from: 1000,
+				until: 2000,
+				interval: 60,
+				lastNews: 0,
+				now,
+				spread,
+			} );
+		expect( wake( 400, 45 ) ).toBe( 645 );
+		expect( wake( 1000, 45 ) ).toBe( 0 );
+	} );
+
 	it( 'asks once more when the matches must be over', () => {
 		expect( wait( 2100, 1990 ) ).toBe( 0 );
 		expect( wait( 2100, 2001 ) ).toBeNull();
