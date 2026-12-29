@@ -134,6 +134,22 @@ function gaffr_new_updates_labels() {
 }
 
 /**
+ * Get what is heard after the name of a tab when entries in it are new, for the front-end script.
+ *
+ * @return string[] For 1, 2 and so on. The last one is for any larger number.
+ */
+function gaffr_get_new_entries_labels() {
+	$labels = array();
+	for ( $count = 1; $count <= 20; $count++ ) {
+		/* translators: Heard after the name of a tab. %s: number of new entries of a live blog. */
+		$labels[] = sprintf( _nx( ', %s new', ', %s new', $count, 'entries', 'gaffr' ), number_format_i18n( $count ) );
+	}
+	/* translators: Heard after the name of a tab. %s: number of new entries of a live blog. */
+	$labels[] = sprintf( _x( ', more than %s new', 'entries', 'gaffr' ), number_format_i18n( 20 ) );
+	return $labels;
+}
+
+/**
  * Render the live blog block.
  *
  * @param array    $attributes Block attributes.
@@ -214,8 +230,7 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 			'perPage' => $limit,
 			'strings' => array(
 				'newUpdates' => gaffr_new_updates_labels(),
-				/* translators: Heard after the name of a tab. %s: number of new entries. */
-				'tabNew'     => __( ', %s new', 'gaffr' ),
+				'tabNew'     => gaffr_get_new_entries_labels(),
 			),
 		);
 		if ( gaffr_is_liveblog_public( $post_id, $liveblog_id ) ) {

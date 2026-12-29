@@ -13,7 +13,12 @@ import {
 	updateFollowers,
 } from './followers';
 import { announce, getAnnouncer } from '../shared/announcer';
-import { isInClosedTab, onTabOpen, setTabCount } from '../shared/tabs';
+import {
+	getLabel,
+	isInClosedTab,
+	onTabOpen,
+	setTabCount,
+} from '../shared/tabs';
 import {
 	createTimer,
 	getClockOffset,
@@ -235,10 +240,8 @@ function setUp( root ) {
 			: bottom < 0 || feed.children.length > shown;
 	}
 
-	function newUpdatesLabel( count ) {
-		const labels = config.strings.newUpdates;
-		return labels[ Math.min( count, labels.length ) - 1 ];
-	}
+	const newUpdatesLabel = ( count ) =>
+		getLabel( config.strings.newUpdates, count );
 
 	function updateNewButton() {
 		newButton.hidden = pending.size === 0;
@@ -248,7 +251,8 @@ function setUp( root ) {
 	}
 
 	const updateTab = () =>
-		setTabCount( root, unread.size, config.strings.tabNew ?? '%s' );
+		// A page from a cache can be from before this text.
+		setTabCount( root, unread.size, config.strings.tabNew ?? [] );
 
 	function readTab() {
 		if ( ! unread.size ) {

@@ -33,6 +33,17 @@ export function onTabOpen( element, callback ) {
 }
 
 /**
+ * Get the text for a number, from a list that the server has made with the plural forms of the
+ * language.
+ *
+ * @param {string[]} labels For 1, 2 and so on. The last one is for any larger number.
+ * @param {number}   count  Number.
+ * @return {string} Text, or an empty string for 0.
+ */
+export const getLabel = ( labels, count ) =>
+	labels[ Math.min( count, labels.length ) - 1 ] ?? '';
+
+/**
  * Show after the name of a tab how much is new in it. The number takes the space that is
  * there anyway, so nothing moves.
  *
@@ -40,11 +51,12 @@ export function onTabOpen( element, callback ) {
  * "gaffr-tabs" have the space. The button has the same place in its row as the panel, because
  * two match pages in one post have the same IDs twice.
  *
- * @param {Element} element Element in the tab.
- * @param {number}  count   Number, 0 for nothing.
- * @param {string}  text    What is heard after the name, with "%s".
+ * @param {Element}  element Element in the tab.
+ * @param {number}   count   Number, 0 for nothing.
+ * @param {string[]} labels  What is heard after the name for 1, 2 and so on. The last one is
+ *                           for any larger number.
  */
-export function setTabCount( element, count, text ) {
+export function setTabCount( element, count, labels ) {
 	const panel = element.closest( '.gaffr-tabs ' + PANEL );
 	const index = panel
 		? [ ...panel.parentElement.children ]
@@ -72,7 +84,7 @@ export function setTabCount( element, count, text ) {
 		tab.append( mark );
 	}
 	mark.toggleAttribute( 'data-off', ! count );
-	mark.lastChild.textContent = count ? text.replace( '%s', () => count ) : '';
+	mark.lastChild.textContent = getLabel( labels, count );
 	if ( count ) {
 		// Themes set it on the blocks, and the tab is outside of them.
 		mark.style.setProperty(

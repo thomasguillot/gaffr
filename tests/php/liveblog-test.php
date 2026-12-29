@@ -659,6 +659,23 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * What is heard after the name of a tab has the plural forms of the language, and a word of
+	 * its own for entries and for scores.
+	 */
+	public function test_new_in_a_tab() {
+		add_filter(
+			'ngettext_with_context',
+			static fn( $text, $single, $plural, $count, $context ) => ', %s ' . $context . ( 1 === $count ? ' one' : ' many' ),
+			10,
+			5
+		);
+		$this->assertSame( array( ', 1 entries one', ', 2 entries many' ), array_slice( gaffr_get_new_entries_labels(), 0, 2 ) );
+		$scores = gaffr_competition_script_data( array() )['strings']['tabNew'];
+		$this->assertSame( array( ', 1 scores one', ', 2 scores many' ), array_slice( $scores, 0, 2 ) );
+		$this->assertSame( ', more than 20 new', end( $scores ) );
+	}
+
+	/**
 	 * An apostrophe becomes a prime after a minute, not inside a word.
 	 */
 	public function test_minute_prime() {

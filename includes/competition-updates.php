@@ -452,6 +452,22 @@ function gaffr_follow_competition( $competition_id, $data, $here = array() ) {
 }
 
 /**
+ * Get what is heard after the name of a tab when scores in it are new, for the front-end script.
+ *
+ * @return string[] For 1, 2 and so on. The last one is for any larger number.
+ */
+function gaffr_get_new_scores_labels() {
+	$labels = array();
+	for ( $count = 1; $count <= 20; $count++ ) {
+		/* translators: Heard after the name of a tab. %s: number of new scores. */
+		$labels[] = sprintf( _nx( ', %s new', ', %s new', $count, 'scores', 'gaffr' ), number_format_i18n( $count ) );
+	}
+	/* translators: Heard after the name of a tab. %s: number of new scores. */
+	$labels[] = sprintf( _x( ', more than %s new', 'scores', 'gaffr' ), number_format_i18n( 20 ) );
+	return $labels;
+}
+
+/**
  * Tell the script that keeps scores up to date where to ask, and what to say.
  *
  * This is not in the markup of a block, because authors can write such markup themselves.
@@ -467,8 +483,7 @@ function gaffr_competition_script_data( $data ) {
 		'many'      => __( 'The scores of several matches have changed.', 'gaffr' ),
 		/* translators: %s: team. */
 		'leader'    => __( 'Now first in the table: %s.', 'gaffr' ),
-		/* translators: Heard after the name of a tab. %s: number of new scores. */
-		'tabNew'    => __( ', %s new', 'gaffr' ),
+		'tabNew'    => gaffr_get_new_scores_labels(),
 	);
 	return $data;
 }
