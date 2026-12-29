@@ -60,6 +60,12 @@ The JavaScript and CSS are built with `@wordpress/scripts`. The source and build
 3. Publish the post, then set the live blog to Live.
 4. Write an entry and choose Publish Entry.
 
+== Documentation ==
+
+How to set up the plugin and use it, step by step and with pictures: https://gaffr.space.fast
+
+For AI assistants, a list of all the documentation pages: https://gaffr.space.fast/llms.txt
+
 == Frequently Asked Questions ==
 
 = Do I need to save the post after each entry? =
