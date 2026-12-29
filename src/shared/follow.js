@@ -214,16 +214,7 @@ export const useLiveblogCompetition = () =>
 		[]
 	);
 
-const useHasCompetition = () =>
-	useSelect(
-		( select ) =>
-			getBlocksInPost( select, 'gaffr/liveblog' ).some(
-				( clientId ) =>
-					select( blockEditorStore ).getBlockAttributes( clientId )
-						?.competition
-			),
-		[]
-	);
+const useHasCompetition = () => useLiveblogCompetition() > 0;
 
 /**
  * Get the teams that a live blog in the post is about.
