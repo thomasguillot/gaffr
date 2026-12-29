@@ -53,6 +53,7 @@ Needs Node 22.22 or later (CI has the version in `.nvmrc`), PHP 8.3 or later wit
 ```sh
 npm ci && composer install
 npm run build
+npx playwright install chromium   # for the browser tests
 ```
 
 | Command | What it does |
@@ -69,7 +70,6 @@ These need WordPress. The jobs `phpunit` and `e2e` in [ci.yml](.github/workflows
 ```sh
 WP_TESTS_DIR=/path/to/wordpress-develop/tests/phpunit npm run test:php    # two minutes. Tests what is in build/
 
-npx playwright install chromium
 SITE_URL=http://localhost:8888 WP_CLI="wp --path=/path/to/site" npm run test:e2e
 ```
 
@@ -85,17 +85,40 @@ A site to look at, with the demo match and your checkout. It needs Node only:
 npx @wp-playground/cli@latest server --port=9484 --blueprint=demo/blueprint-local.json --mount=.:/wordpress/wp-content/plugins/gaffr
 ```
 
-The start says "WordPress latest", but the blueprint picks 7.2.
+The start says "WordPress latest", but the blueprint picks 7.2. The site signs you in as `admin`. When you are signed out, go to `/wp-admin/`: the password is `password`. On a site of your own, `wp user update admin --user_pass=password` sets one.
+
+### Look at a change
+
+- **Themes and widths.** Ipsum and Twenty Twenty-Five, in a light and in a dark group, at 320, 390 and 1280 pixels. Add the second theme under **Appearance**, **Themes**, and put the block into two Group blocks with a background.
+- **A classic theme.** Add Twenty Twenty-One in the same way. Such a theme styles every button and table of a page, so some mistakes show only there.
+- **Right to left.** Set **Site Language** to العربية under **Settings**, **General**. The texts of Gaffr stay in English, and the page turns around.
+- **Large text.** Set the text size of the browser to 200 percent, at 390 pixels.
+
+### Before you open a pull request
+
+```sh
+npm run lint
+npm run docs:check
+npm test
+npm run build
+npm run release:archive
+export WP_TESTS_DIR=/path/to/wordpress-develop/tests/phpunit
+npm run test:php
+WP_MULTISITE=1 npm run test:php
+SITE_URL=http://localhost:8888 WP_CLI="wp --path=/path/to/site" npm run test:e2e
+```
+
+CI runs all of them again. When you cannot run one, say so in the pull request.
 
 ## Rules for a change
 
 - **Versions.** WordPress 7.2 and PHP 8.3 are the lowest.
-- **Any theme.** Styles take their colors and typefaces from the theme, through the `--gaffr-*` properties. Look at a change in Ipsum and in Twenty Twenty-Five, in a light and in a dark group, at 320, 390 and 1280 pixels. On the site above, add the second theme under Appearance, Themes, and put the block into two Group blocks with a background.
+- **Any theme.** Styles take their colors and typefaces from the theme, through the `--gaffr-*` properties. [Look at a change](#look-at-a-change) in block themes and in a classic one.
 - **Other sports.** Posts about soccer never change because of an extension. Everything that an extension adds comes through a filter.
 - **Front-end scripts** are small modules without a library. A page without JavaScript shows everything that was there when it was made.
 - **Load.** Thousands of readers ask at once. A response to readers can be cached, and is the same for everybody.
 - **The table.** The table of a competition is worked out from the starting table and the results, and is never saved. Only a cache holds it for a while.
-- **Abandoned matches.** One counts only when an editor says so, with **Count the score in the table**.
+- **Abandoned matches.** One counts only when an editor says so, with **Count the score in the table**. The replay is a match of its own: the live blog of the replay never takes the abandoned one.
 - **Tabs.** A number for what is new stands after the name of a tab, never in a badge. A tab with nothing to show yet says so in a sentence.
 - **Small screens.** The league table stays simple. Columns that do not fit are left out, and there is no button for more.
 - **Who may write.** A live blog: who can edit its post. A competition and its matches: who can edit the posts of others, as editors can. Who can only edit a post links its live blog to a match, and the entries then change the match. Readers see a competition once it is published.
@@ -325,14 +348,16 @@ There are none yet. When there are, they go into `.wordpress-org/`: `icon-256x25
 | --- | --- |
 | `fix:`, `perf:` | A patch |
 | `feat:` | A minor version |
-| `feat!:`, or `BREAKING CHANGE:` in the footer | A major version |
+| `feat!:` | A major version |
 | `docs:`, `test:`, `refactor:`, `style:`, `build:`, `ci:`, `chore:` | Nothing |
 | Any type with the scope `demo` | Nothing |
 
 - The subject has at most 72 characters, starts with a small letter and has no period at the end.
 - The subject of a `fix` or `feat` is a line in the public changelog. Write it for the people who use the plugin: what they notice, not what you did.
+- A commit has a subject line only, without a body or trailers.
 - One change in one commit, with its tests and docs.
-- Open the pull request against `main`. Say what changes for people, and list what you did not test. The branch can have any name.
+- Open an issue first for a new block, setting or filter, for a changed default, or for anything that changes how saved posts look. A fix or better docs needs none.
+- [Run the checks](#before-you-open-a-pull-request), then open the pull request against `main` and fill in [its template](.github/PULL_REQUEST_TEMPLATE.md), also when you open it from the command line. The branch can have any name.
 - When people can see the change, attach a picture from before and one from after to the pull request. The one from before is in `images/` on the website, or comes from the same script with `main` as the branch.
 
 [Releasing](README.md#releasing) is for the maintainers.
