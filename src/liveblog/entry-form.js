@@ -24,6 +24,7 @@ import {
 } from '@wordpress/icons';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
+import getPinned from './key-event';
 import PlayerField from './player-field';
 import PublishTime from './publish-time';
 import { getExtraFields, hasTeam } from '../shared/kinds';
@@ -154,20 +155,22 @@ export default function EntryForm( {
 		}
 	};
 
-	// Goals, and what sends a player off, belong in the timeline, which shows the key
-	// events. In an entry that is published already, only once its team is known.
-	const changeEvent = ( changes ) => {
-		const next = { ...value, ...changes };
-		const isKeyEvent = ( entry ) =>
-			( ! onCancel || !! entry.team || ! hasTeam( entry.kind ) ) &&
-			( isKeyKind( entry.kind ) || isSecondYellow( entry, entries ) );
-		const isKey = isKeyEvent( next );
-		const hasChanged = isKey !== isKeyEvent( value );
-		if ( hasChanged && ( onCancel ? isKey : teams ) ) {
-			next.pinned = isKey;
-		}
-		onChange( { ...changes, pinned: next.pinned } );
-	};
+	const changeEvent = ( changes ) =>
+		onChange( {
+			...changes,
+			pinned: getPinned(
+				value,
+				{ ...value, ...changes },
+				{
+					isKey: ( entry ) =>
+						isKeyKind( entry.kind ) ||
+						isSecondYellow( entry, entries ),
+					hasTeam,
+					isNew: ! onCancel,
+					hasTeams: !! teams,
+				}
+			),
+		} );
 
 	const latestStep = useRef();
 	latestStep.current = ( by ) => {
