@@ -525,7 +525,19 @@ async function checkEditors( ids ) {
 		[ 'From the live blog', followed ],
 	] ) {
 		await own.selectOption( label );
-		await settle();
+		// The menu has the next label once the site has answered.
+		const next = [ 'Abandoned', 'Postponed' ].includes( label )
+			? wanted
+			: '';
+		for (
+			let tries = 0;
+			tries < 40 &&
+			( getMatch( ids, ids.own ).status !== wanted ||
+				( await own.inputValue() ) !== next );
+			tries++
+		) {
+			await settle();
+		}
 		check(
 			'a match with a live blog is called off, and back: ' + label,
 			getMatch( ids, ids.own ).status === wanted &&
