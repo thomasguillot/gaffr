@@ -540,6 +540,31 @@ class Gaffr_Extension_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A kind says that its entries are key events, and the editor knows.
+	 */
+	public function test_kind_that_is_a_key_event() {
+		add_filter(
+			'gaffr_kinds',
+			static fn( $kinds ) => $kinds + array(
+				'hockey-send-off' => array(
+					'label'     => 'Sent off',
+					'team'      => true,
+					'key_event' => true,
+				),
+			)
+		);
+		gaffr_editor_data();
+		$data = (string) wp_scripts()->get_inline_script_data( 'gaffr-standings-editor-script', 'before' );
+		foreach ( array(
+			'hockey-send-off' => 'true',
+			'red-card'        => 'true',
+			'yellow-card'     => 'false',
+		) as $slug => $is_key ) {
+			$this->assertMatchesRegularExpression( '/"slug":"' . $slug . '",(?:(?!"slug").)*"keyEvent":' . $is_key . '/s', $data );
+		}
+	}
+
+	/**
 	 * How points were scored on the scoreboard. A lineup shows none of them.
 	 */
 	public function test_ways_to_score() {

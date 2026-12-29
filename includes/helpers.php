@@ -134,9 +134,10 @@ function gaffr_get_built_in_kinds() {
 			'team'  => true,
 		),
 		'red-card'     => array(
-			'label' => __( 'Red card', 'gaffr' ),
-			'icon'  => 'red-card',
-			'team'  => true,
+			'label'     => __( 'Red card', 'gaffr' ),
+			'icon'      => 'red-card',
+			'team'      => true,
+			'key_event' => true,
 		),
 		'card'         => array(
 			'label'    => __( 'Card', 'gaffr' ),
@@ -190,6 +191,8 @@ function gaffr_get_kinds() {
 	 *                       with "period" set to "start" or "end" shows its label
 	 *                       in place of the minute on scoreboards. One with
 	 *                       "ends_match" also ends the match there, until play goes on.
+	 *                       A new entry of one with "key_event" is marked as a key event,
+	 *                       for the timeline, and the editor can take the mark away.
 	 *                       One with "points" adds that many to the score of its team,
 	 *                       and lists the player as a scorer. A goal has 1. They are
 	 *                       saved with the entry, so a change is for new entries. "short",
@@ -288,6 +291,7 @@ function gaffr_clean_kinds( $kinds ) {
 				'value_text' => isset( $kind['value_text'] ) && is_string( $kind['value_text'] ) && str_contains( $kind['value_text'], '%s' ) ? $kind['value_text'] : '%s',
 				'short'      => isset( $kind['short'] ) ? (string) $kind['short'] : '',
 				'sport'      => isset( $kind['sport'] ) ? sanitize_key( $kind['sport'] ) : '',
+				'key_event'  => ! empty( $kind['key_event'] ),
 				'ends_match' => ! empty( $kind['ends_match'] ),
 				'period'     => isset( $kind['period'] ) && in_array( $kind['period'], array( 'start', 'end' ), true ) ? $kind['period'] : ( empty( $kind['ends_match'] ) ? '' : 'end' ),
 			);

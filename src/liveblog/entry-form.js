@@ -26,8 +26,9 @@ import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 
 import PlayerField from './player-field';
 import PublishTime from './publish-time';
-import { getExtraFields, hasPoints, hasTeam } from '../shared/kinds';
+import { getExtraFields, hasTeam } from '../shared/kinds';
 import { isSecondYellow } from '../shared/lineups';
+import { isKeyKind } from '../shared/sports';
 import { TypeDropdown } from '../shared/type-menu';
 import useArrowSteps from '../shared/use-arrow-steps';
 
@@ -154,14 +155,12 @@ export default function EntryForm( {
 	};
 
 	// Goals, and what sends a player off, belong in the timeline, which shows the key
-	// events. In an entry that is published already, only once the team is known.
+	// events. In an entry that is published already, only once its team is known.
 	const changeEvent = ( changes ) => {
 		const next = { ...value, ...changes };
 		const isKeyEvent = ( entry ) =>
-			( ! onCancel || !! entry.team ) &&
-			( hasPoints( entry.kind ) ||
-				entry.kind === 'red-card' ||
-				isSecondYellow( entry, entries ) );
+			( ! onCancel || !! entry.team || ! hasTeam( entry.kind ) ) &&
+			( isKeyKind( entry.kind ) || isSecondYellow( entry, entries ) );
 		const isKey = isKeyEvent( next );
 		const hasChanged = isKey !== isKeyEvent( value );
 		if ( hasChanged && ( onCancel ? isKey : teams ) ) {

@@ -372,6 +372,7 @@ A lineup keeps its players and loses the markings. Players in places of your own
 | `icon` | Name of an icon from `gaffr_icons`, or SVG markup. |
 | `points` | Whole number that an entry adds to the score of its team. It also gives the entry a team and a player, lists the player as a scorer and marks a new entry as a key event. A goal has 1, the other kinds of Gaffr have none. |
 | `team` | The entry has a team and a player, without points. For cards, for example. |
+| `key_event` | A new entry is marked as a key event, so the timeline shows it. For what changes a match without points, such as a player sent off. The editor can take the mark away with the star. Of Gaffr's kinds, Red card has it. |
 | `period` | `start` or `end`: the scoreboard shows the label in place of the minute, and the entry is put before or after the others with that minute. |
 | `ends_match` | The scoreboard no longer shows the match as live, until an entry with a later minute or a new period follows. |
 | `short` | Goes after the minute in the list of scorers: "Morvy 13′ (con)". Without a player, the list has the label in place of the name. |

@@ -146,6 +146,7 @@ function gaffr_editor_data() {
 			'team'     => $kind['team'],
 			'period'   => $kind['period'],
 			'points'   => $kind['points'],
+			'keyEvent' => $kind['key_event'],
 			'player'   => $kind['player'],
 			'value'    => $kind['value'],
 			'sport'    => $kind['sport'],

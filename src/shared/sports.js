@@ -86,3 +86,15 @@ export function getOfferedKinds( labels = {}, current = '', sport = SOCCER ) {
 					listed.includes( kind.slug ) ) )
 	);
 }
+
+/**
+ * Whether a new entry of a kind is a key event without anybody choosing that: one that changes
+ * the score, or that says so itself, such as a red card.
+ *
+ * @param {string} slug Kind slug.
+ * @return {boolean} Whether it is.
+ */
+export function isKeyKind( slug ) {
+	const kind = getKinds().find( ( item ) => item.slug === slug );
+	return kind?.points > 0 || !! kind?.keyEvent;
+}
