@@ -348,11 +348,12 @@ function setUp( root ) {
 
 	function apply( data, isFirst ) {
 		const messages = [];
-		if ( setStatus( data ) ) {
+		const hasNewStatus = setStatus( data );
+		if ( hasNewStatus ) {
 			messages.push( data.statusLabel + '.' );
 		}
 		const { calledOff: isNow = '' } = data;
-		if ( isNow !== calledOff && ! isFirst ) {
+		if ( isNow !== calledOff && ! isFirst && ( isNow || ! hasNewStatus ) ) {
 			messages.push( ( isNow || data.statusLabel ) + '.' );
 		}
 		calledOff = isNow;
