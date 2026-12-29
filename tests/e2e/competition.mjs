@@ -686,6 +686,26 @@ async function checkNewCompetition( ids ) {
 	await page.close();
 }
 
+// Somebody has typed the score of a match before it gets a live blog.
+async function checkTypedScore( ids ) {
+	const id = returns(
+		`$r = wp_insert_post( array( 'post_title' => 'E2E typed', 'post_status' => 'draft', 'post_author' => ${ ids.author }, 'post_content' => wp_slash( get_comment_delimited_block_content( 'gaffr/liveblog', array( 'liveblogId' => 'e2e0typedscore', 'competition' => ${ ids.competition }, 'homeTeam' => 'cedar', 'awayTeam' => 'dogwood' ), '' ) ) ) );`
+	);
+	const { home, away } = getMatch( ids, ids.other ).numbers;
+	const page = await openEditor( await logIn( ids.author ), id );
+	await selectLiveblog( page );
+	const hint = page.getByText( 'It has a score already', { exact: false } );
+	await hint.waitFor();
+	check(
+		'the settings say that the live blog replaces a typed score',
+		( await hint.textContent() ).includes(
+			`, ${ home.score }–${ away.score }.`
+		),
+		await hint.textContent()
+	);
+	await page.close();
+}
+
 async function checkAuthor( ids ) {
 	php( `delete_post_meta( ${ ids.post }, '_edit_lock' ); echo '@@1';` );
 	const page = await openEditor( await logIn( ids.author ), ids.post );
@@ -718,5 +738,6 @@ await run( async () => {
 	await checkReaders( ids );
 	await checkEditors( ids );
 	await checkNewCompetition( ids );
+	await checkTypedScore( ids );
 	await checkAuthor( ids );
 } );

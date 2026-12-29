@@ -75,6 +75,9 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 	if ( state === 'found' ) {
 		// The competition can have moved the match since the block did.
 		const isWaiting = kickoff > 0 && kickoff !== matchup.asked;
+		const hasScore = ! [ 'scheduled', 'postponed' ].includes(
+			matchup.status
+		);
 		return (
 			<>
 				{ matchup.status !== 'full-time' && (
@@ -100,6 +103,20 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 					) }{ ' ' }
 					{ names }
 				</p>
+				{ matchup.liveblog === '' && hasScore && (
+					<p className="gaffr-hint">
+						{ sprintf(
+							/* translators: %s: score, such as "2–1". */
+							__(
+								'It has a score already, %s. The live blog replaces it as soon as it has one.',
+								'gaffr'
+							),
+							matchup.numbers.home.score +
+								'–' +
+								matchup.numbers.away.score
+						) }
+					</p>
+				) }
 			</>
 		);
 	}
