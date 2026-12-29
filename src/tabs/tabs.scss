@@ -18,10 +18,25 @@
 	.wp-block-tab-list button {
 		--_end: var(--_room);
 
+		border: 0;
+		border-radius: 0;
+		font: inherit;
+		letter-spacing: inherit;
 		min-block-size: 3rem;
 		outline: none;
+		padding-block: 0.5em;
 		padding-inline: var(--_start) var(--_room);
+		text-decoration: none;
+		text-transform: inherit;
 		white-space: nowrap;
+
+		&[role="tab"]:not(.has-background):not(:disabled) {
+			background: none;
+		}
+
+		&[role="tab"]:not(.has-text-color):not(:disabled) {
+			color: inherit;
+		}
 
 		&:last-child {
 			--_room: 1.125rem;

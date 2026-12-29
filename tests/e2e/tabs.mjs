@@ -215,6 +215,45 @@ async function checkOtherPages( ids ) {
 				) ) === '0px',
 		await getTabs( bare )
 	);
+
+	const look = () =>
+		bare.evaluate( () =>
+			Array.from(
+				document.querySelectorAll( '.gaffr-tabs [role="tab"]' ),
+				( tab ) => {
+					const style = window.getComputedStyle( tab );
+					return [
+						'backgroundColor',
+						'color',
+						'borderTopWidth',
+						'borderRadius',
+						'padding',
+						'fontSize',
+						'fontWeight',
+						'textTransform',
+					].map( ( name ) => style[ name ] );
+				}
+			).join( ' ' )
+		);
+	const plain = await look();
+	// As classic themes do it.
+	await bare.addStyleTag( {
+		content: `
+			button { background: red; border: 3px solid; border-radius: 9px; font-size: 30px; font-weight: 900; padding: 20px 40px; text-transform: uppercase; }
+			button:not(:hover):not(:active):not(.has-background) { background-color: red; }
+			.has-background button:not(:hover):not(:active):not(.has-background) { background-color: red; }
+			.has-background button:not(:hover):not(:active):not(.has-text-color) { color: red; }`,
+	} );
+	await bare.evaluate( () =>
+		document
+			.querySelector( '.gaffr-tabs' )
+			.parentElement.classList.add( 'has-background' )
+	);
+	check(
+		'tabs do not look like the buttons of the theme',
+		( await look() ) === plain,
+		await look()
+	);
 }
 
 await run( async () => {
