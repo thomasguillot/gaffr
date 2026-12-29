@@ -73,13 +73,13 @@ Do you prefer a new post? Publish it in place of step 3, with the same competiti
 
 If you skip step 2, type the new **Kickoff** in the settings of the live blog. Do not skip step 1: a new post for another date would add a second match.
 
-**The new post came too late**, and its settings say that another live blog has the match? They name the post. Set **Competition** to **None** in that one and save it, or move it to the trash. Then save the new post again.
+**The new post came too late**, and its settings say that another live blog has the match? They name the post. Move that one to the trash, and save the new post again. If you want to keep it, set its **Competition** to **None**, type the teams in its scoreboard, set its live blog to **Ended**, and save it. Then save the new post again.
 
 **The new post came before step 1**, and there are two matches now?
 
 1. Set the first match to **Postponed**. The table is then right at once.
 2. In the new post, set **Competition** to **None** and save. The second match has no live blog now.
-3. Remove the second match in the competition.
+3. In the competition, choose the next round under **Show**. The second match is there. Remove it.
 4. In the new post, choose the competition, the teams and the **Kickoff** again, and save. It has the first match now, with its round.
 
 ### The kickoff changes
