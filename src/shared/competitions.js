@@ -30,22 +30,76 @@ export const getRules = ( sport ) =>
 
 let list = null;
 let loading = null;
+let loadedAt = 0;
+let hasChanged = false;
+let retry;
 const listeners = new Set();
 
 function loadCompetitions() {
-	loading ??= apiFetch( { path: ROOT } )
+	if ( loading ) {
+		// The answer that is on its way can be from before the change.
+		hasChanged = true;
+		return;
+	}
+	clearTimeout( retry );
+	loading = apiFetch( { path: ROOT } )
 		.then(
 			( competitions ) => {
-				list = competitions;
-				listeners.forEach( ( listener ) => listener() );
+				loadedAt = Date.now();
+				if (
+					JSON.stringify( competitions ) !== JSON.stringify( list )
+				) {
+					list = competitions;
+					listeners.forEach( ( listener ) => listener() );
+				}
 			},
-			() => {}
+			() => {
+				if ( listeners.size ) {
+					retry = setTimeout( loadCompetitions, REFRESH_INTERVAL );
+				}
+			}
 		)
 		.finally( () => {
 			loading = null;
+			if ( hasChanged ) {
+				hasChanged = false;
+				loadCompetitions();
+			}
 		} );
-	return loading;
 }
+
+// The canvas of the editor is a frame: each click from there to the sidebar is a focus.
+function loadWhenOld() {
+	if ( ! loading && Date.now() - loadedAt >= REFRESH_INTERVAL ) {
+		loadCompetitions();
+	}
+}
+
+/**
+ * Load the list of competitions, and again when it can be old: somebody comes back to the
+ * window, maybe from adding one, or has changed one here.
+ *
+ * @param {Function} listener Called when the list is another one.
+ * @return {Function} Ends it.
+ */
+export function watchCompetitions( listener ) {
+	if ( ! listeners.size ) {
+		window.addEventListener( 'focus', loadWhenOld );
+		window.addEventListener( COMPETITION_EVENT, loadCompetitions );
+	}
+	listeners.add( listener );
+	loadWhenOld();
+	return () => {
+		listeners.delete( listener );
+		if ( ! listeners.size ) {
+			window.removeEventListener( 'focus', loadWhenOld );
+			window.removeEventListener( COMPETITION_EVENT, loadCompetitions );
+			clearTimeout( retry );
+		}
+	};
+}
+
+export const getCompetitions = () => list;
 
 /**
  * Get a competition of those that were loaded.
@@ -56,26 +110,19 @@ function loadCompetitions() {
 export const findCompetition = ( id ) =>
 	list?.find( ( competition ) => competition.id === id );
 
+const watchNothing = () => () => {};
+
 /**
- * Load the competitions that can be chosen.
+ * Load the competitions that can be chosen, and keep the list up to date.
  *
  * @param {boolean} isNeeded Whether to load them at all.
  * @return {?Object[]} Competitions, or null before they are there.
  */
-export function useCompetitions( isNeeded = true ) {
-	useEffect( () => {
-		if ( isNeeded && ! list ) {
-			loadCompetitions();
-		}
-	}, [ isNeeded ] );
-	return useSyncExternalStore(
-		useCallback( ( listener ) => {
-			listeners.add( listener );
-			return () => listeners.delete( listener );
-		}, [] ),
-		() => list
+export const useCompetitions = ( isNeeded = true ) =>
+	useSyncExternalStore(
+		isNeeded ? watchCompetitions : watchNothing,
+		getCompetitions
 	);
-}
 
 const addTo = ( numbers, steps = {} ) =>
 	Object.fromEntries(
