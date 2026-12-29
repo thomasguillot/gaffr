@@ -131,10 +131,7 @@
 				"width": true
 			}
 		},
-		"shadow": true,
-		"interactivity": {
-			"clientNavigation": true
-		}
+		"shadow": true
 	},
 	"example": {
 		"attributes": {
