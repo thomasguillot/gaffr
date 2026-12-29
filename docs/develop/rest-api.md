@@ -73,8 +73,8 @@ These start with `/wp-json/gaffr/v1/competitions`. The number after it is the ID
 | `/` | GET | Who can write posts | The competitions, with their teams. |
 | `/<id>/updates` | GET | Everyone | Scores of the round, and the table. |
 | `/<id>` | GET | Who can write posts | A round with its matches. `number` picks another one than the current. |
-| `/<id>/matches` | POST | Who can edit the posts of others | Add a match: `home` and `away` are IDs of teams, `kickoff` is a Unix timestamp. |
-| `/<id>/matches/<match>` | PUT, DELETE | The same | Change a match, or put it in the trash. |
+| `/<id>/matches` | POST | Who can edit the posts of others | Add a match: `home` and `away` are IDs of teams, `kickoff` is a Unix timestamp. `number` is that of the round. Without it, the round follows from the kickoff. |
+| `/<id>/matches/<match>` | PUT, DELETE | The same | Change a match, or put it in the trash. `number` moves it to another round. |
 | `/<id>/matches/<match>/restore` | POST | The same | Bring it back. |
 | `/<id>/rounds/<number>` | PUT | The same | Give a round another `name`. |
 

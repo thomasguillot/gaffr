@@ -200,7 +200,7 @@
 			"competition": "ID of the competition that the match belongs to, or 0.",
 			"homeTeam": "ID of the home team in the competition.",
 			"awayTeam": "ID of the away team in the competition.",
-			"kickoff": "Kickoff as a Unix timestamp, for a match that the competition does not have yet. 0 for when the live blog starts."
+			"kickoff": "Kickoff as a Unix timestamp. A new match is added to the competition with it, and a change moves the match. 0 when nobody has typed one: a new match is then added when it begins."
 		},
 		"gaffr/live-scores": {
 			"competition": "ID of the competition to show, or 0 for that of the live blog in the post.",

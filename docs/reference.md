@@ -418,7 +418,7 @@ What the actions above pass as `$entry`:
 | `competition` | number | `0` | ID of the competition that the match belongs to, or 0. |
 | `homeTeam` | string | Empty | ID of the home team in the competition. |
 | `awayTeam` | string | Empty | ID of the away team in the competition. |
-| `kickoff` | number | `0` | Kickoff as a Unix timestamp, for a match that the competition does not have yet. 0 for when the live blog starts. |
+| `kickoff` | number | `0` | Kickoff as a Unix timestamp. A new match is added to the competition with it, and a change moves the match. 0 when nobody has typed one: a new match is then added when it begins. |
 
 ### Match Stats
 
