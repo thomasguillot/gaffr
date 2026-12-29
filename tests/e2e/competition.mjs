@@ -447,6 +447,26 @@ async function checkEditors( ids ) {
 	await canvas.getByRole( 'textbox', { name: cedar } ).waitFor();
 	await other.getByRole( 'textbox', { name: cedar } ).waitFor();
 
+	const own = canvas.getByRole( 'combobox', {
+		name: 'Status of Alder Athletic v Birch Athletic',
+	} );
+	const followed = getMatch( ids, ids.own ).status;
+	for ( const [ label, wanted ] of [
+		[ 'Abandoned', 'abandoned' ],
+		[ 'From the live blog', followed ],
+		[ 'Postponed', 'postponed' ],
+		[ 'From the live blog', followed ],
+	] ) {
+		await own.selectOption( label );
+		await settle();
+		check(
+			'a match with a live blog is called off, and back: ' + label,
+			getMatch( ids, ids.own ).status === wanted &&
+				( await own.count() ) === 1,
+			getMatch( ids, ids.own ).status
+		);
+	}
+
 	const start = getMatch( ids, ids.other ).numbers.home.score;
 	const plus = { name: cedar + ': one more' };
 	await canvas.getByRole( 'button', plus ).click();

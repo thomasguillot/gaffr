@@ -94,10 +94,12 @@ const addTo = ( numbers, steps = {} ) =>
  */
 export function predict( matchup, change ) {
 	const { add, seen, home, away, ...fields } = change;
-	const { numbers } = matchup;
+	const { numbers, status } = matchup;
 	return {
 		...matchup,
 		...fields,
+		// An empty one follows the live blog, and only the server knows what that says.
+		status: fields.status || status,
 		numbers: {
 			home: { ...addTo( numbers.home, add?.home ), ...home },
 			away: { ...addTo( numbers.away, add?.away ), ...away },

@@ -266,6 +266,14 @@ describe( 'a change that the server has not answered yet', () => {
 			} )
 		).toEqual( { ...matchup, status: 'full-time' } );
 	} );
+
+	it( 'keeps the status until the live blog has given the next one', () => {
+		const matchup = {
+			status: 'abandoned',
+			numbers: { home: { score: 1 }, away: { score: 0 } },
+		};
+		expect( predict( matchup, { status: '' } ) ).toEqual( matchup );
+	} );
 } );
 
 describe( 'which matches a pasted table has', () => {
