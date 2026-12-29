@@ -44,9 +44,20 @@ A live blog that had a match never gets a second one with the same teams:
 - An earlier one gets it back only while the match is not started or postponed, and when the posts of the later ones are deleted, in the trash or about another match.
 - In every other case the match is taken.
 
-A live blog is still about the old kickoff of a postponed match until one of these says that it goes on: its post was published after the match was postponed, it has the new kickoff itself, it was set to **Live** since then, or it has an entry from the day before the new kickoff or later. What it has from the old date does not start the match on the new one.
+When a match was postponed and has a new kickoff, this decides whether its live blog goes on with it, or is still about the old kickoff:
 
-A kickoff that somebody has typed stays, also when the live blog is filled in days later. Only a postponed match without a new kickoff moves to the day on which its live blog goes live.
+| What the live blog has | It is |
+| --- | --- |
+| A post that was published after the match was postponed | going on |
+| The new **Kickoff** in its settings | going on |
+| It was set to **Live** after somebody typed the new kickoff | going on |
+| An entry from after that with a minute, or with a Type of the match, such as Kickoff, Goal or Yellow card | going on |
+| A note from after that, such as "It is on tomorrow at 3 pm", without a Type or with Update | still about the old one |
+| Anything from before the new kickoff was typed, such as "The match is postponed" | still about the old one |
+
+What it has from the old date does not start the match on the new one, also when its post was a draft in between.
+
+The date of an abandoned match stays, whatever its live blog asks for. A kickoff that somebody has typed for another match stays, also when the live blog is filled in days later. Only a postponed match without a new kickoff moves to the day on which its live blog goes live.
 
 When two live blogs ask for the same match at the same moment, one waits for the other and finds the match taken.
 
