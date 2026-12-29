@@ -52,6 +52,7 @@ When a match was postponed and has a new kickoff, this decides whether its live 
 | The new **Kickoff** in its settings | going on |
 | It was set to **Live** after somebody typed the new kickoff | going on |
 | An entry from after that with a minute, or with a Type of the match, such as Kickoff, Goal or Yellow card | going on |
+| An entry of the same kind that was published at the new kickoff or later, when the match was played before anybody typed the new kickoff | going on |
 | A note from after that, such as "It is on tomorrow at 3 pm", without a Type or with Update | still about the old one |
 | Anything from before the new kickoff was typed, such as "The match is postponed" | still about the old one |
 

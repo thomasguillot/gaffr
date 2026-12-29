@@ -90,7 +90,7 @@ A score that replaces the one you have seen. If it is another one by now, the an
 { "home": { "score": 3 }, "seen": { "home": { "score": 2 } } }
 ```
 
-`status` is `scheduled`, `live`, `half-time`, `full-time`, `postponed` or `abandoned`. A match that follows a live blog takes only the last two, and an empty one to follow it again. `counts` lets the score of an abandoned match stand, and `note` is for readers.
+`status` is `scheduled`, `live`, `half-time`, `full-time`, `postponed` or `abandoned`. A match that follows a live blog takes only the last two, and an empty one to follow it again. `counts` lets the score of an abandoned match stand, and `note` is for readers. An abandoned match keeps its `kickoff`: another one is refused with a 400. Add a new match for the replay.
 
 ## When two people change the same entry
 

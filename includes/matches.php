@@ -474,6 +474,9 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 	if ( $typed && 'postponed' === $before['status'] && ! in_array( $changes['status'] ?? '', array( 'live', 'half-time', 'full-time' ), true ) ) {
 		return new WP_Error( 'gaffr_match_postponed', __( 'This match is postponed. Give it a new kickoff first.', 'gaffr' ), array( 'status' => 400 ) );
 	}
+	if ( isset( $changes['kickoff'] ) && 'abandoned' === $before['status'] && 'abandoned' === ( $changes['status'] ?? 'abandoned' ) ) {
+		return new WP_Error( 'gaffr_match_abandoned', __( 'This match was abandoned, and keeps its kickoff. Add a new match for the replay.', 'gaffr' ), array( 'status' => 400 ) );
+	}
 	if ( isset( $seen['status'] ) && $seen['status'] !== $before['status'] && ( isset( $changes['status'] ) || $typed ) ) {
 		return $conflict();
 	}
@@ -641,7 +644,9 @@ function gaffr_is_liveblog_waiting( $liveblog, $competition_id, $matchup ) {
  *
  * It is about the new one when it was published after the match was postponed, or when it has
  * that kickoff. And when it went live, or has an entry of the match, since an editor typed the
- * new kickoff. A plain note is not enough: it can say that the match was moved.
+ * new kickoff. Or when it has an entry of the match from the new kickoff or later: then it was
+ * played before anybody typed that. A plain note is not enough: it can say that the match was
+ * moved.
  *
  * @param array $matchup Match. See gaffr_prepare_match().
  * @return bool
@@ -657,8 +662,9 @@ function gaffr_is_liveblog_left_behind( $matchup ) {
 		return false;
 	}
 	foreach ( gaffr_get_entries( (int) $post_id, $liveblog_id ) as $entry ) {
-		$kind = gaffr_find_kind( $entry['kind'] );
-		if ( $entry['date'] > $matchup['moved'] && ( gaffr_parse_minute( $entry['minute'] ) || gaffr_get_entry_points( $entry ) || ( $kind && ( $kind['team'] || '' !== $kind['period'] ) ) ) ) {
+		$kind   = gaffr_find_kind( $entry['kind'] );
+		$is_new = $entry['date'] > $matchup['moved'] || $entry['date'] >= $matchup['kickoff'];
+		if ( $is_new && ( gaffr_parse_minute( $entry['minute'] ) || gaffr_get_entry_points( $entry ) || ( $kind && ( $kind['team'] || '' !== $kind['period'] ) ) ) ) {
 			return false;
 		}
 	}

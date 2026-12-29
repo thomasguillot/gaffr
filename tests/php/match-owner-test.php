@@ -636,6 +636,52 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The match was played in the first post before anybody typed the new kickoff. It counts from
+	 * then on, and a note from that day alone does not make it begin.
+	 */
+	public function test_new_kickoff_is_typed_after_the_match() {
+		foreach ( array( 'live', 'ended', 'note' ) as $way ) {
+			$id    = $this->set_up_match( 'postponed', 'has one', 'far' );
+			$first = $this->posts['first'];
+			$new   = time() - 3 * HOUR_IN_SECONDS;
+			gaffr_write_match( $id, array( 'called' => time() - DAY_IN_SECONDS ) );
+			$entries = 'note' === $way ? array(
+				array( 'content' => 'It is on today.' ),
+			) : array(
+				array( 'kind' => 'kick-off' ),
+				array(
+					'kind'   => 'goal',
+					'team'   => 'home',
+					'minute' => '12',
+				),
+			);
+			foreach ( $entries as $index => $entry ) {
+				gaffr_save_entry( $first, self::FIRST, $entry + array( 'date' => $new + 60 * $index ) );
+			}
+			$began = time() - self::DISTANCES['far'];
+			update_post_meta(
+				$first,
+				'_gaffr_liveblog_' . self::FIRST,
+				array(
+					'status'   => 'ended' === $way ? 'ended' : 'live',
+					'started'  => $began,
+					'ended'    => 'ended' === $way ? $began : 0,
+					'modified' => $began,
+				)
+			);
+			$this->assertSame( 0, $this->count_counted(), $way );
+			gaffr_update_match( $this->competition, $id, array( 'kickoff' => $new ) );
+			$expected = array(
+				'live'  => 'live 1-0',
+				'ended' => 'full-time 1-0',
+				'note'  => 'scheduled 0-0',
+			);
+			$this->assertSame( array( $id => "{$expected[ $way ]} $new $first/" . self::FIRST ), $this->read(), $way );
+			$this->assertSame( 'note' === $way ? 0 : 1, $this->count_counted(), $way );
+		}
+	}
+
+	/**
 	 * A first post that has asked for the new kickoff itself keeps the match when an editor moves
 	 * it once more.
 	 */

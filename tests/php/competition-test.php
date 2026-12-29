@@ -584,12 +584,35 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Nobody moves an abandoned match, unless it is on after all.
+	 */
+	public function test_abandoned_match_keeps_its_kickoff() {
+		$id = $this->add( 'alder', 'birch' )['id'];
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->type( array( 'status' => 'abandoned' ) );
+		$kickoff = $this->match()['kickoff'];
+		$answer  = $this->request( 'PUT', '/matches/' . $id, array( 'kickoff' => $kickoff + WEEK_IN_SECONDS ) );
+		$this->assertSame( array( 400, 'gaffr_match_abandoned' ), array( $answer->get_status(), $answer->get_data()['code'] ) );
+		$this->assertSame( $kickoff, $this->match()['kickoff'] );
+		$answer = $this->request(
+			'PUT',
+			'/matches/' . $id,
+			array(
+				'status'  => 'scheduled',
+				'kickoff' => $kickoff + WEEK_IN_SECONDS,
+			)
+		);
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertSame( $kickoff + WEEK_IN_SECONDS, $this->match()['kickoff'] );
+	}
+
+	/**
 	 * The editor says which post has a match, with a link that this person can use, and gives
 	 * away no post that is not public.
 	 */
 	public function test_which_post_has_the_match() {
 		$this->add( 'alder', 'birch' );
-		$first = $this->create_post( array(), array( 'post_title' => 'Alder &amp; Birch, live' ) );
+		$first = $this->create_post( array(), array( 'post_title' => 'Alder &amp; <em>Birch</em>, live' ) );
 		$user  = self::factory()->user->create( array( 'role' => 'author' ) );
 		$again = $this->create_post( array( 'liveblogId' => 'dddd1111bbbb2222cccc' ), array( 'post_author' => $user ) );
 		$get   = fn() => $this->request(
@@ -605,13 +628,15 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 		$this->assertSame( 'taken', $get()['state'] );
 		$this->assertSame(
 			array(
-				'title' => 'Alder & Birch, live',
-				'url'   => get_permalink( $first ),
+				'title'   => 'Alder & Birch, live',
+				'url'     => get_permalink( $first ),
+				'canEdit' => false,
 			),
 			$get()['other']
 		);
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->assertStringContainsString( "post=$first", $get()['other']['url'] );
+		$this->assertTrue( $get()['other']['canEdit'] );
 
 		gaffr_update_match( $this->competition, $this->match()['id'], array( 'status' => 'abandoned' ) );
 		wp_update_post(
