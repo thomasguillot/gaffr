@@ -98,6 +98,11 @@
 		}
 	}
 
+	&.has-text-color:not(.has-link-color) .gaffr-live-scores__link,
+	:is(.has-text-color:not(.has-link-color), .wp-block-cover) & .gaffr-live-scores__link {
+		color: inherit;
+	}
+
 	.gaffr-live-scores__game:not(.is-here) .gaffr-live-scores__here,
 	.is-here .gaffr-live-scores__blog,
 	&.has-no-links .gaffr-live-scores__blog,
@@ -115,6 +120,22 @@
 
 	.gaffr-live-scores__empty {
 		padding-block: 0.625em;
+	}
+}
+
+@container (width < 15em) {
+
+	.wp-block-gaffr-live-scores {
+
+		.gaffr-live-scores__game {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.gaffr-live-scores__teams,
+		.gaffr-live-scores__more {
+			grid-column: 1;
+			padding-inline-start: 0.5rem;
+		}
 	}
 }
 

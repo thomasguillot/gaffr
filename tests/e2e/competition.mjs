@@ -301,6 +301,7 @@ async function checkReaders( ids ) {
 		'the page has no problems for axe',
 		'.entry-content'
 	);
+	await checkLook( ids );
 
 	const live = pages[ 3 ];
 	const readBoard = () =>
@@ -388,6 +389,51 @@ async function checkReaders( ids ) {
 		'no errors in readers',
 		problems.length === 0,
 		problems.join( ' ' )
+	);
+}
+
+// Text at twice the size on a phone, and a group with colors of its own.
+async function checkLook( ids ) {
+	const page = await openPage( ids.pageUrl, { width: 390 } );
+	await page.addStyleTag( {
+		content: 'html { font-size: 200% !important; }',
+	} );
+	const broken = await page.evaluate( () =>
+		Array.from(
+			document.querySelectorAll( '.gaffr-live-scores__name' ),
+			( { firstChild } ) =>
+				Array.from( firstChild.data.matchAll( /\S+/g ), ( word ) => {
+					const range = document.createRange();
+					range.setStart( firstChild, word.index );
+					range.setEnd( firstChild, word.index + word[ 0 ].length );
+					return range.getClientRects().length > 1 ? word[ 0 ] : '';
+				} )
+		)
+			.flat()
+			.filter( Boolean )
+	);
+	check(
+		'no name breaks inside a word when text is twice as large',
+		broken.length === 0,
+		broken.join()
+	);
+	const colors = await page.evaluate( () => {
+		const group = document.createElement( 'div' );
+		group.className = 'has-text-color';
+		group.style.color = 'rgb(1, 2, 3)';
+		const block = document.querySelector( '.wp-block-gaffr-live-scores' );
+		block.before( group );
+		group.append( block );
+		return Array.from(
+			block.querySelectorAll( '.gaffr-live-scores__link' ),
+			( link ) => window.getComputedStyle( link ).color
+		);
+	} );
+	check(
+		'links have the text color of a group',
+		colors.length > 0 &&
+			colors.every( ( color ) => color === 'rgb(1, 2, 3)' ),
+		colors.join()
 	);
 }
 
