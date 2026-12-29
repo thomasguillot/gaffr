@@ -65,7 +65,13 @@ Correct the entry in the live blog, or the typed score, also a week later. Choos
 
 ### A match is postponed
 
-Set it to **Postponed** in the competition and write a **Note for readers**. The scoreboard in its post says Postponed too. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played. The live blog can be the same one, or that of a new post. The first post then stays out of the match.
+1. Set it to **Postponed** in the competition and write a **Note for readers**. The scoreboard in its post says Postponed too.
+2. When there is a new date, type it under **New kickoff**. The match is then **Not started** again. It keeps its round, and counts from the day it is played.
+3. On the day, go on in the same post: set its live blog to **Live** when the match begins.
+
+Do you prefer a new post? Publish it in place of step 3, with the same competition and teams. It takes the match over, and the first post stays out of it from then on. Do this before you write about the new date in the first post.
+
+If you skip step 2, type the new **Kickoff** in the settings of the live blog. Do not skip step 1: a new post for another date would add a second match.
 
 ### The kickoff changes
 
@@ -73,16 +79,15 @@ Type the new one in the competition, or in the settings of the live blog. The la
 
 ### A match is abandoned
 
-Set it to **Abandoned** in the competition. It does not count. If the league lets the score stand, turn on **Count the score in the table**.
+1. Set it to **Abandoned** in the competition. It does not count. If the league lets the score stand, turn on **Count the score in the table**, and you are done.
+2. When there is a date for the replay, choose **Add Match** with the same teams and the new kickoff. Under **Round**, pick the round of the first match.
+3. For a live blog, make a new post with the same competition and teams, and type the **Kickoff** of the replay. It finds the new match.
 
-The scoreboard in its post then says Abandoned too, and people who have the page open hear it while the live blog is on. The live blog keeps its own status: set it to **Ended** when nothing more comes.
+The replay is a match of its own, and only it counts. Leave the abandoned one as it is, and do not use its live blog again.
 
-The replay is a match of its own. Leave the abandoned one as it is, and do not use its live blog again.
+You can leave out step 2 when the replay has a live blog. Gaffr then adds the match when that post is published. Within four days it belongs to the same round.
 
-- **With a live blog:** choose the same teams in a new post, and type its **Kickoff**. Gaffr adds a new match, and only that one counts.
-- **Without one:** choose **Add Match**.
-
-A replay within four days belongs to the same round. For a later one, choose **Add Match** first and pick the **Round** there. The live blog then finds that match.
+The scoreboard in the first post says Abandoned too, and people who have the page open hear it while the live blog is on. The live blog keeps its own status: set it to **Ended** when nothing more comes.
 
 ### The league takes points away
 
