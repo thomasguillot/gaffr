@@ -12,7 +12,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 import CompetitionSelect from '../shared/competition-select';
 import { useCompetitions } from '../shared/competitions';
@@ -32,7 +32,13 @@ function Preview() {
 				<span className="gaffr-live-scores__title">
 					Seaboard League
 				</span>
-				<span className="gaffr-live-scores__round">Matchday 18</span>
+				<span className="gaffr-live-scores__round">
+					{ sprintf(
+						/* translators: %s: number of a round in a league. */
+						__( 'Matchday %s', 'gaffr' ),
+						'18'
+					) }
+				</span>
 			</p>
 			<ul className="gaffr-live-scores__games">
 				{ games.map( ( [ status, home, first, away, second ] ) => (
