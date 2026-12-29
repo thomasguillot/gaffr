@@ -658,6 +658,34 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Other plugins hear of a new match, and then of each change with the match before it.
+	 */
+	public function test_match_saved_action() {
+		$heard = array();
+		add_action(
+			'gaffr_match_saved',
+			static function ( $matchup, $competition_id, $previous ) use ( &$heard ) {
+				$heard[] = array( $competition_id, $previous ? $previous['numbers']['home']['score'] : null, $matchup['numbers']['home']['score'], $matchup['status'] );
+			},
+			10,
+			3
+		);
+		$this->add( 'alder', 'birch' );
+		$post_id = $this->create_post();
+		$heard   = array_slice( $heard, 0, 1 );
+		$this->assertSame( array( array( $this->competition, null, 0, 'scheduled' ) ), $heard );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->publish( $post_id, 'goal', 'home' );
+		$this->assertSame(
+			array(
+				array( $this->competition, 0, 1, 'live' ),
+				array( $this->competition, 1, 2, 'live' ),
+			),
+			array_slice( $heard, -2 )
+		);
+	}
+
+	/**
 	 * Plus is one more, and a number replaces only the one that was seen.
 	 */
 	public function test_two_editors() {
