@@ -25,6 +25,7 @@ The distance is that from the kickoff in the live blog. Without one, it is that 
 | --- | --- | --- | --- | --- |
 | Not started | has one | taken | taken | another match |
 | Not started | had one, or never had | gets it | gets it | gets it |
+| Not started, with a new kickoff after it was postponed | has one that is still about the old kickoff | gets it | gets it | gets it |
 | Live, Halftime, Full time | has one | taken | taken | another match |
 | Live, Halftime, Full time | had one, or never had | gets it | gets it | another match |
 | Postponed | has one | taken | gets it | gets it |
@@ -42,6 +43,12 @@ A live blog that had a match never gets a second one with the same teams:
 - The last one gets its match back when its post is public again, unless another live blog has it by now. It keeps the date that the match has.
 - An earlier one gets it back only while the match is not started or postponed, and when the posts of the later ones are deleted, in the trash or about another match.
 - In every other case the match is taken.
+
+A live blog is still about the old kickoff of a postponed match until one of these says that it goes on: its post was published after the match was postponed, it has the new kickoff itself, it was set to **Live** since then, or it has an entry from the day before the new kickoff or later. What it has from the old date does not start the match on the new one.
+
+A kickoff that somebody has typed stays, also when the live blog is filled in days later. Only a postponed match without a new kickoff moves to the day on which its live blog goes live.
+
+When two live blogs ask for the same match at the same moment, one waits for the other and finds the match taken.
 
 An abandoned match whose post is only a draft still has a live blog in this table. In the trash, the live blog is gone.
 

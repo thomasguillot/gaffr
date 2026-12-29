@@ -63,6 +63,8 @@ wp_cache_add_non_persistent_groups( 'gaffr_matches' );
  *     @type string  $status   One of the keys of gaffr_get_match_statuses().
  *     @type int     $started  When it first went live, or 0.
  *     @type int     $called   When it was postponed or abandoned last, or 0.
+ *     @type int     $moved    When an editor gave it a new kickoff after it was postponed, or 0.
+ *                             0 again once it has begun, or another live blog has it.
  *     @type bool    $counts   Whether the score counts although the match was abandoned.
  *     @type string  $note     Note for readers.
  *     @type array[] $numbers  The "score" and what else the sport counts, keyed by side.
@@ -100,6 +102,7 @@ function gaffr_prepare_match( $post ) {
 		'status'   => isset( gaffr_get_match_statuses()[ $status ] ) ? $status : 'scheduled',
 		'started'  => (int) $get( 'started' ),
 		'called'   => (int) $get( 'called' ),
+		'moved'    => (int) $get( 'moved' ),
 		'counts'   => '1' === (string) $get( 'counts' ),
 		'note'     => (string) $get( 'note' ),
 		'numbers'  => $numbers,
@@ -489,6 +492,7 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 		$fields['kickoff'] = max( 0, (int) $changes['kickoff'] );
 		if ( 'postponed' === $before['status'] ) {
 			$fields['status'] = 'scheduled';
+			$fields['moved']  = time();
 		}
 	}
 	if ( isset( $changes['round'] ) ) {
@@ -521,6 +525,9 @@ function gaffr_update_match( $competition_id, $match_id, $changes ) {
 		} elseif ( 'live' === $fields['status'] && ! gaffr_is_match_on( $before, $rules, time() ) ) {
 			$fields['started'] = time();
 		}
+	}
+	if ( isset( $fields['status'] ) && 'scheduled' !== $fields['status'] ) {
+		$fields['moved'] = 0;
 	}
 	if ( $before['added'] ) {
 		$fields['origin'] = '';
@@ -629,6 +636,35 @@ function gaffr_is_liveblog_waiting( $liveblog, $competition_id, $matchup ) {
 }
 
 /**
+ * Check whether a match was postponed and has a new kickoff, and its live blog is still about
+ * the old one.
+ *
+ * It is about the new one when it was published after the match was postponed, when it has that
+ * kickoff, when it went live since then, or with an entry from the last day before the kickoff.
+ *
+ * @param array $matchup Match. See gaffr_prepare_match().
+ * @return bool
+ */
+function gaffr_is_liveblog_left_behind( $matchup ) {
+	if ( 'scheduled' !== $matchup['status'] || ! $matchup['moved'] || '' === $matchup['liveblog'] || $matchup['asked'] === $matchup['kickoff'] ) {
+		return false;
+	}
+	list( $post_id, $liveblog_id ) = explode( '/', $matchup['liveblog'] );
+
+	$state = gaffr_get_state( (int) $post_id, $liveblog_id );
+	if ( (int) get_post_time( 'U', true, (int) $post_id ) >= $matchup['called'] || ( 'live' === $state['status'] && $state['modified'] > $matchup['called'] ) ) {
+		return false;
+	}
+	$since = max( $matchup['called'], $matchup['kickoff'] - DAY_IN_SECONDS );
+	foreach ( gaffr_get_entries( (int) $post_id, $liveblog_id ) as $entry ) {
+		if ( $entry['date'] > $since ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Decide what a match is to a live blog with the same teams.
  *
  * The rules are in a table in docs/develop/data.md. tests/php/match-owner-test.php goes through
@@ -663,6 +699,9 @@ function gaffr_judge_match( $matchup, $liveblog, $competition_id, $time, $rules 
 	$answer   = $is_fed ? 'taken' : 'found';
 	switch ( $matchup['status'] ) {
 		case 'scheduled':
+			if ( gaffr_is_liveblog_left_behind( $matchup ) ) {
+				return 'found';
+			}
 			return $is_near || ! $is_fed ? $answer : '';
 		case 'postponed':
 			// Another time is the new date.
@@ -764,19 +803,21 @@ function gaffr_get_match_start( $post_id, $liveblog_id ) {
  * @param string $liveblog_id Live blog ID.
  * @param array  $rules       See gaffr_get_table_rules().
  * @param int    $kickoff     Kickoff of the match.
- * @return array "status", "started", "minute", and "numbers" or null before there are any.
+ * @return array "status", "started", "minute", and "numbers" or null before there are any. And
+ *               "began": when the first entry of the match was published, or else when the live
+ *               blog was set to Live, or 0.
  */
 function gaffr_read_liveblog_match( $post_id, $liveblog_id, $rules, $kickoff ) {
 	$start   = gaffr_get_match_start( $post_id, $liveblog_id );
+	$state   = gaffr_get_state( $post_id, $liveblog_id );
+	$began   = ! $start && 'live' === $state['status'] ? $state['modified'] : $start;
 	$board   = gaffr_find_follower( (string) get_post_field( 'post_content', $post_id ), $liveblog_id, 'scoreboard' );
 	$counted = gaffr_get_counted_match( $post_id, $liveblog_id );
 	$shown   = gaffr_get_match( $post_id, $liveblog_id, (array) $board );
 	$status  = 'scheduled';
 	$typed   = array_filter( array_intersect( array( 'homeScore', 'awayScore' ), array_merge( $shown['edited'], $shown['typed'] ) ), static fn( $side ) => '' !== gaffr_field( $shown['score'], $side ) );
 	if ( ! $start && 'scheduled' !== $counted['state'] && ( $typed || ( 'live' === $counted['state'] && time() >= $kickoff ) ) ) {
-		// One that goes live days later is about the new date.
-		$began = gaffr_get_state( $post_id, $liveblog_id )['started'];
-		$start = max( 1, min( time(), $began - $kickoff > DAY_IN_SECONDS ? $began : $kickoff ) );
+		$start = max( 1, min( time(), $kickoff ) );
 	}
 	if ( $start && 'ended' === $counted['state'] ) {
 		$status = 'full-time';
@@ -800,6 +841,7 @@ function gaffr_read_liveblog_match( $post_id, $liveblog_id, $rules, $kickoff ) {
 	return array(
 		'status'  => $status,
 		'started' => $start,
+		'began'   => $began,
 		'minute'  => $minute,
 		'numbers' => $numbers,
 	);
@@ -857,7 +899,7 @@ function gaffr_get_former_liveblogs( $matchup, $off = '' ) {
  * @return array The match.
  */
 function gaffr_hand_match_over( $competition_id, $matchup, $liveblog ) {
-	$former = gaffr_get_former_liveblogs( $matchup, 'postponed' === $matchup['status'] ? 'postponed' : '' );
+	$former = gaffr_get_former_liveblogs( $matchup, 'postponed' === $matchup['status'] || $matchup['moved'] ? 'postponed' : '' );
 	$asked  = $former[ $liveblog ]['asked'] ?? 0;
 	unset( $former[ $liveblog ] );
 	gaffr_write_match(
@@ -865,11 +907,24 @@ function gaffr_hand_match_over( $competition_id, $matchup, $liveblog ) {
 		array(
 			'liveblog' => $liveblog,
 			'former'   => $former,
+			'moved'    => 0,
 			// One that comes back does not move the match, unless somebody has typed another kickoff.
 			'asked'    => $asked,
 		)
 	);
 	return gaffr_announce_match( $competition_id, $matchup['id'], $matchup );
+}
+
+/**
+ * Check whether a match has a live blog, as the database says now.
+ *
+ * @param int    $match_id Match ID.
+ * @param string $liveblog Post ID and live blog ID.
+ * @return bool
+ */
+function gaffr_has_match_liveblog( $match_id, $liveblog ) {
+	wp_cache_delete( $match_id, 'post_meta' );
+	return get_post_meta( $match_id, '_gaffr_match_liveblog', true ) === $liveblog;
 }
 
 /**
@@ -917,14 +972,20 @@ function gaffr_sync_match( $post_id, $liveblog_id ) {
 	if ( ! $link ) {
 		return;
 	}
-	$found = gaffr_look_up_match( $link, $liveblog );
-	if ( 'add' === $found['state'] && $found['kickoff'] ) {
-		// Another live blog can have added it since. This one is then too late.
+	$found  = gaffr_look_up_match( $link, $liveblog );
+	$is_own = 'found' === $found['state'] && $found['match']['liveblog'] === $liveblog;
+	$is_new = false;
+	if ( ! $is_own && ( 'found' === $found['state'] || ( 'add' === $found['state'] && $found['kickoff'] ) ) ) {
+		// Another live blog can have added or taken it since. This one is then too late.
 		$found = gaffr_with_matches_locked(
 			$link['competition'],
-			static function () use ( $link, $liveblog ) {
+			static function () use ( $link, $liveblog, &$is_new ) {
 				$found = gaffr_look_up_match( $link, $liveblog );
-				if ( 'add' !== $found['state'] ) {
+				if ( 'found' === $found['state'] && $found['match']['liveblog'] !== $liveblog ) {
+					$is_new         = ! isset( $found['match']['former'][ $liveblog ] );
+					$found['match'] = gaffr_hand_match_over( $link['competition'], $found['match'], $liveblog );
+				}
+				if ( 'add' !== $found['state'] || ! $found['kickoff'] ) {
 					return $found;
 				}
 				$added = gaffr_insert_match( $link['competition'], array_intersect_key( $link, array_flip( array( 'home', 'away' ) ) ) + array( 'kickoff' => $found['kickoff'] ), 'liveblog' );
@@ -939,24 +1000,23 @@ function gaffr_sync_match( $post_id, $liveblog_id ) {
 			}
 		);
 	}
-	if ( 'found' !== $found['state'] ) {
+	if ( 'found' !== $found['state'] || ! gaffr_has_match_liveblog( $found['match']['id'], $liveblog ) ) {
 		return;
 	}
 
-	$matchup  = $found['match'];
-	$match_id = $matchup['id'];
-	$is_new   = $matchup['liveblog'] !== $liveblog && ! isset( $matchup['former'][ $liveblog ] );
-	if ( $matchup['liveblog'] !== $liveblog ) {
-		$matchup = gaffr_hand_match_over( $link['competition'], $matchup, $liveblog );
+	$match_id = $found['match']['id'];
+	$kickoff  = gaffr_apply_kickoff( $link['competition'], $found['match'], $link['kickoff'] );
+	if ( gaffr_is_liveblog_left_behind( gaffr_prepare_match( get_post( $match_id ) ) ) ) {
+		// What it has is from the old date.
+		return;
 	}
-	$kickoff = gaffr_apply_kickoff( $link['competition'], $matchup, $link['kickoff'] );
-	$rules   = gaffr_get_table_rules( gaffr_get_competition( $link['competition'] )['sport'] );
+	$rules = gaffr_get_table_rules( gaffr_get_competition( $link['competition'] )['sport'] );
 	for ( $try = 0; $rules && $try < 3; $try++ ) {
 		$revision = gaffr_read_revision( $post_id );
 		$news     = $try
 			? gaffr_read_past_cache( $post_id, 'gaffr_read_liveblog_match', array( $post_id, $liveblog_id, $rules, $kickoff ) )
 			: gaffr_read_liveblog_match( $post_id, $liveblog_id, $rules, $kickoff );
-		gaffr_feed_match( $link['competition'], $match_id, $news, $is_new );
+		gaffr_feed_match( $link['competition'], $match_id, $liveblog, $news, $is_new );
 		// Somebody else can have published an entry since it was counted.
 		if ( gaffr_read_revision( $post_id ) === $revision ) {
 			break;
@@ -993,14 +1053,33 @@ function gaffr_apply_kickoff( $competition_id, $matchup, $asked ) {
 }
 
 /**
+ * Get the kickoff of a postponed match that begins on another day, when nobody has typed one.
+ *
+ * The kickoff of a match that was not called off always stays: a live blog can be filled in
+ * days later.
+ *
+ * @param int $kickoff Kickoff that it had.
+ * @param int $began   When its live blog began.
+ * @return int[] The "kickoff", or nothing on the same day.
+ */
+function gaffr_get_new_date( $kickoff, $began ) {
+	return $began && abs( $began - $kickoff ) > DAY_IN_SECONDS ? array( 'kickoff' => $began ) : array();
+}
+
+/**
  * Write what a live blog says into its match.
  *
- * @param int   $competition_id ID of the competition.
- * @param int   $match_id       Match ID.
- * @param array $news           See gaffr_read_liveblog_match().
- * @param bool  $is_new         Whether the live blog has just got the match for the first time.
+ * @param int    $competition_id ID of the competition.
+ * @param int    $match_id       Match ID.
+ * @param string $liveblog       Post ID and live blog ID.
+ * @param array  $news           See gaffr_read_liveblog_match().
+ * @param bool   $is_new         Whether the live blog has just got the match for the first time.
  */
-function gaffr_feed_match( $competition_id, $match_id, $news, $is_new ) {
+function gaffr_feed_match( $competition_id, $match_id, $liveblog, $news, $is_new ) {
+	if ( ! gaffr_has_match_liveblog( $match_id, $liveblog ) ) {
+		// Another one has taken it in the meantime.
+		return;
+	}
 	$before = gaffr_prepare_match( get_post( $match_id ) );
 	$fields = array();
 	$is_off = in_array( $before['status'], array( 'postponed', 'abandoned' ), true );
@@ -1023,8 +1102,9 @@ function gaffr_feed_match( $competition_id, $match_id, $news, $is_new ) {
 	}
 	if ( $news['started'] ) {
 		$fields['started'] = $news['started'];
-		if ( abs( $news['started'] - $before['kickoff'] ) > DAY_IN_SECONDS && in_array( $before['status'], array( 'scheduled', 'postponed' ), true ) && 'live' === ( $fields['status'] ?? '' ) ) {
-			$fields['kickoff'] = $news['started'];
+		$fields['moved']   = 0;
+		if ( 'postponed' === $before['status'] && 'live' === ( $fields['status'] ?? '' ) ) {
+			$fields += gaffr_get_new_date( $before['kickoff'], $news['began'] );
 		}
 	}
 	gaffr_write_match( $match_id, $fields + array( 'minute' => $news['minute'] ) );
@@ -1084,7 +1164,7 @@ function gaffr_sync_match_of_status( $post_id, $liveblog_id, $status ) {
 		foreach ( gaffr_get_fed_matches( $post_id . '/' . $liveblog_id ) as $post ) {
 			$matchup = gaffr_prepare_match( $post );
 			if ( 'postponed' === $matchup['status'] ) {
-				gaffr_write_match( $post->ID, array( 'status' => 'scheduled' ) );
+				gaffr_write_match( $post->ID, array( 'status' => 'scheduled' ) + gaffr_get_new_date( $matchup['kickoff'], time() ) );
 				gaffr_announce_match( (int) $post->post_parent, $post->ID, $matchup );
 			}
 		}

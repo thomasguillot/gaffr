@@ -31,6 +31,11 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 			'had one'   => array( 'found', 'found', 'found' ),
 			'never had' => array( 'found', 'found', 'found' ),
 		),
+		'scheduled again'   => array(
+			'has one'   => array( 'found', 'found', 'found' ),
+			'had one'   => array( 'found', 'found', 'found' ),
+			'never had' => array( 'found', 'found', 'found' ),
+		),
 		'live'              => array(
 			'has one'   => array( 'taken', 'taken', 'add' ),
 			'had one'   => array( 'found', 'found', 'add' ),
@@ -97,9 +102,13 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 	 * @return int
 	 */
 	private function create_post( $liveblog_id, $kickoff ) {
+		// The first one is from before the match was called off.
+		$date = gmdate( 'Y-m-d H:i:s', self::FIRST === $liveblog_id ? time() - 40 * DAY_IN_SECONDS : time() );
 		return self::factory()->post->create(
 			array(
-				'post_content' => wp_slash(
+				'post_date'     => $date,
+				'post_date_gmt' => $date,
+				'post_content'  => wp_slash(
 					get_comment_delimited_block_content(
 						'gaffr/liveblog',
 						array(
@@ -139,20 +148,22 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$is_planned  = 'scheduled' === $status;
+		$is_again    = 'scheduled again' === $status;
+		$is_planned  = $is_again || 'scheduled' === $status;
 		$is_off      = str_starts_with( $status, 'abandoned' ) || 'postponed' === $status;
 		$kickoff     = time() + ( $is_planned ? 1 : -1 ) * self::DISTANCES[ $distance ];
+		$old         = time() - 30 * DAY_IN_SECONDS;
 		$id          = gaffr_create_match(
 			$this->competition,
 			array(
 				'home'    => 'alder',
 				'away'    => 'birch',
-				'kickoff' => $kickoff,
+				'kickoff' => $is_again ? $old : $kickoff,
 			)
 		)['id'];
 		$this->posts = array();
 		if ( 'never had' !== $history ) {
-			$this->posts['first'] = $this->create_post( self::FIRST, $kickoff );
+			$this->posts['first'] = $this->create_post( self::FIRST, $is_again ? $old : $kickoff );
 			if ( in_array( $status, array( 'live', 'full-time', 'abandoned', 'abandoned counted' ), true ) ) {
 				$entry = array(
 					'kind'   => 'goal',
@@ -182,6 +193,10 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 					'counts' => 'abandoned counted' === $status,
 				)
 			);
+		}
+		if ( $is_again ) {
+			gaffr_update_match( $this->competition, $id, array( 'status' => 'postponed' ) );
+			gaffr_update_match( $this->competition, $id, array( 'kickoff' => $kickoff ) );
 		}
 		if ( 'had one' === $history ) {
 			wp_trash_post( $this->posts['first'] );
@@ -357,6 +372,174 @@ class Gaffr_Match_Owner_Test extends WP_UnitTestCase {
 		$this->save( 'second', 'trash' );
 		$this->save( 'first' );
 		$this->assertStringEndsWith( " $kickoff " . $this->posts['first'] . '/' . self::FIRST, $this->read()[ $id ] );
+	}
+
+	/**
+	 * Every order in which an editor gives a postponed match its new kickoff, and an author makes
+	 * the new post, with the kickoff or without.
+	 *
+	 * @return array[]
+	 */
+	public function data_new_dates() {
+		$data = array();
+		foreach ( array( 'postpone kickoff second', 'postpone second kickoff', 'second postpone kickoff' ) as $order ) {
+			foreach ( array( 'with a kickoff', 'without a kickoff' ) as $kickoff ) {
+				if ( 'second postpone kickoff with a kickoff' === "$order $kickoff" ) {
+					// Nobody has said yet that the match is postponed, so this is another one.
+					continue;
+				}
+				foreach ( array( 'untouched', 'live', 'begun' ) as $first ) {
+					$data[ "$order, $kickoff, $first" ] = array( $order, 'with a kickoff' === $kickoff, $first );
+				}
+			}
+		}
+		return $data;
+	}
+
+	/**
+	 * The new post has the match on its new date, whatever comes first and whoever saves between.
+	 *
+	 * @dataProvider data_new_dates
+	 *
+	 * @param string $order    Steps.
+	 * @param bool   $is_typed Whether the new post has the kickoff.
+	 * @param string $state    Of the first live blog.
+	 */
+	public function test_new_date_of_a_postponed_match( $order, $is_typed, $state ) {
+		$id  = $this->set_up_match( 'full-time', 'never had', 'far' );
+		$new = time() + 3 * DAY_IN_SECONDS;
+		$old = time() - self::DISTANCES['far'];
+		gaffr_write_match(
+			$id,
+			array(
+				'status'     => 'scheduled',
+				'started'    => 0,
+				'home_score' => 0,
+			)
+		);
+		$this->posts['first'] = $this->create_post( self::FIRST, $old );
+		if ( 'untouched' !== $state ) {
+			update_post_meta(
+				$this->posts['first'],
+				'_gaffr_liveblog_' . self::FIRST,
+				array(
+					'status'   => 'live',
+					'started'  => $old,
+					'modified' => $old,
+				)
+			);
+		}
+		if ( 'begun' === $state ) {
+			$entry = array(
+				'kind'   => 'kick-off',
+				'minute' => '1',
+				'date'   => $old,
+			);
+			gaffr_save_entry( $this->posts['first'], self::FIRST, $entry );
+		}
+		foreach ( explode( ' ', $order ) as $step ) {
+			if ( 'postpone' === $step ) {
+				gaffr_update_match( $this->competition, $id, array( 'status' => 'postponed' ) );
+			} elseif ( 'kickoff' === $step ) {
+				gaffr_update_match( $this->competition, $id, array( 'kickoff' => $new ) );
+			} else {
+				$this->posts['second'] = $this->create_post( self::SECOND, $is_typed ? $new : 0 );
+			}
+			if ( 'second' !== explode( ' ', $order )[0] ) {
+				$this->save( 'first' );
+				$this->assertCount( 1, $this->read(), $step );
+			}
+		}
+		$this->save( 'second' );
+		if ( ! str_starts_with( $order, 'second' ) ) {
+			$this->assertSame( array( $id => "scheduled 0-0 $new " . $this->posts['second'] . '/' . self::SECOND ), $this->read() );
+			$this->assertSame( 'begun' === $state ? '' : 'Postponed', gaffr_get_match( $this->posts['first'], self::FIRST )['called_off'] );
+		}
+		$goal = array(
+			'kind'   => 'goal',
+			'team'   => 'away',
+			'minute' => '5',
+		);
+		gaffr_save_entry( $this->posts['second'], self::SECOND, $goal );
+		$settled = $this->read();
+		$this->assertStringStartsWith( "live 0-1 $new", $settled[ $id ] );
+		foreach ( array( 'first', 'second', 'first' ) as $which ) {
+			$this->save( $which );
+			$this->assertSame( $settled, $this->read() );
+		}
+	}
+
+	/**
+	 * The first post goes on with the match on the new date, in one of the ways that say so. A
+	 * second one is then too late.
+	 */
+	public function test_first_live_blog_goes_on() {
+		foreach ( array( 'kickoff', 'live', 'entry' ) as $way ) {
+			$id    = $this->set_up_match( 'scheduled again', 'has one', 'the same time' );
+			$first = $this->posts['first'];
+			gaffr_write_match( $id, array( 'called' => time() - 60 ) );
+			$kickoff = time() + HOUR_IN_SECONDS;
+			if ( 'kickoff' === $way ) {
+				wp_update_post(
+					array(
+						'ID'           => $first,
+						'post_content' => wp_slash( preg_replace( '/"kickoff":\d+/', '"kickoff":' . $kickoff, get_post( $first )->post_content ) ),
+					)
+				);
+			} elseif ( 'live' === $way ) {
+				gaffr_update_state( $first, self::FIRST, array( 'status' => 'live' ) );
+			} else {
+				gaffr_save_entry( $first, self::FIRST, array( 'content' => 'The teams are out.' ) );
+			}
+			$this->posts['second'] = $this->create_post( self::SECOND, $kickoff );
+			$this->assertStringEndsWith( " $first/" . self::FIRST, $this->read()[ $id ], $way );
+			$this->assertCount( 1, $this->read(), $way );
+		}
+	}
+
+	/**
+	 * Two live blogs that take a match at the same moment: the one that comes second to the lock
+	 * finds it taken, and the news of one that has lost the match change nothing.
+	 */
+	public function test_two_at_once() {
+		$id    = $this->set_up_match( 'scheduled', 'never had', 'the same time' );
+		$other = $this->create_post( self::FIRST, 0 );
+		gaffr_write_match(
+			$id,
+			array(
+				'liveblog' => '',
+				'former'   => array(),
+			)
+		);
+		$is_late = false;
+		add_filter(
+			'query',
+			static function ( $query ) use ( $id, $other, &$is_late ) {
+				if ( ! $is_late && str_contains( $query, 'gaffr_adding_' ) ) {
+					$is_late = true;
+					gaffr_write_match( $id, array( 'liveblog' => $other . '/' . self::FIRST ) );
+				}
+				return $query;
+			}
+		);
+		$this->create_post( self::SECOND, 0 );
+		$this->assertTrue( $is_late );
+		$this->assertStringEndsWith( " $other/" . self::FIRST, $this->read()[ $id ] );
+		$this->assertCount( 1, $this->read() );
+
+		$before = $this->read();
+		$news   = array(
+			'status'  => 'live',
+			'started' => time(),
+			'began'   => time(),
+			'minute'  => array( '', 0 ),
+			'numbers' => array(
+				'home' => array( 'score' => 9 ),
+				'away' => array( 'score' => 0 ),
+			),
+		);
+		gaffr_feed_match( $this->competition, $id, '999999/' . self::SECOND, $news, false );
+		$this->assertSame( $before, $this->read() );
 	}
 
 	/**

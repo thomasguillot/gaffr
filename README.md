@@ -224,7 +224,7 @@ add_filter( 'gaffr_updates_max_age', function () {
 | `_gaffr_competition_rounds` | Names of rounds that were renamed, keyed by number. |
 | `gaffr_match` posts | One for each match, child of the competition. |
 | `_gaffr_match_home`, `_gaffr_match_away` | IDs of the teams. They stay when a name changes. |
-| `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_asked`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_called`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, the kickoff that its live blog asked for last, status, when it went live, when it was called off, whether the score of an abandoned match counts, and the note for readers. |
+| `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_asked`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_called`, `_gaffr_match_moved`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, the kickoff that its live blog asked for last, status, when it went live, when it was called off, when it got a new kickoff after that, whether the score of an abandoned match counts, and the note for readers. |
 | `_gaffr_match_home_score`, `_gaffr_match_away_score` | The score. Other numbers of a sport end in their slug. |
 | `_gaffr_match_liveblog`, `_gaffr_match_former`, `_gaffr_match_minute`, `_gaffr_match_origin`, `_gaffr_match_fed` | The live blog that feeds it, those that did before with the kickoff that each asked for, its minute, whether only a live blog has added the match, and whether the score is from it. |
 

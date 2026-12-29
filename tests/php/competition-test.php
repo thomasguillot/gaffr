@@ -480,6 +480,110 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The replay is one match, whether an editor adds it before or after the new post, and with a
+	 * kickoff in the post or without.
+	 */
+	public function test_replay_in_every_order() {
+		$new = time() + 3 * DAY_IN_SECONDS;
+		foreach ( array( 'add post', 'post add', 'post' ) as $order ) {
+			foreach ( array( $new, 0 ) as $kickoff ) {
+				$this->competition  = $this->create_competition();
+				list( $id, $first ) = $this->abandon( $kickoff ? -HOUR_IN_SECONDS : -5 * HOUR_IN_SECONDS );
+				foreach ( explode( ' ', $order ) as $step ) {
+					if ( 'add' === $step ) {
+						// Refused when the post has added it.
+						$this->add( 'alder', 'birch', 3 * DAY_IN_SECONDS );
+					} else {
+						$again = $this->create_post(
+							array(
+								'liveblogId' => 'dddd1111bbbb2222cccc',
+								'kickoff'    => $kickoff,
+							)
+						);
+					}
+					wp_update_post( array( 'ID' => $first ) );
+				}
+				gaffr_save_entry( $again, 'dddd1111bbbb2222cccc', array( 'kind' => 'goal', 'team' => 'away', 'minute' => '5', 'date' => time() ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				$scores = $this->scores();
+				$label  = $order . ( $kickoff ? ', with a kickoff' : ', without a kickoff' );
+				$this->assertSame( 'abandoned 1-0', $scores[ $id ], $label );
+				$this->assertSame( array( 'abandoned 1-0', 'live 0-1' ), array_values( $scores ), $label );
+				$this->assertSame( 1, $this->added( 'birch' ), $label );
+			}
+		}
+	}
+
+	/**
+	 * A live blog that somebody fills in days later keeps the date of its match, also when the
+	 * match was added by hand first. The starting table has that match, so it does not count again.
+	 *
+	 * @dataProvider data_filled_in_later
+	 *
+	 * @param bool $is_added Whether an editor has added the match.
+	 * @param bool $is_real  Whether the entries get their real times.
+	 */
+	public function test_live_blog_that_is_filled_in_later( $is_added, $is_real ) {
+		$kickoff           = time() - 5 * DAY_IN_SECONDS;
+		$this->competition = $this->create_competition(
+			array(
+				'teams'      => gaffr_get_competition( $this->competition )['teams'],
+				'tableUntil' => time() - DAY_IN_SECONDS,
+			)
+		);
+		if ( $is_added ) {
+			$this->add( 'alder', 'birch', -5 * DAY_IN_SECONDS );
+		}
+		$post_id = $this->create_post( array( 'kickoff' => $kickoff ) );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertEqualsWithDelta( $kickoff, $this->match()['kickoff'], 5 );
+		foreach ( array( 10, 20 ) as $minute ) {
+			$this->publish( $post_id, 'goal', 'home', $is_real ? array( 'date' => $kickoff + $minute * MINUTE_IN_SECONDS ) : array() );
+		}
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'ended' ) );
+		$this->assertSame( 'full-time 2-0', $this->score() );
+		$this->assertEqualsWithDelta( $kickoff, $this->match()['kickoff'], 5 );
+		$this->assertSame( 0, $this->added( 'alder' ) );
+	}
+
+	/**
+	 * Ways to fill in a live blog later.
+	 *
+	 * @return array[]
+	 */
+	public function data_filled_in_later() {
+		return array(
+			'new match'                 => array( false, false ),
+			'new match, real times'     => array( false, true ),
+			'match by hand'             => array( true, false ),
+			'match by hand, real times' => array( true, true ),
+		);
+	}
+
+	/**
+	 * A postponed match begins on the day on which its live blog is set to Live again, also when
+	 * it was on before.
+	 */
+	public function test_postponed_match_begins_on_its_day() {
+		$old     = time() - 5 * DAY_IN_SECONDS;
+		$id      = $this->add( 'alder', 'birch', -5 * DAY_IN_SECONDS )['id'];
+		$post_id = $this->create_post( array( 'kickoff' => $old ) );
+		update_post_meta(
+			$post_id,
+			'_gaffr_liveblog_' . self::ID,
+			array(
+				'status'   => 'ended',
+				'started'  => $old,
+				'ended'    => $old + 60,
+				'modified' => $old + 60,
+			)
+		);
+		gaffr_update_match( $this->competition, $id, array( 'status' => 'postponed' ) );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertSame( 'live 0-0', $this->score() );
+		$this->assertEqualsWithDelta( time(), $this->match()['kickoff'], 5 );
+	}
+
+	/**
 	 * Get the matches as text.
 	 *
 	 * @return string[] Status and score, keyed by match ID.
