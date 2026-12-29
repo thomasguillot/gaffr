@@ -30,6 +30,8 @@ With a [Live Blog](live-blog.md) in the same post, the scoreboard follows it fro
 - **The scorers** come from the player in those entries, with the minute, and with (og) or (pen) if you typed it.
 - **The minute** is that of the latest entry, for about four minutes. After that the scoreboard says **Live** until the next entry with a minute, because the minute is no clock. Kickoff, Halftime and Full time show their name.
 
+When an editor calls the match off in its [competition](../cover/competition.md), the scoreboard says **Abandoned** or **Postponed** and no longer shows the match as live.
+
 Correct or delete an entry, and the scoreboard corrects itself, also on open pages. [Cover a match live](../cover/live.md) shows the whole day.
 
 ### Type something else for now

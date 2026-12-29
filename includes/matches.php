@@ -925,6 +925,23 @@ function gaffr_feed_match( $competition_id, $match_id, $liveblog, $news ) {
 }
 
 /**
+ * Tell the pages of a live blog when its match is called off, or is on after all.
+ *
+ * @param array      $matchup        The match.
+ * @param int        $competition_id ID of the competition.
+ * @param array|null $previous       The match before. Null for a new one.
+ */
+function gaffr_refresh_called_off_match( $matchup, $competition_id, $previous ) {
+	$feed     = $previous ? gaffr_get_feeding_liveblog( $matchup ) : null;
+	$statuses = array( $matchup['status'], $previous['status'] ?? '' );
+	if ( $feed && $statuses[0] !== $statuses[1] && array_intersect( array( 'postponed', 'abandoned' ), $statuses ) ) {
+		gaffr_raise_revision( $feed[0] );
+		gaffr_refresh_ended_page( array(), $feed[0], $feed[1] );
+	}
+}
+add_action( 'gaffr_match_saved', 'gaffr_refresh_called_off_match', 10, 3 );
+
+/**
  * Bring a match up to date when an entry or the score of its live blog changes.
  *
  * @param array  $saved       The entry or score.

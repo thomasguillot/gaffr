@@ -170,6 +170,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 	"labels": { "goal": "Goal", "…": "…" },
 	"keyEvents": "<li …>",
 	"state": "live",
+	"calledOff": "",
 	"score": { "home": "2", "away": "1", "status": "67&#8242;", "state": "live", "homeScorers": "<li>…</li>", "awayScorers": "", "edited": [ "status" ], "until": 0, "late": "Live" },
 	"timeline": "<li …>",
 	"lineups": { "5f0c2b7d1e": "<span …>" },
@@ -177,7 +178,7 @@ All under `gaffr/v1/liveblogs/<post>/<liveblog>`.
 }
 ```
 
-`entries` and `deleted` hold what changed. `entries` also has the yellow cards and the ends of periods, because a change to another entry can change what those show. Their `version` changes with it. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `score` has the values to show. `until` says when its minute has to make place for `late`, and is 0 when it stays. `edited` lists the values that were set by hand through the live blog. The others do not replace what was typed into a scoreboard itself, which is listed in its `data-gaffr-typed`. `timeline` is only there when asked for. `lineups` is only there when a lineup in the post follows, so the URL stays the same. It has the players with a goal or card, by the key in their `data-gaffr-player`, which is made of the team, number and name: a change to the lineup does not move a mark to someone else. `blocks` is only there when a block of another plugin in the post follows, and has its markup.
+`entries` and `deleted` hold what changed. `entries` also has the yellow cards and the ends of periods, because a change to another entry can change what those show. Their `version` changes with it. A page whose cursor is below `from` has missed more than that, and asks again with `since`. `ids` lists every entry there is. The page removes any it has that is not listed, which covers entries deleted for good, and asks for everything once if one is missing. `state` is that of the scoreboards that follow: `scheduled`, `live` or `ended`. `calledOff` is "Abandoned" or "Postponed" when an editor has set the match to that in its competition, and the scoreboards then say so. `score` has the values to show. `until` says when its minute has to make place for `late`, and is 0 when it stays. `edited` lists the values that were set by hand through the live blog. The others do not replace what was typed into a scoreboard itself, which is listed in its `data-gaffr-typed`. `timeline` is only there when asked for. `lineups` is only there when a lineup in the post follows, so the URL stays the same. It has the players with a goal or card, by the key in their `data-gaffr-player`, which is made of the team, number and name: a change to the lineup does not move a mark to someone else. `blocks` is only there when a block of another plugin in the post follows, and has its markup.
 
 The page ignores a response with a `revision` below its own: that is an older answer from a cache.
 
@@ -196,7 +197,7 @@ Every open page asks for the same URL and gets the latest changes. WordPress kee
 - **Only the URL counts.** Options are read from the query string. Anything but a plain GET without a body is answered with `no-store`, and so are errors and requests by someone who is logged in. Otherwise anyone could put an answer of their own in a shared cache.
 - **Privacy.** Every request that reaches WordPress checks that the post is public before the stored answer is used. After a post is unpublished, a shared cache can still have the last answer for 10 seconds, or for another 60 while the site fails.
 - **Pace.** Each page picks a pace between 80% and 100% of the interval, so that readers who arrive together do not keep asking together. After an error the wait doubles, up to 15 minutes, and a slow answer makes it longer too. A hidden tab does not ask, and catches up on return. Several live blogs on a page share a timer. Before the start a page asks about every 5 minutes. It stops at Ended and after a 404, and a page printed after the end makes no requests.
-- **Page cache.** Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. So does any change to the entries, score or kind labels after the live blog ended. Before that, publishing an entry does not: on a busy page it would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
+- **Page cache.** Changing the status clears the post's cache with `clean_post_cache()`, which page cache plugins listen to. So does any change to the entries, score or kind labels after the live blog ended, and when its match is called off then. Before that, publishing an entry does not: on a busy page it would empty the cache every minute. Use `gaffr_entry_saved` to do so anyway.
 
 A site needs none of this set up. For a busy match, a host can add:
 

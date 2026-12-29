@@ -658,6 +658,85 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The scoreboard in the post, its open pages and the editor follow a match that an editor
+	 * calls off, and follow the live blog again after that.
+	 */
+	public function test_scoreboard_follows_a_match_that_is_called_off() {
+		$id      = $this->add( 'alder', 'birch' )['id'];
+		$post_id = $this->create_post();
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->publish( $post_id, 'goal', 'home' );
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$route  = '/gaffr/v1/liveblogs/' . $post_id . '/' . self::ID . '/updates';
+		$get    = static fn() => rest_do_request( $route )->get_data();
+		$board  = static fn() => explode( '<div class="gaffr-scoreboard__board">', do_blocks( '<!-- wp:gaffr/scoreboard /-->' ) );
+		$before = $get();
+		$this->assertSame( array( 'live', '12&#8242;', '' ), array( $before['state'], $before['score']['status'], $before['calledOff'] ) );
+
+		gaffr_update_match( $this->competition, $id, array( 'status' => 'abandoned' ) );
+		$after = $get();
+		$this->assertGreaterThan( $before['revision'], $after['revision'], 'Open pages hear of it at their next request.' );
+		$this->assertSame( array( 'ended', 'Abandoned', 'Abandoned', 0 ), array( $after['state'], $after['score']['status'], $after['calledOff'], $after['score']['until'] ) );
+		$this->assertSame( array( '1', '0' ), array( $after['score']['home'], $after['score']['away'] ) );
+		list( $root, $html ) = $board();
+		$this->assertStringContainsString( 'is-ended', $root );
+		$this->assertStringContainsString( '<span class="gaffr-scoreboard__status-text">Abandoned</span>', $html );
+		$this->assertStringContainsString( 'class="gaffr-scoreboard__dot" aria-hidden="true" hidden', $html );
+		$request = new WP_REST_Request( 'GET', '/gaffr/v1/liveblogs/' . $post_id . '/' . self::ID );
+		$request->set_param( 'counted', true );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$counted = rest_do_request( $request )->get_data()['counted'];
+		$this->assertSame( array( 'ended', 'Abandoned' ), array( $counted['state'], $counted['status'] ) );
+		wp_set_current_user( 0 );
+
+		$this->publish( $post_id, 'goal', 'home', array( 'minute' => '13' ) );
+		$this->assertSame( 'abandoned 2-0', $this->score(), 'The status on the scoreboard does not feed back into the match.' );
+		gaffr_update_match( $this->competition, $id, array( 'status' => '' ) );
+		$this->assertSame( array( 'live', '13&#8242;', '' ), array( $get()['state'], $get()['score']['status'], $get()['calledOff'] ) );
+		$this->assertSame( 'live 2-0', $this->score() );
+	}
+
+	/**
+	 * A match that is postponed has not begun, until its live blog does.
+	 */
+	public function test_scoreboard_of_a_postponed_match() {
+		$id      = $this->add( 'alder', 'birch', DAY_IN_SECONDS )['id'];
+		$post_id = $this->create_post();
+		$get     = static fn() => gaffr_get_match( $post_id, self::ID );
+		gaffr_update_match( $this->competition, $id, array( 'status' => 'postponed' ) );
+		$this->assertSame( array( 'scheduled', 'Postponed' ), array( $get()['state'], $get()['score']['status'] ) );
+
+		// What somebody has typed over the status comes first.
+		gaffr_update_score( $post_id, self::ID, array( 'status' => 'Waterlogged' ) );
+		$this->assertSame( 'Waterlogged', $get()['score']['status'] );
+		gaffr_update_score( $post_id, self::ID, array( 'status' => '' ) );
+
+		$revision = gaffr_get_revision( $this->competition );
+		gaffr_update_state( $post_id, self::ID, array( 'status' => 'live' ) );
+		$this->assertSame( array( 'live', 'Live' ), array( $get()['state'], $get()['score']['status'] ) );
+		$this->assertGreaterThan( $revision, gaffr_get_revision( $this->competition ), 'Live scores no longer say Postponed.' );
+	}
+
+	/**
+	 * A page that was printed after the end asks for nothing, so its copy in a cache has to go.
+	 */
+	public function test_page_cache_of_an_ended_live_blog() {
+		list( $id, $post_id ) = $this->abandon( -HOUR_IN_SECONDS );
+		$cleaned              = array();
+		add_action(
+			'clean_post_cache',
+			static function ( $cleaned_id ) use ( &$cleaned ) {
+				$cleaned[] = $cleaned_id;
+			}
+		);
+		gaffr_update_match( $this->competition, $id, array( 'note' => 'Fog.' ) );
+		$this->assertNotContains( $post_id, $cleaned );
+		gaffr_update_match( $this->competition, $id, array( 'status' => '' ) );
+		$this->assertContains( $post_id, $cleaned );
+	}
+
+	/**
 	 * Other plugins hear of a new match, and then of each change with the match before it.
 	 */
 	public function test_match_saved_action() {

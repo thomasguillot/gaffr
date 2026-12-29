@@ -297,19 +297,22 @@ function gaffr_has_score_field( $score, $field ) {
  *     @type string   $state       "scheduled", "live" or "ended".
  *     @type int      $until       When the minute has to go, as a Unix timestamp, or 0.
  *     @type string   $late        What to show from then on.
+ *     @type string   $called_off  "Abandoned" or "Postponed" when an editor has called the match
+ *                                 off in its competition, or else an empty string.
  *     @type bool     $has_started Whether the entries have a minute, a period or a goal.
  *     @type string[] $edited      Fields that were set through the live blog.
  *     @type string[] $typed       Fields that come from the scoreboard's attributes.
  * }
  */
 function gaffr_get_match( $post_id, $liveblog_id, $typed = array() ) {
-	$counted = gaffr_get_counted_match( $post_id, $liveblog_id );
+	$counted = gaffr_call_off_match( gaffr_get_counted_match( $post_id, $liveblog_id ), $post_id, $liveblog_id );
 	$stored  = (array) gaffr_get_score( $post_id, $liveblog_id );
 	$match   = array(
 		'score'       => array_intersect_key( $counted, array_flip( GAFFR_SCORE_FIELDS ) ),
 		'state'       => $counted['state'],
 		'until'       => $counted['until'],
 		'late'        => $counted['late'],
+		'called_off'  => $counted['called_off'],
 		'has_started' => '' !== $counted['homeScore'],
 		'edited'      => array_values( array_intersect( GAFFR_SCORE_FIELDS, array_keys( $stored ) ) ),
 		'typed'       => array(),
@@ -350,6 +353,31 @@ function gaffr_get_counted_match( $post_id, $liveblog_id ) {
 	}
 	unset( $match['since'] );
 	return $match;
+}
+
+/**
+ * Let a match follow the editor who has called it off in its competition.
+ *
+ * The live blog can go on, and does not know.
+ *
+ * @param array  $counted     See gaffr_get_counted_match().
+ * @param int    $post_id     ID of the post that contains the block.
+ * @param string $liveblog_id Live blog ID.
+ * @return array The match, with "called_off". See gaffr_get_match().
+ */
+function gaffr_call_off_match( $counted, $post_id, $liveblog_id ) {
+	$counted['called_off'] = '';
+
+	$linked = gaffr_get_linked_teams( (string) get_post_field( 'post_content', $post_id ), $liveblog_id );
+	foreach ( $linked ? gaffr_get_matches( $linked['competition']['id'] ) : array() as $matchup ) {
+		if ( $matchup['liveblog'] === $post_id . '/' . $liveblog_id && in_array( $matchup['status'], array( 'postponed', 'abandoned' ), true ) ) {
+			$counted['called_off'] = gaffr_get_match_statuses()[ $matchup['status'] ];
+			$counted['status']     = esc_html( $counted['called_off'] );
+			$counted['state']      = 'abandoned' === $matchup['status'] ? 'ended' : 'scheduled';
+			$counted['until']      = 0;
+		}
+	}
+	return $counted;
 }
 
 /**

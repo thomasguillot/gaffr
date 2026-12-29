@@ -71,6 +71,8 @@ function setUp( root ) {
 	let lastPoll = 0;
 	let isPolling = false;
 	let isStopped = false;
+	// Status that an editor has given the match in its competition, such as "Abandoned".
+	let calledOff = '';
 	// Time of the server minus that of this device, once an answer has told it.
 	let offset;
 
@@ -345,6 +347,11 @@ function setUp( root ) {
 		if ( setStatus( data ) ) {
 			messages.push( data.statusLabel + '.' );
 		}
+		const { calledOff: isNow = '' } = data;
+		if ( isNow !== calledOff && ! isFirst ) {
+			messages.push( ( isNow || data.statusLabel ) + '.' );
+		}
+		calledOff = isNow;
 
 		let added = 0;
 		const changes = [];

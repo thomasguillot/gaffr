@@ -501,6 +501,7 @@ function gaffr_build_updates( $post_id, $liveblog_id, $revision, $options, $sinc
 		'labels'      => (object) gaffr_kind_labels( $state['labels'], array_column( gaffr_get_entries( $post_id, $liveblog_id ), 'kind' ) ),
 		'keyEvents'   => gaffr_render_key_events( $post_id, $liveblog_id, $options ),
 		'state'       => $match['state'],
+		'calledOff'   => $match['called_off'],
 		'score'       => gaffr_prepare_score( $match['score'], $match['state'] ) + array(
 			'edited' => gaffr_prepared_fields( $match['edited'] ),
 			'until'  => $match['until'],
@@ -564,7 +565,7 @@ function gaffr_rest_get_liveblog( $request ) {
 	);
 	$data += gaffr_rest_count( $post_id, $liveblog_id );
 	if ( $request['counted'] ) {
-		$data['counted']   = gaffr_get_counted_match( $post_id, $liveblog_id );
+		$data['counted']   = gaffr_call_off_match( gaffr_get_counted_match( $post_id, $liveblog_id ), $post_id, $liveblog_id );
 		$data['players']   = gaffr_get_player_events( $post_id, $liveblog_id );
 		$data['followers'] = (object) gaffr_get_follower_states( $post_id, $liveblog_id );
 	}

@@ -65,7 +65,7 @@ Correct the entry in the live blog, or the typed score, also a week later. Choos
 
 ### A match is postponed
 
-Set it to **Postponed** and write a **Note for readers**. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played.
+Set it to **Postponed** in the competition and write a **Note for readers**. The scoreboard in its post says Postponed too. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played.
 
 ### The kickoff changes
 
@@ -73,7 +73,9 @@ Type the new one in the competition, or in the settings of the live blog. The la
 
 ### A match is abandoned
 
-Set it to **Abandoned**. It does not count. If the league lets the score stand, turn on **Count the score in the table**.
+Set it to **Abandoned** in the competition. It does not count. If the league lets the score stand, turn on **Count the score in the table**.
+
+The scoreboard in its post then says Abandoned too, and people who have the page open hear it while the live blog is on. The live blog keeps its own status: set it to **Ended** when nothing more comes.
 
 The replay is a match of its own. Leave the abandoned one as it is, and do not use its live blog again.
 

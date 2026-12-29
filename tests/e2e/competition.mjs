@@ -302,6 +302,51 @@ async function checkReaders( ids ) {
 		'.entry-content'
 	);
 
+	const live = pages[ 3 ];
+	const readBoard = () =>
+		live.evaluate( () => {
+			const board = document.querySelector(
+				'.wp-block-gaffr-scoreboard'
+			);
+			return [
+				board.className.match( /is-(live|ended)/ )?.[ 1 ],
+				board.querySelector( '.gaffr-scoreboard__status-text' )
+					.textContent,
+				board.querySelector( '.gaffr-scoreboard__dot' ).hidden,
+			].join();
+		} );
+	for ( const [ status, board, heard ] of [
+		[ 'abandoned', 'ended,Abandoned,true', 'Abandoned.' ],
+		[ '', 'live,Live,false', 'Live.' ],
+	] ) {
+		await live.evaluate( () => {
+			window.heard = [];
+		} );
+		php(
+			`gaffr_update_match( ${ ids.competition }, ${ ids.own }, array( 'status' => '${ status }' ) ); echo '@@1';`
+		);
+		const getHeard = () => live.evaluate( () => window.heard.join() );
+		for ( let tries = 0; tries < 20; tries++ ) {
+			await pass( live, 10 );
+			if (
+				( await readBoard() ) === board &&
+				( await getHeard() ).startsWith( heard )
+			) {
+				break;
+			}
+		}
+		check(
+			'the scoreboard follows a match that is called off, and back',
+			( await readBoard() ) === board,
+			await readBoard()
+		);
+		check(
+			'readers hear it',
+			( await getHeard() ).startsWith( heard ),
+			await getHeard()
+		);
+	}
+
 	publish( ids, { kind: 'full-time', minute: '90' } );
 	setStatus( ids, 'ended' );
 	await pass( pages[ 3 ], 70 );
