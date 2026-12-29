@@ -319,7 +319,7 @@ function gaffr_rest_prepare_match( $competition, $matchup ) {
  *
  * @param array  $matchup  Match. See gaffr_prepare_match().
  * @param string $liveblog Post ID and live blog ID of the one that asks.
- * @return array|null "title" and "url". Null when this person may not see it.
+ * @return array|null "title", "url" and "canEdit". Null when this person may not see it.
  */
 function gaffr_rest_find_other_post( $matchup, $liveblog ) {
 	$feed    = gaffr_get_feeding_liveblog( $matchup );
@@ -328,10 +328,12 @@ function gaffr_rest_find_other_post( $matchup, $liveblog ) {
 	if ( ! $post_id || ! get_post( $post_id ) || ( ! $feed && ! current_user_can( 'edit_post', $post_id ) ) ) {
 		return null;
 	}
-	$title = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES );
+	$title    = html_entity_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES );
+	$can_edit = current_user_can( 'edit_post', $post_id );
 	return array(
-		'title' => '' === $title ? __( '(no title)', 'gaffr' ) : $title,
-		'url'   => current_user_can( 'edit_post', $post_id ) ? (string) get_edit_post_link( $post_id, 'raw' ) : (string) get_permalink( $post_id ),
+		'title'   => '' === $title ? __( '(no title)', 'gaffr' ) : $title,
+		'url'     => $can_edit ? (string) get_edit_post_link( $post_id, 'raw' ) : (string) get_permalink( $post_id ),
+		'canEdit' => $can_edit,
 	);
 }
 

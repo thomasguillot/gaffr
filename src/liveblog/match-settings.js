@@ -109,8 +109,21 @@ function Taken( { found, canHave } ) {
 			</p>
 			{ canHave && (
 				<p>
+					{ other?.canEdit
+						? __(
+								'Should it be this one? Move the other post to the trash, or set Competition to None in it and save it. Then save this post again.',
+								'gaffr'
+							)
+						: __(
+								'Should it be this one? Ask an editor to move the other post to the trash, or to set Competition to None in it. Then save this post again.',
+								'gaffr'
+							) }
+				</p>
+			) }
+			{ canHave && other?.canEdit && (
+				<p>
 					{ __(
-						'Should it be this one? Set Competition to None in the other post and save it, or move it to the trash. Then save this post again.',
+						'If you keep the other post, type the teams in its scoreboard, and set its live blog to Ended.',
 						'gaffr'
 					) }
 				</p>

@@ -930,7 +930,7 @@ async function checkTaken( ids ) {
 			'post=' + alone.first
 		) &&
 			( await sidebar
-				.getByText( 'Set Competition to None in the other post' )
+				.getByText( 'Move the other post to the trash' )
 				.count() ) > 0,
 		await link.getAttribute( 'href' )
 	);
