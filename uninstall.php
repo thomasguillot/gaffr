@@ -30,11 +30,11 @@ foreach ( $gaffr_sites as $gaffr_site ) {
 		switch_to_blog( $gaffr_site );
 	}
 
-	// The post types are not registered here, so WP_Query cannot find its posts.
+	// The post types are not registered here, so WP_Query cannot find their posts.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$gaffr_entries = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'gaffr_entry', 'gaffr_match', 'gaffr_competition' )" );
-	foreach ( $gaffr_entries as $gaffr_entry ) {
-		wp_delete_post( (int) $gaffr_entry, true );
+	$gaffr_posts = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'gaffr_entry', 'gaffr_match', 'gaffr_competition' )" );
+	foreach ( $gaffr_posts as $gaffr_post ) {
+		wp_delete_post( (int) $gaffr_post, true );
 	}
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
