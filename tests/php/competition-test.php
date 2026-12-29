@@ -1113,6 +1113,34 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A post stays as it is when its blocks cannot be read.
+	 */
+	public function test_import_never_empties_a_post() {
+		$content = get_comment_delimited_block_content( 'gaffr/live-scores', array( 'competition' => $this->competition ), '' );
+		$post_id = self::factory()->post->create( array( 'post_content' => $content ) );
+		$ids     = array(
+			$this->competition => $this->create_competition(),
+			$post_id           => $post_id,
+		);
+		array_map( 'get_post', $ids );
+		$saved = array();
+		add_filter(
+			'wp_insert_post_empty_content',
+			static function ( $is_empty, $post ) use ( &$saved ) {
+				$saved[] = $post['post_content'];
+				return $is_empty;
+			},
+			10,
+			2
+		);
+		$limit = ini_set( 'pcre.backtrack_limit', '1' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- put back below.
+		gaffr_correct_links( $ids );
+		ini_set( 'pcre.backtrack_limit', $limit ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$this->assertSame( array(), $saved );
+		$this->assertSame( $content, get_post( $post_id )->post_content );
+	}
+
+	/**
 	 * Rounds: a new date starts one, and a name can be changed.
 	 */
 	public function test_rounds() {

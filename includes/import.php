@@ -85,7 +85,7 @@ function gaffr_correct_links( $ids ) {
 				return $block[1] . serialize_block_attributes( $attributes ) . $block[3];
 			},
 			$post->post_content
-		);
+		) ?? $post->post_content; // Null when PHP gives up on a very long post.
 		if ( $content !== $post->post_content ) {
 			wp_update_post(
 				wp_slash(
