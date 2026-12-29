@@ -240,7 +240,7 @@ add_filter( 'gaffr_updates_max_age', function () {
 
 **Typed scores** change in one SQL statement each: an addition, or a value that is only written while the one that was seen is still there.
 
-**Answers.** `/gaffr/v1/competitions/<id>/updates` is stored and sent like `/updates` of a live blog, with a revision of its own. It has the list of matches as HTML, and the table as data that the script puts into the rows of the page, because blocks can leave out columns. The route of a live blog adds the stored answers of the competitions in its post under `competitions`, so its pages do not ask twice, and a goal in another match does not make it old.
+**Answers.** `/gaffr/v1/competitions/<id>/updates` is stored and sent like `/updates` of a live blog, with a revision of its own. It is made as for somebody who is not signed in, so everyone shares one, also on pages for signed-in readers. It has the list of matches as HTML, and the table as data that the script puts into the rows of the page, because blocks can leave out columns. The route of a live blog adds the stored answers of the competitions in its post under `competitions`, so its pages do not ask twice, and a goal in another match does not make it old.
 
 ### Why not the Interactivity API
 

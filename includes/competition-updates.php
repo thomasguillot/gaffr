@@ -28,7 +28,16 @@ function gaffr_get_competition_updates( $competition_id ) {
 	return gaffr_get_answer(
 		$revision,
 		array( 'competition', $competition_id, array_keys( gaffr_get_sports() ), get_option( 'date_format' ) ),
-		static fn() => gaffr_read_past_cache( $competition_id, 'gaffr_build_competition_updates', array( $competition_id, $revision ) )
+		static function () use ( $competition_id, $revision ) {
+			$user_id = get_current_user_id();
+			// Everyone gets this one, so it is made for somebody who is not signed in.
+			wp_set_current_user( 0 );
+			try {
+				return gaffr_read_past_cache( $competition_id, 'gaffr_build_competition_updates', array( $competition_id, $revision ) );
+			} finally {
+				wp_set_current_user( $user_id );
+			}
+		}
 	);
 }
 

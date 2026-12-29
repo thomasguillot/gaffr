@@ -257,7 +257,8 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
 	$revision = gaffr_get_revision( $post_id );
 	return gaffr_get_answer(
 		$revision,
-		array( $post_id, $liveblog_id, $options, $since, gaffr_get_kinds(), array_keys( gaffr_get_followers() ) ),
+		// The text of entries goes through filters that can look at who is signed in.
+		array( $post_id, $liveblog_id, $options, $since, gaffr_get_kinds(), array_keys( gaffr_get_followers() ), get_current_user_id() ),
 		static fn() => gaffr_read_past_cache( $post_id, 'gaffr_build_updates', array( $post_id, $liveblog_id, $revision, $options, $since ) ),
 		null === $since
 	);
@@ -273,7 +274,7 @@ function gaffr_get_updates( $post_id, $liveblog_id, $options, $since = null ) {
  * @return array See gaffr_get_updates().
  */
 function gaffr_get_answer( $revision, $context, $make, $is_main = true ) {
-	$context = array_merge( $context, array( get_current_user_id(), get_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string() ) );
+	$context = array_merge( $context, array( get_locale(), determine_locale(), get_stylesheet(), home_url(), get_option( 'time_format' ), wp_timezone_string() ) );
 	$key     = 'gaffr_updates_' . md5( wp_json_encode( $context ) );
 
 	// Only the answer that everyone asks for is worth a place in the database

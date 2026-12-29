@@ -1019,6 +1019,61 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * All readers share one answer, also those who are signed in. It is the one of somebody who
+	 * is not, so nothing that only one of them may see gets into it.
+	 */
+	public function test_answer_is_shared_with_signed_in_readers() {
+		$this->add( 'alder', 'birch' );
+		$this->create_post();
+		add_filter( 'post_link', static fn( $url ) => is_user_logged_in() ? $url . '#member' : $url );
+		$made = 0;
+		add_action(
+			'pre_get_posts',
+			static function ( $query ) use ( &$made ) {
+				$made += 'gaffr_match' === $query->get( 'post_type' ) ? 1 : 0;
+			}
+		);
+		$get    = function ( $user_id ) {
+			wp_cache_delete( $this->competition, 'gaffr_matches' );
+			wp_set_current_user( $user_id );
+			$scores = gaffr_get_competition_updates( $this->competition )['data']['scores'];
+			$this->assertSame( $user_id, get_current_user_id() );
+			return $scores;
+		};
+		$member = $get( self::factory()->user->create() );
+		$this->assertStringContainsString( 'gaffr-live-scores__link', $member );
+		$this->assertStringNotContainsString( '#member', $member );
+		$this->assertSame( $member, $get( self::factory()->user->create() ) );
+		$this->assertSame( $member, $get( 0 ) );
+		$this->assertSame( 1, $made );
+	}
+
+	/**
+	 * Somebody whose WordPress is in another language gets that one, and nobody else does.
+	 */
+	public function test_answer_in_the_language_of_a_user() {
+		$is_other = false;
+		add_filter(
+			'determine_locale',
+			static function ( $locale ) use ( &$is_other ) {
+				return $is_other ? 'de_DE' : $locale;
+			}
+		);
+		add_filter(
+			'gettext_gaffr',
+			static function ( $text ) use ( &$is_other ) {
+				return $is_other ? 'Andere Sprache' : $text;
+			}
+		);
+		$this->add( 'alder', 'birch' );
+		$scores   = fn() => gaffr_get_competition_updates( $this->competition )['data']['scores'];
+		$is_other = true;
+		$this->assertStringContainsString( 'Andere Sprache', $scores() );
+		$is_other = false;
+		$this->assertStringNotContainsString( 'Andere Sprache', $scores() );
+	}
+
+	/**
 	 * What a page prints.
 	 */
 	public function test_page() {
