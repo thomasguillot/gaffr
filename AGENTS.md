@@ -150,6 +150,7 @@ In one pull request:
 | What people see or do | Its page in `docs/`, and the pictures it makes untrue. Also `readme.txt` and the description in `block.json`, when they say something that is no longer true |
 | Something that `llms.txt` says: the lowest versions of WordPress and PHP, the version of WordPress it is tested up to, or the title or first sentence of a page in `docs/` | Say in the pull request that `llms.txt` changes. The website makes the file when it is built after the release, from `gaffr.php`, `readme.txt` and the pages, so never edit it. Its other facts are in [the repository of the website](https://github.com/thomasguillot/gaffr-site), and change there in a pull request of their own: the tagline in `family.json`, and what else is needed, the license and the group and order of the pages in `site.config.mjs` |
 | An attribute, a hook, a class or a property | The description in `bin/reference-notes.json`, then `npm run docs:reference` |
+| Which match a live blog gets | The table in [Data and removal](docs/develop/data.md#which-match-a-live-blog-gets), and `RULES` in `tests/php/match-owner-test.php` |
 | What a table counts | `tests/php/pasted-table-test.php`, and [the page about a matchday](docs/cover/competition.md) |
 | A new block | A page in `docs/blocks/`, a line in `docs/README.md`, the list in `readme.txt`, and the demo |
 | How something works inside | The [README](README.md) |

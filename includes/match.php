@@ -395,10 +395,15 @@ function gaffr_call_off_match( $counted, $post_id, $liveblog_id ) {
 
 	$linked = gaffr_get_linked_teams( (string) get_post_field( 'post_content', $post_id ), $liveblog_id );
 	foreach ( $linked ? gaffr_get_matches( $linked['competition']['id'] ) : array() as $matchup ) {
-		if ( $matchup['liveblog'] === $post_id . '/' . $liveblog_id && in_array( $matchup['status'], array( 'postponed', 'abandoned' ), true ) ) {
-			$counted['called_off'] = gaffr_get_match_statuses()[ $matchup['status'] ];
+		$status = $matchup['status'];
+		if ( $matchup['liveblog'] !== $post_id . '/' . $liveblog_id ) {
+			// Another live blog has gone on with the match on its new date.
+			$status = '' === $counted['homeScore'] ? $matchup['former'][ $post_id . '/' . $liveblog_id ]['off'] ?? '' : '';
+		}
+		if ( in_array( $status, array( 'postponed', 'abandoned' ), true ) ) {
+			$counted['called_off'] = gaffr_get_match_statuses()[ $status ];
 			$counted['status']     = esc_html( $counted['called_off'] );
-			$counted['state']      = 'abandoned' === $matchup['status'] ? 'ended' : 'scheduled';
+			$counted['state']      = 'abandoned' === $status ? 'ended' : 'scheduled';
 			$counted['until']      = 0;
 		}
 	}

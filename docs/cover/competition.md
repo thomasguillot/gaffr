@@ -65,7 +65,7 @@ Correct the entry in the live blog, or the typed score, also a week later. Choos
 
 ### A match is postponed
 
-Set it to **Postponed** in the competition and write a **Note for readers**. The scoreboard in its post says Postponed too. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played.
+Set it to **Postponed** in the competition and write a **Note for readers**. The scoreboard in its post says Postponed too. When there is a new date, type it under **New kickoff**. The match is then **Not started** again, and you can type its score. It keeps its round, and counts from the day it is played. The live blog can be the same one, or that of a new post. The first post then stays out of the match.
 
 ### The kickoff changes
 
@@ -79,7 +79,7 @@ The scoreboard in its post then says Abandoned too, and people who have the page
 
 The replay is a match of its own. Leave the abandoned one as it is, and do not use its live blog again.
 
-- **With a live blog:** choose the same teams in a new post. Gaffr adds a new match, and only that one counts.
+- **With a live blog:** choose the same teams in a new post, and type its **Kickoff**. Gaffr adds a new match, and only that one counts.
 - **Without one:** choose **Add Match**.
 
 A replay within four days belongs to the same round. For a later one, choose **Add Match** first and pick the **Round** there. The live blog then finds that match.

@@ -226,7 +226,7 @@ add_filter( 'gaffr_updates_max_age', function () {
 | `_gaffr_match_home`, `_gaffr_match_away` | IDs of the teams. They stay when a name changes. |
 | `_gaffr_match_round`, `_gaffr_match_kickoff`, `_gaffr_match_asked`, `_gaffr_match_status`, `_gaffr_match_started`, `_gaffr_match_counts`, `_gaffr_match_note` | Round, kickoff, the kickoff that its live blog asked for last, status, when it went live, whether the score of an abandoned match counts, and the note for readers. |
 | `_gaffr_match_home_score`, `_gaffr_match_away_score` | The score. Other numbers of a sport end in their slug. |
-| `_gaffr_match_liveblog`, `_gaffr_match_former`, `_gaffr_match_minute`, `_gaffr_match_origin`, `_gaffr_match_fed` | The live blog that feeds it, the last one that did, its minute, whether only a live blog has added the match, and whether the score is from it. |
+| `_gaffr_match_liveblog`, `_gaffr_match_former`, `_gaffr_match_minute`, `_gaffr_match_origin`, `_gaffr_match_fed` | The live blog that feeds it, those that did before with the kickoff that each asked for, its minute, whether only a live blog has added the match, and whether the score is from it. |
 
 **The table is never saved.** `gaffr_get_live_table()` in `includes/table.php` adds the results to the starting table each time. So a correction needs no undo, and there is one place with arithmetic: the editor gets its preview from there too.
 

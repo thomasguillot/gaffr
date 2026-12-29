@@ -15,6 +15,36 @@ Where Gaffr keeps what you type, and what happens when it is gone.
 
 Nothing leaves your site. Gaffr has no account, no tracking and no server of its own.
 
+## Which match a live blog gets
+
+A match has one live blog at a time. Gaffr looks for the match when a post with a live blog is saved, among those with the same home and away team. First comes the one that the live blog has or had, and then the one with the nearest kickoff.
+
+The distance is that from the kickoff in the live blog. Without one, it is that from when the match, the live blog or the post began. **Same time** is less than the length of a match, which is three hours in soccer. **Near** is up to two days, or while the match is on.
+
+| Status of the match | Its live blog | Same time | Near | Far |
+| --- | --- | --- | --- | --- |
+| Not started | has one | taken | taken | another match |
+| Not started | had one, or never had | gets it | gets it | gets it |
+| Live, Halftime, Full time | has one | taken | taken | another match |
+| Live, Halftime, Full time | had one, or never had | gets it | gets it | another match |
+| Postponed | has one | taken | gets it | gets it |
+| Postponed | had one, or never had | gets it | gets it | gets it |
+| Abandoned, also when it counts | has one | taken | another match | another match |
+| Abandoned, also when it counts | had one | gets it | another match | another match |
+| Abandoned, also when it counts | never had | another match | another match | another match |
+
+- **Gets it:** the live blog feeds the match from now on. An abandoned one stays abandoned.
+- **Taken:** the live blog changes nothing, and the sidebar says so.
+- **Another match:** a new one is added, once the kickoff is known.
+
+A live blog that had a match never gets a second one with the same teams:
+
+- The last one gets its match back when its post is public again, unless another live blog has it by now. It keeps the date that the match has.
+- An earlier one gets it back only while the match is not started or postponed, and when the posts of the later ones are deleted, in the trash or about another match.
+- In every other case the match is taken.
+
+An abandoned match whose post is only a draft still has a live blog in this table. In the trash, the live blog is gone.
+
 ## Copy and move
 
 - **Export and import.** The WordPress exporter takes the entries along. Pictures can end up with another one's number on a site that already has content, so check them.

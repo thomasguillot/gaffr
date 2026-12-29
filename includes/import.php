@@ -60,12 +60,15 @@ function gaffr_correct_links( $ids ) {
 	foreach ( $ids as $new_id ) {
 		$post = get_post( $new_id );
 		if ( $post && 'gaffr_match' === $post->post_type ) {
-			foreach ( array( 'liveblog', 'former' ) as $field ) {
-				$parts = explode( '/', (string) get_post_meta( $new_id, '_gaffr_match_' . $field, true ) );
-				if ( isset( $parts[1], $ids[ (int) $parts[0] ] ) ) {
-					gaffr_write_match( $new_id, array( $field => $ids[ (int) $parts[0] ] . '/' . $parts[1] ) );
-				}
-			}
+			$correct = static fn( $liveblog ) => preg_replace_callback( '~^\d+(?=/)~', static fn( $old ) => $ids[ (int) $old[0] ] ?? $old[0], $liveblog );
+			$matchup = gaffr_prepare_match( $post );
+			gaffr_write_match(
+				$new_id,
+				array(
+					'liveblog' => $correct( $matchup['liveblog'] ),
+					'former'   => array_combine( array_map( $correct, array_keys( $matchup['former'] ) ), $matchup['former'] ),
+				)
+			);
 		}
 	}
 	foreach ( $ids as $new_id ) {

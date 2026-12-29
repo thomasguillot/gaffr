@@ -464,7 +464,7 @@ class Gaffr_Competition_Test extends WP_UnitTestCase {
 	public function test_match_with_live_blog_is_called_off() {
 		$this->add( 'alder', 'birch', -10 * DAY_IN_SECONDS );
 		$post_id = $this->create_post( array( 'kickoff' => time() - 10 * DAY_IN_SECONDS ) );
-		$this->publish( $post_id, 'goal', 'home' );
+		$this->publish( $post_id, 'goal', 'home', array( 'date' => time() - 10 * DAY_IN_SECONDS + 60 ) );
 		$this->assertSame( 'abandoned 1-0', $this->type( array( 'status' => 'abandoned' ) ) );
 		$this->publish( $post_id, 'update' );
 		$this->assertSame( 'abandoned 1-0', $this->score() );
