@@ -88,6 +88,60 @@ function Kickoff( { value, help, onChange } ) {
 const toLocal = ( time ) =>
 	time ? dateI18n( 'Y-m-d\\TH:i', new Date( time * 1000 ) ) : '';
 
+/**
+ * Get the text under the kickoff of a match that was found.
+ *
+ * @param {Object}  matchup   Match.
+ * @param {boolean} isWaiting Whether the post has another kickoff that is not saved yet.
+ * @return {string|undefined} Text, if there is something to say.
+ */
+function getFoundHelp( matchup, isWaiting ) {
+	if ( isWaiting ) {
+		return __(
+			'Readers see the new time when you save the post.',
+			'gaffr'
+		);
+	}
+	return matchup.status === 'postponed'
+		? __( 'This match is postponed. Type the new kickoff.', 'gaffr' )
+		: undefined;
+}
+
+/**
+ * Say which match was found, with its date when that is another day than the one in the post.
+ *
+ * @param {Object}  matchup   Match.
+ * @param {string}  day       Day of the kickoff in the post, or else today.
+ * @param {boolean} isWaiting Whether the post has another kickoff that is not saved yet.
+ * @return {string} Sentences.
+ */
+function getFoundText( matchup, day, isWaiting ) {
+	const { roundName, date, time, local } = matchup;
+	if ( local.startsWith( day ) ) {
+		return sprintf(
+			/* translators: 1: round, such as "Matchday 18", 2: time. */
+			__( 'Found in %1$s, kickoff %2$s.', 'gaffr' ),
+			roundName,
+			time
+		);
+	}
+	const found = sprintf(
+		/* translators: 1: round, such as "Matchday 18", 2: date, 3: time. */
+		__( 'Found in %1$s, kickoff %2$s at %3$s.', 'gaffr' ),
+		roundName,
+		date,
+		time
+	);
+	return isWaiting
+		? found +
+				' ' +
+				__(
+					'Saving the post moves the match to the kickoff above.',
+					'gaffr'
+				)
+		: found;
+}
+
 function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 	const { state, match: matchup } = found;
 	const names = __(
@@ -105,23 +159,21 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 				{ matchup.status !== 'full-time' && (
 					<Kickoff
 						value={ isWaiting ? toLocal( kickoff ) : matchup.local }
-						help={
-							isWaiting
-								? __(
-										'Readers see the new time when you save the post.',
-										'gaffr'
-									)
-								: undefined
-						}
+						help={ getFoundHelp( matchup, isWaiting ) }
 						onChange={ onKickoff }
 					/>
 				) }
 				<p className="gaffr-hint">
-					{ sprintf(
-						/* translators: 1: round, such as "Matchday 18", 2: time. */
-						__( 'Found in %1$s, kickoff %2$s.', 'gaffr' ),
-						matchup.roundName,
-						matchup.time
+					{ matchup.status === 'postponed' &&
+						isWaiting &&
+						__( 'This match is postponed.', 'gaffr' ) + ' ' }
+					{ getFoundText(
+						matchup,
+						dateI18n(
+							'Y-m-d',
+							kickoff ? new Date( kickoff * 1000 ) : new Date()
+						),
+						isWaiting
 					) }{ ' ' }
 					{ names }
 				</p>

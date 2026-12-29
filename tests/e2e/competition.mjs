@@ -266,6 +266,10 @@ async function checkReaders( ids ) {
 		`gaffr_update_match( ${ ids.competition }, ${ ids.other }, array( 'add' => array( 'away' => array( 'score' => 1 ) ) ) ); echo '@@1';`
 	);
 	for ( const page of [ pages[ 3 ], front, calm ] ) {
+		await passUntil( page, () =>
+			page.evaluate( () => window.heard.length > 0 )
+		);
+		// Once more, to hear whether it says it twice.
 		await pass( page, 80 );
 		const heard = await page.evaluate( () => window.heard );
 		check(
@@ -899,6 +903,46 @@ async function checkReplay( ids ) {
 	await page.close();
 }
 
+// A postponed match gets its new kickoff in the competition, and then a new post.
+async function checkNewDate( ids ) {
+	const alone = setUpAlone( ids, 'new date' );
+	const get = ( format, days ) =>
+		returns(
+			`$r = wp_date( ${ format }, time() + ${ days } * DAY_IN_SECONDS );`
+		);
+	returns(
+		`$r = wp_update_post( array( 'ID' => ${ alone.first }, 'post_date' => '2020-01-01 12:00:00', 'post_date_gmt' => '2020-01-01 12:00:00' ) );`
+	);
+	callOff( alone, 'postponed' );
+	const page = await openEditor( await logIn( ids.author ), alone.second );
+	await selectLiveblog( page );
+	const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+	const help = sidebar.getByText( 'That match is postponed.' );
+	await help.waitFor();
+	const field = sidebar.getByLabel( 'Kickoff' );
+	await field.fill( get( "'Y-m-d\\TH:i'", 9 ) );
+	const text = sidebar.getByText( 'Saving the post moves the match' );
+	await text.waitFor();
+	const found = await text.textContent();
+	check(
+		'the settings say the date of a postponed match, and that saving moves it',
+		found.includes( 'This match is postponed.' ) &&
+			found.includes( get( "get_option( 'date_format' )", 0 ) ),
+		found
+	);
+	returns(
+		`$r = is_array( gaffr_update_match( ${ alone.competition }, ${ alone.match }, array( 'kickoff' => time() + 5 * DAY_IN_SECONDS ) ) );`
+	);
+	await field.fill( get( "'Y-m-d\\TH:i'", 5 ) );
+	const again = sidebar.getByText( 'Found in Matchday', { exact: false } );
+	await again.waitFor();
+	check(
+		'a new post finds the match on its new date',
+		( await sidebar.getByText( 'Another live blog has' ).count() ) === 0
+	);
+	await page.close();
+}
+
 // A postponed match that starts after all is one piece of news.
 async function checkLateStart( ids ) {
 	const alone = setUpAlone( ids, 'late start' );
@@ -1005,6 +1049,7 @@ await run( async () => {
 	await checkTypedScore( ids );
 	await checkSports( ids );
 	await checkReplay( ids );
+	await checkNewDate( ids );
 	await checkLateStart( ids );
 	await checkKeyEvents( ids );
 	await checkAuthor( ids );

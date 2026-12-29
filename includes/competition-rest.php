@@ -304,6 +304,7 @@ function gaffr_rest_prepare_match( $competition, $matchup ) {
 		'title'       => gaffr_get_match_title( $competition, $matchup ),
 		'roundName'   => gaffr_get_round_name( $competition, $matchup['round'] ),
 		'time'        => wp_date( get_option( 'time_format' ), $matchup['kickoff'] ),
+		'date'        => wp_date( get_option( 'date_format' ), $matchup['kickoff'] ),
 		// For a field, which has no time zone of its own.
 		'local'       => wp_date( 'Y-m-d\TH:i', $matchup['kickoff'] ),
 		'liveblog'    => $feed ? $feed[0] . '/' . $feed[1] : '',
