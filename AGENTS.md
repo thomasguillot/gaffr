@@ -94,6 +94,10 @@ The start says "WordPress latest", but the blueprint picks 7.2.
 - **Other sports.** Posts about soccer never change because of an extension. Everything that an extension adds comes through a filter.
 - **Front-end scripts** are small modules without a library. A page without JavaScript shows everything that was there when it was made.
 - **Load.** Thousands of readers ask at once. A response to readers can be cached, and is the same for everybody.
+- **The table.** The table of a competition is worked out from the starting table and the results, and is never saved. Only a cache holds it for a while.
+- **Abandoned matches.** One counts only when an editor says so, with **Count the score in the table**.
+- **Tabs.** A number for what is new stands after the name of a tab, never in a badge. A tab with nothing to show yet says so in a sentence.
+- **Small screens.** The league table stays simple. Columns that do not fit are left out, and there is no button for more.
 - **Who may write.** A live blog: who can edit its post. A competition and its matches: who can edit the posts of others, as editors can. Who can only edit a post links its live blog to a match, and the entries then change the match. Readers see a competition once it is published.
 - **Security.** Every route that writes checks that this person may edit what it writes to. Clean what comes in, and escape what goes out, also inside HTML of a REST response.
 - **Accessibility.** WCAG 2.2 AA. Everything works with the keyboard and shows its focus. New entries are announced, and nothing moves for people who ask for less motion. No fact depends on a color alone.
