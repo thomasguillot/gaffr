@@ -57,6 +57,7 @@ async function openPage( url, { width = 1280, ...options } = {} ) {
 	} );
 	const page = await context.newPage();
 	page.asked = { liveblogs: 0, competitions: 0 };
+	page.unanswered = 0;
 	page.problems = [];
 	page.on( 'pageerror', ( { message } ) => {
 		// The clock of the test has no navigation timing, which WordPress reads.
@@ -69,8 +70,16 @@ async function openPage( url, { width = 1280, ...options } = {} ) {
 			request.url().match( /gaffr\/v1\/(\w+)\/.*updates/ ) ?? [];
 		if ( route ) {
 			page.asked[ route ]++;
+			page.unanswered++;
 		}
 	} );
+	for ( const event of [ 'requestfinished', 'requestfailed' ] ) {
+		page.on( event, ( request ) => {
+			if ( /gaffr\/v1\/.*updates/.test( request.url() ) ) {
+				page.unanswered--;
+			}
+		} );
+	}
 	await page.clock.install();
 	await page.goto( url );
 	await settle();
@@ -80,7 +89,12 @@ async function openPage( url, { width = 1280, ...options } = {} ) {
 async function pass( page, seconds ) {
 	for ( let elapsed = 0; elapsed < seconds; elapsed += 10 ) {
 		await page.clock.runFor( 10000 );
-		await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
+		// On the clock of the page, an answer that is still on its way would seem slow, and the
+		// page would wait longer before it asks again.
+		const deadline = Date.now() + 10000;
+		do {
+			await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
+		} while ( page.unanswered > 0 && Date.now() < deadline );
 	}
 	await settle();
 }
@@ -352,7 +366,14 @@ async function checkReaders( ids ) {
 	setStatus( ids, 'ended' );
 	await pass( pages[ 3 ], 70 );
 	const ended = pages[ 3 ].asked.competitions;
-	await pass( pages[ 3 ], 130 );
+	// A slow answer makes the next wait longer.
+	for (
+		let tries = 0;
+		tries < 40 && pages[ 3 ].asked.competitions === ended;
+		tries++
+	) {
+		await pass( pages[ 3 ], 10 );
+	}
 	check(
 		'after its own match, a page asks for the others',
 		pages[ 3 ].asked.competitions > ended,
