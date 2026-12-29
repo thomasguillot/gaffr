@@ -478,11 +478,23 @@ async function checkTyping( context, { post } ) {
 		'Team\tP\tW\tD\tL\tGF\tGA\tPts\nPort Ellory\t18\t12\t4\t2\t38\t15\t40'
 	);
 	await settle();
-	const row = await table.locator( 'tbody tr' ).first().innerText();
+	// Themes have text of other sizes, and a table hides the columns that have no room.
+	const readRow = () =>
+		table
+			.locator( 'tbody tr' )
+			.first()
+			.evaluate( ( row ) =>
+				[ 'for', 'against', 'points' ].map( ( name ) =>
+					row
+						.querySelector( '.gaffr-standings__' + name )
+						?.textContent.trim()
+				)
+			);
+	const cells = await readRow();
 	check(
 		'A pasted table has its goals in two columns',
-		/38\s+15\s+40/.test( row ),
-		row.replace( /\s+/g, ' ' )
+		cells.join() === '38,15,40',
+		cells.join()
 	);
 	await paste(
 		table.getByText( 'Port Ellory' ).first(),
@@ -498,8 +510,7 @@ async function checkTyping( context, { post } ) {
 			.then(
 				() => true,
 				() => false
-			) ) &&
-			( await table.locator( 'tbody tr' ).first().innerText() ) === row
+			) ) && ( await readRow() ).join() === cells.join()
 	);
 	await paste(
 		table.getByText( 'Port Ellory' ).first(),
