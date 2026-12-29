@@ -392,6 +392,7 @@ function gaffr_rest_get_competition( $request ) {
 		);
 		$data['found'] = array(
 			'state' => $found['state'],
+			'had'   => isset( $found['match']['former'][ $request['liveblog'] ] ),
 			'match' => $found['match'] ? gaffr_rest_prepare_match( $competition, $found['match'] ) : null,
 			'round' => 'add' === $found['state'] ? gaffr_get_round_name( $competition, gaffr_find_round( $competition, $matches, $request['home'], $request['away'], $found['kickoff'] ? $found['kickoff'] : time() ) ) : '',
 			'local' => $found['kickoff'] ? wp_date( 'Y-m-d\TH:i', $found['kickoff'] ) : '',

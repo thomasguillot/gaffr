@@ -48,6 +48,28 @@ function getNewText( kickoff, isPublic ) {
 			);
 }
 
+/**
+ * Get the text under the kickoff of a match that another live blog has.
+ *
+ * @param {string} status Status of that match.
+ * @return {string} Text.
+ */
+function getTakenHelp( status ) {
+	if ( status === 'abandoned' ) {
+		return __(
+			'That match was abandoned. The replay needs a kickoff of its own: type it here.',
+			'gaffr'
+		);
+	}
+	if ( status === 'postponed' ) {
+		return __(
+			'That match is postponed. To go on with it here, type the new kickoff.',
+			'gaffr'
+		);
+	}
+	return __( 'For another match of these teams, type its kickoff.', 'gaffr' );
+}
+
 function Kickoff( { value, help, onChange } ) {
 	return (
 		<TextControl
@@ -145,6 +167,30 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 	if ( state === 'unknown' ) {
 		return null;
 	}
+	if ( state === 'taken' ) {
+		return (
+			<>
+				{ ! found.had && (
+					<Kickoff
+						value={ toLocal( kickoff ) }
+						help={ getTakenHelp( matchup.status ) }
+						onChange={ onKickoff }
+					/>
+				) }
+				<Notice status="warning" isDismissible={ false }>
+					{ found.had
+						? __(
+								'Another live blog has gone on with this match. This one no longer changes the score or the table.',
+								'gaffr'
+							)
+						: __(
+								'Another live blog has this match. This one does not change the score or the table.',
+								'gaffr'
+							) }
+				</Notice>
+			</>
+		);
+	}
 	const isSwapped =
 		matchup.home === teams.away && matchup.away === teams.home;
 	const notice = (
@@ -162,28 +208,21 @@ function Found( { found, isPublic, kickoff, onKickoff, onSwap, teams } ) {
 					: []
 			}
 		>
-			{ state === 'taken'
-				? __(
-						'Another live blog has this match. This one does not change the score or the table.',
-						'gaffr'
-					)
-				: sprintf(
-						/* translators: %s: match, such as "Lakemont Athletic v Port Ellery". */
-						__(
-							'There is a match with one of these teams at that time: %s. This live blog does not change the table.',
-							'gaffr'
-						),
-						matchup.title
-					) }
+			{ sprintf(
+				/* translators: %s: match, such as "Lakemont Athletic v Port Ellery". */
+				__(
+					'There is a match with one of these teams at that time: %s. This live blog does not change the table.',
+					'gaffr'
+				),
+				matchup.title
+			) }
 		</Notice>
 	);
-	return state === 'busy' ? (
+	return (
 		<>
 			<Kickoff value={ toLocal( kickoff ) } onChange={ onKickoff } />
 			{ notice }
 		</>
-	) : (
-		notice
 	);
 }
 
