@@ -138,5 +138,72 @@ await run( async () => {
 		);
 		await context.close();
 	}
+	// The dot of a live match.
+	for ( const [ reducedMotion, expected ] of [
+		[ 'no-preference', 'gaffr-pulse' ],
+		[ 'reduce', 'none' ],
+	] ) {
+		const context = await newContext( { reducedMotion } );
+		const other = await context.newPage();
+		await other.goto( urls.fresh );
+		const animation = await other
+			.locator( '.gaffr-scoreboard__dot' )
+			.evaluate(
+				( dot ) => window.getComputedStyle( dot ).animationName
+			);
+		check(
+			'The dot of a live match, with motion set to ' + reducedMotion,
+			animation === expected,
+			animation
+		);
+		await context.close();
+	}
+
+	// An older entry without a minute shows its time, which is wider than any minute.
+	const long = returns( `
+		$user = wp_insert_user( array( 'user_login' => 'gaffr-e2e-editor', 'user_email' => 'gaffr-e2e-editor@example.org', 'user_pass' => wp_generate_password( 32 ), 'role' => 'editor' ) );
+		$id   = 'e2e-reader-long';
+		$post = wp_insert_post( array( 'post_title' => 'E2E Reader', 'post_status' => 'publish', 'post_author' => $user, 'post_content' => '<!-- wp:gaffr/liveblog {"liveblogId":"' . $id . '","perPage":5} /-->' ) );
+		gaffr_save_entry( $post, $id, array( 'content' => 'Before the start.', 'date' => strtotime( 'yesterday 23:37 UTC' ) ) );
+		for ( $minute = 1; $minute <= 21; $minute++ ) {
+			gaffr_save_entry( $post, $id, array( 'minute' => "9'", 'content' => 'Entry ' . $minute, 'date' => time() - 100 + $minute ) );
+		}
+		$r = array( 'user' => $user, 'post' => $post, 'url' => get_permalink( $post ) );
+	` );
+	const getLefts = ( root ) =>
+		root
+			.locator( '.gaffr-liveblog__feed .gaffr-liveblog__text' )
+			.evaluateAll( ( texts ) => [
+				...new Set(
+					texts
+						.filter( ( text ) => text.offsetParent )
+						.map( ( text ) =>
+							Math.round( text.getBoundingClientRect().left )
+						)
+				),
+			] );
+	const checkColumn = async ( where, root, button, last ) => {
+		await root.getByText( 'Entry 21', { exact: true } ).waitFor();
+		const before = await getLefts( root );
+		const more = root.getByRole( 'button', { name: button } );
+		while ( await more.isVisible() ) {
+			await more.click();
+		}
+		await root.getByText( last ).waitFor();
+		const after = await getLefts( root );
+		check(
+			'Older entries do not move the text ' + where,
+			before.length === 1 && after.join() === before.join(),
+			before.join( ' ' ) + ' then ' + after.join( ' ' )
+		);
+	};
+	const reader = await ( await newContext() ).newPage();
+	await reader.goto( long.url );
+	await checkColumn(
+		'for readers',
+		reader.locator( 'body' ),
+		'Load more',
+		'Before the start.'
+	);
 	await browser.close();
 } );
