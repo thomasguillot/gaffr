@@ -187,7 +187,8 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 	$updated = 0;
 	$minutes = array();
 	foreach ( $entries as $index => $entry ) {
-		$minutes[] = preg_replace( '/\p{Nd}/u', '0', gaffr_minute( gaffr_get_time_label( $entry, $options['time'] ) ) );
+		// Before escaping: an entity such as that of the prime has digits of its own.
+		$minutes[] = gaffr_minute( preg_replace( '/\p{Nd}/u', '0', gaffr_get_time_label( $entry, $options['time'] ) ) );
 		$html      = gaffr_render_entry( $entry, $options );
 		if ( $limit && $index >= $limit ) {
 			$html = str_replace( 'class="gaffr-liveblog__entry', 'class="is-beyond gaffr-liveblog__entry', $html );

@@ -683,6 +683,30 @@ class Gaffr_Liveblog_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The feed has every kind of time label, so that its column has room for the widest.
+	 */
+	public function test_data_minutes() {
+		foreach ( array( "9'", "8'", '7" <b>x</b> & \'y\'' ) as $age => $minute ) {
+			gaffr_save_entry(
+				$this->post_id,
+				self::ID,
+				array(
+					'content' => 'Entry',
+					'minute'  => $minute,
+					'date'    => time() - $age * 60,
+				)
+			);
+		}
+		$GLOBALS['post'] = get_post( $this->post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$html            = do_blocks( $GLOBALS['post']->post_content );
+		$this->assertSame( 1, preg_match( '/ data-minutes="([^"<>]*)"/', $html, $found ) );
+		$this->assertSame(
+			array( "0\u{2032}", "0\" x & 'y'" ),
+			explode( "\n", html_entity_decode( $found[1], ENT_QUOTES | ENT_HTML5 ) )
+		);
+	}
+
+	/**
 	 * An untouched scoreboard prints nothing, unless a live blog can fill it in.
 	 */
 	public function test_untouched_scoreboard() {
