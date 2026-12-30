@@ -1,3 +1,15 @@
+@mixin in-flex {
+	$wrapper: ":is(.wp-block-group, .wp-block-columns):is(:has(#{&}:not(.wp-block-navigation *)), .wp-block-navigation :has(#{&}))";
+
+	@at-root :where(.is-layout-flex > :is(#{&}, #{$wrapper})) {
+		inline-size: 100%;
+	}
+
+	@at-root :where(.is-layout-flex:not(.is-vertical) > :is(#{&}, #{$wrapper})) {
+		flex: 1 1 min(100%, 18rem);
+	}
+}
+
 @mixin tokens {
 	--_accent: var(--gaffr-accent, currentColor);
 	--_ink: var(--gaffr-ink, currentColor);
@@ -25,13 +37,7 @@
 	container-type: inline-size;
 	overflow-wrap: anywhere;
 
-	@at-root :where(.is-layout-flex > :is(#{&}, :is(.wp-block-group, .wp-block-columns):has(#{&}))) {
-		inline-size: 100%;
-	}
-
-	@at-root :where(.is-layout-flex:not(.is-vertical) > :is(#{&}, :is(.wp-block-group, .wp-block-columns):has(#{&}))) {
-		flex: 1 1 min(100%, 18rem);
-	}
+	@include in-flex;
 
 	&:where(.alignfull) {
 		padding-inline: max(var(--wp--style--root--padding-left, 1rem), (100% - var(--wp--style--global--wide-size, 100%)) / 2);

@@ -141,6 +141,31 @@ async function checkLayouts( context, { post, url } ) {
 	await page.close();
 }
 
+// The menu of a header holds the overlay, so what is in it is inside the header too.
+async function checkMenu() {
+	const url = returns( `
+	$part = wp_insert_post( array( 'post_type' => 'wp_template_part', 'post_status' => 'publish', 'post_name' => 'e2e-menu', 'post_title' => 'E2E menu', 'post_content' => '<!-- wp:gaffr/scoreboard {"homeName":"Alder","awayName":"Birch"} /-->' ) );
+	wp_set_object_terms( $part, get_stylesheet(), 'wp_theme' );
+	wp_set_object_terms( $part, 'navigation-overlay', 'wp_template_part_area' );
+	$r = get_permalink( wp_insert_post( array( 'post_title' => 'E2E menu', 'post_status' => 'publish', 'post_content' => '<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} --><div class="wp-block-group"><!-- wp:group {"className":"e2e-tools","layout":{"type":"flex"}} --><div class="wp-block-group e2e-tools"><!-- wp:navigation {"overlayMenu":"always","overlay":"e2e-menu"} --><!-- wp:home-link /--><!-- /wp:navigation --></div><!-- /wp:group --></div><!-- /wp:group -->' ) ) );
+	` );
+	const reader = await ( await newContext() ).newPage();
+	await reader.goto( url );
+	const tools = await reader
+		.locator( '.e2e-tools' )
+		.evaluate( ( group ) => ( {
+			blocks: group.querySelectorAll( '.wp-block-gaffr-scoreboard' )
+				.length,
+			width: Math.round( group.getBoundingClientRect().width ),
+		} ) );
+	check(
+		'A group around the menu button stays as wide as the button',
+		tools.blocks === 1 && tools.width < MIN_WIDTH,
+		JSON.stringify( tools )
+	);
+	await reader.close();
+}
+
 async function checkPattern( context, { pattern, usage } ) {
 	const page = await openEditor( context, usage );
 	const block = page
@@ -582,6 +607,7 @@ await run( async () => {
 	const posts = setup();
 	const context = await logIn( posts.user );
 	await checkLayouts( context, posts );
+	await checkMenu();
 	await checkPattern( context, posts );
 	await checkRequests( context, posts );
 	await checkEditing( context, posts, true );
