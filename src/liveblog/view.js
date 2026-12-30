@@ -90,6 +90,15 @@ function setUp( root ) {
 		Array.from( feed.children ).forEach( ( item, index ) =>
 			item.classList.toggle( 'is-beyond', index >= shown )
 		);
+		// The column has room for the entries that are not shown yet, too.
+		feed.dataset.minutes = Array.from(
+			new Set(
+				Array.from(
+					feed.querySelectorAll( '.gaffr-liveblog__minute' ),
+					( item ) => item.textContent.replace( /\p{Nd}/gu, '0' )
+				)
+			)
+		).join( '\n' );
 		moreButton.hidden = feed.children.length <= shown;
 		part( 'empty' ).hidden = feed.children.length > 0 || pending.size > 0;
 	}

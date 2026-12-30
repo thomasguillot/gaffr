@@ -129,6 +129,15 @@
 		column-gap: 0.75em;
 		display: grid;
 		grid-template-columns: fit-content(7em) minmax(0, 1fr);
+
+		&::before {
+			@include minute;
+			block-size: 0;
+			content: attr(data-minutes);
+			overflow: hidden;
+			visibility: hidden;
+			white-space: pre-line;
+		}
 	}
 
 	.gaffr-liveblog__entry {

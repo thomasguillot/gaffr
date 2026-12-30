@@ -185,8 +185,10 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 
 	$items   = '';
 	$updated = 0;
+	$minutes = array();
 	foreach ( $entries as $index => $entry ) {
-		$html = gaffr_render_entry( $entry, $options );
+		$minutes[] = preg_replace( '/\p{Nd}/u', '0', gaffr_minute( gaffr_get_time_label( $entry, $options['time'] ) ) );
+		$html      = gaffr_render_entry( $entry, $options );
 		if ( $limit && $index >= $limit ) {
 			$html = str_replace( 'class="gaffr-liveblog__entry', 'class="is-beyond gaffr-liveblog__entry', $html );
 		}
@@ -262,7 +264,7 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 	}
 
 	return sprintf(
-		'<div %1$s><div class="gaffr-liveblog__header">%2$s<span class="gaffr-liveblog__updated"%3$s>%4$s</span></div>%5$s%6$s<p class="gaffr-liveblog__empty"%7$s>%8$s</p><ol class="gaffr-liveblog__feed" role="list">%9$s</ol>%10$s</div>',
+		'<div %1$s><div class="gaffr-liveblog__header">%2$s<span class="gaffr-liveblog__updated"%3$s>%4$s</span></div>%5$s%6$s<p class="gaffr-liveblog__empty"%7$s>%8$s</p><ol class="gaffr-liveblog__feed" role="list" data-minutes="%11$s">%9$s</ol>%10$s</div>',
 		get_block_wrapper_attributes( $extra ),
 		$status,
 		$updated ? '' : ' hidden',
@@ -273,7 +275,8 @@ function gaffr_render_liveblog( $attributes, $saved, $block ) {
 		$entries ? ' hidden' : '',
 		esc_html__( 'No updates yet.', 'gaffr' ),
 		$items,
-		$more
+		$more,
+		implode( '&#10;', array_unique( $minutes ) )
 	);
 }
 
