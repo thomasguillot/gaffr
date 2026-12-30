@@ -30,7 +30,7 @@
 	}
 
 	&.is-live .gaffr-liveblog__dot {
-		animation: gaffr-pulse 2s ease-out infinite;
+		@include pulse;
 		background: var(--_live);
 	}
 
@@ -260,7 +260,6 @@
 
 	@media (prefers-reduced-motion: reduce) {
 
-		&.is-live .gaffr-liveblog__dot,
 		.gaffr-liveblog__entry.is-new {
 			animation: none;
 		}
@@ -307,18 +306,6 @@
 		.gaffr-liveblog__meta:has(.gaffr-liveblog__pin) + .gaffr-liveblog__content {
 			padding-inline-end: 0;
 		}
-	}
-}
-
-@keyframes gaffr-pulse {
-
-	0% {
-		box-shadow: 0 0 0 0 color-mix(in oklab, var(--_live) 60%, transparent);
-	}
-
-	70%,
-	100% {
-		box-shadow: 0 0 0 0.5em transparent;
 	}
 }
 

@@ -172,6 +172,7 @@
 
 	.gaffr-scoreboard__dot {
 		@include dot;
+		@include pulse;
 		background: var(--_live);
 		block-size: 0.75em;
 		inline-size: 0.75em;
