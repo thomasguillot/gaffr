@@ -141,6 +141,45 @@ async function checkLayouts( context, { post, url } ) {
 	await page.close();
 }
 
+// The tabs of the pattern have no block of ours around them, so they need a width of their own.
+async function checkTabs( context, { post, url } ) {
+	const page = await openEditor( context, post );
+	const reader = await ( await newContext() ).newPage();
+	const getWidth = ( root ) =>
+		root
+			.locator( '.gaffr-tabs' )
+			.evaluate( ( tabs ) =>
+				Math.round( tabs.getBoundingClientRect().width )
+			);
+	for ( const name of [ 'Stack', 'centered Stack' ] ) {
+		await page.evaluate( async ( [ [ , attributes ] ] ) => {
+			const { createBlock, parse } = window.wp.blocks;
+			const patterns = await window.wp.data
+				.resolveSelect( 'core' )
+				.getBlockPatterns();
+			const { content } = patterns.find(
+				( pattern ) => pattern.name === 'gaffr/live-match-tabs'
+			);
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.resetBlocks( [
+					createBlock( 'core/group', attributes, parse( content ) ),
+				] );
+		}, LAYOUTS[ name ] );
+		await settle();
+		const edited = await getWidth( page.frameLocator( EDITOR ) );
+		await savePost( page );
+		await reader.goto( url );
+		const shown = await getWidth( reader );
+		check(
+			'The tabs of the pattern have a width in: ' + name,
+			edited >= MIN_WIDTH && shown >= MIN_WIDTH,
+			'editor ' + edited + ', reader ' + shown
+		);
+	}
+	await page.close();
+}
+
 // The menu of a header holds the overlay, so what is in it is inside the header too.
 async function checkMenu() {
 	const url = returns( `
@@ -607,6 +646,7 @@ await run( async () => {
 	const posts = setup();
 	const context = await logIn( posts.user );
 	await checkLayouts( context, posts );
+	await checkTabs( context, posts );
 	await checkMenu();
 	await checkPattern( context, posts );
 	await checkRequests( context, posts );

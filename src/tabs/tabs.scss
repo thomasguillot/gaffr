@@ -1,9 +1,13 @@
+@use "../shared/tokens" as *;
+
 :where(.gaffr-tabs > .wp-block-tab-panels) {
 	margin-block-start: 1.5rem;
 }
 
 .gaffr-tabs {
 	container-type: inline-size;
+
+	@include in-flex;
 
 	:where(.is-layout-flex) > & {
 		flex: 1 1 100%;
