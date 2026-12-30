@@ -9,9 +9,12 @@
  */
 
 import {
+	EDITOR,
 	browser,
 	check,
+	logIn,
 	newContext,
+	openEditor,
 	openReader,
 	returns,
 	run,
@@ -203,6 +206,13 @@ await run( async () => {
 		'for readers',
 		reader.locator( 'body' ),
 		'Load more',
+		'Before the start.'
+	);
+	const editor = await openEditor( await logIn( long.user ), long.post );
+	await checkColumn(
+		'in the editor',
+		editor.frameLocator( EDITOR ).locator( 'body' ),
+		'Show Older Entries',
 		'Before the start.'
 	);
 	await browser.close();

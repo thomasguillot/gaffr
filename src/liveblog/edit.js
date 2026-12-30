@@ -35,7 +35,7 @@ import Entry from './entry';
 import EntryForm from './entry-form';
 import isMinuteForgotten from './forgotten-minute';
 import MatchSettings from './match-settings';
-import toBlocks from './export';
+import toBlocks, { timeOf } from './export';
 import {
 	dropUnsent,
 	getText,
@@ -1114,6 +1114,16 @@ function LiveBlog( {
 					className="gaffr-liveblog__feed"
 					aria-label={ __( 'Entries, newest first', 'gaffr' ) }
 					ref={ feedRef }
+					data-minutes={ Array.from(
+						new Set(
+							entries.map( ( entry ) =>
+								timeOf( entry, timeFormat, unit ).replace(
+									/\p{Nd}/gu,
+									'0'
+								)
+							)
+						)
+					).join( '\n' ) }
 				>
 					{ entries
 						.filter(

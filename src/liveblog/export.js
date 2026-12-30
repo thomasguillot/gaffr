@@ -6,7 +6,7 @@ import getWho, { getLine } from './who';
 import { getKindLabel } from '../shared/kinds';
 import { getTimeLabel, getUnit } from '../shared/sports';
 
-const timeOf = ( entry, timeFormat, unit ) =>
+export const timeOf = ( entry, timeFormat, unit ) =>
 	timeFormat === 'clock' ? entry.clock : getTimeLabel( entry, unit );
 
 /**
