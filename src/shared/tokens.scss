@@ -168,18 +168,18 @@
 @mixin pulse {
 
 	@media (prefers-reduced-motion: no-preference) {
-		animation: gaffr-pulse 2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+		animation: gaffr-pulse 2.4s ease-out infinite;
 	}
 
 	@keyframes gaffr-pulse {
 
 		0% {
-			box-shadow: 0 0 0 0 color-mix(in oklab, var(--_live) 60%, transparent);
+			box-shadow: 0 0 0 0 color-mix(in oklab, var(--_live) 40%, transparent);
 		}
 
 		70%,
 		100% {
-			box-shadow: 0 0 0 0.5em transparent;
+			box-shadow: 0 0 0 0.25em transparent;
 		}
 	}
 }
