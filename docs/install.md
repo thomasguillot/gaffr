@@ -36,6 +36,7 @@ Open a post, choose the **+** button and search for one of these:
 | [Form Guide](blocks/form-guide.md) | A team's last results in one line: win, draw or loss |
 | [Player Card](blocks/player-card.md) | A player with a photo, a number and a few figures |
 | [Standings](blocks/standings.md) | A league table with zones for promotion and relegation |
+| [Live Scores](blocks/live-scores.md) | The scores of all matches of a round, up to date while they are played |
 
 ## Update the plugin
 
