@@ -7,13 +7,13 @@ Gaffr has a public demo and a small one for development. Both are a match day in
 | Blueprint | [`../blueprint.json`](../blueprint.json) | [`blueprint-local.json`](blueprint-local.json) |
 | For | People who want to see Gaffr at work on a whole site | Checking the blocks and retaking screenshots after a change |
 | Theme | Gunnr, from `main` of [its repository](https://github.com/thomasguillot/gunnr) | Ipsum |
-| Plugins | The latest release of Gaffr, WooCommerce and Simple Local Avatars | Your checkout of Gaffr |
-| Content | The soccer magazine of Gunnr, with its shop. Its seeds are in `demo/` there | `seed.php`, in this folder |
+| Plugins | The latest release of Gaffr, and Simple Local Avatars | Your checkout of Gaffr |
+| Content | The soccer magazine of Gunnr. Its seeds are in `demo/` there | `seed.php`, in this folder |
 | Opens | The live match | The live match |
 
 The public demo shows one way to use Gaffr. The plugin works with any block theme.
 
-- The public demo is the same site that the demo of Gunnr opens on its front page. A change to its content goes into the repository of Gunnr, and a change to its steps into both blueprints.
+- The demo of Gunnr opens the same magazine on its front page, and adds a shop. Here it is left out, because it doubles the time of the start. A change to the content goes into the repository of Gunnr, and a change to the steps into both blueprints.
 - The crests are in both repositories. The copies there have a thin light outline.
 
 The rest of this page is about the development demo.

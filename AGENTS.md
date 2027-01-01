@@ -158,7 +158,7 @@ In one pull request:
 | What works in which theme | [Theme compatibility](docs/compatibility.md) |
 | Something for the keyboard, a screen reader or contrast | The accessibility part of the [README](README.md#accessibility). Claim nothing that you did not test |
 | A filter that extensions use | [Add another sport](docs/add-another-sport.md), and try the [extensions](https://github.com/thomasguillot/gaffr-extensions) with your branch |
-| The steps in `blueprint.json` | The same steps in `demo/home/blueprint-shop.json` of [Gunnr](https://github.com/thomasguillot/gunnr), which opens the same site |
+| The steps in `blueprint.json` | The same steps in `demo/home/blueprint-shop.json` of [Gunnr](https://github.com/thomasguillot/gunnr), which opens the same magazine with a shop |
 | A tool or a command | `README.md`, and this file |
 
 - Every fact has one home. Link to it instead of writing it again.

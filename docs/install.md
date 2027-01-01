@@ -6,7 +6,7 @@ This page is for site owners. It takes a few minutes, and there is nothing to se
 
 ## Try it with the demo first
 
-You can [open a demo match in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/thomasguillot/gaffr/main/blueprint.json) without installing anything. It is a soccer magazine with the theme Gunnr and a shop. Gaffr works with any block theme, and needs neither. Nothing you do there is kept.
+You can [open a demo match in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/thomasguillot/gaffr/main/blueprint.json) without installing anything. It is a soccer magazine with the theme Gunnr. Gaffr works with any block theme. Nothing you do there is kept.
 
 ## What you need
 
