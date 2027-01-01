@@ -33,7 +33,7 @@ Gaffr is a WordPress plugin with a live blog and match blocks for soccer. Entrie
 | `src/<block>/` | The editor and the styles of a block. `src/shared/` is for all: look there first for a control, such as the settings in the sidebar |
 | `src/tabs/` | The style of the class `gaffr-tabs`, which `webpack.config.js` adds to the build |
 | `docs/` | The documentation, which the website shows, and its pictures in `docs/images/` |
-| `demo/` | A demo site. See [its README](demo/README.md) |
+| `demo/` | The demo for development. [Its README](demo/README.md) says how it differs from the public one |
 | `tests/` | JavaScript, PHP and browser tests |
 | `readme.txt` | For WordPress.org. It ships with the plugin |
 
@@ -158,7 +158,7 @@ In one pull request:
 | What works in which theme | [Theme compatibility](docs/compatibility.md) |
 | Something for the keyboard, a screen reader or contrast | The accessibility part of the [README](README.md#accessibility). Claim nothing that you did not test |
 | A filter that extensions use | [Add another sport](docs/add-another-sport.md), and try the [extensions](https://github.com/thomasguillot/gaffr-extensions) with your branch |
-| The steps in `blueprint.json` | The same steps in `demo/blueprint-local.json` |
+| The steps in `blueprint.json` | The same steps in `demo/home/blueprint-shop.json` of [Gunnr](https://github.com/thomasguillot/gunnr), which opens the same site |
 | A tool or a command | `README.md`, and this file |
 
 - Every fact has one home. Link to it instead of writing it again.
@@ -206,7 +206,7 @@ Alternative text:
 - **A picture that changes:** do not commit it here. It goes into the pull request for the website.
 - **A new picture:** copy it from the website to `docs/images/` and commit it with its page, or GitHub shows a gap until the release. The copy from the website replaces it.
 - **Site:** a new post in the editor, or a page of the demo.
-- **Theme:** Ipsum, which the demo has. Twenty Twenty-Five where the page is about themes. Never Gunnr or another theme with styles for Gaffr, because a picture shows what everybody gets.
+- **Theme:** Ipsum, which the demo in `demo/` has. Twenty Twenty-Five where the page is about themes. Never Gunnr or another theme with styles for Gaffr, because a picture shows what everybody gets.
 - **Clubs:** those of the Seaboard League: Port Ellery, Lakemont Athletic, Fort Adeline, Bell River, Quarry Town, Three Pines, Saltmarsh, Ashgrove. The demo has them too. Some older pictures show another league, or players that are not in the lists below.
 - **Match:** Lakemont Athletic v Port Ellery, matchday 18, at Mill Reach, Lakemont.
 - **Tabs:** Saltmarsh v Quarry Town in the demo, which has a match page in tabs.

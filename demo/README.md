@@ -1,6 +1,22 @@
-# Demo site
+# Demo sites
 
-A match day in a made-up soccer league, the Seaboard League. Use it to check the blocks and to retake screenshots after a change. The clubs, players and grounds are invented, and the drawings were made for this demo.
+Gaffr has a public demo and a small one for development. Both are a match day in a made-up soccer league, the Seaboard League. The clubs, players and grounds are invented, and the drawings were made for these demos.
+
+| | Public demo | Development demo |
+| --- | --- | --- |
+| Blueprint | [`../blueprint.json`](../blueprint.json) | [`blueprint-local.json`](blueprint-local.json) |
+| For | People who want to see Gaffr at work on a whole site | Checking the blocks and retaking screenshots after a change |
+| Theme | Gunnr, from `main` of [its repository](https://github.com/thomasguillot/gunnr) | Ipsum |
+| Plugins | The latest release of Gaffr, WooCommerce and Simple Local Avatars | Your checkout of Gaffr |
+| Content | The soccer magazine of Gunnr, with its shop. Its seeds are in `demo/` there | `seed.php`, in this folder |
+| Opens | The live match | The live match |
+
+The public demo shows one way to use Gaffr. The plugin works with any block theme.
+
+- The public demo is the same site that the demo of Gunnr opens on its front page. A change to its content goes into the repository of Gunnr, and a change to its steps into both blueprints.
+- The crests are in both repositories. The copies there have a thin light outline.
+
+The rest of this page is about the development demo.
 
 Nothing here ships: `bin/build-archive.js` copies only a fixed list of plugin files into the release.
 
@@ -30,13 +46,11 @@ The open page shows them at its next check, within 60 seconds. The scoreboard, t
 
 ## Try it locally in Playground
 
-[`blueprint-local.json`](blueprint-local.json) does what `../blueprint.json` does, but uses your checkout in place of the released plugin and GitHub. From the repository root, with the plugin built, run:
+[`blueprint-local.json`](blueprint-local.json) opens the development demo with your checkout of the plugin. From the repository root, with the plugin built, run:
 
 ```sh
 npx @wp-playground/cli@latest server --blueprint=demo/blueprint-local.json --mount=.:/wordpress/wp-content/plugins/gaffr
 ```
-
-`../blueprint.json` works once the plugin has a GitHub release and `demo/` is on `main`.
 
 ## What it contains
 

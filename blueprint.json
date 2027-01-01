@@ -2,7 +2,7 @@
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
 		"title": "Gaffr demo",
-		"description": "Live blog and sports blocks on a made-up match day.",
+		"description": "The Gaffr plugin on a match day: live blogs, live scores and the league table, in the soccer magazine of the Gunnr theme, with its shop.",
 		"author": "thomasguillot"
 	},
 	"preferredVersions": {
@@ -14,12 +14,43 @@
 		{
 			"step": "installTheme",
 			"themeData": {
-				"resource": "wordpress.org/themes",
-				"slug": "ipsum"
+				"resource": "git:directory",
+				"url": "https://github.com/thomasguillot/gunnr",
+				"ref": "main",
+				"refType": "branch"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "gunnr"
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "simple-local-avatars"
 			},
 			"options": {
 				"activate": true
 			}
+		},
+		{
+			"step": "wp-cli",
+			"command": "wp eval-file /wordpress/wp-content/themes/gunnr/demo/seed.php home"
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "woocommerce"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "wp-cli",
+			"command": "wp eval-file /wordpress/wp-content/themes/gunnr/demo/seed-shop.php"
 		},
 		{
 			"step": "installPlugin",
@@ -33,19 +64,8 @@
 			}
 		},
 		{
-			"step": "writeFiles",
-			"writeToPath": "/wordpress/wp-content/plugins/gaffr/demo",
-			"filesTree": {
-				"resource": "git:directory",
-				"url": "https://github.com/thomasguillot/gaffr",
-				"ref": "release",
-				"refType": "branch",
-				"path": "demo"
-			}
-		},
-		{
 			"step": "wp-cli",
-			"command": "wp eval-file /wordpress/wp-content/plugins/gaffr/demo/seed.php"
+			"command": "wp eval-file /wordpress/wp-content/themes/gunnr/demo/seed-gaffr.php"
 		},
 		{
 			"step": "login",

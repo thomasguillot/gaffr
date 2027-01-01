@@ -32,7 +32,7 @@ npm run lint     # JavaScript, CSS and PHP
 | `includes/patterns.php` | The patterns for a match page. |
 | `src/shared/` | Style tokens and editor controls shared by the blocks. |
 | `tests/` | Unit, PHP and browser tests. |
-| `demo/` | Demo content. Not shipped. See [demo/README.md](demo/README.md). |
+| `demo/` | Demo content for development. Not shipped. See [demo/README.md](demo/README.md). |
 | `docs/` | Documentation, also on the site of Gaffr. Not shipped. |
 | `bin/` | Release scripts, and the one that writes `docs/reference.md`. |
 
